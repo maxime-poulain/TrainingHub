@@ -107,6 +107,34 @@ public sealed class PersonalCalendarTests : ComponentTest
         rows[2].QuerySelectorAll(".th-commitment-overlap, .th-commitment-travel").Should().BeEmpty();
     }
 
+    /// <summary>ENR-80, CAL-12. A class that makes up another is marked so, and leads to the enrollment that missed it.</summary>
+    [Theory]
+    [InlineData("en", "Make-up class")]
+    [InlineData("fr", "Séance de rattrapage")]
+    [InlineData("ru", "Занятие для отработки")]
+    public void AMakeUpClass_IsMarkedSo_AndLeadsToItsEnrollment(string language, string marker)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+            var guest = Entry(Saturday);
+            guest.IsMakeUp = true;
+            guest.EnrollmentId = Guid.CreateVersion7();
+            Listing(guest, Entry(Saturday.AddDays(7)));
+
+            var rows = Render<PersonalCalendar>().FindAll(".th-commitment");
+
+            rows[0].QuerySelector(".th-commitment-make-up")!.TextContent.Trim().Should().Be(marker);
+            rows[0].QuerySelector(".th-commitment-title")!.GetAttribute("href").Should().Be($"/account/enrollments/{guest.EnrollmentId}");
+            rows[1].QuerySelectorAll(".th-commitment-make-up").Should().BeEmpty();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     /// <summary>ENR-70, CAL-12. A class missed on break stays a commitment, marked so beside its date.</summary>
     [Theory]
     [InlineData("en", "On break")]

@@ -263,7 +263,7 @@ public sealed class EnrollmentDomainServiceTests
 
         enrollment.Status.Should().Be(EnrollmentStatus.Withdrawn);
         enrollment.WithdrawnAt.Should().Be(anHourIntoTheFormerSlot);
-        enrollment.DomainEvents.Should().ContainSingle().Which.Should().Be(
+        enrollment.DomainEvents.OfType<ParticipantWithdrewDomainEvent>().Should().ContainSingle().Which.Should().Be(
             new ParticipantWithdrewDomainEvent(enrollment.Id, session.Id, _member, DeliveryChoice.Onsite));
         session.Status.Should().Be(TrainingSessionStatus.Published);
         session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(1, "the other participant still holds theirs");
@@ -573,7 +573,7 @@ public sealed class EnrollmentDomainServiceTests
 
         EnrollmentDomainService.Withdraw(session, enrollment, Moments.Now).ShouldBeSuccess();
 
-        enrollment.DomainEvents.Should().ContainSingle().Which.Should().Be(
+        enrollment.DomainEvents.OfType<ParticipantWithdrewDomainEvent>().Should().ContainSingle().Which.Should().Be(
             new ParticipantWithdrewDomainEvent(enrollment.Id, session.Id, _member, DeliveryChoice.Onsite));
     }
 
@@ -682,7 +682,7 @@ public sealed class EnrollmentDomainServiceTests
         enrollment.Status.Should().Be(EnrollmentStatus.Left);
         enrollment.ExclusionMotive.Should().BeNull();
         enrollment.WithdrawnAt.Should().BeNull();
-        enrollment.DomainEvents.Should().ContainSingle().Which.Should().Be(
+        enrollment.DomainEvents.OfType<ParticipantLeftDomainEvent>().Should().ContainSingle().Which.Should().Be(
             new ParticipantLeftDomainEvent(enrollment.Id, session.Id, enrollment.Participant));
         session.Occupancy.Total.Should().Be(1);
         first.Occupancy.Total.Should().Be(2);

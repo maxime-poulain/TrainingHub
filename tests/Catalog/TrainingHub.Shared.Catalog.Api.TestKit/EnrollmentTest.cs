@@ -225,7 +225,8 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         summary.GetProperty("present").GetInt32().Should().Be(1);
         summary.EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo(
             "present", "late", "absent", "unknown", "undelivered", "pending", "onBreak", "interrupted",
-            "attendedMinutes");
+            "attendedMinutes", "madeUp");
+        summary.GetProperty("madeUp").GetInt32().Should().Be(0);
         summary.GetProperty("attendedMinutes").ValueKind.Should().Be(JsonValueKind.Null);
         var statement = updated.GetProperty("statement");
         statement.GetProperty("participantName").GetString().Should().StartWith("Ada ");

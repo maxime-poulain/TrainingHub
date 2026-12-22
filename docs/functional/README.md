@@ -108,6 +108,8 @@ the 12-month alert window (OPEN-25).
    the end of class and appeal once within seven days of refusal. Administration handles
    requests, follows up on missing marks with the trainer and, once the trainer’s seven
    days are over, records the missing mark of a request it accepts (ATT-31).
+   A participant marked absent may make up that class as a guest in another session of the same
+   training, once its trainer proposes a class and they confirm it (ENR-74 to ENR-84).
    After an interruption the trainer declares teaching minutes excluding breaks.
    Administrators can review teaching time by date, including occurrences with no
    marks, and correct a disputed presumption or declaration with a confidential reason.

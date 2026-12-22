@@ -133,6 +133,7 @@ public sealed class EnrollmentErasureConsumerTests : IAsyncLifetime
         await new WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler(
                 new EnrollmentRepository(context),
                 new TrainingSessionRepository(context),
+                new MakeUpRepository(context),
                 new SchedulingUnitOfWork(context),
                 new FixedClock(now))
             .HandleAsync(fact, CancellationToken.None);

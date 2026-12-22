@@ -223,6 +223,33 @@ public abstract class AccommodationRequestChangeTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// ENR-87. Somebody who makes up a class in another session keeps their request with the session
+    /// they enrolled in: whoever organizes the host session neither reads it nor learns that it exists.
+    /// </summary>
+    [Fact]
+    public async Task AGuestsRequest_StaysWithTheSessionTheyEnrolledIn()
+    {
+        await DisposeAsync();
+        _store = await SchedulingStore.CreateAsync();
+        var scene = await PublishedSessions.MissedClassAsync(_store, _member);
+        Clock = new FixedClock(scene.Asked);
+        await using (var context = _store.OpenSession())
+        {
+            (await RequestAsync(context, new SchedulingUnitOfWork(context), scene.Enrollment, ["StepFreeAccess"], true)).ShouldBeSuccess();
+        }
+
+        await PublishedSessions.BookMakeUpAsync(_store, scene, _member);
+
+        SignIn(UserId.Generate(), scene.HostTrainer);
+        (await RequestsOfAsync(scene.Host, administration: false))!.Items.Should().BeEmpty("a guest shared nothing with this trainer");
+        (await SlotsAsync(false)).Should().ContainSingle().Which.AccommodationRequests.Should().Be(0);
+        (await RequestsOfAsync(scene.Session, administration: false)).Should().BeNull("the guest's own session is not theirs");
+        (await RequestsOfAsync(scene.Host, administration: true))!.Items.Should().BeEmpty();
+        (await RequestsOfAsync(scene.Session, administration: true))!.Items.Should().ContainSingle()
+            .Which.EnrollmentId.Should().Be(scene.Enrollment);
+    }
+
+    /// <summary>
     /// ENR-89. A class that moves asks for a second look until the participant agrees again, and
     /// neither the class that stayed nor somebody following remotely does.
     /// </summary>
@@ -337,10 +364,13 @@ public abstract class AccommodationRequestChangeTests : IAsyncLifetime
         return await DeleteAsync(context, new SchedulingUnitOfWork(context), enrollmentId);
     }
 
-    private async Task<PagedResult<AccommodationRequestDto>?> ReadAsync(bool administration)
+    private Task<PagedResult<AccommodationRequestDto>?> ReadAsync(bool administration)
+        => RequestsOfAsync(_session.Id.Value, administration);
+
+    private async Task<PagedResult<AccommodationRequestDto>?> RequestsOfAsync(Guid sessionId, bool administration)
     {
         await using var context = _store.OpenSession();
-        return await ReadAsync(context, _session.Id.Value, administration);
+        return await ReadAsync(context, sessionId, administration);
     }
 
     private async Task<IReadOnlyList<ReplacementSlotDto>> SlotsAsync(bool administration)

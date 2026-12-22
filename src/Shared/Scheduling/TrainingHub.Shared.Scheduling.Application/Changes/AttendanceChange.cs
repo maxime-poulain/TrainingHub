@@ -6,6 +6,7 @@ using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
@@ -39,6 +40,7 @@ public static class AttendanceChange
     /// <param name="trainingSessionRepository">Where the session is loaded.</param>
     /// <param name="enrollmentRepository">Where the participants of the session are loaded.</param>
     /// <param name="sheetRepository">Where the sheet is looked for and staged.</param>
+    /// <param name="makeUpRepository">Where the guests of that class are found (ADR 0200).</param>
     /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
     /// <param name="trainerId">The caller, who must be the session's trainer.</param>
     /// <param name="trainingSessionId">The session.</param>
@@ -54,6 +56,7 @@ public static class AttendanceChange
         ITrainingSessionRepository trainingSessionRepository,
         IEnrollmentRepository enrollmentRepository,
         IAttendanceSheetRepository sheetRepository,
+        IMakeUpRepository makeUpRepository,
         ISchedulingUnitOfWork unitOfWork,
         TrainerId trainerId,
         Guid trainingSessionId,
@@ -62,6 +65,7 @@ public static class AttendanceChange
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(enrollmentRepository);
+        ArgumentNullException.ThrowIfNull(makeUpRepository);
         ArgumentNullException.ThrowIfNull(sheetRepository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
@@ -91,7 +95,9 @@ public static class AttendanceChange
 
         var enrollments = await enrollmentRepository.GetParticipantsBySessionAsync(session.Id, cancellationToken);
 
-        return await AttendanceSheet.Open(session, occurrenceId, enrollments, now).MatchAsync(
+        var makeUps = await makeUpRepository.GetByHostSessionAsync(session.Id, cancellationToken);
+
+        return await AttendanceSheet.Open(session, occurrenceId, enrollments, now, makeUps).MatchAsync(
             async sheet =>
             {
                 sheetRepository.Add(sheet);

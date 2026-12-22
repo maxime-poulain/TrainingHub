@@ -91,11 +91,18 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<MemberAppointment>> GetAppointmentsAsync(
-        UserId member, TrainerId? trainer, TrainingSessionId exceptSession, CancellationToken cancellationToken = default)
+        UserId member, TrainerId? trainer, TrainingSessionId? exceptSession, CancellationToken cancellationToken = default)
     {
-        var sessions = Appointments.Published(schedulingDbContext).Where(session => session.Id != exceptSession);
+        var sessions = Appointments.Published(schedulingDbContext);
+        if (exceptSession is not null)
+        {
+            sessions = sessions.Where(session => session.Id != exceptSession);
+        }
+
         var seats = Appointments.Confirmed(schedulingDbContext).Where(seat => seat.Participant == member);
         var attendance = await Appointments.AttendanceAsync(sessions, seats, cancellationToken);
+        attendance.AddRange(await Appointments.GuestAttendanceAsync(
+            Appointments.Guests(schedulingDbContext).Where(guest => guest.Enrollment.Participant == member), cancellationToken));
         var appointments = attendance.ConvertAll(row => row.Appointment);
         if (trainer is not null)
         {
@@ -132,8 +139,15 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+        // A class booked to make up another holds their time as any other does (ADR 0200).
+        var booked = await Appointments.Guests(schedulingDbContext)
+            .Where(guest => guest.Enrollment.Participant == member && guest.Day.PostponedAt == null)
+            .Select(guest => guest.Day.Schedule)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
         // A class the member declined no longer holds their time (ADR 0196).
-        return [.. days.Where(day => day.Teaches
+        return [.. booked, .. days.Where(day => day.Teaches
                 || enrollments.Exists(enrollment => enrollment.TrainingSessionId == day.SessionId && !enrollment.HasDeclined(day.Id)))
             .Select(day => day.Schedule)];
     }

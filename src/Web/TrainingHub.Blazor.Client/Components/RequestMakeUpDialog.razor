@@ -1,0 +1,179 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IMakeUpClient MakeUpClient
+@inject IStringLocalizer<MakeUpResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+@* One question, which class the participant would like, with a first answer that leaves it to the
+   trainer. The classes come from the API, soonest first, and naming one is a wish: nothing here
+   promises a place (ADR 0200). *@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudText Typo="Typo.subtitle2">@L["ChooseWish"]</MudText>
+            <MudRadioGroup T="Guid" @bind-Value="_wish" Class="th-make-up-wishes" aria-label="@L["ChooseWish"]">
+                <MudRadio T="Guid" Value="AnyClass" Color="Color.Primary" Class="th-make-up-any">@L["TrainerChooses"]</MudRadio>
+                @if (_page is { } page)
+                {
+                    @foreach (var candidate in page.Items)
+                    {
+                        <MudRadio @key="candidate.TrainingOccurrenceId" T="Guid" Value="candidate.TrainingOccurrenceId" Color="Color.Primary"
+                                  Class="th-make-up-candidate">
+                            <span class="d-block">@MakeUpWords.Line(L, candidate)</span>
+                            @if (MakeUpWords.Place(L, candidate.Mode, candidate.City) is { } place)
+                            {
+                                <span class="th-make-up-place">@place</span>
+                            }
+                        </MudRadio>
+                    }
+                }
+            </MudRadioGroup>
+            @if (_failed)
+            {
+                <MudAlert Severity="Severity.Warning" Class="th-make-up-classes-failed">@L["ClassesFailed"]</MudAlert>
+                <MudButton Color="Color.Primary" Class="th-make-up-classes-retry align-self-start"
+                           OnClick="@(() => LoadAsync(_currentPage))">@Common["Retry"]</MudButton>
+            }
+            else if (_page is null)
+            {
+                <MudProgressLinear Indeterminate="true" Class="th-make-up-classes-loading" aria-label="@L["ChooseWish"]" />
+            }
+            else if (_page.TotalCount == 0)
+            {
+                <MudText Typo="Typo.body2" Class="th-make-up-no-class th-make-up-aside">@L["NoClassYet"]</MudText>
+            }
+            else if (_page.TotalPages > 1)
+            {
+                <MudPagination Count="_page.TotalPages" Selected="_currentPage" SelectedChanged="LoadAsync"
+                               Class="th-make-up-classes-pages" aria-label="@L["ClassPages"]" />
+            }
+            <ul class="pl-4 th-make-up-notes">
+                <li>@L["NoteTrainerDecides"]</li>
+                <li>@L["NoteOneClass"]</li>
+                <li>@L["NoteAbsenceStays"]</li>
+            </ul>
+            @foreach (var error in _errors)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="th-make-up-error">@error</MudAlert>
+            }
+            @if (_stale)
+            {
+                <MudText Typo="Typo.body2" Class="th-make-up-stale">@L["StaleHint"]</MudText>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Class="th-make-up-dismiss">@(_stale ? L["Close"] : Common["Cancel"])</MudButton>
+        @if (!_stale)
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="_sending" OnClick="SendAsync" Class="th-make-up-send">
+                @if (_sending)
+                {
+                    <MudProgressCircular Class="ms-n1 me-2" Size="Size.Small" Indeterminate="true" />
+                }
+                @L["SendRequest"]
+            </MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    // The empty identifier names no class, so it stands for the choice left to the trainer.
+    private static readonly Guid AnyClass = Guid.Empty;
+
+    // A wish stays chosen while the member reads another page, so every class read is remembered.
+    private readonly Dictionary<Guid, Guid> _sessions = [];
+    private PagedHttpResponseOfMakeUpClassHttpResponse? _page;
+    private Guid _wish = AnyClass;
+    private int _currentPage = 1;
+    private int _request;
+    private bool _failed;
+    private bool _sending;
+    private bool _stale;
+    private IReadOnlyList<string> _errors = [];
+
+    /// <summary>The enrollment marked absent.</summary>
+    [Parameter, EditorRequired]
+    public Guid EnrollmentId { get; set; }
+
+    /// <summary>The class missed.</summary>
+    [Parameter, EditorRequired]
+    public Guid MissedOccurrenceId { get; set; }
+
+    /// <summary>Has the page behind read the enrollment again.</summary>
+    [Parameter, EditorRequired]
+    public Func<Task> Changed { get; set; } = null!;
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => LoadAsync(1);
+
+    private async Task LoadAsync(int number)
+    {
+        var request = ++_request;
+        _currentPage = number;
+        _page = null;
+        _failed = false;
+        try
+        {
+            var page = await MakeUpClient.GetMakeUpClassesAsync(EnrollmentId, MissedOccurrenceId, number, null);
+            if (request == _request)
+            {
+                _page = page;
+                page.Items.ForEach(candidate => _sessions[candidate.TrainingOccurrenceId] = candidate.TrainingSessionId);
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            _failed |= request == _request;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task SendAsync()
+    {
+        if (_sending)
+        {
+            return;
+        }
+
+        _sending = true;
+        _errors = [];
+        try
+        {
+            await MakeUpClient.RequestMakeUpAsync(new RequestMakeUpHttpRequest
+            {
+                EnrollmentId = EnrollmentId,
+                TrainingOccurrenceId = MissedOccurrenceId,
+                WishedClass = _wish == AnyClass
+                    ? null
+                    : new MakeUpClassHttpRequest { TrainingSessionId = _sessions[_wish], TrainingOccurrenceId = _wish }
+            });
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch (ApiException<ProblemDetails> refusal)
+        {
+            _errors = [.. ProblemDetailsMessages.Read(refusal.Result, L["RequestRefused"])];
+            _stale = MakeUps.IsStale(refusal);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            _errors = [L["RequestFailed"]];
+            _stale = true;
+        }
+        finally
+        {
+            _sending = false;
+        }
+
+        if (_stale || _errors.Count == 0)
+        {
+            await Changed();
+        }
+    }
+}

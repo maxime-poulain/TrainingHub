@@ -332,6 +332,20 @@ public interface INotificationComposer
     Notification ReturnedFromBreakForTheTrainer(
         string? language, string recipient, string participant, string? title, int restoredClasses, DateTimeOffset? nextStart);
 
+    /// <summary>Tells a participant what became of the class they asked to make up (ADR 0200).</summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The participant's name, as the greeting should say it.</param>
+    /// <param name="changed">The step, among Proposed, Refused, Booked, Moved and Reopened.</param>
+    /// <param name="enrollmentId">Their enrollment, whose page answers a proposal and gives the way in.</param>
+    Notification MakeUpChanged(string? language, string recipient, MakeUpNotice changed, Guid enrollmentId);
+
+    /// <summary>Tells a trainer that a participant asks to make up a class, or what became of it (ADR 0200).</summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The trainer's name, as the greeting should say it.</param>
+    /// <param name="participant">The participant's name, or their address when the account states none.</param>
+    /// <param name="changed">The step, among Requested, Booked, Canceled and Reopened.</param>
+    Notification MakeUpChangedForTheTrainer(string? language, string recipient, string participant, MakeUpNotice changed);
+
     /// <summary>Tells a trainer that a participant gave their seat in one of their sessions back.</summary>
     /// <remarks>
     /// Only for a participant's own choice: a seat given back for an erased account is not announced

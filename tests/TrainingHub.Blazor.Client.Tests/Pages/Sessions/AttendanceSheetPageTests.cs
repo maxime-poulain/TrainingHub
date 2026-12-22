@@ -620,6 +620,43 @@ public sealed class AttendanceSheetPageTests : ComponentTest
         }
     }
 
+    /// <summary>ATT-34, ATT-37. A guest is named as one, marked like anybody else and announced as never graded here.</summary>
+    [Theory]
+    [InlineData("en", "Guest", "never graded here")]
+    [InlineData("fr", "Invité", "sans évaluation ici")]
+    [InlineData("ru", "Гость", "оценка не ставится")]
+    public void AGuest_IsNamedAsOne_AndMarkedLikeAnybodyElse(string culture, string guest, string ungraded)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var sheet = Sheet();
+            var visitor = new AttendanceEntryHttpResponse
+            {
+                EnrollmentId = Guid.CreateVersion7(),
+                Firstname = "Grace",
+                Lastname = "Hopper",
+                Seat = "Onsite",
+                Mark = "NotRecorded",
+                IsGuest = true
+            };
+            sheet.Entries = [_entry, visitor];
+            Read(sheet);
+
+            var rows = Page().FindAll(".th-attendance-row");
+
+            rows[0].QuerySelectorAll(".th-attendance-guest").Should().BeEmpty();
+            rows[1].QuerySelector(".th-attendance-guest")!.TextContent.Trim().Should().Be(guest);
+            rows[1].QuerySelector(".th-attendance-guest-note")!.TextContent.Should().Contain(ungraded);
+            rows[1].QuerySelectorAll("button").Should().HaveCount(3);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     /// <summary>With everyone on break, the sheet says nobody is expected rather than that nobody enrolled.</summary>
     [Fact]
     public void WithEveryoneOnBreak_NobodyIsExpected()

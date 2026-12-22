@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.DomainEvents;
 using AwesomeAssertions;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
@@ -514,7 +515,7 @@ public sealed class AttendanceSheetTests
         var original = sheet.Evaluations.Should().ContainSingle().Which;
         original.Score.Value.Should().Be(6);
         original.RecordedAt.Should().Be(FirstDayStart);
-        sheet.DomainEvents.Should().BeEmpty();
+        sheet.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<AbsenceCorrectedDomainEvent>();
         sheet.DeclareNotGiven(NotGivenCause.Other, null, FirstDayEnd).ShouldBeSuccess();
         sheet.Evaluate(Evaluations.Of(id, 8, null, [], FirstDayEnd), status)
             .ShouldContainError(AttendanceSheetErrorCodes.AttendanceRequired);
@@ -571,7 +572,7 @@ public sealed class AttendanceSheetTests
             AttendanceCorrection.Create(AttendanceMark.Absent, AttendanceMark.Late, Author, late).ShouldBeSuccess(),
             AttendanceCorrection.Create(AttendanceMark.Late, AttendanceMark.Present, Author, FirstDayEnd).ShouldBeSuccess());
         current.Corrections[0].IsAdministrative.Should().BeFalse();
-        sheet.DomainEvents.Should().BeEmpty();
+        sheet.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<AbsenceCorrectedDomainEvent>();
     }
 
     /// <summary>First entry, correction and observation share both boundaries, even before settlement.</summary>
@@ -652,7 +653,7 @@ public sealed class AttendanceSheetTests
             AttendanceObservation.Create(limit, FirstDayEnd).ShouldBeSuccess());
         entry.Corrections.Should().ContainSingle();
         sheet.Evaluations.Should().BeEmpty();
-        sheet.DomainEvents.Should().BeEmpty();
+        sheet.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<AbsenceCorrectedDomainEvent>();
     }
 
     /// <summary>A stored correction must join two recorded marks and the history must reach the current mark.</summary>
@@ -715,7 +716,7 @@ public sealed class AttendanceSheetTests
         entry.Corrections[^1].Author.Should().Be(administrator);
         entry.Corrections[^1].IsAdministrative.Should().BeTrue();
         entry.Corrections[^1].Reason.Should().Be(Reason);
-        sheet.DomainEvents.Should().BeEmpty();
+        sheet.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<AbsenceCorrectedDomainEvent>();
     }
 
     /// <summary>Settlement and expiry of the trainer's window leave administrative corrections open.</summary>
@@ -953,7 +954,7 @@ public sealed class AttendanceSheetTests
         entry.Mark.Should().Be(AttendanceMark.Present);
         entry.IsMarkLocked.Should().BeTrue();
         entry.Corrections.Single().Reason.Should().Be(Reason);
-        sheet.DomainEvents.Should().BeEmpty();
+        sheet.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<AbsenceCorrectedDomainEvent>();
     }
 
     /// <summary>Refuse a foreign owner and enforce the exclusive deadline without changing the sheet.</summary>
@@ -1169,7 +1170,7 @@ public sealed class AttendanceSheetTests
             .ShouldContainError(ErrorCodes.ConcurrencyConflict);
         sheet.Entries.Single().Should().BeSameAs(entry);
         sheet.Reviews.Single().Accepted.Should().BeNull();
-        sheet.DomainEvents.Should().BeEmpty();
+        sheet.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<AbsenceCorrectedDomainEvent>();
 
         sheet.DecideAttendanceReview(id, ReviewedMark.Create("Absent", entry.Corrections.Count).ShouldBeSuccess(), submitted, false, true, Reason,
             administrator, submitted.AddMinutes(4)).ShouldBeSuccess();

@@ -5,6 +5,7 @@ using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
@@ -28,6 +29,7 @@ public sealed class OpenAttendanceSheetCommand : ICommand<Result>
 /// <param name="trainingSessionRepository">Where sessions are found.</param>
 /// <param name="enrollmentRepository">Where the participants of a session are found.</param>
 /// <param name="sheetRepository">Where sheets are found and staged.</param>
+/// <param name="makeUpRepository">Where the guests of a class are found (ADR 0200).</param>
 /// <param name="currentUserService">The caller, as a trainer.</param>
 /// <param name="timeProvider">The clock, read once.</param>
 /// <param name="unitOfWork">Scheduling's unit of work (ADR 0114).</param>
@@ -35,6 +37,7 @@ public sealed class OpenAttendanceSheetCommandHandler(
     ITrainingSessionRepository trainingSessionRepository,
     IEnrollmentRepository enrollmentRepository,
     IAttendanceSheetRepository sheetRepository,
+    IMakeUpRepository makeUpRepository,
     ICurrentUserService currentUserService,
     TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork)
@@ -54,6 +57,7 @@ public sealed class OpenAttendanceSheetCommandHandler(
             trainingSessionRepository,
             enrollmentRepository,
             sheetRepository,
+            makeUpRepository,
             unitOfWork,
             TrainerId.Create(currentUserService.TrainerId),
             request.TrainingSessionId,

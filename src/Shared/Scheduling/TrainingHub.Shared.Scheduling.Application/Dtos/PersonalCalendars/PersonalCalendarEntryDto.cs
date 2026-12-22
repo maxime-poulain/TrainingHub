@@ -15,4 +15,5 @@ public sealed record PersonalCalendarEntryDto(
     DateTimeOffset? EndsAt,
     bool Overlaps,
     bool ShortTrip,
-    bool OnBreak = false);
+    bool OnBreak = false,
+    bool IsMakeUp = false);

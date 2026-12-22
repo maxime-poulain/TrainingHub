@@ -12,7 +12,7 @@ public static class AttendanceSupport
     {
         ArgumentNullException.ThrowIfNull(sheet);
         return sheet.Outcome?.Kind == OccurrenceOutcome.GivenName
-               && sheet.Entries.Any(entry => entry.Mark == AttendanceMark.Absent);
+               && sheet.Entries.Any(entry => !entry.IsGuest && entry.Mark == AttendanceMark.Absent);
     }
 
     /// <summary>Identify the one sheet on which to offer support for each enrollment (ATT-28).</summary>
@@ -33,11 +33,11 @@ public static class AttendanceSupport
                                          && day.Outcome?.Kind == OccurrenceOutcome.GivenName
                                          && !ParticipantRetention.AttendanceExpired(day.Schedule.EndsAt, day.Outcome, now))
             .SelectMany(day => day.Entries)
-            .Where(entry => entry.Mark == AttendanceMark.Absent)
+            .Where(entry => !entry.IsGuest && entry.Mark == AttendanceMark.Absent)
             .CountBy(entry => entry.EnrollmentId)
             .ToDictionary();
 
-        return sheet.Entries.Where(entry => entry.Mark == AttendanceMark.Absent && prior.GetValueOrDefault(entry.EnrollmentId) == 1)
+        return sheet.Entries.Where(entry => !entry.IsGuest && entry.Mark == AttendanceMark.Absent && prior.GetValueOrDefault(entry.EnrollmentId) == 1)
             .Select(entry => entry.EnrollmentId).ToHashSet();
     }
 }

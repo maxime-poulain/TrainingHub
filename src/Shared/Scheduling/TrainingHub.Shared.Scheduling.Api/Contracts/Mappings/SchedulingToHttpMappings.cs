@@ -1,5 +1,6 @@
 using TrainingHub.Shared.Scheduling.Api.Contracts.Attendance;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
+using TrainingHub.Shared.Scheduling.Api.Contracts.MakeUps;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
@@ -47,6 +48,7 @@ public static class SchedulingToHttpMappings
                     Firstname = entry.Firstname,
                     Lastname = entry.Lastname,
                     Seat = entry.Seat,
+                    IsGuest = entry.IsGuest,
                     OfferSupport = entry.OfferSupport,
                     Mark = entry.Mark,
                     AttendedMinutes = entry.AttendedMinutes,
@@ -202,7 +204,7 @@ public static class SchedulingToHttpMappings
         AccessInstructions = place.AccessInstructions
     };
 
-    private static SessionAccessHttpResponse ToHttp(this SessionAccessDto access) => new()
+    internal static SessionAccessHttpResponse ToHttp(this SessionAccessDto access) => new()
     {
         VenueName = access.VenueName,
         Street = access.Street,
@@ -265,6 +267,7 @@ public static class SchedulingToHttpMappings
                     Present = summary.Present,
                     Late = summary.Late,
                     Absent = summary.Absent,
+                    MadeUp = summary.MadeUp,
                     Unknown = summary.Unknown,
                     Undelivered = summary.Undelivered,
                     Pending = summary.Pending,
@@ -303,6 +306,13 @@ public static class SchedulingToHttpMappings
             CanLeave = enrollment.CanLeave,
             CanTransfer = enrollment.CanTransfer,
             ParticipationBreak = enrollment.ParticipationBreak?.ToHttp(),
+            MakeUps = enrollment.MakeUps.ToHttp(),
+            MakeUpOpportunities = [.. enrollment.MakeUpOpportunities.Select(absence => new MakeUpOpportunityHttpResponse
+            {
+                TrainingOccurrenceId = absence.TrainingOccurrenceId,
+                StartsAt = absence.StartsAt,
+                ClosesAt = absence.ClosesAt
+            })],
             CanRequestBreak = enrollment.CanRequestBreak,
             CanReturnFromBreak = enrollment.CanReturnFromBreak,
             Reconfirmed = enrollment.Reconfirmed,

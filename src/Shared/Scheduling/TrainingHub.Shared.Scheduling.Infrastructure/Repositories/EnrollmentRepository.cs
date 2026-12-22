@@ -21,6 +21,16 @@ public sealed class EnrollmentRepository(SchedulingDbContext schedulingDbContext
             .ConfigureAwait(false);
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<Enrollment>> GetGuestsAsync(
+        IReadOnlyCollection<EnrollmentId> ids, CancellationToken cancellationToken = default)
+        => ids.Count == 0
+            ? []
+            : await schedulingDbContext.Enrollments
+                .Where(enrollment => ids.Contains(enrollment.Id))
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<Enrollment>> GetConfirmedByParticipantAsync(
         UserId participant,
         CancellationToken cancellationToken = default)

@@ -1,0 +1,219 @@
+@page "/make-ups"
+@attribute [Authorize(Policy = SessionPolicies.Trainer)]
+@using TrainingHub.Blazor.Client.Components
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IMakeUpRequestClient MakeUpRequestClient
+@inject ITrainerStandingSource StandingSource
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<MakeUpResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+@* What participants marked absent ask of the trainers of their training, the oldest request first,
+   with the guests still expected. Several trainers may read one request, so an answer can arrive
+   too late: the refusal is shown and the page read again (ENR-76, ADR 0200). *@
+<PageTitle>@L["RequestsTitle"] — TrainingHub</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="my-4">
+    <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">@L["RequestsTitle"]</MudText>
+    <MudText Typo="Typo.body1" Class="mb-4 th-make-up-intro">@L["RequestsIntro"]</MudText>
+    @if (_standing.IsSuspended)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-4 th-make-up-readonly">@L["RequestsReadOnly"]</MudAlert>
+    }
+
+    @if (_failed)
+    {
+        <MudAlert Severity="Severity.Error" Class="th-make-up-requests-failed">@L["RequestsLoadFailed"]</MudAlert>
+        <MudButton Color="Color.Primary" Class="mt-2 th-make-up-requests-retry" OnClick="LoadAsync">@Common["Retry"]</MudButton>
+    }
+    else if (_page is null)
+    {
+        <MudStack AlignItems="AlignItems.Center" Class="my-8">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" Class="th-make-up-requests-loading" aria-label="@L["RequestsTitle"]" />
+        </MudStack>
+    }
+    else if (_page.Items.Count == 0)
+    {
+        <MudPaper Elevation="0" Class="pa-8 d-flex flex-column align-center th-make-up-requests-none">
+            <MudIcon Icon="@Icons.Material.Filled.EventRepeat" Style="font-size: 6rem;" Class="mb-4" />
+            <MudText Typo="Typo.body1" Align="Align.Center">@L["NoRequest"]</MudText>
+        </MudPaper>
+    }
+    else
+    {
+        <MudStack Spacing="3">
+            @foreach (var request in _page.Items)
+            {
+                <MudCard @key="request.Id" Outlined="true" Class="th-make-up-request">
+                    <MudCardContent>
+                        <MudStack Row="true" Wrap="Wrap.Wrap" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Start">
+                            <div>
+                                <MudText Typo="Typo.h6" HtmlTag="h2" Class="th-make-up-participant">@NameOf(request)</MudText>
+                                <MudText Typo="Typo.body2" Class="th-make-up-training">@(request.TrainingTitle ?? L["TrainingGone"].Value)</MudText>
+                            </div>
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@ColorOf(request)" Class="ma-0 th-make-up-status">
+                                @L[$"Status{request.Status}"]
+                            </MudChip>
+                        </MudStack>
+                        <MudText Typo="Typo.body2" Class="mt-2 th-make-up-missed">
+                            @(request.MissedNumber is { } number
+                                ? L["MissedNumbered", number, SessionTimes.Day(request.MissedStart), SessionTimes.Time(request.MissedStart)]
+                                : L["MissedOn", SessionTimes.Day(request.MissedStart), SessionTimes.Time(request.MissedStart)])
+                        </MudText>
+                        <MudText Typo="Typo.caption" Class="d-block mb-2 th-make-up-aside">
+                            @L["RequestReceived", SessionTimes.Day(request.RequestedAt), SessionTimes.Day(request.ClosesAt)]
+                        </MudText>
+                        @if (request.Class is { } named)
+                        {
+                            @if (request is { Status: MakeUps.Requested, Reopened: false, ConfirmBy: null })
+                            {
+                                <MudText Typo="Typo.caption" Class="d-block th-make-up-considered">@L["ClassConsidered"]</MudText>
+                            }
+                            <MakeUpClass Class="named" Seat="@request.Seat" Lost="@(request is { Status: MakeUps.Requested, Reopened: true })" />
+                        }
+                        @if (StandingOf(request) is { } standing)
+                        {
+                            <MudText Typo="Typo.body2" Class="mt-1 th-make-up-standing">@standing</MudText>
+                        }
+                    </MudCardContent>
+                    @if (request.Status == MakeUps.Requested && !_standing.IsSuspended)
+                    {
+                        <MudCardActions>
+                            <MudButton Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small" Disabled="_busy" Class="th-make-up-propose"
+                                       OnClick="@(() => ProposeAsync(request))">@L["Propose"]</MudButton>
+                            <MudButton Color="Color.Error" Size="Size.Small" Disabled="_busy" Class="th-make-up-refuse"
+                                       OnClick="@(() => RefuseAsync(request))">@L["Refuse"]</MudButton>
+                        </MudCardActions>
+                    }
+                </MudCard>
+            }
+        </MudStack>
+        @if (_page.TotalPages > 1)
+        {
+            <MudStack AlignItems="AlignItems.Center" Class="mt-6">
+                <MudPagination Count="_page.TotalPages" Selected="_currentPage" SelectedChanged="GoToPageAsync"
+                               Class="th-make-up-requests-pages" aria-label="@L["RequestPages"]" />
+            </MudStack>
+        }
+    }
+</MudContainer>
+
+@code {
+    private PagedHttpResponseOfMakeUpRequestHttpResponse? _page;
+    private TrainerStanding _standing = TrainerStanding.Active;
+    private int _currentPage = 1;
+    private int _request;
+    private bool _failed;
+    private bool _busy;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _standing = await StandingSource.GetAsync();
+        await LoadAsync();
+    }
+
+    private Task GoToPageAsync(int page)
+    {
+        _currentPage = page;
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var request = ++_request;
+        _page = null;
+        _failed = false;
+        try
+        {
+            var page = await MakeUpRequestClient.GetMakeUpRequestsAsync(_currentPage, null);
+            if (request != _request)
+            {
+                return;
+            }
+
+            // The last request of a page can be answered between two reads.
+            if (page.Items.Count == 0 && _currentPage > 1 && _currentPage > page.TotalPages)
+            {
+                _currentPage = Math.Max(1, page.TotalPages);
+                await LoadAsync();
+                return;
+            }
+
+            _page = page;
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            _failed |= request == _request;
+        }
+    }
+
+    private string NameOf(MakeUpRequestHttpResponse request) =>
+        string.IsNullOrWhiteSpace(request.Firstname) && string.IsNullOrWhiteSpace(request.Lastname)
+            ? L["UnnamedParticipant"]
+            : $"{request.Firstname} {request.Lastname}".Trim();
+
+    private string? StandingOf(MakeUpRequestHttpResponse request) => (request switch
+    {
+        { Status: MakeUps.Requested, Reopened: true } => L["RequestReopened"],
+        { Status: MakeUps.Requested, ConfirmBy: not null } => L["RequestLapsed"],
+        { Status: MakeUps.Requested, Class: null } => L["RequestAnyClass"],
+        { Status: MakeUps.Proposed, ConfirmBy: { } deadline } => L["RequestProposed", SessionTimes.Day(deadline), SessionTimes.Time(deadline)],
+        { Status: MakeUps.Booked } => L["RequestBooked"],
+        _ => null
+    })?.Value;
+
+    private static Color ColorOf(MakeUpRequestHttpResponse request) => request.Status switch
+    {
+        MakeUps.Booked => Color.Success,
+        MakeUps.Requested => Color.Warning,
+        _ => Color.Default
+    };
+
+    private async Task ProposeAsync(MakeUpRequestHttpResponse request)
+    {
+        if (await MakeUps.ProposeAsync(DialogService, L["ProposeTitle", NameOf(request)], request, LoadAsync))
+        {
+            Snackbar.Add(L["ProposalSent"], Severity.Success);
+        }
+    }
+
+    private async Task RefuseAsync(MakeUpRequestHttpResponse request)
+    {
+        if (await DialogService.ShowMessageBoxAsync(L["RefuseTitle"], L["RefuseExplanation", NameOf(request)].Value,
+            yesText: L["Refuse"], cancelText: Common["Cancel"]) != true)
+        {
+            return;
+        }
+
+        // The click that opened the dialog was drawn long ago, so the busy state asks to be drawn.
+        _busy = true;
+        StateHasChanged();
+        try
+        {
+            await MakeUpRequestClient.RefuseMakeUpAsync(request.Id);
+            Snackbar.Add(L["RefusedMessage"], Severity.Success);
+        }
+        catch (ApiException<ProblemDetails> refusal)
+        {
+            foreach (var message in ProblemDetailsMessages.Read(refusal.Result, L["AnswerRefused"]))
+            {
+                Snackbar.Add(message, Severity.Error);
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            Snackbar.Add(L["AnswerFailed"], Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await LoadAsync();
+    }
+}

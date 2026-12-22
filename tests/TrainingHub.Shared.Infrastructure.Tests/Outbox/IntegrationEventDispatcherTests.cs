@@ -78,6 +78,9 @@ public sealed class IntegrationEventDispatcherTests
         new ParticipationBreakDecidedIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), true, 2,
             DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(14)),
+        new MakeUpChangedIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Proposed",
+            DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(14), DateTimeOffset.UnixEpoch.AddDays(1), DateTimeOffset.UnixEpoch.AddDays(90)),
         new ParticipantReturnedFromBreakIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1, DateTimeOffset.UnixEpoch),
         new NewDateReminderDueIntegrationEvent(
@@ -110,7 +113,7 @@ public sealed class IntegrationEventDispatcherTests
 
     private static IntegrationEventDispatcher CreateSut(
         params IIntegrationEventHandler<TrainerCreatedIntegrationEvent>[] consumers) =>
-        new(consumers, [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
+        new(consumers, [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
 
     private static Mock<IIntegrationEventHandler<TrainerCreatedIntegrationEvent>> CreateConsumer(string name)
     {

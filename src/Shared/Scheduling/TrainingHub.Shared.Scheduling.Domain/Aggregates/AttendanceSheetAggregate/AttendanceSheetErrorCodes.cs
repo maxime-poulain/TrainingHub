@@ -65,6 +65,9 @@ public static class AttendanceSheetErrorCodes
     /// <summary>Only a present or late participant can be evaluated.</summary>
     public static readonly ErrorCode AttendanceRequired = new("AttendanceSheet.AttendanceRequired");
 
+    /// <summary>A participant making up a class is not evaluated by the session that hosts them.</summary>
+    public static readonly ErrorCode GuestNotEvaluated = new("AttendanceSheet.GuestNotEvaluated");
+
     /// <summary>Attendance recording is closed for this occurrence.</summary>
     public static readonly ErrorCode RecordingClosed = new("AttendanceSheet.RecordingClosed");
 

@@ -1,7 +1,9 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Dtos.PersonalCalendars;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
@@ -272,6 +274,52 @@ public class PersonalCalendarExportTests
 
         async Task<string> StandingOfAsync(TrainerId trainer) =>
             (await ExportAsync(query, Caller(account, trainer))).Commitments.Should().ContainSingle().Which.Standing;
+    }
+
+    /// <summary>
+    /// A class booked in another session is the member's until they lose it, and the next file then corrects the last
+    /// one. A class merely proposed was never theirs (CAL-13, CAL-16, ENR-80).
+    /// </summary>
+    [Theory]
+    [InlineData("Proposed", null)]
+    [InlineData("ProposedThenCanceled", null)]
+    [InlineData("Booked", ExportedCommitmentDto.Held)]
+    [InlineData("Moved", ExportedCommitmentDto.GivenUp)]
+    [InlineData("GivenUp", ExportedCommitmentDto.GivenUp)]
+    [InlineData("Canceled", ExportedCommitmentDto.Canceled)]
+    public async Task AMakeUpClass_IsHeldOnceBooked_AndCorrectedOnceLost(string step, string? standing)
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var member = UserId.Generate();
+        var scene = await PublishedSessions.MissedClassAsync(store, member, laterHostClass: true);
+        await PublishedSessions.BookMakeUpAsync(store, scene, member, confirm: !step.StartsWith("Proposed", StringComparison.Ordinal));
+        await using (var write = store.OpenSession())
+        {
+            var makeUp = await write.MakeUps.SingleAsync();
+            var host = (await new TrainingSessionRepository(write).GetByIdAsync(TrainingSessionId.Create(scene.Host)))!;
+            var calendar = (await new TrainerCalendarRepository(write).GetByTrainerIdAsync(scene.HostTrainer))!;
+            var hostClass = TrainingOccurrenceId.Create(scene.HostClass);
+            var later = OccurrenceSchedule.Create(scene.HostSchedule.StartsAt.AddDays(7), scene.HostSchedule.EndsAt.AddDays(7)).ShouldBeSuccess();
+            (step switch
+            {
+                "Moved" => TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                        host, calendar, hostClass, later, RescheduleReason.Planned, UserId.Generate(), scene.Asked)
+                    .Bind(() => EnrollmentDomainService.MoveMakeUp(host, makeUp, scene.Asked)),
+                "GivenUp" => EnrollmentDomainService.CancelMakeUp(host, makeUp, scene.Asked),
+                "Canceled" or "ProposedThenCanceled" => TrainingSessionPlanningDomainService.CancelOccurrence(
+                        host, calendar, hostClass, Cancellations.ByTheTrainer(scene.Asked), [])
+                    .Bind(() => EnrollmentDomainService.ReopenMakeUp(makeUp, scene.Asked)),
+                _ => Result.Success()
+            }).ShouldBeSuccess();
+            await write.SaveChangesAsync();
+        }
+
+        await using var read = store.OpenSession();
+        var commitments = (await ExportAsync(Query(read, now: scene.Asked), Caller(member))).Commitments;
+
+        commitments.Should().HaveCount(standing is null ? 2 : 3, "their own two classes are there whatever becomes of the other");
+        commitments.Where(item => item.TrainingOccurrenceId == scene.HostClass).Select(item => (item.Role, item.Standing))
+            .Should().Equal(standing is null ? [] : [("Participant", standing)]);
     }
 
     /// <summary>A member who never enrolled has nothing to export, and neither has one whose record has expired.</summary>

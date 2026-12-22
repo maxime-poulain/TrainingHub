@@ -1,0 +1,53 @@
+@using TrainingHub.Blazor.Client.Components.Sessions
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<MakeUpResources> L
+
+@* The class another session gives, read the same way by the participant and by the trainer. A class
+   that awaits a new date, or that can no longer serve, is no appointment: its slot is struck
+   through and never drawn as a ticket (ADR 0186, ADR 0200). *@
+<div class="th-make-up-class">
+    @if (Lost)
+    {
+        <MudText Typo="Typo.body2" Class="th-reschedule-previous th-make-up-lost">
+            @L["ClassLost", SessionTimes.Day(Class.StartsAt), SessionTimes.Time(Class.StartsAt)]
+        </MudText>
+    }
+    else if (Class.AwaitsNewDate)
+    {
+        <MudText Typo="Typo.body2" Color="Color.Warning" Class="th-make-up-postponed">
+            @L["ClassFormerSlot", SessionTimes.Day(Class.StartsAt), SessionTimes.Time(Class.StartsAt)]
+        </MudText>
+    }
+    else if (Class.EndsAt is { } end)
+    {
+        <DayTicket StartsAt="Class.StartsAt" EndsAt="end" Class="th-make-up-day">
+            @if (Place is { } place)
+            {
+                <span class="th-make-up-place">@place</span>
+            }
+        </DayTicket>
+    }
+    else
+    {
+        <MudText Typo="Typo.body2" Class="th-make-up-day">
+            @L["ClassStart", SessionTimes.Day(Class.StartsAt), SessionTimes.Time(Class.StartsAt)]
+        </MudText>
+    }
+</div>
+
+@code {
+    /// <summary>The class, as the API answers it.</summary>
+    [Parameter, EditorRequired]
+    public MakeUpClassHttpResponse Class { get; set; } = null!;
+
+    /// <summary>The seat chosen, once there is one: it says how the class is followed instead of how it may be.</summary>
+    [Parameter]
+    public string? Seat { get; set; }
+
+    /// <summary>Whether the class can no longer make up for the missed one.</summary>
+    [Parameter]
+    public bool Lost { get; set; }
+
+    private string? Place => MakeUpWords.Place(L, Seat ?? Class.Mode, Class.City);
+}

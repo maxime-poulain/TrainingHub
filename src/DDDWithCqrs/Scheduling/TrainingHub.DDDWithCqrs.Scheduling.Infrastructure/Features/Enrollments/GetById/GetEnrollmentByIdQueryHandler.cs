@@ -29,6 +29,7 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments
 /// <param name="exclusions">Exclusion refunds for the participant.</param>
 /// <param name="refunds">Refunds after cancellation or completion.</param>
 /// <param name="feedback">The open surveys that invite the participant (ADR 0204).</param>
+/// <param name="makeUps">The classes the participant makes up in another session (ADR 0200).</param>
 /// <param name="timeProvider">The clock for enrollment activity and access.</param>
 public sealed class GetEnrollmentByIdQueryHandler(
     SchedulingDbContext schedulingDbContext,
@@ -39,6 +40,7 @@ public sealed class GetEnrollmentByIdQueryHandler(
     IExclusionRefundQuery exclusions,
     IEnrollmentRefundQuery refunds,
     IFeedbackInvitationQuery feedback,
+    IMakeUpQuery makeUps,
     TimeProvider timeProvider)
     : IQueryHandler<GetEnrollmentByIdQuery, EnrollmentDto?>
 {
@@ -84,7 +86,8 @@ public sealed class GetEnrollmentByIdQueryHandler(
 
         var evidence = await schedulingDbContext.AttendanceSheets.AsNoTracking()
             .Where(sheet => sheet.TrainingSessionId == sessionId).ToListAsync(cancellationToken);
-        var participation = detail.WithParticipation(evidence, now);
+        var participation = detail.WithParticipation(evidence, now)
+            .WithMakeUps(await makeUps.GetByEnrollmentAsync(detail.Id, now, cancellationToken), evidence, now);
         return participation.CanHaveStatement(now)
             ? await participation.WithStatementAsync(evidence, names, currentUserService.UserId, now, cancellationToken)
             : participation;

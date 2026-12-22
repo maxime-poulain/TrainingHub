@@ -15,6 +15,7 @@ using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
@@ -106,6 +107,9 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<TrainerReplacementChange>()
             .AddScoped<OccurrenceCancellationChange>()
             .AddScoped<OccurrenceVenueChange>()
+            .AddScoped<MakeUpChange>()
+            .AddScoped<IMakeUpRepository, MakeUpRepository>()
+            .AddScoped<IMakeUpQuery, MakeUpQuery>()
             .AddScoped<IPersonalCalendarQuery, PersonalCalendarQuery>()
             .AddScoped<IReplacementScheduleQuery, ReplacementScheduleQuery>()
             .AddScoped<ITrainerCalendarRepository, TrainerCalendarRepository>()
@@ -240,6 +244,10 @@ public static class SchedulingServiceCollectionExtensions
                 NotifyParticipantWhenParticipationBreakDecidedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantReturnedFromBreakIntegrationEvent>,
                 NotifyTrainerWhenParticipantReturnedFromBreakIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<MakeUpChangedIntegrationEvent>,
+                NotifyParticipantWhenMakeUpChangedIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<MakeUpChangedIntegrationEvent>,
+                NotifyTrainerWhenMakeUpChangedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantLeftIntegrationEvent>,
                 NotifyTrainerWhenParticipantLeftIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>,

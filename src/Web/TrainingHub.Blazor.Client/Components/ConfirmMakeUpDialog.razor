@@ -1,0 +1,146 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IMakeUpClient MakeUpClient
+@inject IDialogService DialogService
+@inject IStringLocalizer<MakeUpResources> L
+@inject IStringLocalizer<EnrollmentResources> Enrollments
+@inject IStringLocalizer<CommonResources> Common
+
+@* What the participant agrees to: one class, one seat, until a deadline. The start they read goes
+   with the answer, so a class moved since is refused (ENR-77), and a full room is read here, where
+   the other seat can still be chosen (ADR 0200). *@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            @if (MakeUp.Class is { } proposed)
+            {
+                <MakeUpClass Class="proposed" />
+            }
+            @if (_seats.Count > 1)
+            {
+                <MudText Typo="Typo.subtitle2">@L["ChooseSeat"]</MudText>
+                <MudRadioGroup T="string" @bind-Value="_seat" Class="th-make-up-seats" aria-label="@L["ChooseSeat"]">
+                    @foreach (var seat in _seats)
+                    {
+                        <MudRadio T="string" Value="@seat" Color="Color.Primary">@L[$"Mode{seat}"]</MudRadio>
+                    }
+                </MudRadioGroup>
+            }
+            @if (MakeUp.ConfirmBy is { } deadline)
+            {
+                <MudAlert Severity="Severity.Info" Class="th-make-up-deadline">
+                    @L["ConfirmBefore", SessionTimes.Day(deadline), SessionTimes.Time(deadline)]
+                </MudAlert>
+            }
+            <ul class="pl-4 th-make-up-notes">
+                @if (_seats.Contains(MakeUps.Onsite))
+                {
+                    <li>@L["NotePlaceChecked"]</li>
+                }
+                <li>@L["NoteOneClass"]</li>
+                <li>@L["NoteAbsenceStays"]</li>
+            </ul>
+            @foreach (var error in _errors)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="th-make-up-error">@error</MudAlert>
+            }
+            @if (_stale)
+            {
+                <MudText Typo="Typo.body2" Class="th-make-up-stale">@L["StaleHint"]</MudText>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Class="th-make-up-dismiss">@(_stale ? L["Close"] : Common["Cancel"])</MudButton>
+        @if (!_stale)
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(_seat is null || _sending)" OnClick="ConfirmAsync"
+                       Class="th-make-up-confirm-place">
+                @if (_sending)
+                {
+                    <MudProgressCircular Class="ms-n1 me-2" Size="Size.Small" Indeterminate="true" />
+                }
+                @L["ConfirmPlace"]
+            </MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private List<string> _seats = [];
+    private string? _seat;
+    private bool _sending;
+    private bool _stale;
+    private IReadOnlyList<string> _errors = [];
+
+    /// <summary>The make-up whose class is proposed.</summary>
+    [Parameter, EditorRequired]
+    public MakeUpHttpResponse MakeUp { get; set; } = null!;
+
+    /// <summary>Has the page behind read the enrollment again.</summary>
+    [Parameter, EditorRequired]
+    public Func<Task> Changed { get; set; } = null!;
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        _seats = MakeUp.Class?.Mode switch
+        {
+            MakeUps.Hybrid => [MakeUps.Onsite, MakeUps.Remote],
+            { } mode => [mode],
+            null => []
+        };
+        _seat ??= _seats.FirstOrDefault();
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task ConfirmAsync()
+    {
+        if (_seat is not { } seat || MakeUp.Class is not { } proposed || _sending)
+        {
+            return;
+        }
+
+        _sending = true;
+        _errors = [];
+        var done = false;
+        try
+        {
+            done = await TravelConfirmation.RunAsync(DialogService, Enrollments, acknowledgment =>
+                MakeUpClient.ConfirmMakeUpAsync(MakeUp.Id, new ConfirmMakeUpHttpRequest
+                {
+                    ExpectedStart = proposed.StartsAt,
+                    Seat = seat,
+                    TravelAcknowledgment = acknowledgment
+                }));
+            if (done)
+            {
+                MudDialog.Close(DialogResult.Ok(true));
+            }
+        }
+        catch (ApiException<ProblemDetails> refusal)
+        {
+            _errors = [.. ProblemDetailsMessages.Read(refusal.Result, L["ConfirmRefused"])];
+            _stale = MakeUps.IsStale(refusal);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            _errors = [L["ConfirmFailed"]];
+            _stale = true;
+        }
+        finally
+        {
+            _sending = false;
+        }
+
+        if (done || _stale)
+        {
+            await Changed();
+        }
+    }
+}

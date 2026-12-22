@@ -1,8 +1,12 @@
+using Moq;
+using TrainingHub.Shared.Scheduling.Application.Changes;
+using TrainingHub.Shared.Scheduling.Application.Dtos.MakeUps;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -85,6 +89,79 @@ public static class PublishedSessions
         new EnrollmentRepository(context).Add(enrollment);
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
         return (session.Id.Value, enrollment.Id.Value, session.TrainerId);
+    }
+
+    /// <summary>
+    /// A member marked absent from the first of two weekly classes, which was given, and another trainer's
+    /// session of the same training six days later (ADR 0200).
+    /// </summary>
+    /// <param name="store">The store.</param>
+    /// <param name="member">The absent member.</param>
+    /// <param name="onsiteSeats">The seats of the host room.</param>
+    /// <param name="laterHostClass">Whether the host session gives another class two weeks later.</param>
+    /// <returns>The enrollment, the missed class, and the class of the host session with its trainer.</returns>
+    public static async Task<MakeUpScene> MissedClassAsync(SchedulingStore store, UserId member, int onsiteSeats = 10, bool laterHostClass = false)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        var (session, calendar) = Sessions.PublishedWeekly(2);
+        var enrollment = Enroll(session, member);
+        var missed = session.Occurrences.MinBy(day => day.Schedule.StartsAt)!;
+        var sheet = AttendanceSheet.Open(session, missed.Id, [enrollment], missed.Schedule.StartsAt).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, UserId.Generate(), missed.Schedule.StartsAt).ShouldBeSuccess();
+        sheet.Close(missed.Schedule.EndsAt).ShouldBeSuccess();
+        var host = Sessions.ReadyDraft(Deliveries.Hybrid(onsiteSeats), session.TrainingId, Moments.ScheduleIn(days: 36));
+        var hostClass = host.Session.Occurrences.Single();
+        if (laterHostClass)
+        {
+            TrainingSessionPlanningDomainService.PlanOccurrence(
+                host.Session, host.Calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 50), Moments.Now).ShouldBeSuccess();
+        }
+
+        host.Session.PublishOnOffer(host.Calendar, Moments.Now).ShouldBeSuccess();
+        host.Session.ClearDomainEvents();
+        session.ClearDomainEvents();
+        enrollment.ClearDomainEvents();
+
+        await using var context = store.OpenSession();
+        foreach (var planned in new[] { new PlannedSession(session, calendar), host })
+        {
+            new TrainerCalendarRepository(context).Add(planned.Calendar);
+            new TrainingSessionRepository(context).Add(planned.Session);
+        }
+
+        new EnrollmentRepository(context).Add(enrollment);
+        new AttendanceSheetRepository(context).Add(sheet);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+
+        return new MakeUpScene(enrollment.Id.Value, session.Id.Value, missed.Id.Value, missed.Schedule, session.TrainingId.Value,
+            host.Session.Id.Value, hostClass.Id.Value, hostClass.Schedule, host.Session.TrainerId);
+    }
+
+    /// <summary>
+    /// The class of the host session, asked for and proposed the day after the absence, then confirmed onsite.
+    /// </summary>
+    /// <param name="store">The store.</param>
+    /// <param name="scene">The missed class and the host session.</param>
+    /// <param name="member">The absent member.</param>
+    /// <param name="confirm">Whether the member confirms the proposal, which books the class.</param>
+    public static async Task BookMakeUpAsync(SchedulingStore store, MakeUpScene scene, UserId member, bool confirm = true)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(scene);
+        ArgumentNullException.ThrowIfNull(member);
+        var caller = new Mock<ICurrentUserService>();
+        caller.SetupGet(user => user.UserId).Returns(member.Value);
+        caller.SetupGet(user => user.TrainerId).Returns(scene.HostTrainer.Value);
+        await using var context = store.OpenSession();
+        var change = new MakeUpChange(new MakeUpRepository(context), new EnrollmentRepository(context), new TrainingSessionRepository(context),
+            new AttendanceSheetRepository(context), caller.Object, new SchedulingUnitOfWork(context), new ManualClock(scene.Asked));
+        var id = Guid.NewGuid();
+        (await change.RequestAsync(MakeUpId.Create(id), new MakeUpRequest(scene.Enrollment, scene.Missed, null), default)).ShouldBeSuccess();
+        (await change.ProposeAsync(id, new MakeUpClassRequest(scene.Host, scene.HostClass), default)).ShouldBeSuccess();
+        if (confirm)
+        {
+            (await change.ConfirmAsync(id, new MakeUpConfirmationRequest(scene.HostSchedule.StartsAt, "Onsite", null), default)).ShouldBeSuccess();
+        }
     }
 
     /// <summary>Stores an enrollment canceled with its session before the first start.</summary>
@@ -277,3 +354,20 @@ public static class PublishedSessions
 /// <param name="Present">The enrollments present at its class.</param>
 /// <param name="Absent">The enrollment that missed it.</param>
 public sealed record SurveyedSession(TrainingSession Session, IReadOnlyList<Enrollment> Present, Enrollment Absent);
+
+/// <summary>A missed class and the one that may make up for it.</summary>
+/// <param name="Enrollment">The absent participant's enrollment.</param>
+/// <param name="Session">Their session.</param>
+/// <param name="Missed">The missed class.</param>
+/// <param name="MissedSchedule">When it took place.</param>
+/// <param name="Training">The training of both sessions.</param>
+/// <param name="Host">The other session.</param>
+/// <param name="HostClass">Its first class.</param>
+/// <param name="HostSchedule">When it takes place.</param>
+/// <param name="HostTrainer">Its trainer.</param>
+public sealed record MakeUpScene(Guid Enrollment, Guid Session, Guid Missed, OccurrenceSchedule MissedSchedule, Guid Training,
+    Guid Host, Guid HostClass, OccurrenceSchedule HostSchedule, TrainerId HostTrainer)
+{
+    /// <summary>The day after the missed class, when the participant asks.</summary>
+    public DateTimeOffset Asked => MissedSchedule.EndsAt.AddDays(1);
+}

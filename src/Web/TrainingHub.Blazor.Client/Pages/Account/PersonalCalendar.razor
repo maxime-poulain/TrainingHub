@@ -9,6 +9,7 @@
 @inject IStringLocalizer<SessionResources> Sessions
 @inject IStringLocalizer<EnrollmentResources> EnrollmentsText
 @inject IJSRuntime JS
+@inject IStringLocalizer<MakeUpResources> MakeUpText
 
 <PageTitle>@Common["MyCommitments"] — TrainingHub</PageTitle>
 <MudContainer MaxWidth="MaxWidth.Medium" Class="my-4">
@@ -103,6 +104,15 @@
                                             <span> · @city</span>
                                         }
                                     </MudText>
+                                    @if (entry.IsMakeUp)
+                                    {
+                                        @* A class of another session, on this date only: its link leads to the
+                                           enrollment that missed the class it makes up (ADR 0200). *@
+                                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                                 Icon="@Icons.Material.Filled.EventRepeat" Class="mt-2 th-commitment-make-up">
+                                            @MakeUpText["MakeUpClass"]
+                                        </MudChip>
+                                    }
                                     @if (entry.OnBreak)
                                     {
                                         @* Still a commitment, since the seat is kept (ADR 0199). *@

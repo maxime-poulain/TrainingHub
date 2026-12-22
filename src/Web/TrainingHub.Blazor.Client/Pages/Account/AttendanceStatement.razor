@@ -7,6 +7,7 @@
 @inject IStringLocalizer<EnrollmentResources> L
 @inject IStringLocalizer<AttendanceResources> Marks
 @inject IStringLocalizer<SessionResources> Sessions
+@inject IStringLocalizer<MakeUpResources> MakeUpText
 
 <PageTitle>@L["ParticipationLink"] — TrainingHub</PageTitle>
 <MudContainer MaxWidth="MaxWidth.Small" Class="my-4">
@@ -35,8 +36,18 @@
                     <ul class="pl-4 th-participation-marks">
                         <li>@L["ParticipationPresent", summary.Present]</li>
                         <li>@L["ParticipationLate", summary.Late]</li>
-                        <li>@L["ParticipationAbsent", summary.Absent]</li>
+                        <li>@L["ParticipationAbsent", summary.Absent]
+                            @if (summary.Absent > 0)
+                            {
+                                @* Said beside the absences, which it never lowers (ATT-35). *@
+                                <span class="d-block th-participation-made-up">@MakeUpText["MadeUpCount", summary.MadeUp]</span>
+                            }
+                        </li>
                     </ul>
+                    @if (summary.Absent > 0)
+                    {
+                        <MudLink Href="@MakeUpsPage" Class="th-participation-make-ups">@MakeUpText["MissedClassesLink"]</MudLink>
+                    }
                 </MudItem>
                 <MudItem xs="12" sm="6">
                     <MudText Typo="Typo.h6" HtmlTag="h2" Class="th-cue-label">@L["ParticipationUnmarked"]</MudText>
@@ -64,6 +75,15 @@
             {
                 <MudDivider Class="my-3" />
                 <MudText Typo="Typo.subtitle1">@L["StatementLine", SessionTimes.Day(entry.StartsAt), SessionTimes.Time(entry.StartsAt), Marks[entry.CurrentMark]]</MudText>
+                @if (MakeUpOf(entry) is { } makeUp)
+                {
+                    <MudText Typo="Typo.body2" Class="th-review-make-up">
+                        @(makeUp.Class is { } other
+                            ? MakeUpText["ClassMakeUp", MakeUpStatus(makeUp), SessionTimes.Day(other.StartsAt), SessionTimes.Time(other.StartsAt)]
+                            : MakeUpText["AnyMakeUp", MakeUpStatus(makeUp)])
+                        <MudLink Href="@MakeUpsPage" Class="ms-1">@MakeUpText["FollowMakeUp"]</MudLink>
+                    </MudText>
+                }
                 @if (entry.RequestedAt is { } submitted && entry.RequestedMark is { } mark)
                 {
                     <MudText Class="th-review-receipt" role="status">
@@ -164,6 +184,16 @@
         null when entry.CurrentMark == "NotRecorded" => Marks["ReviewEscalated"],
         _ => Marks["ReviewPending"]
     };
+
+    private string MakeUpsPage => $"/account/enrollments/{EnrollmentId}";
+
+    // The latest make-up of a class still marked absent; the ones before it are read on its enrollment.
+    private MakeUpHttpResponse? MakeUpOf(AttendanceReceiptHttpResponse entry) => entry.CurrentMark != "Absent"
+        ? null
+        : _enrollment?.MakeUps?.Where(makeUp => makeUp.MissedOccurrenceId == entry.TrainingOccurrenceId).MaxBy(makeUp => makeUp.RequestedAt);
+
+    private string MakeUpStatus(MakeUpHttpResponse makeUp) =>
+        MakeUpText[makeUp.Attended ? "StatusAttended" : $"Status{makeUp.Status}"];
 
     private async Task RequestAsync(AttendanceReceiptHttpResponse entry, string mark)
     {

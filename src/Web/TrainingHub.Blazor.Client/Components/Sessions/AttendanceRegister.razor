@@ -6,6 +6,7 @@
 @inject ITrainerStandingSource Standing
 @inject IStringLocalizer<AttendanceResources> L
 @inject IStringLocalizer<SessionResources> Words
+@inject IStringLocalizer<MakeUpResources> MakeUpText
 @implements IDisposable
 
 <MudStack Spacing="3">
@@ -93,6 +94,13 @@
                             <div>
                                 <MudText Typo="Typo.subtitle1" Class="th-attendance-name">@NameOf(entry)</MudText>
                                 <MudText Typo="Typo.body2" Color="Color.Secondary">@Words[entry.Seat == "Remote" ? "SeatRemote" : "SeatOnsite"]</MudText>
+                                @if (entry.IsGuest)
+                                {
+                                    @* Marked like anybody else, and graded in their own session alone (ATT-34, ATT-37). *@
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.EventRepeat"
+                                             Class="ma-0 mt-1 th-attendance-guest">@MakeUpText["Guest"]</MudChip>
+                                    <MudText Typo="Typo.caption" Class="d-block th-attendance-guest-note">@MakeUpText["GuestExplanation"]</MudText>
+                                }
                                 <MudText Typo="Typo.body2" Class="th-attendance-mark" aria-live="polite">@L[entry.Mark]</MudText>
                             </div>
                             @if (entry.IsMarkLocked)

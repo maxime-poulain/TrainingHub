@@ -66,6 +66,33 @@
   <data name="Enrollment.AlreadyEnrolled" xml:space="preserve">
     <value>Vous avez déjà une place dans cette session.</value>
   </data>
+  <data name="AttendanceSheet.GuestNotEvaluated" xml:space="preserve">
+    <value>Un participant en rattrapage est évalué dans sa propre session.</value>
+  </data>
+  <data name="MakeUp.NotAnAbsence" xml:space="preserve">
+    <value>Seule une séance donnée, où votre absence est notée, peut être rattrapée.</value>
+  </data>
+  <data name="MakeUp.TooLate" xml:space="preserve">
+    <value>Une séance de rattrapage commence dans les 90 jours qui suivent la séance manquée.</value>
+  </data>
+  <data name="MakeUp.AlreadyOpen" xml:space="preserve">
+    <value>Un rattrapage est déjà demandé ou réservé pour cette séance.</value>
+  </data>
+  <data name="MakeUp.AlreadyMadeUp" xml:space="preserve">
+    <value>Vous avez déjà rattrapé cette séance.</value>
+  </data>
+  <data name="MakeUp.InvalidHost" xml:space="preserve">
+    <value>Choisissez une séance de la même formation, dans une session où le participant n’est pas inscrit.</value>
+  </data>
+  <data name="MakeUp.Changed" xml:space="preserve">
+    <value>Cette demande a changé ou a déjà reçu une réponse. Consultez-la à nouveau.</value>
+  </data>
+  <data name="MakeUp.ProposalExpired" xml:space="preserve">
+    <value>Le délai pour confirmer cette séance est dépassé. Le formateur peut vous la proposer à nouveau.</value>
+  </data>
+  <data name="MakeUp.ClassStarted" xml:space="preserve">
+    <value>Cette séance a commencé. Son formateur note votre présence.</value>
+  </data>
   <data name="Enrollment.BreakAlreadyOpen" xml:space="preserve">
     <value>Vous avez déjà une pause. Retirez la demande ou revenez avant d’en demander une autre.</value>
   </data>

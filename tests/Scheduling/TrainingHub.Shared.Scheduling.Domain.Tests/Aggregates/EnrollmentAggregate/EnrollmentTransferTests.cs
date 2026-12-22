@@ -39,7 +39,7 @@ public sealed class EnrollmentTransferTests
         replacement.AbsenceReports.Should().BeEmpty();
         replacement.Status.Should().Be(EnrollmentStatus.Confirmed);
         original.OutgoingTransferId.Should().NotBeNull().And.Be(replacement.IncomingTransferId!);
-        original.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<ParticipantWithdrewDomainEvent>();
+        original.DomainEvents.OfType<ParticipantWithdrewDomainEvent>().Should().ContainSingle();
         replacement.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<ParticipantEnrolledDomainEvent>();
         source.DomainEvents.OfType<SeatOfferedDomainEvent>().Should().ContainSingle().Which.Member.Should().Be(waiting);
         source.Occupancy.Total.Should().Be(1);

@@ -1271,6 +1271,47 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
+    /// NOT-41, NOT-42. Every step of a make-up gives the dates in Brussels time. A proposal gives the time to
+    /// confirm, the participant is sent to their enrollment and the trainer is told until when to answer.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "No place is held until you confirm", "for that class only", "Confirm before")]
+    [InlineData("fr", "Aucune place n’est réservée", "pour cette seule séance", "Confirmez avant")]
+    [InlineData("ru", "Место не закреплено", "только на это занятие", "Подтвердите до")]
+    public void AMakeUp_IsToldAtEveryStep_InTheReadersLanguage(string language, string unheld, string held, string deadline)
+    {
+        var enrollment = Guid.CreateVersion7();
+        var missed = InBrussels(new DateTime(2027, 3, 31), "D", language);
+        var host = InBrussels(new DateTime(2027, 4, 6), "D", language);
+        var last = InBrussels(new DateTime(2027, 6, 29), "D", language);
+        static MakeUpNotice Notice(string step, string? title = "Advanced C#") => new(title, step, SessionStart,
+            step is "Requested" or "Refused" ? null : SessionStart.AddDays(6),
+            step is "Proposed" or "Moved" ? SessionStart.AddDays(2) : null, SessionStart.AddDays(90));
+        var toParticipant = new[] { "Proposed", "Moved", "Booked", "Refused", "Reopened" }
+            .ToDictionary(step => step, step => _sut.MakeUpChanged(language, Recipient, Notice(step), enrollment));
+        var toTrainer = new[] { "Requested", "Reopened", "Booked", "Canceled" }
+            .ToDictionary(step => step, step => _sut.MakeUpChangedForTheTrainer(language, Recipient, "Ada Lovelace", Notice(step)));
+
+        toParticipant["Proposed"].Body.Should().Contain(unheld).And.Contain(deadline).And.Contain(host);
+        toParticipant["Moved"].Body.Should().Contain(deadline);
+        toParticipant["Booked"].Body.Should().Contain(held).And.NotContain(deadline);
+        toParticipant["Refused"].Body.Should().NotContain(host);
+        foreach (var (step, sent) in toTrainer)
+        {
+            sent.Body.Should().Contain("Ada Lovelace");
+            sent.Body.Contains(last, StringComparison.Ordinal).Should().Be(step is "Requested" or "Reopened");
+            sent.Body.Contains("/make-ups", StringComparison.Ordinal).Should().Be(step is "Requested" or "Reopened");
+            sent.Body.Should().NotContain("/trainings");
+        }
+
+        toParticipant.Values.Should().OnlyContain(sent => sent.Body.Contains($"/account/enrollments/{enrollment}"));
+        toParticipant.Values.Concat(toTrainer.Values).Should().OnlyContain(sent => sent.Body.Contains(missed)
+            && sent.Body.Contains(Recipient) && sent.Body.Contains("Advanced C#") && !sent.Subject.StartsWith("MakeUp"));
+        toParticipant.Values.Concat(toTrainer.Values).Select(sent => sent.Subject).Should().OnlyHaveUniqueItems();
+        _sut.MakeUpChanged(language, Recipient, Notice("Booked", null), enrollment).Body.Should().Contain(missed).And.NotContain("Advanced C#");
+    }
+
+    /// <summary>
     /// NOT-38. Both messages name the class and both days, link to where the date is set, and say that
     /// nothing is canceled automatically.
     /// </summary>

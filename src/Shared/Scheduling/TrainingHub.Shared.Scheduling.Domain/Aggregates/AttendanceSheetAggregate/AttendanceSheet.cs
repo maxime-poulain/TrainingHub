@@ -1,9 +1,12 @@
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
@@ -68,7 +71,8 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
 
     /// <summary>
     /// The enrollments expected at that occurrence, with the mark of each. A participant on break keeps
-    /// their seat and has no entry (ADR 0199).
+    /// their seat and has no entry (ADR 0199). A participant of another session who makes up a class
+    /// there has one, as a guest (ADR 0200).
     /// </summary>
     public IReadOnlyCollection<AttendanceEntry> Entries => _entries.AsReadOnly();
 
@@ -96,6 +100,7 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
     /// <param name="trainingOccurrenceId">The occurrence.</param>
     /// <param name="enrollments">The enrollments of the session, whatever became of them.</param>
     /// <param name="now">The present instant.</param>
+    /// <param name="makeUps">The make-ups hosted by the session, whose bookings for that occurrence join its roster (ADR 0200).</param>
     /// <returns>
     /// The sheet, or a refusal if the occurrence belongs to another session, was not held,
     /// or has not started.
@@ -104,8 +109,9 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         TrainingSession session,
         TrainingOccurrenceId trainingOccurrenceId,
         IReadOnlyCollection<Enrollment> enrollments,
-        DateTimeOffset now)
-        => Build(session, trainingOccurrenceId, enrollments)
+        DateTimeOffset now,
+        IReadOnlyCollection<MakeUp>? makeUps = null)
+        => Build(session, trainingOccurrenceId, enrollments, makeUps ?? [])
             .Bind(sheet => sheet.Schedule.StartsAt <= now || sheet.Outcome?.Kind == OccurrenceOutcome.InterruptedName
                 ? Result<AttendanceSheet>.Success(sheet)
                 : Result<AttendanceSheet>.Failure(AttendanceSheetErrorCodes.NotStarted,
@@ -123,13 +129,15 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
     /// <param name="trainingOccurrenceId">The occurrence.</param>
     /// <param name="enrollments">The enrollments of the session, whatever became of them.</param>
     /// <param name="now">The present instant.</param>
+    /// <param name="makeUps">The make-ups hosted by the session (ADR 0200).</param>
     /// <returns>The sheet, or a refusal when the occurrence is not yet presumable or was not held.</returns>
     public static Result<AttendanceSheet> OpenToPresume(
         TrainingSession session,
         TrainingOccurrenceId trainingOccurrenceId,
         IReadOnlyCollection<Enrollment> enrollments,
-        DateTimeOffset now)
-        => Build(session, trainingOccurrenceId, enrollments)
+        DateTimeOffset now,
+        IReadOnlyCollection<MakeUp>? makeUps = null)
+        => Build(session, trainingOccurrenceId, enrollments, makeUps ?? [])
             .Bind(sheet => sheet.EnsureNoOutcome().Bind(() => sheet.EnsurePresumable(now)).Match(
                 () => Result<AttendanceSheet>.Success(sheet),
                 Result<AttendanceSheet>.Failure));
@@ -439,7 +447,15 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         return entryResult.Match(
             updated =>
             {
+                var absenceCorrected = !updated.IsGuest && _entries[index].Mark == AttendanceMark.Absent && updated.Mark != AttendanceMark.Absent;
                 _entries[index] = updated;
+
+                // The one fact of a sheet another aggregate answers: a make-up has nothing left to make up (ADR 0200).
+                if (absenceCorrected)
+                {
+                    AddDomainEvent(new AbsenceCorrectedDomainEvent(updated.EnrollmentId, TrainingOccurrenceId));
+                }
+
                 return Result.Success();
             },
             Result.Failure);
@@ -458,6 +474,12 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         }
 
         var entry = _entries.Find(candidate => candidate.EnrollmentId == evaluation.EnrollmentId);
+        if (entry is { IsGuest: true })
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.GuestNotEvaluated,
+                "A participant making up a class is assessed in their own session.");
+        }
+
         if (entry is null || !OccurrenceEvaluation.Accepts(entry.Mark, Outcome))
         {
             return Result.Failure(AttendanceSheetErrorCodes.AttendanceRequired, "Record attendance before grading.");
@@ -492,7 +514,11 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
     {
         ArgumentNullException.ThrowIfNull(cause);
 
-        return EnsureItCanBeSettled(now).Tap(() => Outcome = OccurrenceOutcome.NotGiven(cause, note, now));
+        return EnsureItCanBeSettled(now).Tap(() =>
+        {
+            Outcome = OccurrenceOutcome.NotGiven(cause, note, now);
+            AddDomainEvent(new OccurrenceNotGivenDomainEvent(TrainingSessionId, TrainingOccurrenceId));
+        });
     }
 
     /// <summary>
@@ -547,7 +573,8 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
     private static Result<AttendanceSheet> Build(
         TrainingSession session,
         TrainingOccurrenceId trainingOccurrenceId,
-        IReadOnlyCollection<Enrollment> enrollments)
+        IReadOnlyCollection<Enrollment> enrollments,
+        IReadOnlyCollection<MakeUp> makeUps)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(trainingOccurrenceId);
@@ -576,6 +603,13 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         foreach (var enrollment in enrollments.Where(candidate => candidate.TrainingSessionId == session.Id && WasExpected(candidate, occurrence)))
         {
             sheet._entries.Add(AttendanceEntry.Begin(enrollment.Id, enrollment.SeatOn(trainingOccurrenceId)));
+        }
+
+        // A participant of another session holds a place for this one class (ADR 0200).
+        foreach (var guest in makeUps.Where(candidate => candidate.Status == MakeUpStatus.Booked
+                     && candidate.Host?.TrainingOccurrenceId == trainingOccurrenceId))
+        {
+            sheet._entries.Add(AttendanceEntry.Begin(guest.EnrollmentId, guest.Seat!, isGuest: true));
         }
 
         if (session.Cancellation is { } cancellation && cancellation.CanceledAt < schedule.EndsAt)

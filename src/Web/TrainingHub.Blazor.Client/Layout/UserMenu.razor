@@ -51,6 +51,7 @@
                 <AuthorizeView Policy="@SessionPolicies.Trainer" Context="trainer">
                     <MudMenuItem Href="/profile">@L["Profile"]</MudMenuItem>
                     <MudMenuItem Href="/trainings">@L["MyTrainings"]</MudMenuItem>
+                    <MudMenuItem Href="/make-ups" Class="th-menu-make-ups">@L["MakeUpRequests"]</MudMenuItem>
                     <AuthorizeView Policy="@SessionPolicies.Member" Context="trainerMember">
                         <MudMenuItem Href="/calendar">@L["MyCalendar"]</MudMenuItem>
                         <MudMenuItem Href="/replacements">@L["Replacements"]</MudMenuItem>

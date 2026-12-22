@@ -77,7 +77,7 @@ public sealed class MainLayoutTests : ComponentTest
 
         // Assert
         layout.WaitForAssertion(() =>
-            Links(layout).Should().Contain("/account/calendar").And.Contain("/calendar").And.Contain("/participants").And.Contain("/trainings").And.Contain("/profile"));
+            Links(layout).Should().Contain("/account/calendar").And.Contain("/calendar").And.Contain("/participants").And.Contain("/trainings").And.Contain("/make-ups").And.Contain("/profile"));
         Links(layout).Should().Contain("/catalog");
         Links(layout).Should().NotContain("/login",
             "a signed-in trainer is not invited to sign in again");
@@ -101,7 +101,7 @@ public sealed class MainLayoutTests : ComponentTest
         layout.Find("button[aria-label='Account menu']").Click();
 
         layout.WaitForAssertion(() => Links(layout).Should().Contain("/account").And.Contain("/account/calendar"));
-        Links(layout).Should().NotContain("/calendar").And.NotContain("/trainings", "a member offers no trainings");
+        Links(layout).Should().NotContain("/calendar").And.NotContain("/make-ups").And.NotContain("/trainings", "a member offers no trainings");
         Links(layout).Should().NotContain("/participants");
         Links(layout).Should().NotContain("/profile", "a member has no trainer profile");
     }

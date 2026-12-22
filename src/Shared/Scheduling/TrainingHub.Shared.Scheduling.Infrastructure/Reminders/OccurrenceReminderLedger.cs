@@ -4,6 +4,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Configurations;
 
@@ -84,11 +85,46 @@ public sealed class OccurrenceReminderLedger(SchedulingDbContext schedulingDbCon
                     row.Reschedules.Count == 0 ? null : row.Reschedules.Max(reschedule => reschedule.RescheduledAt),
                     row.Declined.Exists(declined => declined.TrainingOccurrenceId == row.OccurrenceId))));
 
-            if (rows.Count < count || owed.Count == count)
+            if (owed.Count == count)
             {
                 return owed;
             }
+
+            if (rows.Count < count)
+            {
+                owed.AddRange(await GuestsAsync(now, until, count - owed.Count, cancellationToken).ConfigureAwait(false));
+                return owed;
+            }
         }
+    }
+
+    // A class booked to make up another is reminded of like any other, for the enrollment marked absent (ADR 0200).
+    private async Task<List<DueOccurrenceReminder>> GuestsAsync(
+        DateTimeOffset now, DateTimeOffset until, int count, CancellationToken cancellationToken)
+    {
+        var rows = await Appointments.Guests(schedulingDbContext)
+            .Where(guest => !guest.Day.NeedsReplacement && guest.Day.Schedule.StartsAt > now && guest.Day.Schedule.StartsAt <= until
+                && !schedulingDbContext.OccurrenceReminders.Any(reminder => reminder.EnrollmentId == guest.Enrollment.Id
+                    && reminder.TrainingOccurrenceId == guest.Day.Id && reminder.StartsAt == guest.Day.Schedule.StartsAt))
+            .OrderBy(guest => guest.Day.Schedule.StartsAt).ThenBy(guest => guest.Enrollment.Id).ThenBy(guest => guest.Day.Id)
+            .Select(guest => new
+            {
+                EnrollmentId = guest.Enrollment.Id,
+                SessionId = guest.Session.Id,
+                OccurrenceId = guest.Day.Id,
+                guest.Session.TrainingId,
+                TrainerId = guest.Day.ReplacementTrainerId ?? guest.Session.TrainerId,
+                guest.Enrollment.Participant,
+                guest.Day.Schedule.StartsAt,
+                guest.BookedAt
+            })
+            .Take(count)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        // A move since the booking takes it back, so the confirmation always announced this very start.
+        return rows.ConvertAll(row => new DueOccurrenceReminder(row.EnrollmentId.Value, row.SessionId.Value, row.OccurrenceId.Value,
+            row.TrainingId.Value, row.TrainerId.Value, row.Participant.Value, row.StartsAt, row.BookedAt, MovedAt: null));
     }
 
     /// <inheritdoc />

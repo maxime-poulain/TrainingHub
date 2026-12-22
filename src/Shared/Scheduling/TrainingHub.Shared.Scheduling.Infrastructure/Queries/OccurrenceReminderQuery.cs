@@ -3,6 +3,7 @@ using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
@@ -37,7 +38,12 @@ public sealed class OccurrenceReminderQuery(SchedulingDbContext schedulingDbCont
             .SingleOrDefaultAsync(candidate => candidate.Id == enrollment.TrainingSessionId, cancellationToken)
             .ConfigureAwait(false);
 
-        if (session?.Status != TrainingSessionStatus.Published)
+        if (session?.Occurrences.Any(candidate => candidate.Id.Value == trainingOccurrenceId) != true)
+        {
+            return await MakeUpAsync(id, TrainingOccurrenceId.Create(trainingOccurrenceId), cancellationToken).ConfigureAwait(false);
+        }
+
+        if (session.Status != TrainingSessionStatus.Published)
         {
             return null;
         }
@@ -64,5 +70,22 @@ public sealed class OccurrenceReminderQuery(SchedulingDbContext schedulingDbCont
             occurrences.Count,
             seat,
             SessionAccess.For(enrollment.Status.Name, [seat], SessionAccess.Of(session.Delivery?.At(occurrences[index].ReplacementVenue))));
+    }
+
+    // A class of another session, booked to make up one of this enrollment: that date's way in alone (ADR 0200).
+    private async Task<OccurrenceReminderDto?> MakeUpAsync(
+        EnrollmentId enrollmentId, TrainingOccurrenceId occurrenceId, CancellationToken cancellationToken)
+    {
+        var guest = await Appointments.Guests(schedulingDbContext)
+            .Where(candidate => candidate.Enrollment.Id == enrollmentId && candidate.Day.Id == occurrenceId && !candidate.Day.NeedsReplacement)
+            .Select(candidate => new { candidate.Seat, candidate.Day, candidate.Session.Delivery })
+            .SingleOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return guest is null
+            ? null
+            : new OccurrenceReminderDto(guest.Day.Schedule.StartsAt, guest.Day.Schedule.EndsAt, 1, 1, guest.Seat.Name,
+                SessionAccess.For(EnrollmentStatus.Confirmed.Name, [guest.Seat.Name],
+                    SessionAccess.Of(guest.Delivery?.At(guest.Day.ReplacementVenue))));
     }
 }

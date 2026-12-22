@@ -103,6 +103,10 @@ stacks are compared at equal business scope.
   (`FeedbackTally`). A `FeedbackAnswer` is added to the totals and never stored, so it cannot be
   tied to its author. `FeedbackAverages` can be read once the survey has closed and from five answers
   ([ADR 0204](../../../../docs/adr/0204-add-up-anonymous-answers-and-never-store-one.md)).
+- **`MakeUp`** holds the exchange about one class missed and the class of another session that
+  replaces it. It names the enrollment marked absent, and only `EnrollmentDomainService` changes it,
+  because the place of a guest is counted by the class that hosts them
+  ([ADR 0200](../../../../docs/adr/0200-make-up-a-missed-class-as-a-guest-of-another-session.md)).
 - **`TrainingId`** and **`TrainerId`**, Scheduling's own identifiers for a training and a trainer
   of the Catalog. The values are the same; the types are not shared, because one bounded context
   never references another. A trainer is named by the Catalog's trainer, never by the account
@@ -112,7 +116,7 @@ stacks are compared at equal business scope.
 
 - **The ports its persistence answers**: `ITrainingSessionRepository`, which also finds every
   session of a training or of a trainer, the session an enrollment is for whatever became of it
-  since, and those the attendance settlement owes a sheet or a completion, `ITrainerCalendarRepository`, `IEnrollmentRepository`, `IAttendanceSheetRepository` and `IFeedbackSurveyRepository`,
+  since, and those the attendance settlement owes a sheet or a completion, `ITrainerCalendarRepository`, `IEnrollmentRepository`, `IAttendanceSheetRepository`, `IFeedbackSurveyRepository` and `IMakeUpRepository`,
   each beside its aggregate, and `ISchedulingUnitOfWork`, the unit of
   work a Scheduling use case commits through
   ([ADR 0114](../../../../docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)).

@@ -77,12 +77,20 @@ public sealed class GetAttendanceSheetByTrainingOccurrenceIdQueryHandler(
                                      || enrollment.Status == EnrollmentStatus.Canceled))
             .ToListAsync(cancellationToken);
 
+        // Those who make up a class there belong to other sessions, and only this one names them here (ADR 0200).
+        var guestIds = sheet.Guests();
+        var guests = guestIds.Count == 0
+            ? []
+            : await schedulingDbContext.Enrollments.AsNoTracking()
+                .Where(enrollment => guestIds.Contains(enrollment.Id))
+                .ToListAsync(cancellationToken);
+
         var history = sheet.HasConfirmedAbsences()
             ? await schedulingDbContext.AttendanceSheets.AsNoTracking()
                 .Where(day => day.TrainingSessionId == trainingSessionId)
                 .ToListAsync(cancellationToken)
             : [];
 
-        return await sheet.ToDtoAsync(enrollments, history, accountNames, timeProvider.GetUtcNow(), cancellationToken);
+        return await sheet.ToDtoAsync([.. enrollments, .. guests], history, accountNames, timeProvider.GetUtcNow(), cancellationToken);
     }
 }

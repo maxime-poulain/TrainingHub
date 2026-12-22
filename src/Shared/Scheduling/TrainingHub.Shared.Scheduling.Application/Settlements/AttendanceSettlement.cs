@@ -2,6 +2,7 @@ using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.Shared.Scheduling.Application.Settlements;
@@ -22,6 +23,7 @@ namespace TrainingHub.Shared.Scheduling.Application.Settlements;
 /// <param name="enrollmentRepository">Where the enrollments that held a seat are found.</param>
 /// <param name="sheetRepository">Where the sheets are found and staged.</param>
 /// <param name="surveyRepository">Where the survey of a completed session is staged.</param>
+/// <param name="makeUpRepository">Where the guests of a class are found (ADR 0200).</param>
 /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
 /// <param name="timeProvider">The clock, read once per pass (ADR 0113).</param>
 public sealed class AttendanceSettlement(
@@ -29,6 +31,7 @@ public sealed class AttendanceSettlement(
     IEnrollmentRepository enrollmentRepository,
     IAttendanceSheetRepository sheetRepository,
     IFeedbackSurveyRepository surveyRepository,
+    IMakeUpRepository makeUpRepository,
     ISchedulingUnitOfWork unitOfWork,
     TimeProvider timeProvider)
 {
@@ -94,6 +97,7 @@ public sealed class AttendanceSettlement(
         foreach (var session in sessions)
         {
             var enrollments = await enrollmentRepository.GetParticipantsBySessionAsync(session.Id, cancellationToken);
+            var makeUps = await makeUpRepository.GetByHostSessionAsync(session.Id, cancellationToken);
             var opened = (await sheetRepository.GetBySessionAsync(session.Id, cancellationToken))
                 .Select(sheet => sheet.TrainingOccurrenceId)
                 .ToHashSet();
@@ -101,7 +105,7 @@ public sealed class AttendanceSettlement(
             foreach (var occurrence in session.Occurrences.Where(candidate =>
                          !candidate.NeedsReplacement && candidate.Schedule.EndsAt <= endedBefore && !opened.Contains(candidate.Id)))
             {
-                var sheet = AttendanceSheet.OpenToPresume(session, occurrence.Id, enrollments, now)
+                var sheet = AttendanceSheet.OpenToPresume(session, occurrence.Id, enrollments, now, makeUps)
                     .Match(created => created, errors => throw Refused("an occurrence", errors));
 
                 sheet.PresumeGiven(now).Switch(

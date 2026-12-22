@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.DomainEvents;
 using AwesomeAssertions;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
@@ -79,7 +80,7 @@ public sealed class TeachingRecordTests
             .ShouldContainError(AttendanceSheetErrorCodes.InvalidOutcome);
 
         sheet.Outcome.Should().BeSameAs(original);
-        sheet.DomainEvents.Should().BeEmpty();
+        sheet.DomainEvents.OfType<OccurrenceNotGivenDomainEvent>().Should().HaveCount(given ? 0 : 1);
     }
 
     /// <summary>A missed replacement does not erase the instruction before a move or add a second share.</summary>

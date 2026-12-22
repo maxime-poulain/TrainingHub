@@ -54,6 +54,7 @@ public static class IntegrationEventTypes
             [typeof(ParticipationBreakRequestedIntegrationEvent)] = ("ParticipationBreakRequested", 1),
             [typeof(ParticipationBreakDecidedIntegrationEvent)] = ("ParticipationBreakDecided", 1),
             [typeof(ParticipantReturnedFromBreakIntegrationEvent)] = ("ParticipantReturnedFromBreak", 1),
+            [typeof(MakeUpChangedIntegrationEvent)] = ("MakeUpChanged", 1),
             [typeof(NewDateReminderDueIntegrationEvent)] = ("NewDateReminderDue", 1),
             [typeof(NewDateEscalationDueIntegrationEvent)] = ("NewDateEscalationDue", 1),
             [typeof(ParticipantLeftIntegrationEvent)] = ("ParticipantLeft", 1),
