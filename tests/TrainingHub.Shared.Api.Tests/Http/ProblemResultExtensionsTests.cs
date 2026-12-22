@@ -129,8 +129,9 @@ public sealed class ProblemResultExtensionsTests
     }
 
     /// <summary>
-    /// A second invitation and a reconfirmation that lost a race each have a code of their own, so
-    /// each is translated without rewriting the sentences other refusals share.
+    /// A second invitation, a reconfirmation that lost a race, a declined class and an unreadable
+    /// photo each have a code of their own, so each is translated without rewriting the sentences
+    /// other refusals share.
     /// </summary>
     [Theory]
     [InlineData("TrainingSession.AlreadyInvited", "en", "This member already holds an invitation.")]
@@ -139,6 +140,21 @@ public sealed class ProblemResultExtensionsTests
     [InlineData("Enrollment.ReconfirmationOutdated", "en", "The schedule or enrollment changed. Review your enrollment.")]
     [InlineData("Enrollment.ReconfirmationOutdated", "fr", "L’horaire ou l’inscription a changé. Consultez votre inscription.")]
     [InlineData("Enrollment.ReconfirmationOutdated", "ru", "Расписание или запись изменились. Проверьте свою запись.")]
+    [InlineData("Enrollment.ProposalChanged", "en", "The date of this class changed since you read it. Review the latest one before answering.")]
+    [InlineData("Enrollment.ProposalChanged", "fr", "La date de cette séance a changé depuis que vous l’avez lue. Consultez la plus récente avant de répondre.")]
+    [InlineData("Enrollment.ProposalChanged", "ru", "Дата этого занятия изменилась с тех пор, как вы её видели. Проверьте последнюю дату, прежде чем отвечать.")]
+    [InlineData("Enrollment.NothingToDecline", "en", "Only a class moved since you enrolled, before it began, can be declined.")]
+    [InlineData("Enrollment.NothingToDecline", "fr", "Seule une séance déplacée depuis votre inscription, avant d’avoir commencé, peut être refusée.")]
+    [InlineData("Enrollment.NothingToDecline", "ru", "Отказаться можно только от занятия, которое перенесли после вашей записи и до его начала.")]
+    [InlineData("Enrollment.DeclineTooLate", "en", "This class has started. It can no longer be declined.")]
+    [InlineData("Enrollment.DeclineTooLate", "fr", "Cette séance a commencé. Elle ne peut plus être refusée.")]
+    [InlineData("Enrollment.DeclineTooLate", "ru", "Это занятие уже началось. Отказаться от него больше нельзя.")]
+    [InlineData("Enrollment.OccurrenceDeclined", "en", "You already declined this class. Your seat for it was given back.")]
+    [InlineData("Enrollment.OccurrenceDeclined", "fr", "Vous avez déjà refusé cette séance. Votre place y a été rendue.")]
+    [InlineData("Enrollment.OccurrenceDeclined", "ru", "Вы уже отказались от этого занятия. Ваше место на нём освобождено.")]
+    [InlineData("Trainer.PhotoUnreadable", "en", "This photo cannot be read: the file is damaged. Choose another one.")]
+    [InlineData("Trainer.PhotoUnreadable", "fr", "Cette photo est illisible : le fichier est endommagé. Choisissez-en une autre.")]
+    [InlineData("Trainer.PhotoUnreadable", "ru", "Не удалось прочитать это фото: файл повреждён. Выберите другое.")]
     public void ARefusalWithItsOwnCode_IsReadInEachLanguage(string code, string language, string sentence)
         => ProblemFor(language, Refusal(code, "As authored.")).Detail.Should().Be(sentence);
 

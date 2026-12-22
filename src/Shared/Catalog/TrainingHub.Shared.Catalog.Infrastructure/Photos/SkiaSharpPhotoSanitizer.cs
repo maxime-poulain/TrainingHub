@@ -97,7 +97,7 @@ public sealed class SkiaSharpPhotoSanitizer : IPhotoSanitizer
     private static Result<SanitizedPhoto> Unreadable() =>
         Result<SanitizedPhoto>.Failure(
             TrainerErrorCodes.PhotoUnreadable,
-            "The upload carries the signature of an image this domain accepts, and does not decode.");
+            "This photo cannot be read: the file is damaged. Choose another one.");
 
     /// <summary>
     /// The format to write back, which is the format that came in.

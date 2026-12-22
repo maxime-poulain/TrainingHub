@@ -482,4 +482,43 @@
   <data name="RoomClosure.RoomClosed" xml:space="preserve">
     <value>Аудитория закрыта хотя бы в один из этих периодов. Выберите другую аудиторию или другое время.</value>
   </data>
+  <data name="Enrollment.ProposalChanged" xml:space="preserve">
+    <value>Дата этого занятия изменилась с тех пор, как вы её видели. Проверьте последнюю дату, прежде чем отвечать.</value>
+  </data>
+  <data name="Enrollment.NothingToDecline" xml:space="preserve">
+    <value>Отказаться можно только от занятия, которое перенесли после вашей записи и до его начала.</value>
+  </data>
+  <data name="Enrollment.DeclineTooLate" xml:space="preserve">
+    <value>Это занятие уже началось. Отказаться от него больше нельзя.</value>
+  </data>
+  <data name="Enrollment.OccurrenceDeclined" xml:space="preserve">
+    <value>Вы уже отказались от этого занятия. Ваше место на нём освобождено.</value>
+  </data>
+  <data name="Trainer.PhotoUnreadable" xml:space="preserve">
+    <value>Не удалось прочитать это фото: файл повреждён. Выберите другое.</value>
+  </data>
+  <data name="Enrollment.SeatUnchanged" xml:space="preserve">
+    <value>При смене места участник переходит на место другого типа.</value>
+  </data>
+  <data name="Enrollment.SessionNotCanceled" xml:space="preserve">
+    <value>Сессия не отменена, поэтому записи на неё не прекращаются.</value>
+  </data>
+  <data name="FeedbackSurvey.InvalidTally" xml:space="preserve">
+    <value>Суммы должны складываться из оценок от 1 до 5.</value>
+  </data>
+  <data name="FeedbackSurvey.SessionNotCompleted" xml:space="preserve">
+    <value>Участников спрашивают о сессии после её завершения.</value>
+  </data>
+  <data name="FeedbackSurvey.StillOpen" xml:space="preserve">
+    <value>Средние оценки доступны после закрытия опроса.</value>
+  </data>
+  <data name="FeedbackSurvey.TooFewAnswers" xml:space="preserve">
+    <value>Получено слишком мало ответов, чтобы показать средние оценки.</value>
+  </data>
+  <data name="TrainerCalendar.AlreadyReserved" xml:space="preserve">
+    <value>В календаре уже зарезервировано время для этого занятия.</value>
+  </data>
+  <data name="TrainingSession.DuplicateOccurrence" xml:space="preserve">
+    <value>В этой сессии уже есть занятие с таким идентификатором.</value>
+  </data>
 </root>
