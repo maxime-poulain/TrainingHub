@@ -120,6 +120,36 @@ public class PersonalCalendarQueryTests
         (await ReadAsync(query, user.Object, new())).Items.Single().TrainingOccurrenceId.Should().Be(session.Occurrences.Last().Id.Value);
     }
 
+    /// <summary>The participant keeps the current appointment, including departure at its start.</summary>
+    [Fact]
+    public async Task LeavingAtTheFirstStartRemovesOnlyTheLaterAppointment()
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var member = UserId.Generate();
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var enrollment = PublishedSessions.Enroll(session, member);
+        var first = session.Occurrences.MinBy(day => day.Schedule.StartsAt)!;
+        EnrollmentDomainService.Leave(session, enrollment, first.Schedule.StartsAt).ShouldBeSuccess();
+        await using (var seed = store.OpenSession())
+        {
+            seed.TrainerCalendars.Add(calendar);
+            seed.TrainingSessions.Add(session);
+            seed.Enrollments.Add(enrollment);
+            await seed.SaveChangesAsync();
+        }
+
+        await using var read = store.OpenSession();
+        var user = new Mock<ICurrentUserService>();
+        user.SetupGet(item => item.UserId).Returns(member.Value);
+        var titles = new Mock<ITrainingTitleQuery>();
+        titles.Setup(item => item.FindTitlesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, string>());
+        var query = new PersonalCalendarQuery(read, titles.Object, new ManualClock(first.Schedule.StartsAt));
+
+        var page = await ReadAsync(query, user.Object, new());
+        page.Items.Should().ContainSingle().Which.TrainingOccurrenceId.Should().Be(first.Id.Value);
+    }
+
     /// <summary>An ordinary member sees past appointments, never canceled future ones or another member's data.</summary>
     [Fact]
     public async Task Cancellation_KeepsOnlyEarlierAppointmentsOfTheCaller()

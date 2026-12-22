@@ -61,6 +61,8 @@ public sealed class IntegrationEventSerializerTests
             "Accepted", DateTimeOffset.UnixEpoch),
         new EnrollmentRefusedIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
+        new ParticipantLeftIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UnixEpoch),
         new ParticipantWithdrewIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Remote", 0, 20, DateTimeOffset.UnixEpoch),
         new TrainingSessionRemoteAccessChangedIntegrationEvent(Guid.NewGuid(), Guid.NewGuid()),

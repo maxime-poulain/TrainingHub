@@ -39,6 +39,7 @@ public sealed class EnrollmentsTests : ComponentTest
     [Theory]
     [InlineData("Confirmed", true)]
     [InlineData("Excluded", true)]
+    [InlineData("Left", true)]
     [InlineData("Canceled", true)]
     [InlineData("Refused", false)]
     [InlineData("Withdrawn", false)]
@@ -74,6 +75,7 @@ public sealed class EnrollmentsTests : ComponentTest
         page.Find(".th-enrollment-status").TextContent.Trim().Should().Be("Confirmed");
         page.Markup.Should().Contain("544.50 € incl. VAT (450.00 € excl. VAT)");
         page.FindAll(".th-enrollment-withdraw").Should().ContainSingle();
+        page.FindAll(".th-enrollment-leave").Should().BeEmpty();
     }
 
     /// <summary>
@@ -1067,6 +1069,122 @@ public sealed class EnrollmentsTests : ComponentTest
         _enrollments.Verify(client => client.WithdrawEnrollmentAsync(open.Id), Times.Once);
     }
 
+    /// <summary>Only the classes still to come appear in the confirmation. Backing out changes nothing.</summary>
+    [Fact]
+    public async Task LeavingPreviewsOnlyAffectedClassesAndCancelSendsNothing()
+    {
+        var next = ADay(DateTimeOffset.UtcNow.AddDays(3), "Onsite");
+        var pending = APostponedDay(DateTimeOffset.UtcNow.AddDays(-1));
+        next.AffectedByDeparture = true;
+        pending.AffectedByDeparture = true;
+        var enrollment = AnEnrollmentOver(ADay(DateTimeOffset.UtcNow.AddDays(-3), "Onsite"), pending, next);
+        enrollment.CanLeave = true;
+        Listing(enrollment);
+
+        var (page, dialogs) = await OpenDepartureAsync();
+
+        dialogs.Markup.Should().Contain("Event storming");
+        dialogs.FindAll(".th-leave-day").Should().ContainSingle().Which.TextContent.Should()
+            .Contain(SessionTimes.Day(next.StartsAt)).And.Contain(SessionTimes.Time(next.StartsAt));
+        dialogs.Find(".th-leave-pending").TextContent.Should()
+            .Contain(SessionTimes.Day(pending.StartsAt)).And.Contain("New date pending.");
+        dialogs.Find(".th-leave-cancel").Click();
+
+        dialogs.WaitForAssertion(() => dialogs.FindAll(".th-leave-confirm").Should().BeEmpty());
+        _enrollments.Verify(client => client.LeaveEnrollmentAsync(It.IsAny<Guid>()), Times.Never);
+        _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Once);
+        page.FindAll(".th-enrollment-leave").Should().ContainSingle();
+    }
+
+    /// <summary>While waiting for new dates after teaching began, the member can leave permanently.</summary>
+    [Theory]
+    [InlineData("en", "Leave session", "Left voluntarily")]
+    [InlineData("fr", "Quitter la session", "Départ volontaire")]
+    [InlineData("ru", "Покинуть сессию", "Добровольный выход")]
+    public async Task LeavingWhileNewDatesArePendingKeepsTheDepartureTime(string culture, string action, string status)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var pending = APostponedDay(DateTimeOffset.UtcNow.AddDays(2));
+            pending.AffectedByDeparture = true;
+            var open = AnEnrollmentAwaitingNewDates(ADay(DateTimeOffset.UtcNow.AddDays(-2), "Onsite"), pending);
+            open.CanLeave = true;
+            var left = AnEnrollment(open.Session!.TrainingId, "Event storming", status: "Left");
+            var instant = new DateTimeOffset(2027, 2, 1, 23, 45, 0, TimeSpan.Zero);
+            left.Id = open.Id;
+            left.LeftAt = instant;
+            _enrollments.SetupSequence(client => client.GetMineAsync(1, null))
+                .ReturnsAsync(APageOf(open))
+                .ReturnsAsync(APageOf(left));
+
+            var (page, dialogs) = await OpenDepartureAsync();
+            dialogs.Find(".th-leave-confirm").TextContent.Trim().Should().Be(action);
+            dialogs.Find(".th-leave-confirm").Click();
+
+            page.WaitForAssertion(() => page.Find(".th-enrollment-status").TextContent.Trim().Should().Be(status));
+            page.Find(".th-enrollment-left").TextContent.Should().Contain(SessionTimes.Day(instant))
+                .And.Contain(SessionTimes.Time(instant));
+            page.FindAll(".th-enrollment-leave, .th-enrollment-withdraw, .th-enrollment-access").Should().BeEmpty();
+            _enrollments.Verify(client => client.LeaveEnrollmentAsync(open.Id), Times.Once);
+            _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>()), Times.Never);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>A competing decision while the dialog was open prevents departure. Show the refusal and the new state.</summary>
+    [Theory]
+    [InlineData("Canceled", "Canceled", "Session canceled")]
+    [InlineData("Published", "Excluded", "Excluded")]
+    public async Task AStaleDepartureShowsTheRefusalAndRefreshesTheEnrollment(
+        string sessionStatus, string enrollmentStatus, string expectedLabel)
+    {
+        var open = AnEnrollmentOver(ADay(DateTimeOffset.UtcNow.AddMinutes(-10), "Onsite"));
+        open.CanLeave = true;
+        var ended = AnEnrollment(open.Session!.TrainingId, "Event storming", sessionStatus, status: enrollmentStatus);
+        ended.Id = open.Id;
+        _enrollments.SetupSequence(client => client.GetMineAsync(1, null))
+            .ReturnsAsync(APageOf(open))
+            .ReturnsAsync(APageOf(ended));
+        _enrollments.Setup(client => client.LeaveEnrollmentAsync(open.Id))
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(409, "This enrollment has already ended."));
+
+        var (page, dialogs) = await OpenDepartureAsync();
+        dialogs.FindAll(".th-leave-day, .th-leave-pending").Should().BeEmpty();
+        dialogs.Find(".th-leave-confirm").Click();
+
+        page.WaitForAssertion(() => Shown().Should().Contain(message => message.Message == "This enrollment has already ended."));
+        page.WaitForAssertion(() => page.Find(".th-enrollment-status").TextContent.Should().Contain(expectedLabel));
+        page.FindAll(".th-enrollment-leave, .th-enrollment-withdraw").Should().BeEmpty();
+        _enrollments.Verify(client => client.LeaveEnrollmentAsync(open.Id), Times.Once);
+    }
+
+    /// <summary>A lost response leaves the outcome unknown until the list is read again. Do not retry.</summary>
+    [Fact]
+    public async Task AnUnconfirmedDepartureRereadsTheListWithoutSubmittingAgain()
+    {
+        var open = AnEnrollmentOver(ADay(DateTimeOffset.UtcNow.AddMinutes(-10), "Onsite"));
+        open.AgreedTitle = null;
+        open.Session!.TrainingTitle = null;
+        open.Session.TrainingIsOnOffer = false;
+        open.CanLeave = true;
+        Listing(open);
+        _enrollments.Setup(client => client.LeaveEnrollmentAsync(open.Id)).ThrowsAsync(ApiExceptions.Unreachable());
+
+        var (page, dialogs) = await OpenDepartureAsync();
+        dialogs.Markup.Should().Contain("A training no longer offered");
+        dialogs.Find(".th-leave-confirm").Click();
+
+        page.WaitForAssertion(() => Shown().Should().Contain(message =>
+            message.Message == "We could not confirm your departure. Check your enrollment before trying again."));
+        page.WaitForAssertion(() => _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Exactly(2)));
+        _enrollments.Verify(client => client.LeaveEnrollmentAsync(open.Id), Times.Once);
+    }
+
     /// <summary>A day already begun says its seat alone: nothing about it can change anymore.</summary>
     [Fact]
     public void ADayAlreadyBegun_SaysItsSeatAlone()
@@ -1403,6 +1521,19 @@ public sealed class EnrollmentsTests : ComponentTest
         dialogs.FindAll("button").Last(button => button.TextContent.Trim() == action).Click();
 
         return page;
+    }
+
+    private async Task<(IRenderedComponent<Enrollments> Page, IRenderedComponent<MudDialogProvider> Dialogs)> OpenDepartureAsync()
+    {
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Enrollments>();
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-leave").Should().ContainSingle());
+        page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
+
+        await page.InvokeAsync(() => page.Find(".th-enrollment-leave").Click());
+        dialogs.WaitForAssertion(() => dialogs.FindAll(".th-leave-confirm").Should().ContainSingle());
+        _enrollments.Verify(client => client.LeaveEnrollmentAsync(It.IsAny<Guid>()), Times.Never);
+        return (page, dialogs);
     }
 
     // Asks for the one withdrawal the page offers and confirms it.

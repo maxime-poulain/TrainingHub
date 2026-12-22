@@ -158,6 +158,28 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
                     : this.Problem(StatusCodes.Status400BadRequest, errors));
     }
 
+    /// <summary>Permanently leaves an ongoing session as the enrolled participant.</summary>
+    /// <returns>204 on departure, 400 outside teaching, 404 for another member, 409 on a stale enrollment.</returns>
+    [HttpPost("{enrollmentId:guid}/leave")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> LeaveEnrollmentAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await enrollmentApplicationService.LeaveAsync(enrollmentId, cancellationToken);
+
+        return result.Match<ActionResult>(
+            NoContent,
+            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
+                : errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.NotActive
+                                      || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                    ? this.Problem(StatusCodes.Status409Conflict, errors)
+                    : this.Problem(StatusCodes.Status400BadRequest, errors));
+    }
+
     /// <summary>
     /// Withdraws the caller from a session, before its first occurrence starts.
     /// </summary>

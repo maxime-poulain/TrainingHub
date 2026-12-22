@@ -162,6 +162,33 @@
   <data name="WhenHeader" xml:space="preserve">
     <value>Когда</value>
   </data>
+  <data name="LeaveSession" xml:space="preserve">
+    <value>Покинуть сессию</value>
+  </data>
+  <data name="LeaveTitle" xml:space="preserve">
+    <value>Окончательно покинуть сессию «{0}»?</value>
+  </data>
+  <data name="LeaveExplanation" xml:space="preserve">
+    <value>Вы сразу потеряете доступ к сессии и не сможете вернуться. Данные о посещаемости и оценки сохранятся.</value>
+  </data>
+  <data name="LeaveAffectedDays" xml:space="preserve">
+    <value>Занятия, которые вы пропустите</value>
+  </data>
+  <data name="LeftMessage" xml:space="preserve">
+    <value>Вы покинули сессию.</value>
+  </data>
+  <data name="DepartureNotAccepted" xml:space="preserve">
+    <value>Покинуть сессию не удалось. Проверьте статус записи.</value>
+  </data>
+  <data name="DepartureFailed" xml:space="preserve">
+    <value>Не удалось подтвердить выход из сессии. Проверьте статус записи перед повторной попыткой.</value>
+  </data>
+  <data name="StatusLeft" xml:space="preserve">
+    <value>Добровольный выход</value>
+  </data>
+  <data name="LeftOn" xml:space="preserve">
+    <value>Вы покинули сессию {0} в {1}.</value>
+  </data>
   <data name="Withdraw" xml:space="preserve">
     <value>Отказаться</value>
   </data>

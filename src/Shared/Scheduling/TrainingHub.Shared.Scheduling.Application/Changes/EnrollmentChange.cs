@@ -166,6 +166,19 @@ public static class EnrollmentChange
         return changeResult.Match(_ => Result.Success(), Result.Failure);
     }
 
+    /// <summary>Ends ongoing participation, preserving the trainer's evidence for classes already started.</summary>
+    public static Task<Result> LeaveAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        IEnrollmentRepository enrollmentRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        Guid enrollmentId,
+        UserId participant,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
+        => ChangeOwnAsync(trainingSessionRepository, enrollmentRepository, unitOfWork, enrollmentId, participant,
+            (session, enrollment) => EnrollmentDomainService.Leave(session, enrollment, now),
+            "The session or enrollment changed while you were leaving. Try again.", cancellationToken);
+
     /// <summary>
     /// Withdraws the caller from a session they enrolled in.
     /// </summary>

@@ -12,7 +12,7 @@
 
 @* A member's own enrollments, newest first, whatever became of them: the training under the title
    it carried when they enrolled (ADR 0185), when and how it takes place, the seat and the price
-   agreed to, where each stands, and the way out of a session not yet begun (ADR 0127, ADR 0128).
+   agreed to, where each stands, and when the member can withdraw or leave.
    Where a session offers both seats, each day says which one is held and offers the other while
    that day still allows it (ADR 0142). A day called off without a new date reads as the former
    slot it is, never as an appointment, and a seat held with nothing left to attend says that new
@@ -219,6 +219,12 @@
                                 @L["ExcludedOn", SessionTimes.Day(excludedAt), SessionTimes.Time(excludedAt)]
                             </MudText>
                         }
+                        else if (context.Status == Left && context.LeftAt is { } leftAt)
+                        {
+                            <MudText Typo="Typo.body2" Class="th-enrollment-left">
+                                @L["LeftOn", SessionTimes.Day(leftAt), SessionTimes.Time(leftAt)]
+                            </MudText>
+                        }
                         else if (context.Status == Refused)
                         {
                             <MudText Typo="Typo.body2" Class="th-enrollment-refusal">
@@ -270,7 +276,7 @@
                     </div>
                 </MudTd>
                 <MudTd DataLabel="@L["ActionsHeader"]">
-                    @if (context.Status is Confirmed or Canceled or Excluded)
+                    @if (context.Status is Confirmed or Canceled or Excluded or Left)
                     {
                         <MudButton Href="@($"/account/enrollments/{context.Id}/statement")" Size="Size.Small"
                                    Class="th-enrollment-statement" Color="Color.Primary">@L["ParticipationLink"]</MudButton>
@@ -280,6 +286,17 @@
                         <MudLink Href="@($"/catalog/trainers/{trainerId}")" Class="th-enrollment-contact">
                             @L["ContactTrainer"]
                         </MudLink>
+                    }
+                    else if (context is { Status: Confirmed, CanLeave: true, Session.Status: Published })
+                    {
+                        <MudButton Size="Size.Small"
+                                   Color="Color.Error"
+                                   Variant="Variant.Text"
+                                   Disabled="_isBusy"
+                                   OnClick="@(() => LeaveAsync(context))"
+                                   Class="th-enrollment-leave">
+                            @L["LeaveSession"]
+                        </MudButton>
                     }
                     else if (CanWithdraw(context))
                     {
@@ -308,6 +325,7 @@
 @code {
     // The words the API publishes (ADR 0127, ADR 0128), compared ordinally: protocol values.
     private const string Confirmed = "Confirmed";
+    private const string Left = "Left";
     private const string Excluded = "Excluded";
     private const string Refused = "Refused";
     private const string Canceled = "Canceled";
@@ -412,6 +430,24 @@
     // The session was read and the catalog no longer holds its training: its owner deleted it.
     private static bool WasDeleted(EnrollmentHttpResponse enrollment) =>
         enrollment.Session is { TrainingTitle: null };
+
+    private async Task LeaveAsync(EnrollmentHttpResponse enrollment)
+    {
+        var title = TitleOf(enrollment) ?? L["TrainingNoLongerOffered"].Value;
+        var confirmed = await EnrollDialogs.ConfirmDepartureAsync(
+            DialogService,
+            L["LeaveTitle", title],
+            [.. enrollment.Session!.Occurrences.Where(day => day.AffectedByDeparture)]);
+
+        if (confirmed)
+        {
+            await SendAsync(
+                () => EnrollmentClient.LeaveEnrollmentAsync(enrollment.Id),
+                L["LeftMessage"],
+                L["DepartureNotAccepted"],
+                L["DepartureFailed"]);
+        }
+    }
 
     private async Task WithdrawAsync(EnrollmentHttpResponse enrollment)
     {
@@ -535,6 +571,7 @@
     // For enrollments ended by a cancellation, the session's cause says why (ADR 0135).
     private string StatusText(EnrollmentHttpResponse enrollment) => enrollment switch
     {
+        { Status: Left } => L["StatusLeft"],
         { Status: Excluded } => L["StatusExcluded"],
         { Status: Refused } => L["StatusRefused"],
         { Session: { Status: Canceled } session } => L["SessionCanceled", CauseText(session.CancellationCause)],
@@ -547,6 +584,7 @@
 
     private static Color StatusColor(EnrollmentHttpResponse enrollment) => enrollment switch
     {
+        { Status: Left } => Color.Default,
         { Session.Status: Canceled } or { Status: Canceled or Refused or Excluded } => Color.Error,
         { Status: Confirmed, IsActive: true } => Color.Success,
         { Status: Confirmed, AwaitsNewDates: true } => Color.Warning,

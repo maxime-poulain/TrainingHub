@@ -28,7 +28,8 @@ public sealed class PersonalCalendarQuery(
         var trainer = caller.IsTrainer ? TrainerId.Create(caller.TrainerId) : null;
         var enrollments = await context.VisibleEnrollments(clock.GetUtcNow()).AsNoTracking()
             .Where(item => item.Participant == participant && (item.Status == EnrollmentStatus.Confirmed
-                || item.Status == EnrollmentStatus.Canceled || item.Status == EnrollmentStatus.Excluded))
+                || item.Status == EnrollmentStatus.Canceled || item.Status == EnrollmentStatus.Excluded
+                || item.Status == EnrollmentStatus.Left))
             .ToDictionaryAsync(item => item.TrainingSessionId, cancellationToken);
 
         var sessions = enrollments.Keys.ToList();
@@ -104,7 +105,9 @@ public sealed class PersonalCalendarQuery(
                 yield break;
             }
 
-            if (enrollment is not null && (enrollment.ExcludedAt is null || (!Pending && Start < enrollment.ExcludedAt)))
+            if (enrollment is not null
+                && (enrollment.ExcludedAt is null || (!Pending && Start < enrollment.ExcludedAt))
+                && (enrollment.LeftAt is null || (!Pending && Start <= enrollment.LeftAt)))
             {
                 yield return Entry(enrollment);
             }

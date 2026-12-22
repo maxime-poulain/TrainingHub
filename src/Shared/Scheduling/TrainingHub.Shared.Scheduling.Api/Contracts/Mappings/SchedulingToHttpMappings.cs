@@ -214,6 +214,8 @@ public static class SchedulingToHttpMappings
             IsActive = enrollment.IsActive,
             AwaitsNewDates = enrollment.AwaitsNewDates,
             WithdrawnAt = enrollment.WithdrawnAt,
+            LeftAt = enrollment.LeftAt,
+            CanLeave = enrollment.CanLeave,
             CanceledAt = enrollment.CanceledAt,
             ExcludedAt = enrollment.ExcludedAt,
             ExclusionRefundDue = enrollment.ExclusionRefundDue,
@@ -240,6 +242,7 @@ public static class SchedulingToHttpMappings
                         StartsAt = occurrence.StartsAt,
                         EndsAt = occurrence.EndsAt,
                         Postponed = occurrence.Postponed,
+                        AffectedByDeparture = occurrence.AffectedByDeparture,
                         InterruptedStart = occurrence.InterruptedStart,
                         Seat = occurrence.Seat ?? enrollment.Seat,
                         SeatChangesUntil = occurrence.SeatChangesUntil

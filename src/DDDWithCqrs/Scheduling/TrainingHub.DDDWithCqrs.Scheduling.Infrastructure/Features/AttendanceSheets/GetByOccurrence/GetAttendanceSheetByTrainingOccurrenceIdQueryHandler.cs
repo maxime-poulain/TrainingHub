@@ -73,6 +73,7 @@ public sealed class GetAttendanceSheetByTrainingOccurrenceIdQueryHandler(
             .AsNoTracking()
             .Where(enrollment => enrollment.TrainingSessionId == trainingSessionId
                                  && (enrollment.Status == EnrollmentStatus.Confirmed
+                                     || enrollment.Status == EnrollmentStatus.Left
                                      || enrollment.Status == EnrollmentStatus.Canceled))
             .ToListAsync(cancellationToken);
 

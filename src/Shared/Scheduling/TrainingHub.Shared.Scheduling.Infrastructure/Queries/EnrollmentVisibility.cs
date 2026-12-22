@@ -39,7 +39,7 @@ public static class EnrollmentVisibility
            select new EnrollmentEnd
            {
                Enrollment = enrollment,
-               End = enrollment.WithdrawnAt ?? enrollment.RefusedAt ?? enrollment.CanceledAt ?? enrollment.ExcludedAt ??
+               End = enrollment.LeftAt ?? enrollment.WithdrawnAt ?? enrollment.RefusedAt ?? enrollment.CanceledAt ?? enrollment.ExcludedAt ??
                    context.Set<TrainingOccurrence>()
                        .Where(occurrence => EF.Property<TrainingSessionId>(occurrence, TrainingSessionConfiguration.OccurrenceForeignKey)
                            == enrollment.TrainingSessionId)

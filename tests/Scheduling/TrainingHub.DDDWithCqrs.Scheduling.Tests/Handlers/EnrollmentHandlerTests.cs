@@ -6,6 +6,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.O
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Leave;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RescheduleOccurrence;
@@ -27,6 +28,38 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Handlers;
 public sealed class EnrollmentHandlerTests : IAsyncLifetime
 {
     private TrainingSessionCommandTestFixture _fixture = null!;
+
+    /// <summary>Both reads agree on the affected dates, effective time and loss of access.</summary>
+    [Fact]
+    public async Task Leave_ShowsRemainingClassesThenEndsParticipationOnce()
+    {
+        var session = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = session, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        var command = new LeaveEnrollmentCommand(enroll.EnrollmentId);
+        (await _fixture.SendAsync(command)).ShouldContainError(EnrollmentErrorCodes.SessionNotStarted);
+        var before = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        var days = before.Session!.Occurrences;
+        _fixture.Now = days[0].StartsAt;
+        var preview = (await _fixture.GetMemberEnrollmentsAsync()).Items.Single();
+        preview.CanLeave.Should().BeTrue();
+        preview.Session!.Occurrences.Where(day => day.AffectedByDeparture)
+            .Should().ContainSingle().Which.Id.Should().Be(days[1].Id);
+
+        (await _fixture.SendAsync(command)).ShouldBeSuccess();
+        (await _fixture.SendAsync(command)).ShouldContainError(EnrollmentErrorCodes.NotActive);
+
+        var detail = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        var listed = (await _fixture.GetMemberEnrollmentsAsync()).Items.Single();
+        foreach (var item in new[] { detail, listed })
+        {
+            item.Status.Should().Be("Left");
+            item.LeftAt.Should().Be(_fixture.Now);
+            item.CanLeave.Should().BeFalse();
+            item.IsActive.Should().BeFalse();
+            item.Session!.Access.Should().BeNull();
+        }
+    }
 
     /// <summary>The owner's counts reflect current marks, even when there is no printable evidence.</summary>
     [Fact]

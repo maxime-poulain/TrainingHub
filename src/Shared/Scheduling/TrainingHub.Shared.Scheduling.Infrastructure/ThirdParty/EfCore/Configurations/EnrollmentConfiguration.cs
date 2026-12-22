@@ -77,6 +77,8 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
             .HasPrecision(7)
             .IsRequired();
 
+        builder.Property(enrollment => enrollment.LeftAt).HasPrecision(7);
+
         builder.Property(enrollment => enrollment.WithdrawnAt)
             .HasPrecision(7);
 

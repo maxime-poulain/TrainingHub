@@ -15,7 +15,7 @@ public static class AttendanceStatementProjections
     public static bool CanHaveStatement(this EnrollmentDto enrollment, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(enrollment);
-        return enrollment.Status is "Confirmed" or "Canceled" or "Excluded"
+        return enrollment.Status is "Confirmed" or "Canceled" or "Excluded" or "Left"
                && enrollment.Session is { } session
                && !string.IsNullOrWhiteSpace(enrollment.AgreedTitle ?? session.TrainingTitle)
                && session.Occurrences.Any(day => day.EndsAt <= now);

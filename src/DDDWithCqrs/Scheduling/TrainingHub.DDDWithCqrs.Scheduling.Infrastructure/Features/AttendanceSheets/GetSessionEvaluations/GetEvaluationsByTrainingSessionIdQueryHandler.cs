@@ -63,6 +63,7 @@ public sealed class GetEvaluationsByTrainingSessionIdQueryHandler(
             .AsNoTracking()
             .Where(enrollment => enrollment.TrainingSessionId == trainingSessionId
                                  && (enrollment.Status == EnrollmentStatus.Confirmed
+                                     || enrollment.Status == EnrollmentStatus.Left
                                      || enrollment.Status == EnrollmentStatus.Canceled))
             .ToListAsync(cancellationToken);
 

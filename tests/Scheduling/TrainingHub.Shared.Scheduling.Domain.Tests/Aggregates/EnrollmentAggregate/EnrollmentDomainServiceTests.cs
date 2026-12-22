@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
@@ -656,6 +657,92 @@ public sealed class EnrollmentDomainServiceTests
 
         enrollment.AgreedTitle.Should().BeNull();
         session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(1);
+    }
+
+    /// <summary>A departure preserves the current sheet, releases later places and happens only once.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Leave_PreservesStartedClassesAndReleasesOnlyRemainingSeats(bool postponed)
+    {
+        var (session, calendar, enrollment) = await AConfirmedSessionOverTwoDaysAsync();
+        var first = FirstOf(session);
+        var last = LastOf(session);
+        if (postponed)
+        {
+            PostponeOnTheEveOfTheSession(session, calendar, last);
+        }
+
+        enrollment.ClearDomainEvents();
+        var now = postponed ? last.Schedule.EndsAt.AddDays(1) : first.Schedule.StartsAt;
+        EnrollmentDomainService.Leave(session, enrollment, now).ShouldBeSuccess();
+        EnrollmentDomainService.Leave(session, enrollment, now.AddTicks(1)).ShouldContainError(EnrollmentErrorCodes.NotActive);
+
+        enrollment.LeftAt.Should().Be(now);
+        enrollment.Status.Should().Be(EnrollmentStatus.Left);
+        enrollment.ExclusionMotive.Should().BeNull();
+        enrollment.WithdrawnAt.Should().BeNull();
+        enrollment.DomainEvents.Should().ContainSingle().Which.Should().Be(
+            new ParticipantLeftDomainEvent(enrollment.Id, session.Id, enrollment.Participant));
+        session.Occupancy.Total.Should().Be(1);
+        first.Occupancy.Total.Should().Be(2);
+        last.Occupancy.Total.Should().Be(1);
+        AttendanceSheet.Open(session, first.Id, [enrollment], now).ShouldBeSuccess()
+            .Entries.Should().ContainSingle().Which.EnrollmentId.Should().Be(enrollment.Id);
+        if (!postponed)
+        {
+            AttendanceSheet.Open(session, last.Id, [enrollment], last.Schedule.StartsAt)
+                .ShouldBeSuccess().Entries.Should().BeEmpty();
+        }
+    }
+
+    /// <summary>A departure cannot supersede a concurrent exclusion or cancellation.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Leave_RejectsAStaleRequest(bool excluded)
+    {
+        var (session, calendar, enrollment) = await AConfirmedSessionOverTwoDaysAsync();
+        var now = FirstOf(session).Schedule.StartsAt;
+        if (excluded)
+        {
+            var motive = ExclusionMotive.Create("Theft", "Explained at the meeting").ShouldBeSuccess();
+            EnrollmentDomainService.Exclude(session, enrollment, UserId.Generate(), null, true, motive, now)
+                .ShouldBeSuccess();
+        }
+        else
+        {
+            TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(now))
+                .ShouldBeSuccess();
+            EnrollmentDomainService.CancelWithItsSession(session, enrollment).ShouldBeSuccess();
+        }
+
+        enrollment.ClearDomainEvents();
+        EnrollmentDomainService.Leave(session, enrollment, now.AddMinutes(1))
+            .ShouldContainError(excluded ? EnrollmentErrorCodes.NotActive : TrainingSessionErrorCodes.Canceled);
+        enrollment.Status.Should().Be(excluded ? EnrollmentStatus.Excluded : EnrollmentStatus.Canceled);
+        enrollment.LeftAt.Should().BeNull();
+        enrollment.DomainEvents.Should().BeEmpty();
+        session.Occupancy.Total.Should().Be(2);
+    }
+
+    /// <summary>Departure has a different time window from withdrawal.</summary>
+    [Fact]
+    public async Task Leave_OutsideTeaching_LeavesBothAggregatesUnchanged()
+    {
+        var (session, _, enrollment) = await AConfirmedSessionOverTwoDaysAsync();
+        enrollment.ClearDomainEvents();
+
+        EnrollmentDomainService.Leave(session, enrollment, FirstOf(session).Schedule.StartsAt.AddTicks(-1))
+            .ShouldContainError(EnrollmentErrorCodes.SessionNotStarted);
+        EnrollmentDomainService.Leave(session, enrollment, LastOf(session).Schedule.EndsAt)
+            .ShouldContainError(EnrollmentErrorCodes.SessionOver);
+
+        enrollment.LeftAt.Should().BeNull();
+        enrollment.Status.Should().Be(EnrollmentStatus.Confirmed);
+        enrollment.DomainEvents.Should().BeEmpty();
+        session.Occupancy.Total.Should().Be(2);
+        session.Occurrences.Should().OnlyContain(day => day.Occupancy.Total == 2);
     }
 
     // The session of #309: two occurrences, two participants who met the minimum, and the worker's

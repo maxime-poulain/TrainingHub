@@ -21,6 +21,9 @@ public sealed class EnrollmentOccurrenceHttpResponse
     /// </summary>
     public bool Postponed { get; init; }
 
+    /// <summary>Whether leaving now would release this occurrence's seat.</summary>
+    public bool AffectedByDeparture { get; init; }
+
     /// <summary>When it ends.</summary>
     public required DateTimeOffset EndsAt { get; init; }
 

@@ -390,6 +390,21 @@ public sealed class NotificationComposer(
                 localizer["EnrollmentNoticeSignature"])));
 
     /// <inheritdoc />
+    public Notification ParticipantLeftForTheTrainer(
+        string? language, string recipient, string participant, string? title, DateTimeOffset leftAt)
+    {
+        var culture = Resolve(language);
+        return Compose(language, () => new Notification(
+            localizer["ParticipantLeftSubject"],
+            Paragraphs(
+                localizer["EnrollmentNoticeGreeting", recipient],
+                title is null
+                    ? localizer["ParticipantLeftBodyUntitled", participant, Day(leftAt, culture), Time(leftAt, culture)]
+                    : localizer["ParticipantLeftBody", participant, title, Day(leftAt, culture), Time(leftAt, culture)],
+                localizer["EnrollmentNoticeSignature"])));
+    }
+
+    /// <inheritdoc />
     public Notification ParticipantWithdrewForTheTrainer(string? language, string recipient, string participant, SeatNotice seat)
         => ForTheTrainer(
             language,

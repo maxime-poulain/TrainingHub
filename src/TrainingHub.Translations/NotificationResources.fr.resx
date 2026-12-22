@@ -318,6 +318,15 @@
   <data name="NegativeRecordAlertHistory" xml:space="preserve">
     <value>Voir l’historique du participant&#10;{0}</value>
   </data>
+  <data name="ParticipantLeftSubject" xml:space="preserve">
+    <value>Un participant a quitté votre session</value>
+  </data>
+  <data name="ParticipantLeftBody" xml:space="preserve">
+    <value>{0} a quitté définitivement votre session « {1} » le {2} à {3}, heure de Bruxelles.</value>
+  </data>
+  <data name="ParticipantLeftBodyUntitled" xml:space="preserve">
+    <value>{0} a quitté définitivement votre session le {1} à {2}, heure de Bruxelles.</value>
+  </data>
   <data name="WithdrewForTheTrainerSubject" xml:space="preserve">
     <value>Un participant s'est désinscrit de « {0} » du {1}</value>
   </data>

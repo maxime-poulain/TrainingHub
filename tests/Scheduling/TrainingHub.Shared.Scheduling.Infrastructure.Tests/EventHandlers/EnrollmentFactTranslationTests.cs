@@ -107,6 +107,31 @@ public sealed class EnrollmentFactTranslationTests
             .Which.SeatsTaken.Should().Be(1, "one of them sits in it on any day");
     }
 
+    /// <summary>One trainer covering two affected days receives one notice of the departure.</summary>
+    [Fact]
+    public async Task Leave_PublishesOncePerAffectedTrainer()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        var enrollment = PublishedSessions.Enroll(session, UserId.Create(Guid.NewGuid()));
+        var start = session.Occurrences.Min(day => day.Schedule.StartsAt);
+        EnrollmentDomainService.Leave(session, enrollment, start).ShouldBeSuccess();
+        var left = enrollment.DomainEvents.OfType<ParticipantLeftDomainEvent>().Single();
+        Serves(session);
+
+        var enrollments = new Mock<IEnrollmentRepository>();
+        enrollments.Setup(repository => repository.GetByIdAsync(enrollment.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(enrollment);
+        await new PublishIntegrationEventWhenParticipantLeftDomainEventHandler(
+                enrollments.Object, _sessions.Object, _publisher.Object)
+            .Handle(left, CancellationToken.None);
+
+        _publisher.Verify(publisher => publisher.PublishAsync(
+            It.IsAny<IntegrationEvent>(), It.IsAny<CancellationToken>()), Times.Once());
+        _published.Should().Be(new ParticipantLeftIntegrationEvent(
+            enrollment.Id.Value, session.Id.Value, session.TrainingId.Value, session.TrainerId.Value,
+            enrollment.Participant.Value, start));
+    }
+
     /// <summary>
     /// A withdrawal, is published with the seats its kind has left taken once the seat went back.
     /// </summary>

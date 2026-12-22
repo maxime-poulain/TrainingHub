@@ -8,7 +8,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Va
 
 /// <summary>
 /// Where an enrollment stands: holding a seat, withdrawn by the participant, refused by the trainer,
-/// excluded after the start or canceled with the session.
+/// left voluntarily during teaching, excluded after the start or canceled with the session.
 /// </summary>
 /// <remarks>
 /// A class rather than an <see langword="enum"/>, like <c>TrainingSessionStatus</c>. Waiting for a
@@ -27,6 +27,9 @@ public sealed class EnrollmentStatus : ValueObject
     /// The participant gave the seat back, before the session began. Final.
     /// </summary>
     public static readonly EnrollmentStatus Withdrawn = new("Withdrawn");
+
+    /// <summary>The participant permanently left after instruction began.</summary>
+    public static readonly EnrollmentStatus Left = new("Left");
 
     /// <summary>
     /// The session was canceled while the participant held a seat in it, so the enrollment ended
@@ -53,7 +56,25 @@ public sealed class EnrollmentStatus : ValueObject
         Name = name;
     }
 
-    private static readonly EnrollmentStatus[] All = [Confirmed, Withdrawn, Canceled, Refused, Excluded];
+    private static readonly EnrollmentStatus[] All = [Confirmed, Withdrawn, Canceled, Refused, Excluded, Left];
+
+    /// <summary>Leaving is possible from the first actual start while teaching remains.</summary>
+    public Result CheckDeparture(TrainingSessionStatus sessionStatus, bool hasBegun, bool teachingRemains)
+    {
+        if (this != Confirmed)
+        {
+            return Enrollment.NotActive();
+        }
+
+        if (sessionStatus != TrainingSessionStatus.Published || !hasBegun)
+        {
+            return Result.Failure(EnrollmentErrorCodes.SessionNotStarted, "The session has not started yet.");
+        }
+
+        return teachingRemains
+            ? Result.Success()
+            : Result.Failure(EnrollmentErrorCodes.SessionOver, "This session is over. You can no longer leave it.");
+    }
 
     /// <summary>
     /// A confirmed enrollment is active until the last scheduled occurrence ends, even between

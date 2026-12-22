@@ -21,8 +21,11 @@ public static class EnrollmentErrorCodes
     /// <summary>The disciplinary record does not yet support exclusion.</summary>
     public static readonly ErrorCode ReprimandsRequired = new("Enrollment.ReprimandsRequired");
 
-    /// <summary>Discipline during teaching is unavailable before the first start.</summary>
+    /// <summary>Departure and discipline require the first start.</summary>
     public static readonly ErrorCode SessionNotStarted = new("Enrollment.SessionNotStarted");
+
+    /// <summary>Teaching ended before the participant requested departure.</summary>
+    public static readonly ErrorCode SessionOver = new("Enrollment.SessionOver");
 
     /// <summary>The actor cannot make this decision for this enrollment.</summary>
     public static readonly ErrorCode NotAuthorized = new("Enrollment.NotAuthorized");
