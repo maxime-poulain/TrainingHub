@@ -240,7 +240,7 @@ public sealed class EnrollmentController(
 
         return result.Match<ActionResult>(
             NoContent,
-            WaitingListFailure);
+            EnrollmentFailure);
     }
 
     /// <summary>Removes the caller’s request, declining any offer.</summary>
@@ -259,7 +259,7 @@ public sealed class EnrollmentController(
 
         return result.Match<ActionResult>(
             NoContent,
-            WaitingListFailure);
+            EnrollmentFailure);
     }
 
     /// <summary>Accepts a specific invitation and enrolls onsite.</summary>
@@ -279,7 +279,7 @@ public sealed class EnrollmentController(
 
         return result.Match<ActionResult>(
             () => CreatedAtAction("GetEnrollmentById", new { enrollmentId }, enrollmentId),
-            WaitingListFailure);
+            EnrollmentFailure);
     }
 
     /// <summary>Gets the caller’s active request and deadline.</summary>
@@ -296,7 +296,7 @@ public sealed class EnrollmentController(
         return entry is null ? NotFound() : Ok(entry.ToHttp());
     }
 
-    private ActionResult WaitingListFailure(IReadOnlyErrorCollection errors)
+    private ActionResult EnrollmentFailure(IReadOnlyErrorCollection errors)
     {
         if (errors.Any(error => error.ErrorCode == ErrorCodes.NotFound))
         {
@@ -307,5 +307,38 @@ public sealed class EnrollmentController(
                                    || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
             ? this.Problem(StatusCodes.Status409Conflict, errors)
             : this.Problem(StatusCodes.Status400BadRequest, errors);
+    }
+
+    /// <summary>Report the caller's advance absence declaration without changing their seat or attendance.</summary>
+    [HttpPut("{enrollmentId:guid}/occurrences/{trainingOccurrenceId:guid}/absence")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> ReportAbsenceAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [FromBody] ReportAbsenceHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await commandDispatcher.DispatchAsync(
+            request.ToCommand(enrollmentId, trainingOccurrenceId), cancellationToken);
+        return result.Match<ActionResult>(NoContent, EnrollmentFailure);
+    }
+
+    /// <summary>Retract the caller's advance absence declaration without changing their seat or attendance.</summary>
+    [HttpDelete("{enrollmentId:guid}/occurrences/{trainingOccurrenceId:guid}/absence")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> RetractAbsenceAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await commandDispatcher.DispatchAsync(
+            HttpToApplicationMappings.ToRetractAbsenceCommand(enrollmentId, trainingOccurrenceId), cancellationToken);
+        return result.Match<ActionResult>(NoContent, EnrollmentFailure);
     }
 }

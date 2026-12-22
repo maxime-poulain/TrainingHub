@@ -66,6 +66,9 @@
   <data name="Enrollment.AlreadyEnrolled" xml:space="preserve">
     <value>Vous avez déjà une place dans cette session.</value>
   </data>
+  <data name="Enrollment.InvalidAbsence" xml:space="preserve">
+    <value>La déclaration d’absence ou sa justification ne peut pas être modifiée.</value>
+  </data>
   <data name="Enrollment.NotActive" xml:space="preserve">
     <value>Cette inscription ne détient plus de place.</value>
   </data>

@@ -23,6 +23,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.G
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordObservation;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.GetByOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.GetSessionEvaluations;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
@@ -30,6 +31,8 @@ using TrainingHub.Shared.Common.Results;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Absences;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.ChangeSeat;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Leave;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
@@ -306,6 +309,15 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 sessions, new EnrollmentRepository(context), new Verification(MemberIsVerified),
                 new TrainingTitles(_trainingTitles), member, new FixedClock(Moments.Now), unitOfWork)
                 .Handle(enroll, CancellationToken.None),
+            ReportAbsenceCommand report => await new ReportAbsenceCommandHandler(
+                sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
+                .Handle(report, CancellationToken.None),
+            RetractAbsenceCommand retract => await new RetractAbsenceCommandHandler(
+                sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
+                .Handle(retract, CancellationToken.None),
+            ReviewAbsenceCommand review => await new ReviewAbsenceCommandHandler(
+                sessions, new EnrollmentRepository(context), caller, new FixedClock(Now), unitOfWork)
+                .Handle(review, CancellationToken.None),
             ChangeEnrollmentSeatCommand changeSeat => await new ChangeEnrollmentSeatCommandHandler(
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(changeSeat, CancellationToken.None),
@@ -616,5 +628,24 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         sheet!.PresumeGiven(Now).ShouldBeSuccess();
         sheets.Update(sheet);
         await context.SaveChangesAsync();
+    }
+
+    /// <summary>Read declarations in a fresh scope as the current trainer.</summary>
+    public async Task<PagedResult<AbsenceReportDto>?> GetAbsenceReportsAsync(Guid sessionId, Guid dayId)
+    {
+        await using var context = _store.OpenSession();
+        return await new GetAbsenceReportsByOccurrenceQueryHandler(
+                context, new SignedInUser(Caller, CallerAccount), _accounts, new FixedClock(Now))
+            .Handle(new GetAbsenceReportsByOccurrenceQuery { TrainingSessionId = sessionId, TrainingOccurrenceId = dayId },
+                CancellationToken.None);
+    }
+
+    /// <summary>Read the queue as a trainer or the administration.</summary>
+    public async Task<PagedResult<AbsenceReportDto>> GetPendingAbsencesAsync()
+    {
+        await using var context = _store.OpenSession();
+        return await new GetPendingAbsencesByCurrentAdministratorQueryHandler(context, _accounts, new FixedClock(Now),
+                ActingForCenter ? new SignedInMember(Administrator, null, true) : new SignedInUser(Caller, CallerAccount))
+            .Handle(new GetPendingAbsencesByCurrentAdministratorQuery(), CancellationToken.None);
     }
 }

@@ -12,6 +12,48 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="NoPendingAbsences" xml:space="preserve">
+    <value>No absence requests are awaiting review.</value>
+  </data>
+  <data name="PendingAbsences" xml:space="preserve">
+    <value>Review absence requests</value>
+  </data>
+  <data name="AbsenceAccepted" xml:space="preserve">
+    <value>Absence reported. Request accepted.</value>
+  </data>
+  <data name="AbsenceDecisionSaved" xml:space="preserve">
+    <value>Decision saved. Attendance remains unchanged.</value>
+  </data>
+  <data name="AbsencePending" xml:space="preserve">
+    <value>Absence reported. Request pending.</value>
+  </data>
+  <data name="AbsenceRejected" xml:space="preserve">
+    <value>Absence reported. Request rejected.</value>
+  </data>
+  <data name="AbsenceReportHint" xml:space="preserve">
+    <value>Participants keep their seats. Record attendance as usual, even for an excused absence.</value>
+  </data>
+  <data name="AbsenceReported" xml:space="preserve">
+    <value>Absence reported without a request.</value>
+  </data>
+  <data name="AbsenceReportsLoadFailed" xml:space="preserve">
+    <value>Could not load absence reports. Try again.</value>
+  </data>
+  <data name="AbsenceReviewFailed" xml:space="preserve">
+    <value>Could not save your decision. Check the latest report before trying again.</value>
+  </data>
+  <data name="AcceptJustification" xml:space="preserve">
+    <value>Excuse absence</value>
+  </data>
+  <data name="AdvanceAbsences" xml:space="preserve">
+    <value>Reported absences</value>
+  </data>
+  <data name="NoAbsenceReports" xml:space="preserve">
+    <value>No one has reported an absence for this class.</value>
+  </data>
+  <data name="RejectJustification" xml:space="preserve">
+    <value>Decline request</value>
+  </data>
   <data name="Absent" xml:space="preserve">
     <value>Absent</value>
   </data>

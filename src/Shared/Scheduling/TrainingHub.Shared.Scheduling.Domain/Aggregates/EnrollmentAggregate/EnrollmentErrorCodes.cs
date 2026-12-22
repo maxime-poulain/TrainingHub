@@ -9,6 +9,9 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// </summary>
 public static class EnrollmentErrorCodes
 {
+    /// <summary>The declaration or justification can no longer be changed.</summary>
+    public static readonly ErrorCode InvalidAbsence = new("Enrollment.InvalidAbsence");
+
     /// <summary>The document history is missing or out of sequence.</summary>
     public static readonly ErrorCode InvalidDocument = new("Enrollment.InvalidDocument");
 

@@ -21,6 +21,14 @@ namespace TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 /// </summary>
 public interface IEnrollmentApplicationService
 {
+    /// <summary>Declare an absence before the occurrence starts.</summary>
+    Task<Result> ReportAbsenceAsync(Guid enrollmentId, Guid trainingOccurrenceId, ReportAbsenceRequest request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Retract a previously reported absence.</summary>
+    Task<Result> RetractAbsenceAsync(Guid enrollmentId, Guid trainingOccurrenceId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Gets the caller’s active request and deadline.</summary>
     Task<WaitingEntryDto?> GetWaitingEntryAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
 
@@ -312,4 +320,19 @@ public sealed class EnrollmentApplicationService(
     /// <inheritdoc />
     public Task<WaitingEntryDto?> GetWaitingEntryAsync(Guid trainingSessionId, CancellationToken cancellationToken = default)
         => waitingEntries.GetAsync(trainingSessionId, currentUserService.UserId, timeProvider.GetUtcNow(), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> ReportAbsenceAsync(Guid enrollmentId, Guid trainingOccurrenceId, ReportAbsenceRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return AbsenceChange.ChangeAsync(trainingSessionRepository, enrollmentRepository, unitOfWork, enrollmentId,
+            trainingOccurrenceId, UserId.Create(currentUserService.UserId), request, timeProvider.GetUtcNow(), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<Result> RetractAbsenceAsync(Guid enrollmentId, Guid trainingOccurrenceId,
+        CancellationToken cancellationToken = default)
+        => AbsenceChange.ChangeAsync(trainingSessionRepository, enrollmentRepository, unitOfWork, enrollmentId,
+            trainingOccurrenceId, UserId.Create(currentUserService.UserId), null, timeProvider.GetUtcNow(), cancellationToken);
 }

@@ -3,6 +3,7 @@ using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Queries;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -223,6 +224,19 @@ public static class EnrollmentSessionProjections
         List<EnrollmentOccurrenceDto> scheduled = [.. occurrences.Where(occurrence => !occurrence.Postponed)];
         var lastScheduledEnd = scheduled.Max(occurrence => (DateTimeOffset?)occurrence.EndsAt);
         var active = status.IsActiveAt(sessionStatus, lastScheduledEnd, now);
+
+        if (enrollment.AbsenceStatuses.Count > 0)
+        {
+            for (var index = 0; index < occurrences.Count; index++)
+            {
+                var day = occurrences[index];
+                if (enrollment.AbsenceStatuses.TryGetValue(day.Id, out var report)
+                    && !ParticipantRetention.AttendanceExpired(day.EndsAt, null, now))
+                {
+                    occurrences[index] = day with { AbsenceStatus = report };
+                }
+            }
+        }
 
         return enrollment with
         {

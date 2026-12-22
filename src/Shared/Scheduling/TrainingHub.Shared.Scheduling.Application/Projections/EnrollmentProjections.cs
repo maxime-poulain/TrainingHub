@@ -22,6 +22,7 @@ public static class EnrollmentProjections
         TrainingSessionId = enrollment.TrainingSessionId.Value,
         Seat = enrollment.Seat.Name,
         SeatChanges = SeatChangesOf(enrollment),
+        AbsenceStatuses = AbsencesOf(enrollment),
         AgreedPrice = enrollment.AgreedPrice.ToPriceDto()!,
         AgreedTitle = AgreedTitleOf(enrollment),
         FullRefundDue = RefundOnRefusal(enrollment),
@@ -67,4 +68,7 @@ public static class EnrollmentProjections
                 ChangedAt = change.ChangedAt
             })
         ];
+
+    private static Dictionary<Guid, string> AbsencesOf(Enrollment enrollment)
+        => enrollment.AbsenceReports.ToDictionary(report => report.TrainingOccurrenceId.Value, report => report.Status);
 }

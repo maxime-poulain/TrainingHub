@@ -30,6 +30,9 @@ public sealed class ReplacementSlotHttpResponse
     /// <summary>Whether this organizer can declare the appointment impossible now.</summary>
     public required bool CanPostpone { get; init; }
 
+    /// <summary>Whether this caller teaches the occurrence and can read advance absence reports.</summary>
+    public required bool CanViewAbsences { get; init; }
+
     /// <summary>CanTakeAttendance.</summary>
     public required bool CanTakeAttendance { get; init; }
 

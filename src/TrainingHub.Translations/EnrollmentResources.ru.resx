@@ -12,6 +12,36 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AbsenceChangeFailed" xml:space="preserve">
+    <value>Не удалось отправить изменения. Попробуйте ещё раз.</value>
+  </data>
+  <data name="AbsenceChangeRefused" xml:space="preserve">
+    <value>Не удалось изменить сообщение об отсутствии. Проверьте дату занятия.</value>
+  </data>
+  <data name="AbsenceReported" xml:space="preserve">
+    <value>Сообщение об отсутствии отправлено.</value>
+  </data>
+  <data name="AbsenceRetracted" xml:space="preserve">
+    <value>Сообщение об отсутствии отозвано.</value>
+  </data>
+  <data name="ReportAbsence" xml:space="preserve">
+    <value>Сообщить об отсутствии</value>
+  </data>
+  <data name="ReportAbsenceExplanation" xml:space="preserve">
+    <value>Преподаватель узнает, что вы планируете пропустить занятие {0} в {1} (по времени Брюсселя). Вы сохраняете место и можете прийти на занятие. Попросить администрацию признать причину отсутствия уважительной?</value>
+  </data>
+  <data name="ReportOnly" xml:space="preserve">
+    <value>Только сообщить</value>
+  </data>
+  <data name="RequestJustification" xml:space="preserve">
+    <value>Сообщить и подать запрос</value>
+  </data>
+  <data name="RetractAbsence" xml:space="preserve">
+    <value>Отозвать сообщение</value>
+  </data>
+  <data name="RetractAbsenceExplanation" xml:space="preserve">
+    <value>Отозвать сообщение об отсутствии на занятии {0} в {1} (по времени Брюсселя) и связанный с ним запрос?</value>
+  </data>
   <data name="AgreedPriceNotice" xml:space="preserve">
     <value>Вы заплатите {0} € с НДС — сегодняшнюю цену сессии, как бы она ни изменилась потом.</value>
   </data>

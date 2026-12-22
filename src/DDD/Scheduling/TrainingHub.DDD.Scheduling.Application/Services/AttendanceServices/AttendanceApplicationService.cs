@@ -1,7 +1,9 @@
 using TrainingHub.Shared;
 using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 using TrainingHub.Shared.Scheduling.Application.Projections;
@@ -18,6 +20,17 @@ namespace TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
 /// </summary>
 public interface IAttendanceApplicationService
 {
+    /// <summary>Read pending requests as an administrator.</summary>
+    Task<PagedResult<AbsenceReportDto>> GetPendingAbsencesAsync(PageRequest paging, CancellationToken cancellationToken = default);
+
+    /// <summary>Read advance warnings for the assigned occurrence.</summary>
+    Task<PagedResult<AbsenceReportDto>?> GetAbsenceReportsAsync(Guid trainingSessionId,
+        Guid trainingOccurrenceId, PageRequest paging, CancellationToken cancellationToken = default);
+
+    /// <summary>Decide a pending request for justification.</summary>
+    Task<Result> ReviewAbsenceAsync(Guid trainingSessionId, Guid trainingOccurrenceId, Guid enrollmentId,
+        ReviewAbsenceRequest request, CancellationToken cancellationToken = default);
+
     /// <summary>Add a private observation to a marked entry on the caller's sheet.</summary>
     Task<Result> RecordObservationAsync(Guid trainingSessionId, Guid trainingOccurrenceId, Guid enrollmentId,
         AttendanceObservationRequest request, CancellationToken cancellationToken = default);
@@ -107,6 +120,7 @@ public interface IAttendanceApplicationService
 /// <param name="timeProvider">The clock, read once per use case.</param>
 /// <param name="unitOfWork">Scheduling's unit of work (ADR 0114).</param>
 /// <param name="accountNames">Where a participant's name is read.</param>
+/// <param name="absenceLookup">Administrative review queue.</param>
 public sealed class AttendanceApplicationService(
     ITrainingSessionRepository trainingSessionRepository,
     IEnrollmentRepository enrollmentRepository,
@@ -114,7 +128,8 @@ public sealed class AttendanceApplicationService(
     ICurrentUserService currentUserService,
     TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork,
-    IAccountNameStore accountNames)
+    IAccountNameStore accountNames,
+    IAttendanceLookupRepository absenceLookup)
     : IAttendanceApplicationService
 {
     /// <inheritdoc />
@@ -262,5 +277,40 @@ public sealed class AttendanceApplicationService(
         return AttendanceChange.DeclareTaughtMinutesAsync(trainingSessionRepository, sheetRepository, unitOfWork,
             TrainerId.Create(currentUserService.TrainerId), trainingSessionId, trainingOccurrenceId, request.Minutes,
             UserId.Create(currentUserService.UserId), timeProvider.GetUtcNow(), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<PagedResult<AbsenceReportDto>?> GetAbsenceReportsAsync(Guid trainingSessionId,
+        Guid trainingOccurrenceId, PageRequest paging, CancellationToken cancellationToken = default)
+    {
+        var sessionId = TrainingSessionId.Create(trainingSessionId);
+        var trainer = TrainerId.Create(currentUserService.TrainerId);
+        var session = await OwnTrainingSessionChange.FindTeachingAsync(
+            trainingSessionRepository, trainer, trainingSessionId, trainingOccurrenceId, cancellationToken);
+        var day = AbsenceProjections.AssignedDay(session, TrainingOccurrenceId.Create(trainingOccurrenceId), trainer);
+        if (day is null)
+        {
+            return null;
+        }
+
+        var confirmed = await enrollmentRepository.GetConfirmedBySessionAsync(sessionId, cancellationToken);
+        return await AbsenceProjections.ReportsAsync(sessionId, day, confirmed, accountNames, timeProvider.GetUtcNow(), paging, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<Result> ReviewAbsenceAsync(Guid trainingSessionId, Guid trainingOccurrenceId, Guid enrollmentId,
+        ReviewAbsenceRequest request, CancellationToken cancellationToken = default)
+        => AbsenceChange.ReviewAsync(trainingSessionRepository, enrollmentRepository, unitOfWork,
+            trainingSessionId, trainingOccurrenceId, enrollmentId, currentUserService,
+            request, timeProvider.GetUtcNow(), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<PagedResult<AbsenceReportDto>> GetPendingAbsencesAsync(PageRequest paging, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(paging);
+        return currentUserService.CanActForCenter
+            ? absenceLookup.GetPendingAbsencesAsync(timeProvider.GetUtcNow(), cancellationToken)
+                .PendingAsync(paging, accountNames, cancellationToken)
+            : Task.FromResult(new PagedResult<AbsenceReportDto>([], paging.Page, paging.PageSize, 0));
     }
 }

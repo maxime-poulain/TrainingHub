@@ -80,6 +80,11 @@
                                     </MudButton>
                                 }
                             </MudStack>
+                            @if (!Administration && slot.CanViewAbsences)
+                            {
+                                <ReportedAbsences @key="@((session.TrainingSessionId, slot.OccurrenceId))" SessionId="session.TrainingSessionId"
+                                                OccurrenceId="slot.OccurrenceId" />
+                            }
                             @if (_attendance == slot.OccurrenceId && slot.CanTakeAttendance)
                             {
                                 <AttendanceRegister AssignedDuty="true" SessionId="session.TrainingSessionId"

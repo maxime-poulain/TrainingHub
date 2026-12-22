@@ -5,6 +5,8 @@ using TrainingHub.DDD.Scheduling.Api.Mappings;
 using TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
 using TrainingHub.Shared.Api.Authorization;
 using TrainingHub.Shared.Api.Contracts;
+using TrainingHub.Shared.Api.Contracts.Mappings;
+using TrainingHub.Shared.Api.Contracts.Pagination;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Api.Http;
 using TrainingHub.Shared.Common.Errors;
@@ -232,4 +234,20 @@ public sealed class AttendanceController(IAttendanceApplicationService attendanc
                                       || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
                     ? this.Problem(StatusCodes.Status409Conflict, errors)
                     : this.Problem(StatusCodes.Status400BadRequest, errors));
+
+    /// <summary>Read advance warnings without revealing requests for justification or their decisions.</summary>
+    [HttpGet("{trainingSessionId:guid}/occurrences/{trainingOccurrenceId:guid}/absences")]
+    [ProducesResponseType(typeof(PagedHttpResponse<AbsenceReportHttpResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PagedHttpResponse<AbsenceReportHttpResponse>>> GetAbsenceReportsAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [FromQuery] PaginationHttpRequest? pagination,
+        CancellationToken cancellationToken = default)
+    {
+        var reports = await attendanceApplicationService.GetAbsenceReportsAsync(
+            trainingSessionId, trainingOccurrenceId, pagination.ToPageRequest(), cancellationToken);
+        return reports is null ? NotFound() : Ok(reports.ToHttp(items => items.Select(item => item.ToHttp()).ToList()));
+    }
 }

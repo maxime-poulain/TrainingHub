@@ -1,0 +1,168 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<AttendanceResources> L
+@inject IStringLocalizer<SessionResources> Sessions
+@inject IStringLocalizer<CommonResources> Common
+
+<MudStack Spacing="2" Class="mt-1">
+    <MudButton Size="Size.Small" Class="align-self-start th-absences-toggle" Color="Color.Primary"
+               aria-expanded="@(_open ? "true" : "false")" Disabled="_busy" OnClick="ToggleAsync">
+        @Title
+    </MudButton>
+    @if (_open)
+    {
+        @if (_busy)
+        {
+            <MudProgressLinear Indeterminate="true" Class="th-absences-loading" aria-label="@Title" />
+        }
+        @if (_saved)
+        {
+            <MudAlert Severity="Severity.Success" Class="th-absence-saved">@L["AbsenceDecisionSaved"]</MudAlert>
+        }
+        @foreach (var error in _errors)
+        {
+            <MudAlert Severity="Severity.Error" Class="th-absences-error">@error</MudAlert>
+        }
+        @if (_page is null && !_busy)
+        {
+            <MudButton Class="align-self-start th-absences-retry" OnClick="@(() => LoadAsync())">@Common["Retry"]</MudButton>
+        }
+        else if (_page is { Items.Count: 0 })
+        {
+            <MudText Typo="Typo.body2" Class="th-absences-empty">@(Review is null ? L["NoAbsenceReports"] : L["NoPendingAbsences"])</MudText>
+        }
+        else if (_page is { } page)
+        {
+            @if (Review is null)
+            {
+                <MudText Typo="Typo.body2">@L["AbsenceReportHint"]</MudText>
+            }
+            @foreach (var report in page.Items)
+            {
+                var name = NameOf(report);
+                <MudStack @key="report" Class="th-absence-report" Row="true" Wrap="Wrap.Wrap"
+                          AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                    @if (Review is not null)
+                    {
+                        <DayTicket StartsAt="report.StartsAt" EndsAt="report.EndsAt" />
+                    }
+                    <div>
+                        <MudText Typo="Typo.subtitle1" Class="th-absence-participant">@name</MudText>
+                        @if (Review is not null)
+                        {
+                            <MudText Typo="Typo.caption" Class="d-block text-break">@L["TeachingReference", report.TrainingSessionId]</MudText>
+                        }
+                        <MudText Typo="Typo.caption">@L["Recorded", SessionTimes.Day(report.ReportedAt), SessionTimes.Time(report.ReportedAt)]</MudText>
+                    </div>
+                    @if (report.CanReview && Review is not null)
+                    {
+                        <MudStack Row="true" Wrap="Wrap.Wrap" role="group" aria-label="@name">
+                            <MudButton Color="Color.Primary" Variant="Variant.Outlined" Class="th-absence-accept"
+                                       Disabled="_busy" OnClick="@(() => LoadAsync(() => Review(report, true)))">@L["AcceptJustification"]</MudButton>
+                            <MudButton Color="Color.Error" Class="th-absence-reject"
+                                       Disabled="_busy" OnClick="@(() => LoadAsync(() => Review(report, false)))">@L["RejectJustification"]</MudButton>
+                        </MudStack>
+                    }
+                </MudStack>
+            }
+            @if (page.TotalPages > 1)
+            {
+                <MudPagination Count="page.TotalPages" Selected="page.Page" SelectedChanged="GoToPageAsync"
+                               Disabled="_busy" Class="th-absences-pages" />
+            }
+        }
+    }
+</MudStack>
+
+@code {
+    private bool _open;
+    private bool _busy;
+    private bool _saved;
+    private PagedHttpResponseOfAbsenceReportHttpResponse? _page;
+    private int _currentPage = 1;
+    private readonly List<string> _errors = [];
+
+    /// <summary>Reads either one assigned day's declarations or the administration queue.</summary>
+    [Parameter, EditorRequired]
+    public Func<int, Task<PagedHttpResponseOfAbsenceReportHttpResponse>> ReadReports { get; set; } = null!;
+
+    /// <summary>Only the administration page supplies this operation.</summary>
+    [Parameter]
+    public Func<AbsenceReportHttpResponse, bool, Task>? Review { get; set; }
+
+    private string Title => Review is null ? L["AdvanceAbsences"] : L["PendingAbsences"];
+
+    private string NameOf(AbsenceReportHttpResponse report) =>
+        string.IsNullOrWhiteSpace(report.Firstname) && string.IsNullOrWhiteSpace(report.Lastname)
+            ? Sessions["UnnamedParticipant"]
+            : $"{report.Firstname} {report.Lastname}".Trim();
+
+    private async Task ToggleAsync()
+    {
+        _open = !_open;
+        _page = null;
+        if (_open)
+        {
+            await GoToPageAsync(1);
+        }
+    }
+
+    private async Task GoToPageAsync(int page)
+    {
+        if (!_busy)
+        {
+            _currentPage = page;
+            await LoadAsync();
+        }
+    }
+
+    // Reload even after a refusal. A retracted or replaced request must not be offered again.
+    private async Task LoadAsync(Func<Task>? review = null)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _saved = false;
+        _errors.Clear();
+        if (review is not null)
+        {
+            try
+            {
+                await review();
+                _saved = true;
+            }
+            catch (ApiException<ProblemDetails> exception)
+            {
+                _errors.AddRange(ProblemDetailsMessages.Read(exception.Result, L["AbsenceReviewFailed"]));
+            }
+            catch (Exception exception)
+            {
+                Console.Error.WriteLine(exception.GetType().Name);
+                _errors.Add(L["AbsenceReviewFailed"]);
+            }
+        }
+
+        try
+        {
+            _page = await ReadReports(_currentPage);
+            if (_currentPage > 1 && _page.Items.Count == 0 && _page.TotalPages < _currentPage)
+            {
+                _currentPage = Math.Max(1, _page.TotalPages);
+                _page = await ReadReports(_currentPage);
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            _page = null;
+            _errors.Add(L["AbsenceReportsLoadFailed"]);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

@@ -711,4 +711,43 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
             .Which.GetProperty("agreedTitle").GetString()
             .Should().Be("A training to enroll in", "a seat taken from an offer keeps its training's title too (ENR-49)");
     }
+
+    /// <summary>A declaration warns the assigned trainer without exposing its administrative review.</summary>
+    [Fact]
+    public async Task OnlyAdministrationReviewsAnAbsence()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var other = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var session = await APublishedSessionOfAsync(trainer);
+        var member = await AMemberCalledAsync("Ada", verified: true);
+        var enrollment = await (await EnrollAsync(member, session, "Remote")).Content.ReadFromJsonAsync<Guid>();
+        var detail = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollment}");
+        var day = detail.GetProperty("session").GetProperty("occurrences")[0].GetProperty("id").GetGuid();
+        var declaration = $"/Enrollment/{enrollment}/occurrences/{day}/absence";
+        var reports = $"/Attendance/{session}/occurrences/{day}/absences";
+        var review = $"/Administration/attendance/sessions/{session}/occurrences/{day}/enrollments/{enrollment}/absence";
+        const string pending = "/Administration/attendance/absences";
+        var request = new { requestJustification = true };
+
+        (await other.PutAsJsonAsync(declaration, request)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await member.PutAsJsonAsync(declaration, request)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await other.GetAsync(reports)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await trainer.GetAsync(pending)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var visible = (await trainer.GetFromJsonAsync<JsonElement>(reports)).GetProperty("items")[0];
+        visible.GetProperty("absenceStatus").GetString().Should().Be("Reported");
+        visible.GetProperty("canReview").GetBoolean().Should().BeFalse();
+
+        var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+        var item = (await administrator.GetFromJsonAsync<JsonElement>(pending)).GetProperty("items")[0];
+        item.GetProperty("enrollmentId").GetGuid().Should().Be(enrollment);
+        var decision = new { accepted = true, reportedAt = item.GetProperty("reportedAt").GetDateTimeOffset() };
+        (await member.PostAsJsonAsync(review, decision)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await trainer.PostAsJsonAsync(review, decision)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await administrator.PostAsJsonAsync(review, decision)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var updated = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollment}");
+        updated.GetProperty("session").GetProperty("occurrences")[0].GetProperty("absenceStatus").GetString().Should().Be("Accepted");
+        (await trainer.GetFromJsonAsync<JsonElement>(reports)).GetProperty("items")[0].GetProperty("absenceStatus").GetString().Should().Be("Reported");
+        (await member.DeleteAsync(declaration)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.GetFromJsonAsync<JsonElement>(reports)).GetProperty("items").GetArrayLength().Should().Be(0);
+    }
 }

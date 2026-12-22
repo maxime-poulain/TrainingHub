@@ -280,4 +280,18 @@ public static class HttpToApplicationMappings
         return new ReplacementProposalRequest(request.TrainingSessionId, request.CandidateId, request.OccurrenceIds,
             request.Day, request.StartsAt, request.EndsAt, request.QualificationConfirmed);
     }
+
+    /// <summary>Translate the declaration.</summary>
+    public static ReportAbsenceRequest ToApplicationRequest(this ReportAbsenceHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new ReportAbsenceRequest(request.RequestJustification);
+    }
+
+    /// <summary>Translate a decision for a specific report.</summary>
+    public static ReviewAbsenceRequest ToApplicationRequest(this ReviewAbsenceHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new ReviewAbsenceRequest(request.Accepted, request.ReportedAt);
+    }
 }

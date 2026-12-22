@@ -30,6 +30,11 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// </remarks>
 public sealed class Enrollment : AggregateRoot<EnrollmentId>
 {
+    private readonly List<AbsenceReport> _absenceReports = [];
+
+    /// <summary>Current advance declarations, one per occurrence.</summary>
+    public IReadOnlyCollection<AbsenceReport> AbsenceReports => _absenceReports.AsReadOnly();
+
     private readonly List<OccurrenceSeatChange> _seatChanges = [];
     private readonly List<Reprimand> _reprimands = [];
     private readonly List<CorrectedExclusion> _correctedExclusions = [];
@@ -332,6 +337,7 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
         ExclusionMotive = null;
         ExclusionDocument = null;
         ExcludedBy = null;
+        _absenceReports.Clear();
         _reprimands.Clear();
         _correctedExclusions.Clear();
 
@@ -414,4 +420,67 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     /// </summary>
     internal static Result NotActive()
         => Result.Failure(EnrollmentErrorCodes.NotActive, "This enrollment no longer holds a seat.");
+
+    /// <summary>Report an absence, or retract it by supplying no request, before the first actual start.</summary>
+    public Result ChangeAbsence(TrainingSession session, TrainingOccurrenceId occurrenceId, UserId participant,
+        bool? requestJustification, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        var day = session.Occurrences.SingleOrDefault(item => item.Id == occurrenceId);
+        if (Participant != participant || TrainingSessionId != session.Id || Status != EnrollmentStatus.Confirmed
+            || session.Status != TrainingSessionStatus.Published || day is null || day.AwaitsNewDate || now >= day.FirstStart)
+        {
+            return InvalidAbsence();
+        }
+
+        var current = _absenceReports.Find(item => item.TrainingOccurrenceId == occurrenceId);
+        if (requestJustification is null)
+        {
+            if (current is null)
+            {
+                return InvalidAbsence();
+            }
+
+            _absenceReports.Remove(current);
+            return Result.Success();
+        }
+
+        if (current is not null)
+        {
+            return InvalidAbsence();
+        }
+
+        return AbsenceReport.Create(occurrenceId, now, requestJustification.Value).Match(
+            report =>
+            {
+                _absenceReports.Add(report);
+                return Result.Success();
+            }, Result.Failure);
+    }
+
+    /// <summary>Decide the pending request the administrator actually saw.</summary>
+    public Result ReviewAbsence(TrainingSession session, TrainingOccurrenceId occurrenceId, UserId administrator,
+        DateTimeOffset reportedAt, bool accepted, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        var day = session.Occurrences.SingleOrDefault(item => item.Id == occurrenceId);
+        var index = _absenceReports.FindIndex(item => item.TrainingOccurrenceId == occurrenceId);
+        if (TrainingSessionId != session.Id || Status != EnrollmentStatus.Confirmed || index < 0
+            || (session.Status != TrainingSessionStatus.Published && session.Status != TrainingSessionStatus.Completed)
+            || day is null || day.AwaitsNewDate
+            || _absenceReports[index].ReportedAt != reportedAt || !_absenceReports[index].CanReview(day.Schedule.EndsAt, now))
+        {
+            return InvalidAbsence();
+        }
+
+        return AbsenceReport.Create(occurrenceId, reportedAt, true, administrator, now, accepted).Match(
+            report =>
+            {
+                _absenceReports[index] = report;
+                return Result.Success();
+            }, Result.Failure);
+    }
+
+    private static Result InvalidAbsence()
+        => Result.Failure(EnrollmentErrorCodes.InvalidAbsence, "The absence report or its review cannot be changed.");
 }

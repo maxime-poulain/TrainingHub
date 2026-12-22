@@ -19,7 +19,8 @@ namespace TrainingHub.DDD.Scheduling.Api.Controller;
 /// <summary>Resolve one participant and correct a recorded mark without exposing the roster.</summary>
 [Route("Administration/attendance")]
 public sealed class AttendanceAdministrationController(
-    IAttendanceLookupApplicationService lookup, IAttendanceCorrectionApplicationService corrections)
+    IAttendanceLookupApplicationService lookup, IAttendanceCorrectionApplicationService corrections,
+    IAttendanceApplicationService attendance)
     : AdministrationControllerBase
 {
     /// <summary>Find participants with recorded attendance by first and last name.</summary>
@@ -104,5 +105,35 @@ public sealed class AttendanceAdministrationController(
                     || error.ErrorCode == AttendanceSheetErrorCodes.TeachingRecordChanged)
                     ? StatusCodes.Status409Conflict
                     : StatusCodes.Status400BadRequest, errors));
+    }
+
+    /// <summary>Read the administration's outstanding requests for justification.</summary>
+    [HttpGet("absences")]
+    [ProducesResponseType(typeof(PagedHttpResponse<AbsenceReportHttpResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PagedHttpResponse<AbsenceReportHttpResponse>>> GetPendingAbsencesAsync(
+        [FromQuery] PaginationHttpRequest? pagination,
+        CancellationToken cancellationToken = default)
+    {
+        var page = await attendance.GetPendingAbsencesAsync(pagination.ToPageRequest(), cancellationToken);
+        return Ok(page.ToHttp(items => items.Select(item => item.ToHttp()).ToList()));
+    }
+
+    /// <summary>Accept or reject a justification request without recording attendance.</summary>
+    [HttpPost("sessions/{trainingSessionId:guid}/occurrences/{trainingOccurrenceId:guid}/enrollments/{enrollmentId:guid}/absence")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> ReviewAbsenceAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromBody] ReviewAbsenceHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await attendance.ReviewAbsenceAsync(trainingSessionId, trainingOccurrenceId, enrollmentId,
+            request.ToApplicationRequest(), cancellationToken);
+        return Corrected(result);
     }
 }

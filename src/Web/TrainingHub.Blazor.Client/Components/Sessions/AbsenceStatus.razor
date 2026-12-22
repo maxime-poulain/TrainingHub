@@ -1,0 +1,17 @@
+@inject IStringLocalizer<AttendanceResources> L
+
+<MudText Typo="Typo.body2" Class="th-absence-status" aria-live="polite">@Description</MudText>
+
+@code {
+    /// <summary>The advance declaration, independent of the attendance mark.</summary>
+    [Parameter, EditorRequired]
+    public string Status { get; set; } = null!;
+
+    private string Description => Status switch
+    {
+        "Pending" => L["AbsencePending"],
+        "Accepted" => L["AbsenceAccepted"],
+        "Rejected" => L["AbsenceRejected"],
+        _ => L["AbsenceReported"]
+    };
+}

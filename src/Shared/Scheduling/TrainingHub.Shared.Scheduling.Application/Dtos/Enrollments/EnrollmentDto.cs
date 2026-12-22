@@ -110,4 +110,7 @@ public sealed record EnrollmentDto
     /// on the way, between the read of the enrollment and the read of its session.
     /// </summary>
     public EnrollmentSessionDto? Session { get; init; }
+
+    /// <summary>Absence declarations by occurrence, for this participant only.</summary>
+    internal IReadOnlyDictionary<Guid, string> AbsenceStatuses { get; init; } = new Dictionary<Guid, string>();
 }

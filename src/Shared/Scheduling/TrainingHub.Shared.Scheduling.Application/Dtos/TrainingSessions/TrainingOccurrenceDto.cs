@@ -15,6 +15,9 @@ public sealed class TrainingOccurrenceDto
     /// </summary>
     public Guid Id { get; init; }
 
+    /// <summary>Whether the session owner is assigned to teach this occurrence.</summary>
+    public bool AssignedToOwner { get; init; }
+
     /// <summary>The date shown is the missed slot until the principal sets a new one.</summary>
     public bool Postponed { get; init; }
 

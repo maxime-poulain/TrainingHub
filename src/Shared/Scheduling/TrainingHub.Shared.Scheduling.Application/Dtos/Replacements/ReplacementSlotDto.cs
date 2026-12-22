@@ -11,6 +11,7 @@ public sealed record ReplacementSlotDto(
     DateTimeOffset? PostponedAt,
     bool CanPropose,
     bool CanPostpone,
+    bool CanViewAbsences,
     bool CanTakeAttendance,
     Guid? InvitationId,
     Guid? CandidateId,

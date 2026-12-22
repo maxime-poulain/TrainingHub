@@ -12,6 +12,36 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AbsenceChangeFailed" xml:space="preserve">
+    <value>The update could not be sent. Please try again.</value>
+  </data>
+  <data name="AbsenceChangeRefused" xml:space="preserve">
+    <value>The absence report could not be changed. Check the class date.</value>
+  </data>
+  <data name="AbsenceReported" xml:space="preserve">
+    <value>Absence reported.</value>
+  </data>
+  <data name="AbsenceRetracted" xml:space="preserve">
+    <value>Absence report withdrawn.</value>
+  </data>
+  <data name="ReportAbsence" xml:space="preserve">
+    <value>Report an absence</value>
+  </data>
+  <data name="ReportAbsenceExplanation" xml:space="preserve">
+    <value>Your trainer will see that you expect to miss the class on {0} at {1} (Brussels time). You keep your seat and can still attend. Would you like to ask administration to excuse your absence?</value>
+  </data>
+  <data name="ReportOnly" xml:space="preserve">
+    <value>Report only</value>
+  </data>
+  <data name="RequestJustification" xml:space="preserve">
+    <value>Report and request an excused absence</value>
+  </data>
+  <data name="RetractAbsence" xml:space="preserve">
+    <value>Withdraw absence report</value>
+  </data>
+  <data name="RetractAbsenceExplanation" xml:space="preserve">
+    <value>Withdraw your absence report for {0} at {1} (Brussels time) and any related request?</value>
+  </data>
   <data name="AgreedPriceNotice" xml:space="preserve">
     <value>You will pay {0} € incl. VAT: the price of the session today, whatever it becomes later.</value>
   </data>

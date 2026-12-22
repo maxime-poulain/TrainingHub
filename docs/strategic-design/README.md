@@ -19,7 +19,7 @@ made of, each on its day — and a **calendar** per trainer refuses to commit th
 The trainer says how the session is delivered, on site, remotely or both, when it can be enrolled
 in, the fewest participants worth delivering it to and what a seat costs, then publishes it. That is
 a second context, Scheduling. It answers on its own what the catalog does to a training or a
-trainer, and it cancels a session still below its minimum once its enrollment closes. Its trainer
+trainer, and it cancels a session still below its minimum once its enrollment closes. Participants can announce an absence in advance without giving up a seat (ATT-29). Its trainer
 proves each day on an attendance sheet, closing it as given or declaring it not given; a day nobody
 attests is presumed given seven days after it ends, and a published session whose every day has an
 outcome is completed (ADR 0145, ADR 0149). At completion, confirmed participants receive
