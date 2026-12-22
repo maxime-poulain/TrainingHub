@@ -31,11 +31,24 @@
 
       This one line deliberately does not follow the latest release. What a pin of this kind owes is
       the *lowest* version that closes the advisory: the UI package was compiled against the 15.0.1
-      API, so every major beyond the fix is a compatibility risk taken on somebody else's behalf,
-      and 19.0.2 would add Fractions and YamlDotNet to both API hosts' restore graph for an assembly
-      nothing here ever loads.
+      API, so every major beyond the fix is a compatibility risk taken on somebody else's behalf.
+      That risk is real even with discovery off: in Development the dashboard registers its
+      discovery service anyway, so both API hosts load this assembly when they start. A later
+      release would not shorten the graph either, since this version already brings Fractions and
+      YamlDotNet, and the second needs the pin below.
     -->
     <PackageVersion Include="KubernetesClient" Version="17.0.14" />
+    <!--
+      Pinned, not referenced, for the same reason as KubernetesClient above, which is what asks for
+      it: no project carries a PackageReference to this package, 17.0.14 asks for 16.3.0, and every
+      version below 18.1.2 carries GHSA-r5w3-c3gf-w53h (high severity). 18.1.2 is the first patched
+      version, so the lowest one that closes the advisory. It crosses two majors under an assembly
+      compiled against 16.3.0, a risk the hosts carry without meeting it: nothing here asks
+      KubernetesClient for YAML, so they start and serve the dashboard page without loading this
+      assembly. Remove this line once the KubernetesClient resolved here asks for a patched version
+      itself, or leaves the graph.
+    -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <!--
       Pinned, not referenced, for the same reason as KubernetesClient above. No project carries a
       PackageReference to this package: Microsoft.IdentityModel.Tokens 8.25.0 — reached through the
