@@ -14,7 +14,8 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessio
 /// </summary>
 /// <remarks>
 /// An edit of what the session says, so it carries the version the caller read (ADR 0010).
-/// Allowed until somebody enrolls; after that a move is a reschedule.
+/// Allowed until somebody enrolls or, once the session is published, until the occurrence begins;
+/// after that a move is a reschedule.
 /// </remarks>
 public sealed class ChangeTrainingOccurrenceScheduleCommand : ICommand<Result>
 {

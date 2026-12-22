@@ -142,7 +142,7 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
         await AddAsync(session);
 
         await ChangeAsync(session.Id, stored =>
-            TrainingSessionPlanningDomainService.RemoveOccurrence(stored, calendar, removed).ShouldBeSuccess());
+            TrainingSessionPlanningDomainService.RemoveOccurrence(stored, calendar, removed, Moments.Now).ShouldBeSuccess());
 
         var reread = await ReadAsync(session.Id);
         reread.Occurrences.Should().ContainSingle().Which.Id.Should().Be(kept);

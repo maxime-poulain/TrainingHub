@@ -14,7 +14,7 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 /// consumer (ADR 0034). It acts only on registrations whose first name is <see cref="Marker"/>
 /// and is a silent no-op for everything else, so every other fact in the suites keeps its
 /// first-attempt delivery and its <c>Attempts == 0</c>. A singleton, because the once-only
-/// memory must survive the worker's per-batch scopes; keyed by contact email so parallel facts
+/// memory must survive the worker's per-message scopes; keyed by contact email so parallel facts
 /// and the fixture's lifetime cannot confuse one registration's first delivery with another's.
 /// </remarks>
 public sealed class FailOnceWhenTrainerCreatedIntegrationEventHandler

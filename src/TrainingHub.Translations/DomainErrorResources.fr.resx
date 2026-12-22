@@ -444,7 +444,7 @@
     <value>Cet horaire ne peut plus être reconfirmé. Consultez votre inscription.</value>
   </data>
   <data name="TrainingSession.OccurrenceBegun" xml:space="preserve">
-    <value>Cette séance a commencé et ne peut plus être annulée.</value>
+    <value>Cette séance a commencé. Elle ne peut plus être retirée ni annulée, et ne se déplace que par une reprogrammation.</value>
   </data>
   <data name="TrainingSession.LastOccurrence" xml:space="preserve">
     <value>Aucune autre séance n’a été donnée ni ne reste à venir : annulez plutôt toute la session.</value>

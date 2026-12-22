@@ -666,7 +666,8 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   than the following midnight. Sundays and Belgian statutory holidays are excluded.
 - The schedule freezes at the first enrollment, not at publication, and stays frozen even if that
   seat is released. From then on an occurrence moves only by a reschedule, which keeps its
-  duration and records itself.
+  duration and records itself. A published occurrence that has begun already moves only that way,
+  and is no longer removed, so a session that has begun stays begun (LIF-05, RES-12, RES-13).
 - The first enrollment also freezes the delivery's mode and place, the enrollment period, the
   minimum of participants and the price, and they stay frozen even if that seat is released. The
   room's capacity and the remote room's address and instructions still change.
@@ -833,7 +834,7 @@ needs from the catalog, and of an account, arrives through the layers no context
 - Create a session for a training you own. Plan its occurrences and set its delivery, its enrollment period, its minimum
   and its price, then publish it. Before the first enrollment, return it to draft and discard
   the draft. Cancel a published session until its last occurrence ends.
-- Move a day before anybody enrolls, and reschedule it afterwards, with notice.
+- Move a day before anybody enrolls and before it begins, and reschedule it afterwards, with notice.
 - Enroll in a session, change the seat held for one occurrence, withdraw before it starts.
 - Hold each session to its minimum once its enrollment closes (ADR 0121).
 - Answer what the Catalog does to a training or a trainer, and give back an erased account's seats.
@@ -851,8 +852,8 @@ Every one of them exists twice, once per application style.
 | Create a training session | Trainer | `TrainingSession`, starting from the price its training suggests, asked of the Catalog through `ITrainingIndicativePriceQuery` |
 | Plan an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`, in one transaction |
 | Confirm an appointment | Member or trainer | Scheduling checks all dates across roles for this account. The refusal identifies the conflicting interval privately (USR-17). |
-| Move an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`, until the first enrollment |
-| Remove an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`, until the first enrollment |
+| Move an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`, until the first enrollment or, once published, until it begins (RES-12) |
+| Remove an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`, until the first enrollment or, once published, until it begins (RES-13) |
 | Reschedule an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`; announced to the participants |
 | Say how a session is delivered | Trainer | `TrainingSession`, on the version the caller read |
 | Say when a session can be enrolled in | Trainer | `TrainingSession`, on the version the caller read |

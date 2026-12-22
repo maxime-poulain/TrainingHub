@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using TrainingHub.Shared.Application.IntegrationEvents;
 
 namespace TrainingHub.Shared.Infrastructure.Outbox;
 
@@ -12,10 +13,11 @@ namespace TrainingHub.Shared.Infrastructure.Outbox;
 /// </summary>
 /// <remarks>
 /// One instance runs in each API host, competing over the same table; the claim's lease and
-/// <c>READPAST</c> make that a feature — two hosts drain twice as fast — rather than a race. Each
-/// batch runs in its own service scope, as a request would, so the processor gets the same scoped
-/// session wiring the rest of the application uses. The loop survives everything
-/// except shutdown: a failing poll is logged and retried at the next tick, because a delivery
+/// <c>READPAST</c> make that a feature — two hosts drain twice as fast — rather than a race. The
+/// envelopes and the ledger are read and written through a session of the worker's own, and the
+/// consumers of each message run in a service scope opened for that message, as a request would, so
+/// what a consumer leaves behind reaches neither the record of its failure nor the next message.
+/// The loop survives everything except shutdown: a failing poll is logged and retried at the next tick, because a delivery
 /// worker that dies on the first database hiccup delivers nothing at all.
 /// <para>
 /// One worker per outbox, each draining the table of its own context: a bounded context stages its
@@ -93,10 +95,26 @@ public sealed class OutboxDeliveryWorker<TContext>(
         }
     }
 
-    // The processor of this worker's outbox, over the scope's own context: the session it reads
-    // and writes through is the instance every consumer of the batch saves with.
-    private static OutboxProcessor ProcessorOver(IServiceProvider scopedServices) =>
+    // The processor of this worker's outbox, over a session no consumer saves through.
+    private OutboxProcessor ProcessorOver(IServiceProvider scopedServices) =>
         ActivatorUtilities.CreateInstance<OutboxProcessor>(
             scopedServices,
-            new OutboxSession(scopedServices.GetRequiredService<TContext>()));
+            new OutboxSession(scopedServices.GetRequiredService<TContext>()),
+            (FactDispatch)DispatchInItsOwnScopeAsync);
+
+    // One scope per message. A consumer that fails in the middle of a save leaves its session
+    // holding changes the database refused, and a session shared with the outbox would send them
+    // again with the outcome, which would then never be recorded. The scope is the message's, not
+    // the consumer's: two consumers of one fact still share it, so the second can meet what the
+    // first left. That costs the fact an attempt, which is recorded, and no other message.
+    private async Task<DispatchOutcome> DispatchInItsOwnScopeAsync(
+        IntegrationEvent integrationEvent,
+        IReadOnlySet<string> alreadyDelivered,
+        CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+
+        return await scope.ServiceProvider.GetRequiredService<IntegrationEventDispatcher>()
+            .DispatchAsync(integrationEvent, alreadyDelivered, cancellationToken);
+    }
 }

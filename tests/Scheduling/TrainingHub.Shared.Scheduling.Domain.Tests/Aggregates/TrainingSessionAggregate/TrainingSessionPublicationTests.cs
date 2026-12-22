@@ -252,7 +252,7 @@ public sealed class TrainingSessionPublicationTests
     {
         var (session, calendar) = Sessions.Published();
 
-        TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, session.OnlyOccurrenceId())
+        TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, session.OnlyOccurrenceId(), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.NoOccurrence);
         TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 10), Moments.Now)
@@ -361,6 +361,104 @@ public sealed class TrainingSessionPublicationTests
         calendar.Commitments.Should().HaveCount(2);
     }
 
+    /// <summary>
+    /// A session that has begun stays begun: a plain move is refused, and a recorded one keeps the
+    /// first start, so neither opens the way back to a draft.
+    /// </summary>
+    [Fact]
+    public void Unpublish_AfterTheClassOfABegunSessionIsMoved_IsRefused()
+    {
+        var (session, calendar) = Sessions.Published();
+        var day = session.Occurrences.Single();
+        var after = day.Schedule.StartsAt.AddMinutes(5);
+
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                session, calendar, day.Id, Moments.ScheduleIn(days: 37), after)
+            .ShouldContainError(TrainingSessionErrorCodes.OccurrenceBegun);
+        session.Unpublish(after).ShouldContainError(TrainingSessionErrorCodes.AlreadyStarted);
+
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, day.Id,
+            Moments.ScheduleIn(days: 37), RescheduleReason.Unforeseen, Cancellations.Trainer, after).ShouldBeSuccess();
+        session.Unpublish(after).ShouldContainError(TrainingSessionErrorCodes.AlreadyStarted);
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                session, calendar, day.Id, Moments.ScheduleIn(days: 38), after)
+            .ShouldContainError(TrainingSessionErrorCodes.OccurrenceBegun);
+
+        session.Status.Should().Be(TrainingSessionStatus.Published);
+        day.Schedule.Should().Be(Moments.ScheduleIn(days: 37));
+    }
+
+    /// <summary>
+    /// From its first start, during it and once it is over, an occurrence of a published session is
+    /// neither moved by an ordinary edit nor removed, and the refusal changes nothing.
+    /// </summary>
+    /// <param name="minutesAfterTheStart">When the edit is asked, counted from the first start.</param>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    [InlineData(180)]
+    public void APublishedOccurrence_FromItsStart_IsNeitherMovedNorRemoved(int minutesAfterTheStart)
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var first = session.Occurrences.MinBy(day => day.Schedule.StartsAt)!;
+        var now = first.Schedule.StartsAt.AddMinutes(minutesAfterTheStart);
+
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                session, calendar, first.Id, Moments.ScheduleIn(days: 37), now)
+            .ShouldContainError(TrainingSessionErrorCodes.OccurrenceBegun);
+        TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, first.Id, now)
+            .ShouldContainError(TrainingSessionErrorCodes.OccurrenceBegun);
+
+        first.Schedule.Should().Be(Moments.ScheduleIn(days: 30));
+        session.Occurrences.Should().HaveCount(2);
+        session.DomainEvents.Should().BeEmpty();
+        calendar.Commitments.Select(commitment => commitment.Schedule)
+            .Should().BeEquivalentTo([Moments.ScheduleIn(days: 30), Moments.ScheduleIn(days: 31)]);
+        session.Unpublish(now).ShouldContainError(TrainingSessionErrorCodes.AlreadyStarted);
+    }
+
+    /// <summary>
+    /// Until its start an occurrence is still moved and removed by an ordinary edit, even in a
+    /// session whose first class has begun.
+    /// </summary>
+    [Fact]
+    public void APublishedOccurrence_BeforeItsStart_IsStillMovedAndRemoved()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var first = session.Occurrences.MinBy(day => day.Schedule.StartsAt)!;
+        var second = session.Occurrences.Single(day => day != first);
+
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                session, calendar, first.Id, Moments.ScheduleIn(days: 30, hours: 1), first.Schedule.StartsAt.AddTicks(-1))
+            .ShouldBeSuccess();
+        var underWay = first.Schedule.StartsAt;
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                session, calendar, second.Id, Moments.ScheduleIn(days: 37), underWay)
+            .ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.RemoveOccurrence(
+                session, calendar, second.Id, second.Schedule.StartsAt.AddTicks(-1))
+            .ShouldBeSuccess();
+
+        session.Occurrences.Should().ContainSingle().Which.Should().Be(first);
+        session.Unpublish(underWay).ShouldContainError(TrainingSessionErrorCodes.AlreadyStarted);
+    }
+
+    /// <summary>A draft was offered to nobody, so a date that has passed is still corrected or taken out.</summary>
+    [Fact]
+    public void ADraftOccurrence_WhoseDateHasPassed_IsStillMovedAndRemoved()
+    {
+        var (session, calendar) = Sessions.ReadyDraft();
+        var day = session.OnlyOccurrenceId();
+
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                session, calendar, day, Moments.ScheduleIn(days: 37), Moments.Now.AddDays(31))
+            .ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, day, Moments.Now.AddDays(38))
+            .ShouldBeSuccess();
+
+        session.Occurrences.Should().BeEmpty();
+    }
+
     /// <summary>Moving a day after a late settlement cannot give the old verdict to a new period.</summary>
     [Fact]
     public void ChangeEnrollmentPeriod_AfterSettlementAndAReschedule_IsRefused()
@@ -457,7 +555,7 @@ public sealed class TrainingSessionPublicationTests
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 40), Moments.Now),
             TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
                 session, calendar, occurrenceId, Moments.ScheduleIn(days: 40), Moments.Now),
-            TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, occurrenceId),
+            TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, occurrenceId, Moments.Now),
             TrainingSessionPlanningDomainService.RescheduleOccurrence(
                 session, calendar,
                 occurrenceId, Moments.ScheduleIn(days: 40), RescheduleReason.Planned, UserId.Generate(), Moments.Now),

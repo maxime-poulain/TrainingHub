@@ -22,7 +22,7 @@ public sealed class OccurrenceSelectionTests
         session.Occurrences.Select(item => item.Id).Should().HaveCount(2).And.OnlyHaveUniqueItems();
         calendar.Commitments.Select(item => item.TrainingOccurrenceId)
             .Should().BeEquivalentTo(session.Occurrences.Select(item => item.Id));
-        TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, session.Occurrences.First().Id)
+        TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, session.Occurrences.First().Id, Moments.Now)
             .ShouldBeSuccess();
         calendar.Commitments.Single().TrainingOccurrenceId.Should().Be(session.OnlyOccurrenceId());
     }

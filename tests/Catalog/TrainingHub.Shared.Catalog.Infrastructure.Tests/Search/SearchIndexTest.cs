@@ -124,7 +124,7 @@ public abstract class SearchIndexTest : IAsyncLifetime
     /// <summary>Changes a stored training through its own behavior, and commits it.</summary>
     /// <remarks>
     /// The index follows the write model, so a fact about it starts by moving the write model. The
-    /// tracker is left alone: a batch of facts shares one session, and some suites are about that.
+    /// tracker is left alone: several operations can share one session, and some suites are about that.
     /// </remarks>
     protected async Task ChangeAsync(Training training, Func<Training, Task<Result>> change)
     {

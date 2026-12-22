@@ -13,7 +13,8 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessio
 /// </summary>
 /// <remarks>
 /// An edit of what the session says, so it carries the version the caller read (ADR 0010).
-/// Allowed until somebody enrolls, and never for the last occurrence of a published session.
+/// Allowed until somebody enrolls, and never for the last occurrence of a published session or for
+/// one of its occurrences that has begun.
 /// </remarks>
 public sealed class RemoveTrainingOccurrenceCommand : ICommand<Result>
 {
@@ -44,11 +45,13 @@ public sealed class RemoveTrainingOccurrenceCommand : ICommand<Result>
 /// <param name="trainingSessionRepository">Where the session is loaded and staged.</param>
 /// <param name="trainerCalendarRepository">Where the trainer's calendar is loaded and staged.</param>
 /// <param name="currentUserService">The caller, as a trainer, who must be the session's.</param>
+/// <param name="timeProvider">The clock, read once.</param>
 /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
 public sealed class RemoveTrainingOccurrenceCommandHandler(
     ITrainingSessionRepository trainingSessionRepository,
     ITrainerCalendarRepository trainerCalendarRepository,
     ICurrentUserService currentUserService,
+    TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork)
     : ICommandHandler<RemoveTrainingOccurrenceCommand, Result>
 {
@@ -57,6 +60,7 @@ public sealed class RemoveTrainingOccurrenceCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        var now = timeProvider.GetUtcNow();
         var occurrenceId = TrainingOccurrenceId.Create(request.TrainingOccurrenceId);
         var removalResult = await OwnTrainingSessionChange.EditWithTheCalendarAsync(
             trainingSessionRepository,
@@ -66,7 +70,7 @@ public sealed class RemoveTrainingOccurrenceCommandHandler(
             request.TrainingSessionId,
             request.ExpectedVersion,
             (trainingSession, trainerCalendar) =>
-                TrainingSessionPlanningDomainService.RemoveOccurrence(trainingSession, trainerCalendar, occurrenceId),
+                TrainingSessionPlanningDomainService.RemoveOccurrence(trainingSession, trainerCalendar, occurrenceId, now),
             cancellationToken: cancellationToken);
 
         return removalResult.Match(_ => Result.Success(), Result.Failure);

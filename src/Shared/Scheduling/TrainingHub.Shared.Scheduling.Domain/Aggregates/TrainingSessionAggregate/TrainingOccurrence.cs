@@ -110,7 +110,8 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
         => new(id) { Schedule = schedule };
 
     /// <summary>
-    /// Replaces the schedule by an ordinary edit, which leaves no trace: nobody had enrolled yet.
+    /// Replaces the schedule by an ordinary edit, which leaves no trace: nobody had enrolled yet, and a
+    /// published occurrence had not begun.
     /// </summary>
     internal void ChangeSchedule(OccurrenceSchedule schedule) => Schedule = schedule;
 

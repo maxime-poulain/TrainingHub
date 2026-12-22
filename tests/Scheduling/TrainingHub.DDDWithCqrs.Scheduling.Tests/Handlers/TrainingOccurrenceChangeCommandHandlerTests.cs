@@ -90,6 +90,32 @@ public sealed class TrainingOccurrenceChangeCommandHandlerTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// An occurrence of a published session that has begun is neither moved nor removed by an
+    /// ordinary edit, and the refusal saves nothing.
+    /// </summary>
+    [Fact]
+    public async Task ChangeAndRemoveOccurrence_OnceItHasBegun_AreRefusedWithoutSaving()
+    {
+        var sessionId = await _fixture.AReadyDraftAsync();
+        var occurrenceId = await OnlyOccurrenceIdAsync(sessionId);
+        (await _fixture.SendAsync(new PublishTrainingSessionCommand { TrainingSessionId = sessionId })).ShouldBeSuccess();
+        var before = (await _fixture.ReadSessionAsync(sessionId))!.Occurrences.Single().Schedule;
+        _fixture.Now = before.StartsAt;
+
+        (await _fixture.SendAsync(Move(sessionId, occurrenceId, expectedVersion: [])))
+            .ShouldContainError(TrainingSessionErrorCodes.OccurrenceBegun);
+        (await _fixture.SendAsync(new RemoveTrainingOccurrenceCommand
+        {
+            TrainingSessionId = sessionId,
+            TrainingOccurrenceId = occurrenceId,
+            ExpectedVersion = []
+        })).ShouldContainError(TrainingSessionErrorCodes.OccurrenceBegun);
+
+        (await _fixture.ReadSessionAsync(sessionId))!.Occurrences.Single().Schedule.Should().Be(before);
+        (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Single().Schedule.Should().Be(before);
+    }
+
+    /// <summary>
     /// An unforeseen move of a published session's occurrence is kept, with the caller's account.
     /// </summary>
     [Fact]

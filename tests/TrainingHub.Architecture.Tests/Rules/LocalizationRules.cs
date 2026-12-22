@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -478,6 +479,33 @@ public sealed partial class LocalizationRules
                 : $"{consumer.Relative} addresses '{consumer.Address}' but composes from " +
                   $"'{consumer.Language}.Language'. The language belongs to the person who opens " +
                   "the message, so it is read wherever their address was (ADR 0091)")
+            .ShouldHold();
+
+    /// <summary>
+    /// No infrastructure, reads the formatting culture of the process.
+    /// </summary>
+    /// <remarks>
+    /// The composer pins <c>CurrentUICulture</c>, which picks the words, and hands every date and
+    /// amount the culture it resolved from the recipient's language. A read of
+    /// <c>CurrentCulture</c> compiles beside them and answers whatever the server runs in, so the
+    /// seat offer wrote a French sentence around an English date (WAI-10). No request reaches the
+    /// delivery worker, so nothing in the infrastructure has a use for that culture.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0091",
+        "an email is written in the language of the person who opens it: its dates and amounts " +
+        "take their format from that language, never from the culture of the process that sends it")]
+    public void NoInfrastructure_ReadsTheFormattingCultureOfTheProcess() =>
+        CompiledCalls.To(
+                new[] { Solution.Infrastructures, Solution.CqrsInfrastructures }
+                    .SelectMany(assemblies => assemblies)
+                    .Selected("infrastructure assembly"),
+                nameof(CultureInfo),
+                "get_CurrentCulture")
+            .Select(caller =>
+                $"{caller.Owner}.{caller.Name} reads CultureInfo.CurrentCulture, the culture of the " +
+                "server. Format in the culture resolved from the recipient's language, or in the " +
+                "invariant culture for a value no person reads (ADR 0091)")
             .ShouldHold();
 
     /// <summary>Every consumer that sends an email, with its source.</summary>

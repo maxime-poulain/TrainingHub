@@ -279,7 +279,10 @@ public interface ITrainingSessionApplicationService
     /// Moves an occurrence of one of the caller's sessions by an ordinary edit, which leaves no
     /// trace, in the session and the trainer's calendar at once, on the version the caller read.
     /// </summary>
-    /// <remarks>Allowed until somebody enrolls; after that a move is a reschedule.</remarks>
+    /// <remarks>
+    /// Allowed until somebody enrolls or, once the session is published, until the occurrence
+    /// begins; after that a move is a reschedule.
+    /// </remarks>
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="trainingOccurrenceId">The occurrence to move.</param>
     /// <param name="request">The new day and hours, in Brussels.</param>
@@ -789,13 +792,17 @@ public sealed class TrainingSessionApplicationService(
         Guid trainingOccurrenceId,
         byte[] expectedVersion,
         CancellationToken cancellationToken = default)
-        => await EditWithTheCalendarAsync(
+    {
+        var now = timeProvider.GetUtcNow();
+
+        return await EditWithTheCalendarAsync(
             trainingSessionId,
             expectedVersion,
             (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.RemoveOccurrence(
-                trainingSession, trainerCalendar, TrainingOccurrenceId.Create(trainingOccurrenceId)),
+                trainingSession, trainerCalendar, TrainingOccurrenceId.Create(trainingOccurrenceId), now),
             room: null,
             cancellationToken);
+    }
 
     /// <inheritdoc />
     public async Task<Result> RescheduleOccurrenceAsync(

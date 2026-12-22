@@ -52,7 +52,8 @@ public static class OutboxServiceCollectionExtensions
                     new OutboxSession(serviceProvider.GetRequiredService<TContext>()),
                     serviceProvider.GetRequiredService<TimeProvider>()))
             // The outbox's read side (ADR 0025, hardened per ADR 0033): one worker per outbox,
-            // which scopes a processor per batch over its own context.
+            // which scopes a processor per batch over its own context, and the consumers of each
+            // message apart from it.
             .AddHostedService<OutboxDeliveryWorker<TContext>>();
     }
 

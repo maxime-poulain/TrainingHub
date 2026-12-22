@@ -145,7 +145,7 @@ public sealed class TrainingSessionSeatTests
         TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 36), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.ScheduleFrozen);
-        TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, occurrenceId)
+        TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, occurrenceId, Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.ScheduleFrozen);
 
         session.Occurrences.Should().ContainSingle().Which.Schedule.Should().Be(before);

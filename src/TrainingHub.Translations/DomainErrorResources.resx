@@ -444,7 +444,7 @@
     <value>You can no longer reconfirm this schedule. Review your enrollment.</value>
   </data>
   <data name="TrainingSession.OccurrenceBegun" xml:space="preserve">
-    <value>This occurrence has begun and can no longer be canceled.</value>
+    <value>This occurrence has begun. It can no longer be removed or canceled, and moves only through a reschedule.</value>
   </data>
   <data name="TrainingSession.LastOccurrence" xml:space="preserve">
     <value>No other occurrence is given or still to come: cancel the whole session instead.</value>

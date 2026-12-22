@@ -82,7 +82,6 @@ public sealed partial class TrainingSession
     // was. An occurrence interrupted while under way was, and its evidence stays with it.
     private static Result EnsureItNeverBegan(TrainingOccurrence occurrence, DateTimeOffset now)
         => occurrence.InterruptedStart is not null || (!occurrence.AwaitsNewDate && occurrence.FirstStart <= now)
-            ? Result.Failure(TrainingSessionErrorCodes.OccurrenceBegun,
-                "This occurrence has begun and can no longer be canceled.")
+            ? OccurrenceBegun()
             : Result.Success();
 }

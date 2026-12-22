@@ -207,9 +207,9 @@ public sealed class TrainingSearchIndexer(TrainingContext trainingContext) : ITr
     /// Stops tracking the rows of the index, and only them.
     /// </summary>
     /// <remarks>
-    /// A batch of facts shares this session with the outbox messages it delivers. An entry left in
-    /// the tracker would clash with the one written after a removal the tracker never saw, and
-    /// clearing the tracker would drop the messages.
+    /// This session outlives the operation, and the index does not own it. An entry left in the
+    /// tracker would clash with the one written after a removal the tracker never saw, and clearing
+    /// the tracker would drop what the other consumers of the same fact put there.
     /// </remarks>
     private void ForgetTheIndex()
     {

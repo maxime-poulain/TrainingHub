@@ -1431,6 +1431,51 @@ public sealed class NotificationComposerTests
             .And.Contain("10:15:30").And.Contain(zone).And.Contain($"/waiting-list/{session}/{request}");
     }
 
+    /// <summary>
+    /// A seat offered, writes its start and its price in the member's format, whatever culture the
+    /// server runs in, onsite, remotely and while the dates are pending. The deadline keeps its
+    /// seconds and its Brussels offset (WAI-10).
+    /// </summary>
+    /// <param name="language">The member's language, or none when the account never chose one.</param>
+    /// <param name="server">The culture the server formats in.</param>
+    /// <param name="start">The day and the time of the start, as Brussels reads them.</param>
+    /// <param name="price">The price as that language writes it.</param>
+    [Theory]
+    [InlineData("en", "ru", "Saturday, May 1, 2027 at 12:30 AM", "€1,210.00")]
+    [InlineData("fr", "en", "samedi 1 mai 2027 à 00:30", "1 210,00 €")]
+    [InlineData("ru", "en", "суббота, 1 мая 2027 г. в 00:30", "1 210,00 €")]
+    [InlineData(null, "fr", "Saturday, May 1, 2027 at 12:30 AM", "€1,210.00")]
+    public void SeatOffered_WritesTheStartAndThePriceInTheMembersLanguage(
+        string? language, string server, string start, string price)
+    {
+        // 22:30 UTC on April 30 is already May 1 in Brussels.
+        var offer = new SeatOfferDetails(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), new DateTimeOffset(2027, 4, 30, 22, 30, 0, TimeSpan.Zero),
+            1210m, new DateTimeOffset(2027, 4, 1, 8, 15, 30, TimeSpan.Zero));
+        var before = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(server);
+
+        try
+        {
+            var onsite = Body(offer);
+            var remote = Body(offer with { Remote = true });
+            var pending = Body(offer with { StartsAt = null });
+
+            onsite.Should().Contain(start);
+            remote.Should().Contain(start);
+            new[] { onsite, remote, pending }.Should().AllSatisfy(body =>
+                body.Should().Contain(price).And.Contain("2027-04-01 10:15:30 +02:00"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
+
+        // The cultures separate thousands and the parts of a time with spaces that do not break.
+        string Body(SeatOfferDetails details) => _sut.SeatOffered(language, Recipient, "C# basics", details)
+            .Body.Replace('\u202f', ' ').Replace('\u00a0', ' ');
+    }
+
     /// <summary>The participant reads how to reply and what silence means.</summary>
     [Theory]
     [InlineData("en", "My enrollments", "keep your seat")]

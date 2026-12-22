@@ -333,10 +333,10 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 sessions, new TrainerCalendarRepository(context), caller, unitOfWork)
                 .Handle(discard, CancellationToken.None),
             ChangeTrainingOccurrenceScheduleCommand move => await new ChangeTrainingOccurrenceScheduleCommandHandler(
-                sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Moments.Now), unitOfWork)
+                sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(move, CancellationToken.None),
             RemoveTrainingOccurrenceCommand remove => await new RemoveTrainingOccurrenceCommandHandler(
-                sessions, new TrainerCalendarRepository(context), caller, unitOfWork)
+                sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(remove, CancellationToken.None),
             RescheduleTrainingOccurrenceCommand reschedule => await new RescheduleTrainingOccurrenceCommandHandler(
                 sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Moments.Now), unitOfWork)

@@ -471,8 +471,8 @@ public sealed class TrainingSearchIndexerTests : SearchIndexTest
     /// Index async, after a removal in the same session, writes the training again.
     /// </summary>
     /// <remarks>
-    /// The worker delivers a batch through one session, so a creation, a withdrawal and a
-    /// publication can reach the index with nothing cleared between them.
+    /// The session outlives each operation, so a creation, a withdrawal and a publication can reach
+    /// the index with nothing cleared between them.
     /// </remarks>
     [Fact]
     public async Task IndexAsync_AfterARemovalInTheSameSession_WritesTheTrainingAgain()

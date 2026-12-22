@@ -538,6 +538,43 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
     }
 
     /// <summary>
+    /// Both hosts refuse to move or remove, by an ordinary edit, the class of an empty session that
+    /// has begun, so its start is not forgotten and the session does not return to a draft.
+    /// </summary>
+    [Fact]
+    public async Task TheClassOfAnEmptySessionUnderWay_IsNeitherMovedNorRemoved()
+    {
+        var brussels = TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels");
+        var morning = Day.ToDateTime(new TimeOnly(8, 0));
+        using var trip = Factory.Clock.TravelTo(new DateTimeOffset(morning, brussels.GetUtcOffset(morning)));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await SessionJourneys.APublishedSessionOfAsync(trainer, "An empty session under way", new SessionPlan(
+            Day: Day, StartsAt: "08:10:00", EndsAt: "09:00:00",
+            OpensOn: Day.AddDays(-1), OpensAt: "08:00:00",
+            ClosesOn: Day, ClosesAt: "08:10:00", MinimumParticipants: 1));
+        var url = $"/TrainingSession/{sessionId}";
+        Factory.Clock.Advance(TimeSpan.FromMinutes(11));
+        await UntilItsEnrollmentIsSettledAsync(trainer, url);
+        var before = (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("occurrences")[0];
+        var occurrence = $"{url}/occurrences/{before.GetProperty("id").GetGuid()}";
+        var version = await trainer.GetETagAsync(url);
+
+        var move = await trainer.PutWithIfMatchAsync(
+            occurrence, new { day = Day.AddDays(7), startsAt = "09:00:00", endsAt = "12:00:00" }, version);
+        using var request = new HttpRequestMessage(HttpMethod.Delete, occurrence);
+        request.Headers.TryAddWithoutValidation("If-Match", version);
+        var removal = await trainer.SendAsync(request);
+
+        await ShouldBeRefusedWithAsync(move, HttpStatusCode.BadRequest, "TrainingSession.OccurrenceBegun");
+        await ShouldBeRefusedWithAsync(removal, HttpStatusCode.BadRequest, "TrainingSession.OccurrenceBegun");
+        (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("occurrences")[0]
+            .GetProperty("startsAt").GetDateTimeOffset().Should().Be(before.GetProperty("startsAt").GetDateTimeOffset());
+        (await trainer.GetETagAsync(url)).Should().Be(version, "a refusal saves nothing");
+        await ShouldBeRefusedWithAsync(await trainer.PostAsync($"{url}/unpublish", content: null),
+            HttpStatusCode.BadRequest, "TrainingSession.AlreadyStarted");
+    }
+
+    /// <summary>
     /// A session whose training its trainer withdrew from the catalog is refused, with the
     /// session's own code: the Catalog answers the fact, across the boundary of two contexts, and
     /// the session decides.
@@ -969,6 +1006,21 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         }
 
         return status;
+    }
+
+    // The settlement worker saves the session once its enrollment has closed. Waiting for that one
+    // write keeps it from racing the version the test then sends.
+    private static async Task UntilItsEnrollmentIsSettledAsync(HttpClient trainer, string url)
+    {
+        var settled = false;
+
+        for (var attempt = 0; attempt < 40 && !settled; attempt++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+            settled = (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("enrollmentSettled").GetBoolean();
+        }
+
+        settled.Should().BeTrue("the settlement worker settles a session once its enrollment has closed");
     }
 
     private static Task<HttpResponseMessage> PlanAsync(HttpClient trainer, Guid sessionId, string startsAt, string endsAt)

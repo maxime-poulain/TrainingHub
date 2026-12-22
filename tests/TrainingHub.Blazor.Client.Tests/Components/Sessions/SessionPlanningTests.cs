@@ -411,6 +411,61 @@ public sealed class SessionPlanningTests : ComponentTest
             .Which.TextContent.Trim().Should().Be("Postponed, new date pending");
     }
 
+    /// <summary>
+    /// Nobody has enrolled: a day not yet begun is moved or removed, a day under way moves only by a
+    /// reschedule, and a day that is over offers no change.
+    /// </summary>
+    /// <param name="startsInMinutes">When the first day starts, counted from now.</param>
+    /// <param name="edits">How many of the two days are moved and removed.</param>
+    /// <param name="reschedules">How many of the two days are rescheduled.</param>
+    [Theory]
+    [InlineData(30, 2, 0)]
+    [InlineData(-30, 1, 1)]
+    [InlineData(-300, 1, 0)]
+    public void ADayNobodyEnrolledFor_OffersWhatItsStartStillAllows(int startsInMinutes, int edits, int reschedules)
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7());
+        var start = DateTimeOffset.UtcNow.AddMinutes(startsInMinutes);
+        session.Occurrences[0].StartsAt = start;
+        session.Occurrences[0].EndsAt = start.AddHours(3);
+        session.Occurrences[1].StartsAt = start.AddDays(7);
+        session.Occurrences[1].EndsAt = start.AddDays(7).AddHours(3);
+
+        var planning = Render<SessionPlanning>(parameters => parameters
+            .Add(view => view.Session, session)
+            .Add(view => view.Editable, true));
+
+        planning.FindAll(".th-planning-move").Should().HaveCount(edits);
+        planning.FindAll(".th-planning-remove").Should().HaveCount(edits);
+        planning.FindAll(".th-planning-reschedule").Should().HaveCount(reschedules);
+    }
+
+    /// <summary>A day that began and was then rescheduled has begun: it moves again only by a reschedule.</summary>
+    [Fact]
+    public void ADayRescheduledWhileUnderWay_OffersAnotherRescheduleOnly()
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7());
+        var day = session.Occurrences[0];
+        session.Occurrences = [day];
+        var now = DateTimeOffset.UtcNow;
+        day.StartsAt = now.AddDays(7);
+        day.EndsAt = now.AddDays(7).AddHours(3);
+        day.Reschedules = [new OccurrenceRescheduleHttpResponse
+        {
+            PreviousStartsAt = now.AddHours(-2),
+            PreviousEndsAt = now.AddHours(1),
+            RescheduledAt = now.AddHours(-1),
+            Reason = "Unforeseen"
+        }];
+
+        var planning = Render<SessionPlanning>(parameters => parameters
+            .Add(view => view.Session, session)
+            .Add(view => view.Editable, true));
+
+        planning.FindAll(".th-planning-reschedule").Should().ContainSingle();
+        planning.FindAll(".th-planning-move, .th-planning-remove").Should().BeEmpty();
+    }
+
     /// <summary>A session read only shows its days and offers no way to change them.</summary>
     [Fact]
     public void AFrozenSession_ShowsItsDaysOnly()

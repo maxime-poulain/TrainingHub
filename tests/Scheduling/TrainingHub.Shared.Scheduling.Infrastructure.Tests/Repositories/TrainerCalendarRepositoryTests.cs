@@ -129,7 +129,7 @@ public sealed class TrainerCalendarRepositoryTests : IAsyncLifetime
             var repository = new TrainerCalendarRepository(context);
             var stored = (await repository.GetByTrainerIdAsync(calendar.Id))!;
 
-            TrainingSessionPlanningDomainService.RemoveOccurrence(session, stored, released).ShouldBeSuccess();
+            TrainingSessionPlanningDomainService.RemoveOccurrence(session, stored, released, Moments.Now).ShouldBeSuccess();
             TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
                     session, stored, moved, Moments.ScheduleIn(days: 12), Moments.Now)
                 .ShouldBeSuccess();

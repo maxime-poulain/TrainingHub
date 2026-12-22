@@ -87,7 +87,7 @@ public sealed class OutboxServiceCollectionExtensionsTests
         first.ServiceProvider.GetRequiredService<OutboxSession>().Context
             .Should().NotBeSameAs(
                 second.ServiceProvider.GetRequiredService<OutboxSession>().Context,
-                "the delivery worker scopes each batch as a request would, and a shared session would share its change tracker");
+                "the delivery worker scopes the consumers of each message as a request would, and a shared session would share its change tracker");
     }
 
     /// <summary>
