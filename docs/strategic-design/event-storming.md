@@ -28,7 +28,7 @@ validation failure that never reaches the domain.
 |---|---|---|
 | 🟠 **Domain event** | A business fact, past tense | `…/DomainEvents/*.cs` |
 | 🔵 **Command** | An intent, imperative | An application service, or a `*Command` |
-| 🟡 **Aggregate** | What decides whether the command is allowed | `Trainer`, `Training`; `TrainingSession`, `TrainerCalendar`, `Enrollment`, `AttendanceSheet`, `FeedbackSurvey`, `MakeUp` on Board 3 |
+| 🟡 **Aggregate** | What decides whether the command is allowed | `Trainer`, `Training`; `TrainingSession`, `TrainerCalendar`, `Enrollment`, `AttendanceSheet`, `FeedbackSurvey`, `MakeUp`, `RoomClosure` on Board 3 |
 | 🟣 **Policy** | *When this happened, do that* | `…/EventHandlers/*.cs`, and `…/IntegrationEventHandlers/*.cs` for a reaction to another context's fact |
 | 🟢 **Read model** | What a screen reads | A `*Dto`, a query handler |
 | 👤 **Actor** | Who starts it | — |
@@ -359,6 +359,11 @@ flowchart LR
     MU --> E19["🟠 MakeUpChangedDomainEvent"]
     E19 --> P23["🟣 Publish MakeUpChangedIntegrationEvent"]
     P23 --> OB
+    AD205(["👤 Administrator"]) --> C20["🔵 Close rooms for a period,<br/>or reopen them"]
+    C20 --> RC["🟡 RoomClosure"]
+    RC --> E23["🟠 RoomClosureDeclaredDomainEvent"]
+    E23 --> P24["🟣 Publish RoomClosureAffectedSessionIntegrationEvent,<br/>once per session booked there"]
+    P24 --> OB
     EN --> E20["🟠 EnrollmentEndedDomainEvent"]
     SH --> E21["🟠 AbsenceCorrectedDomainEvent"]
     SH --> E22["🟠 OccurrenceNotGivenDomainEvent"]
@@ -463,7 +468,7 @@ flowchart LR
     class INV,INV2,HIST,LEGACY invariant
 ```
 
-Scheduling raises twenty-one events. A private reservation raises `SeatOfferedDomainEvent`.
+Scheduling raises twenty-two events. A private reservation raises `SeatOfferedDomainEvent`.
 Seven are about sessions that already exist. Every cancellation goes
 through `TrainingSession.RecordCancellation`, which raises `TrainingSessionCanceledDomainEvent`.
 A trainer can cancel a published session. The system can cancel it when enrollment falls short
@@ -492,7 +497,9 @@ taken back and a break closed with its enrollment raise nothing.
 A make-up raises `MakeUpChangedDomainEvent` at each step somebody hears of, with the step it took
 (ADR 0200). Three facts exist so that the make-ups around them follow in the same save:
 `EnrollmentEndedDomainEvent`, `AbsenceCorrectedDomainEvent` when a mark stops being Absent, and
-`OccurrenceNotGivenDomainEvent` when a trainer declares a class not given. The
+`OccurrenceNotGivenDomainEvent` when a trainer declares a class not given.
+Closing rooms raises `RoomClosureDeclaredDomainEvent`, so that the trainers of the classes booked there
+are told. Reopening them raises nothing (ADR 0205). The
 third about a session is `RemoteAccessChangedDomainEvent`, raised by `ChangeDelivery` when the
 address or the instructions of the remote room change once somebody has enrolled in a published
 session:
@@ -766,12 +773,14 @@ the reschedule notice. The reason for the absence stays private.
 | Complete a session *(attendance worker)* | `Enrollment` | — | `TrainingSessionCompletedDomainEvent` | Delete the accommodation requests of its enrollments, in the same save (ENR-88) | `DeleteAccommodationRequestsWhenTrainingSessionCompletedDomainEventHandler` |
 | Open a survey *(attendance worker)* | `FeedbackSurvey` | The session has just become completed, in the same save; one per session (NOT-50) | *(none)* | — | — |
 | Answer a survey | `FeedbackSurvey` | A confirmed enrollment present or late at one class or more, before the deadline, once (ENR-95, ENR-96) | *(none, so that nothing says who answered and when)* | — | — |
+| Close rooms for a period *(administrator)* | `RoomClosure` | Under the lock of each room; a last day that has not ended. The classes already booked stay (SES-30, SES-32) | `RoomClosureDeclaredDomainEvent` | Stage one fact per session with a class booked there, for its trainer (NOT-51) | `PublishIntegrationEventWhenRoomClosureDeclaredDomainEventHandler` |
+| Reopen the rooms *(administrator)* | `RoomClosure` | Once, before the last day ends (SES-33) | *(none)* | — | — |
 | Reconfirm attendance *(participant)* | `Enrollment` | The current holder and revision in the week before the first class (ENR-59) | — | — | — |
 | Stage an invitation *(reminder worker)* | `Enrollment` | An unanswered current revision within the window (NOT-34) | `EnrollmentReconfirmationDueIntegrationEvent` | — | — |
 | Stage the reminders owed *(reminder worker)* | *(no aggregate: a ledger)* | A confirmed enrollment with an occurrence a day away, recorded once; waived when the confirmation already announced that start | *(none: `TrainingOccurrenceReminderDueIntegrationEvent` is staged directly)* | — | — |
 | Follow up on a missing date *(reminder worker)* | *(no aggregate: a ledger)* | An occurrence still without a date fourteen days after its postponement, then seven days after the reminder; recorded once each (NOT-38) | *(none: `NewDateReminderDueIntegrationEvent` and `NewDateEscalationDueIntegrationEvent` are staged directly)* | — | — |
 
-Scheduling's twenty-one domain events are answered by thirty handlers. Twelve act inside the transaction: a
+Scheduling's twenty-two domain events are answered by thirty-one handlers. Twelve act inside the transaction: a
 canceled session ends its enrollments, and opens the sheets of the occurrences it held, in the save that
 canceled it (ADR 0135, ADR 0149), a rescheduled occurrence takes its sheet along (ADR 0150), and a completed
 session is logged and loses its accommodation requests (ADR 0202). An uncovered start releases its calendar
@@ -824,6 +833,7 @@ And the notices are written by consumers of Scheduling's own facts, after the co
 | `ParticipationBreakDecidedIntegrationEvent` | `NotifyParticipantWhenParticipationBreakDecidedIntegrationEventHandler` |
 | `ParticipantReturnedFromBreakIntegrationEvent` | `NotifyTrainerWhenParticipantReturnedFromBreakIntegrationEventHandler` |
 | `MakeUpChangedIntegrationEvent` | `NotifyParticipantWhenMakeUpChangedIntegrationEventHandler`, `NotifyTrainerWhenMakeUpChangedIntegrationEventHandler` |
+| `RoomClosureAffectedSessionIntegrationEvent` | `NotifyTrainerWhenRoomClosureAffectedSessionIntegrationEventHandler` |
 | `EnrollmentReconfirmationDueIntegrationEvent` | `InviteParticipantWhenEnrollmentReconfirmationDueIntegrationEventHandler` |
 | `TrainingOccurrenceReminderDueIntegrationEvent` | `RemindParticipantWhenTrainingOccurrenceReminderDueIntegrationEventHandler` |
 

@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RoomClosureAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
@@ -94,6 +95,17 @@ public sealed class RoomReservation
 
         var booked = await sessions.GetRoomBookingsAsync(room, session.Id,
             requested.Min(day => day.StartsAt), requested.Max(day => day.EndsAt), cancellationToken);
-        return RoomCode.CheckAvailability(requested, booked);
+
+        // A closure refuses new bookings. The class that already holds this room at this time may stay
+        // while something else about it changes (ADR 0205).
+        var held = session.Status == TrainingSessionStatus.Published
+            ? session.Occurrences.Where(day => day.PostponedAt is null && room.Equals(RoomOf(session, day)))
+                .Select(day => day.Schedule).ToHashSet()
+            : [];
+        var closed = await sessions.GetRoomClosuresAsync(room,
+            requested.Min(day => day.StartsAt), requested.Max(day => day.EndsAt), cancellationToken);
+
+        return RoomCode.CheckAvailability(requested, booked)
+            .Bind(() => ClosurePeriod.CheckOpen(requested.Where(day => !held.Contains(day)), closed));
     }
 }

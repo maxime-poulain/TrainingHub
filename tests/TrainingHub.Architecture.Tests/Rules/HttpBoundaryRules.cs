@@ -800,6 +800,10 @@ public sealed partial class HttpBoundaryRules
     /// A make-up is requested, confirmed or given up by the participant who reads it. A trainer who has no
     /// equivalent class refuses without a motive, because the model collects none (ADR 0200).
     /// </para>
+    /// <para>
+    /// The reason of a room closure is the sentence the administration wrote when it closed the room, and only
+    /// the administration reads it (ADR 0205).
+    /// </para>
     /// </remarks>
     private static readonly string[] StatesTheirReaderChose =
     [
@@ -809,7 +813,8 @@ public sealed partial class HttpBoundaryRules
         "EnrollmentHttpResponse",
         "EnrollmentSessionHttpResponse",
         "MakeUpHttpResponse",
-        "MakeUpRequestHttpResponse"
+        "MakeUpRequestHttpResponse",
+        "RoomClosureHttpResponse"
     ];
 
     /// <summary>The two ways the pairing breaks, stated apart because they read differently.</summary>

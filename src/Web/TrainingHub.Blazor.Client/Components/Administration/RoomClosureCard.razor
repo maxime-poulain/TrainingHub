@@ -1,0 +1,68 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<RoomClosureResources> L
+
+@* One closure: its rooms and days, who recorded it, and the classes nobody has moved yet. *@
+<MudPaper Outlined="true" Class="pa-4 th-closure">
+    <MudStack Spacing="2">
+        <MudText Typo="Typo.subtitle1" HtmlTag="h2" Class="th-closure-rooms">@string.Join(", ", Closure.Rooms)</MudText>
+        <MudText Typo="Typo.body1" Class="th-closure-period">@Period</MudText>
+        <MudText Typo="Typo.body2" Class="th-closure-reason">@Closure.Reason</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="th-closure-author">
+            @L["DeclaredBy", Closure.DeclaredBy ?? L["UnknownPerson"].Value, SessionTimes.Day(Closure.DeclaredAt), SessionTimes.Time(Closure.DeclaredAt)]
+        </MudText>
+        @if (Closure.LiftedAt is { } liftedAt)
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="th-closure-lifted">
+                @L["LiftedBy", Closure.LiftedBy ?? L["UnknownPerson"].Value, SessionTimes.Day(liftedAt), SessionTimes.Time(liftedAt)]
+            </MudText>
+        }
+        else if (!Closure.InForce)
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="th-closure-over">@L["Over"]</MudText>
+        }
+        else
+        {
+            @if (Closure.AffectedClasses.Count == 0)
+            {
+                <MudText Typo="Typo.body2" Class="th-closure-free">@L["AffectedNone"]</MudText>
+            }
+            else
+            {
+                <MudAlert Severity="Severity.Warning" Class="th-closure-affected">
+                    <MudText Typo="Typo.subtitle2" HtmlTag="h3">@L["AffectedTitle", Closure.AffectedClasses.Count]</MudText>
+                    <ul class="ps-4 my-2">
+                        @foreach (var affected in Closure.AffectedClasses)
+                        {
+                            <li @key="affected.TrainingOccurrenceId" class="th-closure-class">@L["AffectedClass",
+                                affected.TrainingTitle ?? L["UnknownTraining"].Value, SessionTimes.Day(affected.StartsAt),
+                                SessionTimes.Time(affected.StartsAt), SessionTimes.Time(affected.EndsAt), affected.RoomCode]</li>
+                        }
+                    </ul>
+                    <MudText Typo="Typo.body2">@L["AffectedNote"]</MudText>
+                </MudAlert>
+            }
+            <MudButton Variant="Variant.Outlined" Disabled="Busy" Class="align-self-start th-closure-lift"
+                       OnClick="@(() => OnLift.InvokeAsync(Closure))">@L["Lift"]</MudButton>
+        }
+    </MudStack>
+</MudPaper>
+
+@code {
+    /// <summary>The closure to show.</summary>
+    [Parameter, EditorRequired]
+    public RoomClosureHttpResponse Closure { get; set; } = null!;
+
+    /// <summary>Whether a closure is being lifted.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>Asks the page to open the rooms again.</summary>
+    [Parameter]
+    public EventCallback<RoomClosureHttpResponse> OnLift { get; set; }
+
+    // The API writes a calendar day, which is nobody's instant: no zone may move it.
+    private string Period => Closure.FirstDay.Date == Closure.LastDay.Date
+        ? L["OneDay", SessionTimes.Day(Closure.FirstDay.Date)]
+        : L["Period", SessionTimes.Day(Closure.FirstDay.Date), SessionTimes.Day(Closure.LastDay.Date)];
+}

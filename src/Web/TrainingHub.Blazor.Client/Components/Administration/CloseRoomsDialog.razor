@@ -1,0 +1,93 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IRoomClosureClient Client
+@inject IStringLocalizer<RoomClosureResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudTextField @bind-Value="_rooms" Label="@L["Rooms"]" HelperText="@L["RoomsHelp"]" HelperTextOnFocus="false"
+                          Variant="Variant.Outlined" Lines="3" Immediate="true" Disabled="_sending" Class="th-close-rooms" />
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="6">
+                    <MudDatePicker @bind-Date="_firstDay" Label="@L["FirstDay"]" Variant="Variant.Outlined"
+                                   Disabled="_sending" Class="th-close-first-day" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudDatePicker @bind-Date="_lastDay" Label="@L["LastDay"]" Variant="Variant.Outlined"
+                                   Disabled="_sending" Class="th-close-last-day" />
+                </MudItem>
+            </MudGrid>
+            <MudTextField @bind-Value="_reason" Label="@L["Reason"]" HelperText="@L["ReasonHelp"]" HelperTextOnFocus="false"
+                          Variant="Variant.Outlined" Lines="2" MaxLength="500" Immediate="true" Disabled="_sending" Class="th-close-reason" />
+            @foreach (var error in _errors)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="th-close-error">@error</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Disabled="_sending" OnClick="@(() => MudDialog.Cancel())" Class="th-close-cancel">@Common["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CanSend)" OnClick="SendAsync" Class="th-close-send">
+            @if (_sending)
+            {
+                <MudProgressCircular Class="ms-n1 me-2" Size="Size.Small" Indeterminate="true" />
+            }
+            @L["CloseConfirm"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private static readonly char[] Separators = [',', ';', ' ', '\t', '\r', '\n'];
+
+    private string _rooms = string.Empty;
+    private string _reason = string.Empty;
+    private DateTime? _firstDay;
+    private DateTime? _lastDay;
+    private bool _sending;
+    private IReadOnlyList<string> _errors = [];
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    private bool CanSend => !_sending && Codes.Length > 0 && _firstDay.HasValue && _lastDay.HasValue && !string.IsNullOrWhiteSpace(_reason);
+
+    private string[] Codes => _rooms.Split(Separators, StringSplitOptions.RemoveEmptyEntries);
+
+    private async Task SendAsync()
+    {
+        if (!CanSend)
+        {
+            return;
+        }
+
+        _sending = true;
+        _errors = [];
+        try
+        {
+            var id = await Client.DeclareRoomClosureAsync(new DeclareRoomClosureHttpRequest
+            {
+                Rooms = [.. Codes],
+                FirstDay = SessionTimes.AsApiDay(_firstDay!.Value),
+                LastDay = SessionTimes.AsApiDay(_lastDay!.Value),
+                Reason = _reason
+            });
+            MudDialog.Close(DialogResult.Ok(id));
+        }
+        catch (ApiException<ProblemDetails> refusal)
+        {
+            _errors = [.. ProblemDetailsMessages.Read(refusal.Result, L["CloseRefused"])];
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            _errors = [L["CloseFailed"]];
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+}

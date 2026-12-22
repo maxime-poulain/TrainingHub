@@ -176,4 +176,7 @@
   <data name="MyCommitments" xml:space="preserve">
     <value>Mes engagements</value>
   </data>
+  <data name="RoomClosures" xml:space="preserve">
+    <value>Fermetures de salles</value>
+  </data>
 </root>

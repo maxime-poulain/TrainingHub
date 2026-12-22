@@ -45,7 +45,7 @@ public sealed class SchedulingOutboxTests(SchedulingDatabase database) : IClassF
             var context = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
             var claimed = await new OutboxProcessor(
                     new OutboxSession(context),
-                    new IntegrationEventDispatcher([], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []),
+                    new IntegrationEventDispatcher([], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []),
                     TimeProvider.System,
                     Options.Create(new OutboxOptions()),
                     NullLogger<OutboxProcessor>.Instance)

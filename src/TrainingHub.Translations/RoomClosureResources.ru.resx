@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AffectedClass" xml:space="preserve">
+    <value>{0}: {1}, с {2} до {3}, аудитория {4}</value>
+  </data>
+  <data name="AffectedNone" xml:space="preserve">
+    <value>В эти дни в закрытых аудиториях не запланировано ни одного занятия.</value>
+  </data>
+  <data name="AffectedNote" xml:space="preserve">
+    <value>Эти занятия остаются на своих местах. Преподаватели предупреждены и сами решают, перенести их или отменить.</value>
+  </data>
+  <data name="AffectedTitle" xml:space="preserve">
+    <value>Занятия, оставшиеся в расписании: {0}</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Закрыть аудитории</value>
+  </data>
+  <data name="CloseConfirm" xml:space="preserve">
+    <value>Закрыть аудитории</value>
+  </data>
+  <data name="CloseFailed" xml:space="preserve">
+    <value>Не удалось узнать, закрыты ли аудитории. Проверьте список, прежде чем пробовать снова.</value>
+  </data>
+  <data name="CloseRefused" xml:space="preserve">
+    <value>Аудитории не закрыты. Проверьте введённые данные.</value>
+  </data>
+  <data name="Closed" xml:space="preserve">
+    <value>Аудитории закрыты.</value>
+  </data>
+  <data name="ClosedNotShown" xml:space="preserve">
+    <value>Аудитории закрыты, но занятия в них загрузить не удалось. Обновите страницу, чтобы увидеть их.</value>
+  </data>
+  <data name="DeclaredBy" xml:space="preserve">
+    <value>Запись внесена: {0}, {1}, {2}</value>
+  </data>
+  <data name="FirstDay" xml:space="preserve">
+    <value>Первый день закрытия</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Закрытую аудиторию нельзя забронировать на выбранные дни. Уже запланированные занятия не переносятся и не отменяются автоматически.</value>
+  </data>
+  <data name="LastDay" xml:space="preserve">
+    <value>Последний день закрытия</value>
+  </data>
+  <data name="Lift" xml:space="preserve">
+    <value>Открыть аудитории</value>
+  </data>
+  <data name="LiftCouldNot" xml:space="preserve">
+    <value>Не удалось узнать, открыты ли аудитории. Проверьте список, прежде чем пробовать снова.</value>
+  </data>
+  <data name="LiftExplanation" xml:space="preserve">
+    <value>Эти аудитории сразу станут доступны для бронирования: {0}.</value>
+  </data>
+  <data name="LiftGone" xml:space="preserve">
+    <value>Этой записи о закрытии больше нет.</value>
+  </data>
+  <data name="LiftNotAllowed" xml:space="preserve">
+    <value>Ваша учётная запись больше не позволяет открывать аудитории.</value>
+  </data>
+  <data name="LiftRefused" xml:space="preserve">
+    <value>Аудитории не открыты.</value>
+  </data>
+  <data name="LiftSuccess" xml:space="preserve">
+    <value>Аудитории снова доступны для бронирования.</value>
+  </data>
+  <data name="LiftTitle" xml:space="preserve">
+    <value>Открыть эти аудитории?</value>
+  </data>
+  <data name="LiftedBy" xml:space="preserve">
+    <value>Аудитории снова открыты: {0}, {1}, {2}</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить список закрытых аудиторий.</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>Закрытых аудиторий нет.</value>
+  </data>
+  <data name="OneDay" xml:space="preserve">
+    <value>Закрыто: {0}</value>
+  </data>
+  <data name="Over" xml:space="preserve">
+    <value>Срок закрытия истёк.</value>
+  </data>
+  <data name="Period" xml:space="preserve">
+    <value>Закрыто: {0} – {1} включительно</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="ReasonHelp" xml:space="preserve">
+    <value>Её видит только администрация.</value>
+  </data>
+  <data name="Rooms" xml:space="preserve">
+    <value>Коды аудиторий</value>
+  </data>
+  <data name="RoomsHelp" xml:space="preserve">
+    <value>Разделяйте коды запятой или новой строкой. Чтобы закрыть здание, укажите все его аудитории, не более 50.</value>
+  </data>
+  <data name="UnknownPerson" xml:space="preserve">
+    <value>бывший администратор</value>
+  </data>
+  <data name="UnknownTraining" xml:space="preserve">
+    <value>Курс удалён из каталога</value>
+  </data>
+</root>

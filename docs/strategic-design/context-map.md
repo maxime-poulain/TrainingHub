@@ -10,7 +10,7 @@ keeping.
 flowchart TB
     subgraph built ["Built"]
         TC["<b>Training Catalog</b><br/>core domain<br/>Trainer · Training"]
-        SC["<b>Scheduling</b><br/>core domain<br/>TrainingSession · TrainerCalendar · Enrollment · AttendanceSheet · FeedbackSurvey · MakeUp"]
+        SC["<b>Scheduling</b><br/>core domain<br/>TrainingSession · TrainerCalendar · Enrollment · AttendanceSheet · FeedbackSurvey · MakeUp · RoomClosure"]
         IA["<b>Identity &amp; Access</b><br/>supporting · off the shelf"]
         MS["<b>Media Storage</b><br/>generic · S3 protocol"]
         NT["<b>Notification</b><br/>generic · SMTP"]
@@ -203,11 +203,11 @@ trainers because it is never shown one.
 `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `ParticipantLeftIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `TrainerReplacementChangedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
 `ParticipantChangedSeatIntegrationEvent`, `ParticipantDeclinedOccurrenceIntegrationEvent`,
 `ParticipationBreakRequestedIntegrationEvent`, `ParticipationBreakDecidedIntegrationEvent`, `ParticipantReturnedFromBreakIntegrationEvent`,
-`MakeUpChangedIntegrationEvent`,
+`MakeUpChangedIntegrationEvent`, `RoomClosureAffectedSessionIntegrationEvent`,
 `NewDateReminderDueIntegrationEvent`, `NewDateEscalationDueIntegrationEvent`,
 `EnrollmentReconfirmationDueIntegrationEvent`, `TrainingSessionRemoteAccessChangedIntegrationEvent` and
 `TrainingOccurrenceReminderDueIntegrationEvent`, committed to the
-outbox by thirty-five producers.
+outbox by thirty-six producers.
 For a reconfirmation invitation, the fact identifies an enrollment and the revision of the first
 class. Scheduling checks both at delivery. The account supplies the address and language (NOT-34).
 The replacement workflow (#256) separates the private invitation from the public postponement notice.
@@ -232,7 +232,8 @@ every participant is reminded a day before each occurrence (ADR 0140). When a se
 publishes the session ID so Notification can thank confirmed participants. Attendance
 marks and outcomes stay inside Scheduling. Even when all occurrences were marked
 not given, administrative completion triggers the thank-you (NOT-29, ADR 0180).
-The consumer asks Scheduling whom its feedback survey invites and adds the invitation to their email (NOT-49, ADR 0204).
+When rooms are closed, the trainer of each session booked in them is told (NOT-51, ADR 0205).
+The consumer of the completion asks Scheduling whom its feedback survey invites and adds the invitation to their email (NOT-49, ADR 0204).
 Scheduling derives enrollment activity on each read. No activity event crosses a context
 boundary and completion says nothing about individual attendance (ADR 0166).
 A seat fact names the first scheduled start, and none while every occurrence awaits a new date:

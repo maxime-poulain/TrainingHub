@@ -521,6 +521,31 @@ public sealed class NotificationComposer(
     }
 
     /// <inheritdoc />
+    public Notification RoomClosedForTheTrainer(string? language, string recipient, RoomClosureNotice closure)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(closure);
+        var culture = Resolve(language);
+        var first = closure.FirstDay.ToString("D", culture);
+        var last = closure.LastDay.ToString("D", culture);
+
+        return Compose(language, () => new Notification(
+            localizer["RoomClosedSubject"],
+            Paragraphs(
+            [
+                localizer["EnrollmentNoticeGreeting", recipient],
+                string.IsNullOrWhiteSpace(closure.Title)
+                    ? localizer["RoomClosedBodyUntitled", first, last]
+                    : localizer["RoomClosedBody", closure.Title, first, last],
+                .. closure.Classes.Select(booked => localizer["RoomClosedClass",
+                    booked.RoomCode, Day(booked.StartsAt, culture), Time(booked.StartsAt, culture)].Value),
+                localizer["RoomClosedNothingMoved"],
+                localizer["RoomClosedAction", publicSite.Value.LinkTo($"/sessions/{closure.TrainingSessionId}")],
+                localizer["EnrollmentNoticeSignature"]
+            ])));
+    }
+
+    /// <inheritdoc />
     public Notification NewDateReminder(
         string? language, string recipient, string? title, DateTimeOffset startsAt, DateTimeOffset postponedAt, Guid trainingSessionId)
     {

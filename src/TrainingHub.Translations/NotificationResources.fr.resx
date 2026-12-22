@@ -858,4 +858,22 @@
   <data name="NewDateEscalationAction" xml:space="preserve">
     <value>Examinez la séance et décidez avec son formateur de fixer une date ou de l’annuler : {0}</value>
   </data>
+  <data name="RoomClosedSubject" xml:space="preserve">
+    <value>Une salle que vous avez réservée est fermée</value>
+  </data>
+  <data name="RoomClosedBody" xml:space="preserve">
+    <value>Des salles réservées pour votre formation « {0} » sont fermées du {1} au {2} inclus. Les séances concernées :</value>
+  </data>
+  <data name="RoomClosedBodyUntitled" xml:space="preserve">
+    <value>Des salles réservées pour l’une de vos sessions sont fermées du {0} au {1} inclus. Les séances concernées :</value>
+  </data>
+  <data name="RoomClosedClass" xml:space="preserve">
+    <value>Salle {0}, le {1} à {2}</value>
+  </data>
+  <data name="RoomClosedNothingMoved" xml:space="preserve">
+    <value>Rien n’a été déplacé ni annulé, et vos participants n’ont pas été prévenus.</value>
+  </data>
+  <data name="RoomClosedAction" xml:space="preserve">
+    <value>Déplacez, reportez ou annulez ces séances depuis votre session : {0}</value>
+  </data>
 </root>

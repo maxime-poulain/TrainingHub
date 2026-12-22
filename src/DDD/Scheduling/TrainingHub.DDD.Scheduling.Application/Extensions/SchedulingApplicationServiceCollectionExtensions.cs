@@ -6,6 +6,7 @@ using TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
 using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 using TrainingHub.DDD.Scheduling.Application.Services.FeedbackServices;
 using TrainingHub.DDD.Scheduling.Application.Services.OfferedSessionServices;
+using TrainingHub.DDD.Scheduling.Application.Services.RoomClosureServices;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainerCalendarServices;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainingSessionServices;
 
@@ -31,6 +32,7 @@ public static class SchedulingApplicationServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddTransient<IMakeUpApplicationService, MakeUpApplicationService>();
+        services.AddTransient<IRoomClosureApplicationService, RoomClosureApplicationService>();
         services.AddTransient<ITrainerReplacementApplicationService, TrainerReplacementApplicationService>();
         services.AddTransient<IPersonalCalendarApplicationService, PersonalCalendarApplicationService>();
         services.AddTransient<ITrainerCalendarApplicationService, TrainerCalendarApplicationService>();

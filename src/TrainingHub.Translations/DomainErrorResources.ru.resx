@@ -464,4 +464,22 @@
   <data name="TrainingSession.OccurrenceAwaitsNewDate" xml:space="preserve">
     <value>Это занятие ожидает новой даты. Назначьте дату, прежде чем менять место.</value>
   </data>
+  <data name="RoomClosure.InvalidRooms" xml:space="preserve">
+    <value>Укажите от 1 до 50 аудиторий, которые нужно закрыть.</value>
+  </data>
+  <data name="RoomClosure.InvalidPeriod" xml:space="preserve">
+    <value>Последний день закрытия не может быть раньше первого.</value>
+  </data>
+  <data name="RoomClosure.InvalidReason" xml:space="preserve">
+    <value>Укажите причину закрытия, не более 500 символов.</value>
+  </data>
+  <data name="RoomClosure.AlreadyOver" xml:space="preserve">
+    <value>Последний день закрытия уже прошёл.</value>
+  </data>
+  <data name="RoomClosure.AlreadyLifted" xml:space="preserve">
+    <value>Эти аудитории уже открыты.</value>
+  </data>
+  <data name="RoomClosure.RoomClosed" xml:space="preserve">
+    <value>Аудитория закрыта хотя бы в один из этих периодов. Выберите другую аудиторию или другое время.</value>
+  </data>
 </root>

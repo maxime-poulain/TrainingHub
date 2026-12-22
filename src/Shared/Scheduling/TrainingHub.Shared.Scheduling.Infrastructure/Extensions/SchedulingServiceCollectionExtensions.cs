@@ -16,6 +16,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RoomClosureAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
@@ -110,6 +111,10 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<MakeUpChange>()
             .AddScoped<IMakeUpRepository, MakeUpRepository>()
             .AddScoped<IMakeUpQuery, MakeUpQuery>()
+            // The rooms the administration closes, and what is still booked in them (ADR 0205).
+            .AddScoped<RoomClosureChange>()
+            .AddScoped<IRoomClosureRepository, RoomClosureRepository>()
+            .AddScoped<IRoomClosureQuery, RoomClosureQuery>()
             .AddScoped<IPersonalCalendarQuery, PersonalCalendarQuery>()
             .AddScoped<IReplacementScheduleQuery, ReplacementScheduleQuery>()
             .AddScoped<ITrainerCalendarRepository, TrainerCalendarRepository>()
@@ -248,6 +253,8 @@ public static class SchedulingServiceCollectionExtensions
                 NotifyParticipantWhenMakeUpChangedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<MakeUpChangedIntegrationEvent>,
                 NotifyTrainerWhenMakeUpChangedIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<RoomClosureAffectedSessionIntegrationEvent>,
+                NotifyTrainerWhenRoomClosureAffectedSessionIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantLeftIntegrationEvent>,
                 NotifyTrainerWhenParticipantLeftIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>,

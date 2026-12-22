@@ -273,6 +273,12 @@ public interface INotificationComposer
     Notification ParticipantLeftForTheTrainer(
         string? language, string recipient, string participant, string? title, DateTimeOffset leftAt);
 
+    /// <summary>Tells a trainer that rooms their session is booked in are closed, and which classes that concerns (ADR 0205).</summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The trainer's name, as the greeting should say it.</param>
+    /// <param name="closure">The days, the session and its classes.</param>
+    Notification RoomClosedForTheTrainer(string? language, string recipient, RoomClosureNotice closure);
+
     /// <summary>Reminds a trainer that a class they postponed still has no new date (ADR 0197).</summary>
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="recipient">The trainer's name, as the greeting should say it.</param>

@@ -5,6 +5,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RoomClosureAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
@@ -57,6 +58,11 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
     /// The classes participants make up in another session (ADR 0200).
     /// </summary>
     public DbSet<MakeUp> MakeUps { get; set; } = null!;
+
+    /// <summary>
+    /// The periods during which rooms cannot be booked (ADR 0205).
+    /// </summary>
+    public DbSet<RoomClosure> RoomClosures { get; set; } = null!;
 
     /// <summary>
     /// The reminder ledger: one line per enrollment, occurrence and start settled (ADR 0140).

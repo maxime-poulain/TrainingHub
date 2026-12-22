@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RoomClosureAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -22,6 +23,10 @@ public interface ITrainingSessionRepository
 
     /// <summary>Other published sessions using the room within the requested date range.</summary>
     Task<IReadOnlyList<OccurrenceSchedule>> GetRoomBookingsAsync(RoomCode room, TrainingSessionId exceptSession,
+        DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken = default);
+
+    /// <summary>The closures in force for the room within the requested date range (ADR 0205).</summary>
+    Task<IReadOnlyList<ClosurePeriod>> GetRoomClosuresAsync(RoomCode room,
         DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken = default);
 
     /// <summary>Hold the member's calendar stable against competing commitments until the write commits.</summary>

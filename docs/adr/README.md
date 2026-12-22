@@ -219,7 +219,7 @@ simpler from the outside.
 | [0192](0192-authorize-late-admission-through-a-private-invitation.md) | Authorize late admission through a private invitation | Accepted |
 | [0193](0193-map-scheduling-values-as-complex-types-when-their-rules-survive.md) | Map Scheduling values as complex types when their rules survive | Accepted |
 | [0194](0194-cancel-one-occurrence-and-go-on-with-the-others.md) | Cancel one occurrence and go on with the others | Accepted |
-| [0195](0195-hold-one-occurrence-elsewhere-when-its-room-is-lost.md) | Hold one occurrence elsewhere when its room is lost | Accepted |
+| [0195](0195-hold-one-occurrence-elsewhere-when-its-room-is-lost.md) | Hold one occurrence elsewhere when its room is lost | Accepted — amended by [0205](0205-close-a-room-without-moving-the-classes-already-booked-in-it.md): a class is held elsewhere only in a room that is open |
 | [0196](0196-let-a-participant-decline-one-moved-occurrence.md) | Let a participant decline one moved occurrence | Accepted |
 | [0197](0197-follow-up-on-a-postponed-occurrence-until-it-has-a-date.md) | Follow up on a postponed occurrence until it has a date | Accepted |
 | [0198](0198-let-an-accepted-review-supply-the-mark-nobody-recorded.md) | Let an accepted review supply the mark nobody recorded | Accepted |
@@ -229,3 +229,4 @@ simpler from the outside.
 | [0202](0202-keep-a-participants-practical-needs-on-their-enrollment-alone.md) | Keep a participant's practical needs on their enrollment alone | Accepted |
 | [0203](0203-ask-a-member-to-confirm-the-prerequisites-before-they-take-a-seat.md) | Ask a member to confirm the prerequisites before they take a seat | Accepted |
 | [0204](0204-add-up-anonymous-answers-and-never-store-one.md) | Add up anonymous answers and never store one | Accepted |
+| [0205](0205-close-a-room-without-moving-the-classes-already-booked-in-it.md) | Close a room without moving the classes already booked in it | Accepted |
