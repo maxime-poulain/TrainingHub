@@ -17,7 +17,7 @@ One domain model serves both. Keep the two application styles visible to a reade
 Every lead agent and subagent must complete this protocol each time it starts, resumes,
 or receives a new assignment, regardless of role, specialization, or task size. Complete
 it before analyzing requirements, designing a solution, reviewing code, or making changes.
-Reading this section in both guides is part of the same initialization.
+Read both root guides. Follow the Codex file list below even where Claude has a different scope.
 
 ### 2. Read the repository guidance
 
@@ -68,6 +68,91 @@ parallel assignments so every agent applies the same project conventions.
 If context is lost or compacted, reload the instructions needed for the current
 assignment before continuing. If the documentation changes during the work, reread
 the affected files and references and update the initialization report.
+
+## Mandatory Full-Content Reading Protocol
+
+### Definition of reading
+
+A document is considered read only when its entire textual
+content has been presented to the language model and reviewed.
+
+The following operations DO NOT constitute reading:
+
+- Listing files or directories.
+- Counting lines, words, bytes or tokens.
+- Computing checksums or hashes.
+- Loading files into a script or program.
+- Searching for keywords or extracting selected passages.
+- Reading summaries produced by scripts or other agents.
+- Reading only headings, introductions or conclusions.
+- Relying on previous sessions or prior knowledge.
+
+### Exhaustive reading requirements
+
+1. Read every required document from its first line to
+   its last line.
+2. Display the complete textual content to the model.
+3. Split large documents into consecutive chunks.
+4. Verify that no lines have been skipped.
+5. Detect and recover from truncated tool outputs.
+6. Read every referenced instruction and supporting document.
+7. Never silently substitute selective reading for full reading.
+
+### Context management
+
+Context pressure, execution time, document size and token
+efficiency do not authorize skipping required content.
+
+If the complete initialization cannot fit within the available
+context, report the limitation explicitly and identify which
+documents remain unread.
+
+Never declare initialization complete when required reading
+is incomplete.
+
+### Mandatory initialization report
+
+Before implementation, report for every required document:
+
+- Repository-relative path.
+- Total line count.
+- Reviewed line ranges.
+- Reading status: COMPLETE, PARTIAL or NOT READ.
+- Applicable mandatory instructions.
+- Unresolved references or conflicting instructions.
+
+### Subagents
+
+Every subagent must independently follow this protocol.
+The coordinating agent must verify each initialization report.
+
+### Prohibited shortcuts
+
+Never instruct a subagent to use selective reading, scripted
+summaries or automated extraction as a substitute for the
+mandatory full-content reading protocol.
+
+### How to verify and maintain the report
+
+Before implementation, the lead shares the report with the user and each subagent
+sends its report to the lead. Use one row per required document. For an external
+skill, use its source identifier. Record unknown counts explicitly.
+
+| Path | Total lines | Reviewed lines (inclusive) | Status | Mandatory instructions | Gaps or conflicts |
+|---|---:|---|---|---|---|
+| Example.md | 120 | 1–40, 61–120 | PARTIAL | Verify both hosts | Lines 41–60 missing |
+
+1. **Check each chunk.** Inspect the last complete line actually returned. Resume at
+   the next line, retrieving any cut-off line in full. In the example, read lines
+   41–60 before marking the document COMPLETE. Use NOT READ when no lines were reviewed.
+2. **Restore context.** After context loss or compaction, reread the current assignment's
+   instructions, skills and supporting references in full before continuing.
+3. **Verify each delegation.** Compare the report with the required files and references
+   in that agent's checkout. Check that the ranges cover every line of each file.
+   Resolve omissions and conflicting interpretations before the agent starts work.
+4. **Track changes.** When guidance changes, reopen the affected entries, reread the
+   changed documents and affected references in full, and share the updated report
+   before resuming work.
 
 ## Essential conventions
 

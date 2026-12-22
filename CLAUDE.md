@@ -26,7 +26,95 @@ la Session.” Use exact identifiers when discussing code. Follow an explicit re
 Write code, documentation, tests, commits and GitHub content in American English. Localized
 resources use their target languages.
 
+## Mandatory Full-Content Reading Protocol
+
+### Definition of reading
+
+A document is considered read only when its entire textual
+content has been presented to the language model and reviewed.
+
+The following operations DO NOT constitute reading:
+
+- Listing files or directories.
+- Counting lines, words, bytes or tokens.
+- Computing checksums or hashes.
+- Loading files into a script or program.
+- Searching for keywords or extracting selected passages.
+- Reading summaries produced by scripts or other agents.
+- Reading only headings, introductions or conclusions.
+- Relying on previous sessions or prior knowledge.
+
+### Exhaustive reading requirements
+
+1. Read every required document from its first line to
+   its last line.
+2. Display the complete textual content to the model.
+3. Split large documents into consecutive chunks.
+4. Verify that no lines have been skipped.
+5. Detect and recover from truncated tool outputs.
+6. Read every referenced instruction and supporting document.
+7. Never silently substitute selective reading for full reading.
+
+### Context management
+
+Context pressure, execution time, document size and token
+efficiency do not authorize skipping required content.
+
+If the complete initialization cannot fit within the available
+context, report the limitation explicitly and identify which
+documents remain unread.
+
+Never declare initialization complete when required reading
+is incomplete.
+
+### Mandatory initialization report
+
+Before implementation, report for every required document:
+
+- Repository-relative path.
+- Total line count.
+- Reviewed line ranges.
+- Reading status: COMPLETE, PARTIAL or NOT READ.
+- Applicable mandatory instructions.
+- Unresolved references or conflicting instructions.
+
+### Subagents
+
+Every subagent must independently follow this protocol.
+The coordinating agent must verify each initialization report.
+
+### Prohibited shortcuts
+
+Never instruct a subagent to use selective reading, scripted
+summaries or automated extraction as a substitute for the
+mandatory full-content reading protocol.
+
+### How to verify and maintain the report
+
+Before implementation, the lead shares the report with the user and each subagent
+sends its report to the lead. Use one row per required document. For an external
+skill, use its source identifier. Record unknown counts explicitly.
+
+| Path | Total lines | Reviewed lines (inclusive) | Status | Mandatory instructions | Gaps or conflicts |
+|---|---:|---|---|---|---|
+| Example.md | 120 | 1–40, 61–120 | PARTIAL | Verify both hosts | Lines 41–60 missing |
+
+1. **Check each chunk.** Inspect the last complete line actually returned. Resume at
+   the next line, retrieving any cut-off line in full. In the example, read lines
+   41–60 before marking the document COMPLETE. Use NOT READ when no lines were reviewed.
+2. **Restore context.** After context loss or compaction, reread the current assignment's
+   instructions, skills and supporting references in full before continuing.
+3. **Verify each delegation.** Compare the report with the required files and references
+   in that agent's checkout. Check that the ranges cover every line of each file.
+   Resolve omissions and conflicting interpretations before the agent starts work.
+4. **Track changes.** When guidance changes, reopen the affected entries, reread the
+   changed documents and affected references in full, and share the updated report
+   before resuming work.
+
 ## Start every task with the skills
+
+Apply the protocol above to every required guide, selected skill and supporting reference.
+Include it in every delegation, including reassignments and resumed work.
 
 Do this when a session opens and again whenever a new task arrives, before analyzing, designing,
 reviewing or editing anything. Do not wait for the user to name a skill.
@@ -34,7 +122,8 @@ reviewing or editing anything. Do not wait for the user to name a skill.
 1. Review every skill available to the session: the project skills under `.claude/skills/` and
    the skills that plugins and the session add.
 2. Load each skill that matches the task with the Skill tool, in the order the table gives, and
-   read the references its steps point to. When unsure whether a skill applies, load it.
+   read its entire entry and all supporting references. When unsure whether a skill applies,
+   load it. Record each loaded skill and its source in the reading report.
 3. Tell the user in one line which skills you loaded.
 
 | Task | Skills, in order |
@@ -67,8 +156,9 @@ and directory guides the agent must load.
 
 The repository also serves Codex. Do not read or follow the root `AGENTS.md`, `.agents/`, `.codex/`,
 `scripts/codex-workspace.md` or `scripts/check-codex.py`: they restate this file and the project
-skills for Codex, and their reading protocol does not apply here. Leave them unchanged unless the
-user asks for a Codex change.
+skills for Codex. Apply the full-content reading protocol above to Claude's own required
+materials, including shared directory guides imported below. Leave Codex files unchanged
+unless the user asks for a Codex change.
 
 ## Directory guides load by themselves
 
