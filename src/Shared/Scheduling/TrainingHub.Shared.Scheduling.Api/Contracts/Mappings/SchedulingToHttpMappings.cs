@@ -33,6 +33,12 @@ public static class SchedulingToHttpMappings
             EndsAt = sheet.EndsAt,
             CanRecord = sheet.CanRecord,
             RecordingClosesAt = sheet.RecordingClosesAt,
+            OnBreak = [.. sheet.OnBreak.Select(participant => new ParticipantOnBreakHttpResponse
+            {
+                EnrollmentId = participant.EnrollmentId,
+                Firstname = participant.Firstname,
+                Lastname = participant.Lastname
+            })],
             Entries =
             [
                 .. sheet.Entries.Select(entry => new AttendanceEntryHttpResponse
@@ -260,7 +266,8 @@ public static class SchedulingToHttpMappings
                     Unknown = summary.Unknown,
                     Undelivered = summary.Undelivered,
                     Pending = summary.Pending,
-                    Interrupted = summary.Interrupted
+                    Interrupted = summary.Interrupted,
+                    OnBreak = summary.OnBreak
                 }
                 : null,
             Statement = enrollment.Statement is { } statement
@@ -292,6 +299,9 @@ public static class SchedulingToHttpMappings
             LeftAt = enrollment.LeftAt,
             CanLeave = enrollment.CanLeave,
             CanTransfer = enrollment.CanTransfer,
+            ParticipationBreak = enrollment.ParticipationBreak?.ToHttp(),
+            CanRequestBreak = enrollment.CanRequestBreak,
+            CanReturnFromBreak = enrollment.CanReturnFromBreak,
             Reconfirmed = enrollment.Reconfirmed,
             ReconfirmationScheduleId = enrollment.ReconfirmationScheduleId,
             CanceledAt = enrollment.CanceledAt,
@@ -341,6 +351,8 @@ public static class SchedulingToHttpMappings
                         AgreedEnd = occurrence.AgreedEnd,
                         CanDecline = occurrence.CanDecline,
                         DeclinedAt = occurrence.DeclinedAt,
+                        OnBreak = occurrence.OnBreak,
+                        CanTakeBreak = occurrence.CanTakeBreak,
                         Access = occurrence.Access?.ToHttp()
                     })
                 ],
@@ -399,12 +411,37 @@ public static class SchedulingToHttpMappings
                     })
                 ],
                 DeclinedOccurrences = participant.DeclinedOccurrences,
+                OnBreakOccurrences = participant.OnBreakOccurrences,
+                ParticipationBreak = participant.ParticipationBreak?.ToHttp(),
+                CanDecideBreak = participant.CanDecideBreak,
                 CanRefuse = participant.CanRefuse,
                 Discipline = participant.Discipline?.ToHttp(),
                 EnrolledAt = participant.EnrolledAt
             })
         ];
     }
+
+    /// <summary>Publishes a break as its participant and their trainer read it.</summary>
+    /// <param name="taken">The read model.</param>
+    /// <returns>The contract.</returns>
+    public static ParticipationBreakHttpResponse ToHttp(this ParticipationBreakDto taken)
+    {
+        ArgumentNullException.ThrowIfNull(taken);
+
+        return new ParticipationBreakHttpResponse
+        {
+            BreakStatus = taken.BreakStatus,
+            RequestedAt = taken.RequestedAt,
+            Occurrences = [.. taken.Occurrences.Select(ToHttp)],
+            ReturnOccurrence = taken.ReturnOccurrence.ToHttp(),
+            ResumesAt = taken.ResumesAt,
+            DecidedAt = taken.DecidedAt,
+            EndedAt = taken.EndedAt
+        };
+    }
+
+    private static BreakOccurrenceHttpResponse ToHttp(this BreakOccurrenceDto occurrence)
+        => new() { TrainingOccurrenceId = occurrence.TrainingOccurrenceId, StartsAt = occurrence.StartsAt };
 
     /// <summary>The decision facts for one participant.</summary>
     public static DisciplineCaseHttpResponse ToHttp(this DisciplineCaseDto item)

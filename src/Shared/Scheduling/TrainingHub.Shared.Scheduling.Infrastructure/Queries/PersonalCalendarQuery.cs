@@ -159,7 +159,8 @@ public sealed class PersonalCalendarQuery(
                 StartsAt: Pending ? null : Start,
                 EndsAt: Pending ? null : End,
                 Overlaps: false,
-                ShortTrip: false);
+                ShortTrip: false,
+                OnBreak: enrollment?.IsOnBreakFor(Occurrence.Id) == true);
         }
     }
 }

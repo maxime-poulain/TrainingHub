@@ -201,10 +201,11 @@ trainers because it is never shown one.
 `TrainingOccurrencePostponedIntegrationEvent`, `TrainingSessionMaintainedIntegrationEvent`,
 `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `ParticipantLeftIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `TrainerReplacementChangedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
 `ParticipantChangedSeatIntegrationEvent`, `ParticipantDeclinedOccurrenceIntegrationEvent`,
+`ParticipationBreakRequestedIntegrationEvent`, `ParticipationBreakDecidedIntegrationEvent`, `ParticipantReturnedFromBreakIntegrationEvent`,
 `NewDateReminderDueIntegrationEvent`, `NewDateEscalationDueIntegrationEvent`,
 `EnrollmentReconfirmationDueIntegrationEvent`, `TrainingSessionRemoteAccessChangedIntegrationEvent` and
 `TrainingOccurrenceReminderDueIntegrationEvent`, committed to the
-outbox by thirty-one producers.
+outbox by thirty-four producers.
 For a reconfirmation invitation, the fact identifies an enrollment and the revision of the first
 class. Scheduling checks both at delivery. The account supplies the address and language (NOT-34).
 The replacement workflow (#256) separates the private invitation from the public postponement notice.

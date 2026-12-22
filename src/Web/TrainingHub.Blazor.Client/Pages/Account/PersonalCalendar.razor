@@ -88,6 +88,14 @@
                                             <span> · @city</span>
                                         }
                                     </MudText>
+                                    @if (entry.OnBreak)
+                                    {
+                                        @* Still a commitment, since the seat is kept (ADR 0199). *@
+                                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                                 Icon="@Icons.Material.Filled.PauseCircleOutline" Class="mt-2 th-commitment-break">
+                                            @EnrollmentsText["OnBreak"]
+                                        </MudChip>
+                                    }
                                 </div>
                             </MudStack>
                             @if (entry.Overlaps)

@@ -85,6 +85,25 @@ public static class Sessions
     }
 
     /// <summary>
+    /// A published hybrid session of one class a week, the first thirty days from <see cref="Moments.Now"/>,
+    /// which nobody has enrolled in yet.
+    /// </summary>
+    /// <param name="weeks">How many classes it has.</param>
+    /// <returns>The session and its trainer's calendar.</returns>
+    public static PlannedSession PublishedWeekly(int weeks = 5)
+    {
+        var planned = ReadyDraft(Deliveries.Hybrid());
+        for (var week = 1; week < weeks; week++)
+        {
+            TrainingSessionPlanningDomainService.PlanOccurrence(planned.Session, planned.Calendar,
+                TrainingOccurrenceId.Generate(), Moments.ScheduleIn(30 + (7 * week)), Moments.Now).ShouldBeSuccess();
+        }
+
+        planned.Session.PublishOnOffer(planned.Calendar, Moments.Now).ShouldBeSuccess();
+        return planned;
+    }
+
+    /// <summary>
     /// A published session with one seat taken, so its schedule is frozen.
     /// </summary>
     public static PlannedSession WithAnEnrollment(DeliveryConfiguration? delivery = null)

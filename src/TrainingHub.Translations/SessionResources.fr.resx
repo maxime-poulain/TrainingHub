@@ -768,4 +768,52 @@
   <data name="DeclinedOn" xml:space="preserve">
     <value>A refusé la séance du {0} à {1}</value>
   </data>
+  <data name="BreakRequestedBy" xml:space="preserve">
+    <value>Pause demandée par {0}</value>
+  </data>
+  <data name="BreakRequestedOn" xml:space="preserve">
+    <value>Demandée le {0}. Rien ne change tant que la demande est sans réponse.</value>
+  </data>
+  <data name="BreakLapsed" xml:space="preserve">
+    <value>Demandée le {0} et restée sans réponse avant la première séance. Elle ne peut plus être que refusée.</value>
+  </data>
+  <data name="BreakDatesChanged" xml:space="preserve">
+    <value>Une séance a changé depuis cette demande. Refusez-la et demandez-en une nouvelle au participant.</value>
+  </data>
+  <data name="ApproveBreak" xml:space="preserve">
+    <value>Accepter la pause</value>
+  </data>
+  <data name="ApproveBreakFor" xml:space="preserve">
+    <value>Accepter la pause de {0} ?</value>
+  </data>
+  <data name="ApproveBreakExplanation" xml:space="preserve">
+    <value>Le participant garde sa place, qui n’est proposée à personne. Il n’est noté ni présent ni absent à ces séances et peut revenir plus tôt. Votre réponse est définitive.</value>
+  </data>
+  <data name="RefuseBreak" xml:space="preserve">
+    <value>Refuser la pause</value>
+  </data>
+  <data name="RefuseBreakFor" xml:space="preserve">
+    <value>Refuser la pause de {0} ?</value>
+  </data>
+  <data name="RefuseBreakExplanation" xml:space="preserve">
+    <value>Le participant reste attendu à chaque séance. Votre réponse est définitive, mais il peut envoyer une autre demande.</value>
+  </data>
+  <data name="BreakApproved" xml:space="preserve">
+    <value>Vous avez accepté la pause de {0}.</value>
+  </data>
+  <data name="BreakRefused" xml:space="preserve">
+    <value>Vous avez refusé la pause de {0}.</value>
+  </data>
+  <data name="BreakAlreadyStarted" xml:space="preserve">
+    <value>Une séance de cette pause a commencé. La demande ne peut plus être que refusée.</value>
+  </data>
+  <data name="BreakDecisionFailed" xml:space="preserve">
+    <value>Votre réponse n’a pas pu être confirmée. Vérifiez la demande avant de réessayer.</value>
+  </data>
+  <data name="OnBreakOn" xml:space="preserve">
+    <value>En pause pour la séance du {0} à {1}</value>
+  </data>
+  <data name="BackFromBreakOn" xml:space="preserve">
+    <value>Retour le {0} à {1}</value>
+  </data>
 </root>

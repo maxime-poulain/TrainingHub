@@ -55,7 +55,8 @@ public sealed class ReconfirmationQuery(SchedulingDbContext context) : IReconfir
                 && row.Enrollment.InvitedScheduleId == revision, cancellationToken);
 
         return item?.Session.FirstScheduledStart is { } start
-            && !item.Session.Occurrences.Any(day => day.Schedule.StartsAt == start && item.Enrollment.HasDeclined(day.Id))
+            && !item.Session.Occurrences.Any(day => day.Schedule.StartsAt == start
+                && item.Enrollment.SeatExpectedOn(day.Id) is null)
             && !item.Session.Occurrences.Any(day => !day.NeedsReplacement && day.InterruptedStart <= now)
             ? new ReconfirmationDto(item.Enrollment.Participant.Value, item.Enrollment.AgreedTitle?.Value, start)
             : null;

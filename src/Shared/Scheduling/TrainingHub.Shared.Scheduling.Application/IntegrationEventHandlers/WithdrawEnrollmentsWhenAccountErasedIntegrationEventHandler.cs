@@ -69,10 +69,19 @@ public sealed class WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler(
                         sessionRepository.Update(session);
                         enrollmentRepository.Update(enrollment);
                     },
-                    _ => { });
+                    _ => CloseTheRequest(session, enrollment, now));
             }
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    // The seat is history, but nobody is left to hear an answer to a request for a break (ADR 0199).
+    private void CloseTheRequest(TrainingSession session, Enrollment enrollment, DateTimeOffset now)
+    {
+        if (enrollment.ParticipationBreaks.LastOrDefault() is { IsPending: true })
+        {
+            EnrollmentDomainService.RetractBreak(session, enrollment, now).Switch(() => enrollmentRepository.Update(enrollment), _ => { });
+        }
     }
 }

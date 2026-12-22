@@ -23,7 +23,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// that nothing else in the product takes or gives back a session's seat.
 /// </para>
 /// </remarks>
-public static class EnrollmentDomainService
+public static partial class EnrollmentDomainService
 {
     /// <summary>
     /// Enrolls a member in a session: takes a seat of the kind asked for and starts the enrollment,
@@ -228,7 +228,7 @@ public static class EnrollmentDomainService
     {
         ArgumentNullException.ThrowIfNull(motive);
         return CanAct(session, enrollment, author, trainer, forCenter, now)
-            .Bind(() => enrollment.Exclude(motive, author, now));
+            .Bind(() => EndWithItsBreak(session, enrollment, now, () => enrollment.Exclude(motive, author, now)));
     }
 
     /// <summary>Only administration can set aside a reprimand, retaining the original and a reason.</summary>
@@ -323,7 +323,7 @@ public static class EnrollmentDomainService
             .Bind(() => enrollment.Status.CheckDeparture(session.Status, session.HasBegun(now),
                 session.Occurrences.Any(day => day.NeedsReplacement || day.Schedule.EndsAt > now)))
             .Bind(() => session.ReleaseRemainingSeats(enrollment.Seat, enrollment.SeatStillHeldOn, now))
-            .Bind(() => enrollment.Leave(now));
+            .Bind(() => EndWithItsBreak(session, enrollment, now, () => enrollment.Leave(now)));
     }
 
     /// <summary>
@@ -396,7 +396,7 @@ public static class EnrollmentDomainService
 
             return trainingSession.ReleaseSeat(enrollment.Seat, occurrencesInTheOtherSeat, now,
                     [.. enrollment.DeclinedOccurrences.Select(declined => declined.TrainingOccurrenceId)])
-                .Bind(endEnrollment);
+                .Bind(() => EndWithItsBreak(trainingSession, enrollment, now, endEnrollment));
         }
     }
 
@@ -446,6 +446,7 @@ public static class EnrollmentDomainService
         // As for a withdrawal, a session canceled or completed answers first (ADR 0145).
         return trainingSession.EnsureNotFinal()
             .Bind(() => enrollment.EnsureTheOccurrenceIsHeld(trainingOccurrenceId))
+            .Bind(() => enrollment.EnsureItIsAttended(trainingOccurrenceId))
             .Bind(() => trainingSession.MoveSeat(trainingOccurrenceId, enrollment.SeatOn(trainingOccurrenceId), seat, now,
                 day => MemberCommitments.CheckAttendance([(day.Schedule, PlaceOf(trainingSession, day, seat))],
                     appointments ?? [], travelAcknowledgment,
@@ -553,7 +554,8 @@ public static class EnrollmentDomainService
                 "The session is not canceled: its enrollments do not end with it.");
         }
 
-        return enrollment.CancelWithItsSession(cancellation.CanceledAt);
+        return EndWithItsBreak(trainingSession, enrollment, cancellation.CanceledAt,
+            () => enrollment.CancelWithItsSession(cancellation.CanceledAt));
     }
 
     /// <summary>How far ahead of the first class a participant may reply.</summary>

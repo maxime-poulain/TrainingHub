@@ -44,4 +44,7 @@ public sealed class PersonalCalendarEntryHttpResponse
     /// address. Neither address is named.
     /// </summary>
     public required bool ShortTrip { get; init; }
+
+    /// <summary>Whether the caller misses it during a break. It stays a commitment, since the seat is kept.</summary>
+    public required bool OnBreak { get; init; }
 }

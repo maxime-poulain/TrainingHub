@@ -63,6 +63,18 @@ public sealed class EnrollmentOccurrenceHttpResponse
     /// </summary>
     public DateTimeOffset? DeclinedAt { get; init; }
 
+    /// <summary>
+    /// Whether the participant misses it by agreement. They keep <c>seat</c>, which cannot change
+    /// meanwhile, and are neither present nor absent.
+    /// </summary>
+    public bool OnBreak { get; init; }
+
+    /// <summary>
+    /// Whether a break requested now may cover it. The last class ahead never can: it is left to
+    /// come back for. The participant's first class never can either.
+    /// </summary>
+    public bool CanTakeBreak { get; init; }
+
     /// <summary>Reported, Pending, Accepted, Rejected or null when no absence is declared.</summary>
     public string? AbsenceStatus { get; init; }
 }

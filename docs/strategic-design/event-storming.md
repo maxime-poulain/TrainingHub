@@ -342,6 +342,10 @@ flowchart LR
     EN --> E3["🟠 ParticipantEnrolledDomainEvent"]
     TR244["Trainer"] --> C244["Refuse enrollment"]
     C244 --> EN
+    M --> C16["🔵 Ask for a break, take the request back<br/>or return early"]
+    C16 --> ES
+    A --> C17["🔵 Approve or refuse a break"]
+    C17 --> ES
     M --> C254["🔵 Join or leave the waiting list"]
     C254 --> AG
     AG --> E254["🟠 SeatOfferedDomainEvent"]
@@ -357,6 +361,15 @@ flowchart LR
     EN --> E8["🟠 ParticipantDeclinedOccurrenceDomainEvent"]
     E8 --> P13["🟣 Publish ParticipantDeclinedOccurrenceIntegrationEvent"]
     P13 --> OB
+    EN --> E16["🟠 ParticipationBreakRequestedDomainEvent"]
+    EN --> E17["🟠 ParticipationBreakDecidedDomainEvent"]
+    EN --> E18["🟠 ParticipantReturnedFromBreakDomainEvent"]
+    E16 --> P16["🟣 Publish ParticipationBreakRequestedIntegrationEvent"]
+    E17 --> P17["🟣 Publish ParticipationBreakDecidedIntegrationEvent"]
+    E18 --> P18["🟣 Publish ParticipantReturnedFromBreakIntegrationEvent"]
+    P16 --> OB
+    P17 --> OB
+    P18 --> OB
     E5 --> P5["🟣 Publish ParticipantChangedSeatIntegrationEvent"]
     P3 --> OB
     P4 --> OB
@@ -417,13 +430,13 @@ flowchart LR
     class E1,E2,E3,E4,E5,E6,E7,E8,E9,E10 event
     class C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,C11,C12,C13,C14 command
     class AG,CAL,DS,ES,EN,SH aggregate
-    class P1,P2,P3,P4,P5,P6,P7,P8,P9,P10,P11,P12,P13,P14,P15 policy
+    class P1,P2,P3,P4,P5,P6,P7,P8,P9,P10,P11,P12,P13,P14,P15,P16,P17,P18 policy
     class A,W,M,RW,AW actor
     class CF,AF,OB,NO external
     class INV,INV2,HIST,LEGACY invariant
 ```
 
-Scheduling raises fourteen events. A private reservation raises `SeatOfferedDomainEvent`.
+Scheduling raises seventeen events. A private reservation raises `SeatOfferedDomainEvent`.
 Seven are about sessions that already exist. Every cancellation goes
 through `TrainingSession.RecordCancellation`, which raises `TrainingSessionCanceledDomainEvent`.
 A trainer can cancel a published session. The system can cancel it when enrollment falls short
@@ -444,7 +457,11 @@ Four seat events follow a member’s own actions. `ParticipantEnrolledDomainEven
 back for an erased account raises nothing, because the member chose nothing, and a request for the
 seat already held raises nothing, because nothing changed. Each fact carries the seats as the
 change left them — the room's, for that occurrence, for a change of seat — and the trainer is told and the
-member gets a confirmation (ADR 0136, ADR 0143). The
+member gets a confirmation (ADR 0136, ADR 0143).
+A break moves no seat. `ParticipationBreakRequestedDomainEvent` when a participant asks for one,
+`ParticipationBreakDecidedDomainEvent` when the session's trainer answers, and
+`ParticipantReturnedFromBreakDomainEvent` when the participant ends it early (ADR 0199). A request
+taken back and a break closed with its enrollment raise nothing. The
 third about a session is `RemoteAccessChangedDomainEvent`, raised by `ChangeDelivery` when the
 address or the instructions of the remote room change once somebody has enrolled in a published
 session:
@@ -669,6 +686,10 @@ the reschedule notice. The reason for the absence stays private.
 | Enroll in a session | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | Not the session's own trainer; an address proved; no seat held in it already; the session published, open to newcomers and to enrollment; a seat it offers, and a room not full on any occurrence. The enrollment keeps the title its training carries then, which refuses nothing (ENR-49) | `ParticipantEnrolledDomainEvent` | Commit `ParticipantEnrolledIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantEnrolledDomainEventHandler` |
 | Change seat for one occurrence | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | The session neither canceled nor completed, which answers first; a confirmed enrollment in a published session; a seat the session offers; the occurrence more than 48 hours away; a seat left in the room for that occurrence. The seat already held changes nothing | `ParticipantChangedSeatDomainEvent` | Commit `ParticipantChangedSeatIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantChangedSeatDomainEventHandler` |
 | Decline one moved occurrence | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | A confirmed enrollment; the class moved since; the start answered is the present one and still ahead; not interrupted (ENR-64) | `ParticipantDeclinedOccurrenceDomainEvent` | Commit `ParticipantDeclinedOccurrenceIntegrationEvent`; the worker confirms to the participant and tells the trainer | `PublishIntegrationEventWhenParticipantDeclinedOccurrenceDomainEventHandler` |
+| Ask for a break | `Enrollment`, decided by `EnrollmentDomainService` on the session's occurrences | A confirmed enrollment and no open break; classes in a row, at the starts shown, none begun nor the first of the session; a later class to come back for (ENR-67, ENR-71) | `ParticipationBreakRequestedDomainEvent` | Commit `ParticipationBreakRequestedIntegrationEvent`; the worker tells the trainer | `PublishIntegrationEventWhenParticipationBreakRequestedDomainEventHandler` |
+| Approve or refuse a break | `Enrollment`, decided by `EnrollmentDomainService` on the session's occurrences | The session's own trainer; the request they read, still pending; to approve, every start unchanged and ahead (ENR-68) | `ParticipationBreakDecidedDomainEvent` | Commit `ParticipationBreakDecidedIntegrationEvent`; the worker tells the participant | `PublishIntegrationEventWhenParticipationBreakDecidedDomainEventHandler` |
+| Return early from a break | `Enrollment`, decided by `EnrollmentDomainService` on the session's occurrences | An approved break; gives back the classes yet to begin, and changes nothing when none is left (ENR-72) | `ParticipantReturnedFromBreakDomainEvent` | Commit `ParticipantReturnedFromBreakIntegrationEvent`; the worker tells the trainer | `PublishIntegrationEventWhenParticipantReturnedFromBreakDomainEventHandler` |
+| Take back a request for a break | `Enrollment`, decided by `EnrollmentDomainService` | Not answered yet; a repeat changes nothing (ENR-72) | *(none)* | — | — |
 | Offer a whole-session seat | `TrainingSession` | An onsite seat opens before close or the trainer authorizes a late invitation | `SeatOfferedDomainEvent` | Skip ineligible members and stage the invitation in the same commit | `PublishIntegrationEventWhenSeatOfferedDomainEventHandler` |
 | Refuse an enrollment | `TrainingSession` and `Enrollment` through `EnrollmentDomainService` | The active trainer owns the session, the enrollment is confirmed, the motive is valid and the first occurrence has yet to start | `EnrollmentRefusedDomainEvent` | Give back the seats, preserve the minimum decision and stage the participant notice without the motive | `PublishIntegrationEventWhenEnrollmentRefusedDomainEventHandler` |
 | Withdraw from a session | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | The session neither canceled nor completed, which answers first; a confirmed enrollment; the first occurrence has not started, and one postponed without a new date never did (ENR-10) | `ParticipantWithdrewDomainEvent` | Commit `ParticipantWithdrewIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantWithdrewDomainEventHandler` |
@@ -701,7 +722,7 @@ the reschedule notice. The reason for the absence stays private.
 | Stage the reminders owed *(reminder worker)* | *(no aggregate: a ledger)* | A confirmed enrollment with an occurrence a day away, recorded once; waived when the confirmation already announced that start | *(none: `TrainingOccurrenceReminderDueIntegrationEvent` is staged directly)* | — | — |
 | Follow up on a missing date *(reminder worker)* | *(no aggregate: a ledger)* | An occurrence still without a date fourteen days after its postponement, then seven days after the reminder; recorded once each (NOT-38) | *(none: `NewDateReminderDueIntegrationEvent` and `NewDateEscalationDueIntegrationEvent` are staged directly)* | — | — |
 
-Scheduling's fourteen domain events are answered by nineteen handlers. Five act inside the transaction: a
+Scheduling's seventeen domain events are answered by twenty-two handlers. Five act inside the transaction: a
 canceled session ends its enrollments, and opens the sheets of the occurrences it held, in the save that
 canceled it (ADR 0135, ADR 0149), a rescheduled occurrence takes its sheet along (ADR 0150), and a completed
 session is logged. An uncovered start releases its calendar commitment. The others each
@@ -748,6 +769,9 @@ And the notices are written by consumers of Scheduling's own facts, after the co
 | `ParticipantLeftIntegrationEvent` | `NotifyTrainerWhenParticipantLeftIntegrationEventHandler` |
 | `ParticipantChangedSeatIntegrationEvent` | `NotifyParticipantWhenParticipantChangedSeatIntegrationEventHandler`, `NotifyTrainerWhenParticipantChangedSeatIntegrationEventHandler` |
 | `ParticipantDeclinedOccurrenceIntegrationEvent` | `NotifyParticipantWhenParticipantDeclinedOccurrenceIntegrationEventHandler`, `NotifyTrainerWhenParticipantDeclinedOccurrenceIntegrationEventHandler` |
+| `ParticipationBreakRequestedIntegrationEvent` | `NotifyTrainerWhenParticipationBreakRequestedIntegrationEventHandler` |
+| `ParticipationBreakDecidedIntegrationEvent` | `NotifyParticipantWhenParticipationBreakDecidedIntegrationEventHandler` |
+| `ParticipantReturnedFromBreakIntegrationEvent` | `NotifyTrainerWhenParticipantReturnedFromBreakIntegrationEventHandler` |
 | `EnrollmentReconfirmationDueIntegrationEvent` | `InviteParticipantWhenEnrollmentReconfirmationDueIntegrationEventHandler` |
 | `TrainingOccurrenceReminderDueIntegrationEvent` | `RemindParticipantWhenTrainingOccurrenceReminderDueIntegrationEventHandler` |
 

@@ -1,0 +1,46 @@
+@using TrainingHub.Blazor.Client.Components.Sessions
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<EnrollmentResources> L
+
+@* The dates an early return gives back, before the participant is expected at them again (ENR-72). *@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudText Class="th-return-consequences">@L["ReturnEarlyExplanation"]</MudText>
+            <MudText Typo="Typo.subtitle2" Class="th-cue-label">@L["ReturnEarlyClasses", GivenBack.Count]</MudText>
+            <div class="th-days">
+                @foreach (var day in GivenBack)
+                {
+                    @if (day.Postponed)
+                    {
+                        <MudText Class="th-return-pending">
+                            @L["OccurrenceFormerSlotPending", SessionTimes.Day(day.StartsAt), SessionTimes.Time(day.StartsAt), SessionTimes.Time(day.EndsAt)]
+                        </MudText>
+                    }
+                    else
+                    {
+                        <DayTicket StartsAt="day.StartsAt" EndsAt="day.EndsAt" Class="th-return-day" />
+                    }
+                }
+            </div>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Class="th-return-cancel">@L["StayOnBreak"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Confirm" Class="th-return-confirm">@L["ReturnEarly"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>The classes of the break yet to begin, including one still awaiting a date.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<EnrollmentOccurrenceHttpResponse> GivenBack { get; set; } = [];
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Confirm() => MudDialog.Close(DialogResult.Ok(true));
+}

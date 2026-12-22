@@ -84,6 +84,18 @@ public static class EnrollmentErrorCodes
     /// <summary>The occurrence has started and can no longer be declined.</summary>
     public static readonly ErrorCode DeclineTooLate = new("Enrollment.DeclineTooLate");
 
+    /// <summary>The break names no occurrence, no later return, the first occurrence, or skips one.</summary>
+    public static readonly ErrorCode InvalidBreak = new("Enrollment.InvalidBreak");
+
+    /// <summary>Another break is requested or still being taken.</summary>
+    public static readonly ErrorCode BreakAlreadyOpen = new("Enrollment.BreakAlreadyOpen");
+
+    /// <summary>The break, or a date it names, is no longer the one that was read.</summary>
+    public static readonly ErrorCode BreakChanged = new("Enrollment.BreakChanged");
+
+    /// <summary>The participant is on break for this occurrence.</summary>
+    public static readonly ErrorCode OnBreak = new("Enrollment.OnBreak");
+
     /// <summary>The title an enrollment was asked to keep is blank or longer than a title may be.</summary>
     public static readonly ErrorCode InvalidAgreedTitle = new("Enrollment.InvalidAgreedTitle");
 

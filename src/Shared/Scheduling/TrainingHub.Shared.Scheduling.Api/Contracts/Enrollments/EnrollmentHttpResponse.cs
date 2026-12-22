@@ -91,6 +91,15 @@ public sealed class EnrollmentHttpResponse
     /// <summary>Whether the participant can permanently leave the session now.</summary>
     public bool CanLeave { get; init; }
 
+    /// <summary>The last break the participant asked for, whatever became of it, or null.</summary>
+    public ParticipationBreakHttpResponse? ParticipationBreak { get; init; }
+
+    /// <summary>Whether the participant may ask for a break now, for the classes whose <c>canTakeBreak</c> is true.</summary>
+    public bool CanRequestBreak { get; init; }
+
+    /// <summary>Whether returning now would give at least one class back to the participant.</summary>
+    public bool CanReturnFromBreak { get; init; }
+
     /// <summary>Whether this enrollment can still be transferred to another eligible session.</summary>
     public bool CanTransfer { get; init; }
 

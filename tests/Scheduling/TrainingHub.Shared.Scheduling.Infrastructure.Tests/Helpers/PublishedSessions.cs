@@ -71,6 +71,21 @@ public static class PublishedSessions
         return (morning.Session.Id.Value, afternoon.Session.Id.Value);
     }
 
+    /// <summary>A member enrolled in the room of a hybrid session of five weekly classes.</summary>
+    public static async Task<(Guid Session, Guid Enrollment, TrainerId Trainer)> WeeklyAsync(SchedulingStore store, UserId member)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        var (session, calendar) = Sessions.PublishedWeekly();
+        var enrollment = Enroll(session, member);
+
+        await using var context = store.OpenSession();
+        new TrainerCalendarRepository(context).Add(calendar);
+        new TrainingSessionRepository(context).Add(session);
+        new EnrollmentRepository(context).Add(enrollment);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        return (session.Id.Value, enrollment.Id.Value, session.TrainerId);
+    }
+
     /// <summary>Stores an enrollment canceled with its session before the first start.</summary>
     public static async Task<Guid> CanceledEnrollmentAsync(SchedulingStore store, UserId member)
     {

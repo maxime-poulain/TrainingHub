@@ -293,4 +293,13 @@
   <data name="NoneRecorded" xml:space="preserve"><value>Нет</value></data>
   <data name="TimeSaved" xml:space="preserve"><value>Время участия сохранено.</value></data>
   <data name="TimeConflict" xml:space="preserve"><value>Время изменилось. Проверьте его снова.</value></data>
+  <data name="OnBreak" xml:space="preserve">
+    <value>Перерыв в обучении: {0}</value>
+  </data>
+  <data name="OnBreakExplanation" xml:space="preserve">
+    <value>За ними сохраняется место, но на этом занятии их не ждут: отмечать ничего не нужно.</value>
+  </data>
+  <data name="EveryoneOnBreak" xml:space="preserve">
+    <value>На этом занятии никого не ждут.</value>
+  </data>
 </root>

@@ -584,6 +584,54 @@ public sealed class AttendanceSheetPageTests : ComponentTest
         page.FindAll(".th-attendance-close").Should().BeEmpty();
     }
 
+    /// <summary>ATT-33. Whoever is on break is named beside the roll call, counted apart, with no mark to take.</summary>
+    [Theory]
+    [InlineData("en", true, "On break from the session: 2")]
+    [InlineData("fr", true, "En pause dans la session : 2")]
+    [InlineData("ru", false, "Перерыв в обучении: 2")]
+    public void ParticipantsOnBreak_AreNamedWithoutAMarkToTake(string culture, bool someoneExpected, string heading)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var sheet = Sheet();
+            sheet.Entries = someoneExpected ? [_entry] : [];
+            sheet.OnBreak =
+            [
+                new ParticipantOnBreakHttpResponse { EnrollmentId = Guid.CreateVersion7(), Firstname = "Grace", Lastname = "Hopper" },
+                new ParticipantOnBreakHttpResponse { EnrollmentId = Guid.CreateVersion7() }
+            ];
+            Read(sheet);
+
+            var page = Page();
+
+            var onBreak = page.Find(".th-attendance-on-break");
+            onBreak.TextContent.Should().Contain(heading);
+            onBreak.QuerySelectorAll("li").Should().HaveCount(2);
+            onBreak.QuerySelector("li")!.TextContent.Trim().Should().Be("Grace Hopper");
+            onBreak.QuerySelectorAll("button").Should().BeEmpty();
+            page.FindAll(".th-attendance-row").Should().HaveCount(someoneExpected ? 1 : 0);
+            page.FindAll(".th-attendance-empty").Should().HaveCount(someoneExpected ? 0 : 1);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>With everyone on break, the sheet says nobody is expected rather than that nobody enrolled.</summary>
+    [Fact]
+    public void WithEveryoneOnBreak_NobodyIsExpected()
+    {
+        var sheet = Sheet();
+        sheet.Entries = [];
+        sheet.OnBreak = [new ParticipantOnBreakHttpResponse { EnrollmentId = Guid.CreateVersion7(), Firstname = "Grace" }];
+        Read(sheet);
+
+        Page().Find(".th-attendance-empty").TextContent.Trim().Should().Be("Nobody is expected at this class.");
+    }
+
     /// <summary>Retry a failed read without creating any entries.</summary>
     [Fact]
     public void FailedReadCanBeRetriedOnAnEmptySheet()

@@ -559,4 +559,136 @@
   <data name="DeclineFailed" xml:space="preserve">
     <value>Votre réponse ne nous est peut-être pas parvenue. Vérifiez la séance ci-dessous avant de réessayer.</value>
   </data>
+  <data name="BreakLabel" xml:space="preserve">
+    <value>Pause dans la session</value>
+  </data>
+  <data name="OnBreak" xml:space="preserve">
+    <value>En pause</value>
+  </data>
+  <data name="RequestBreak" xml:space="preserve">
+    <value>Demander une pause</value>
+  </data>
+  <data name="BreakRequestTitle" xml:space="preserve">
+    <value>Pause dans « {0} »</value>
+  </data>
+  <data name="BreakFirstMissed" xml:space="preserve">
+    <value>Première séance que vous manquerez</value>
+  </data>
+  <data name="BreakReturnClass" xml:space="preserve">
+    <value>Séance de votre retour</value>
+  </data>
+  <data name="BreakChooseBoth" xml:space="preserve">
+    <value>Choisissez les deux séances pour voir toutes les dates concernées. Toutes les heures sont celles de Bruxelles.</value>
+  </data>
+  <data name="BreakMissedClasses" xml:space="preserve">
+    <value>Séances que vous manquerez : {0}</value>
+  </data>
+  <data name="BreakReturnDay" xml:space="preserve">
+    <value>Vous revenez le</value>
+  </data>
+  <data name="BreakNeedsApproval" xml:space="preserve">
+    <value>Rien ne change tant que votre formateur n’a pas accepté. D’ici là, vous êtes attendu à chaque séance.</value>
+  </data>
+  <data name="BreakSeatKept" xml:space="preserve">
+    <value>Vous gardez votre place à chaque séance manquée.</value>
+  </data>
+  <data name="BreakNoAbsence" xml:space="preserve">
+    <value>Une pause n’est pas une absence : vous n’êtes noté ni présent ni absent, et aucun rattrapage n’est prévu.</value>
+  </data>
+  <data name="BreakNoRefund" xml:space="preserve">
+    <value>Le prix ne change pas. Une pause ne donne droit à aucun remboursement.</value>
+  </data>
+  <data name="BreakFollowsClasses" xml:space="preserve">
+    <value>Une fois acceptée, la pause couvre ces séances, même si l’une d’elles est déplacée.</value>
+  </data>
+  <data name="BreakRemovesAbsence" xml:space="preserve">
+    <value>Si votre formateur accepte, l’absence que vous avez signalée pour l’une de ces séances est retirée.</value>
+  </data>
+  <data name="BreakSend" xml:space="preserve">
+    <value>Envoyer la demande</value>
+  </data>
+  <data name="BreakSent" xml:space="preserve">
+    <value>Demande envoyée. Rien ne change tant que votre formateur n’a pas répondu.</value>
+  </data>
+  <data name="BreakNotAccepted" xml:space="preserve">
+    <value>Cette pause n’a pas pu être demandée. Vérifiez les dernières dates ci-dessous.</value>
+  </data>
+  <data name="BreakAlreadyStarted" xml:space="preserve">
+    <value>Une séance de cette pause a commencé. Refaites votre demande avec des séances ultérieures.</value>
+  </data>
+  <data name="BreakSendFailed" xml:space="preserve">
+    <value>Votre demande ne nous est peut-être pas parvenue. Vérifiez votre inscription ci-dessous avant de réessayer.</value>
+  </data>
+  <data name="BreakPending" xml:space="preserve">
+    <value>Demandée le {0}. Votre formateur n’a pas encore répondu : rien n’a changé.</value>
+  </data>
+  <data name="BreakLapsed" xml:space="preserve">
+    <value>Demandée le {0}, mais restée sans réponse avant la première séance. Vos séances restent prévues.</value>
+  </data>
+  <data name="BreakRefused" xml:space="preserve">
+    <value>Refusée par votre formateur le {0}. Vos séances restent prévues.</value>
+  </data>
+  <data name="BreakApproved" xml:space="preserve">
+    <value>Acceptée par votre formateur le {0}. Vous gardez votre place.</value>
+  </data>
+  <data name="BreakResumes" xml:space="preserve">
+    <value>Vous revenez le {0} à {1}, heure de Bruxelles.</value>
+  </data>
+  <data name="BreakResumesUndated" xml:space="preserve">
+    <value>Vous revenez à la prochaine séance qui aura une date.</value>
+  </data>
+  <data name="BreakOver" xml:space="preserve">
+    <value>Votre pause est terminée.</value>
+  </data>
+  <data name="BreakEndedEarly" xml:space="preserve">
+    <value>Votre pause a pris fin plus tôt que prévu, le {0}.</value>
+  </data>
+  <data name="BreakClassAt" xml:space="preserve">
+    <value>{0} à {1}</value>
+  </data>
+  <data name="BreakReturnAt" xml:space="preserve">
+    <value>Retour le {0} à {1}</value>
+  </data>
+  <data name="BreakDatesChanged" xml:space="preserve">
+    <value>Une séance a changé depuis votre demande : votre formateur ne peut plus l’accepter. Retirez-la et refaites-la avec les nouvelles dates.</value>
+  </data>
+  <data name="RetractBreak" xml:space="preserve">
+    <value>Retirer la demande</value>
+  </data>
+  <data name="RetractBreakTitle" xml:space="preserve">
+    <value>Retirer votre demande de pause ?</value>
+  </data>
+  <data name="RetractBreakExplanation" xml:space="preserve">
+    <value>Vos séances restent prévues. Vous pourrez envoyer une autre demande plus tard.</value>
+  </data>
+  <data name="BreakRetracted" xml:space="preserve">
+    <value>Demande retirée. Vos séances restent prévues.</value>
+  </data>
+  <data name="ReturnEarly" xml:space="preserve">
+    <value>Revenir plus tôt</value>
+  </data>
+  <data name="ReturnEarlyTitle" xml:space="preserve">
+    <value>Revenir plus tôt dans « {0} » ?</value>
+  </data>
+  <data name="ReturnEarlyExplanation" xml:space="preserve">
+    <value>Vous serez de nouveau attendu à ces séances, à la place que vous avez gardée. Les séances déjà commencées restent en pause. Pour les manquer à nouveau, il faudra une nouvelle demande.</value>
+  </data>
+  <data name="ReturnEarlyClasses" xml:space="preserve">
+    <value>Séances que vous retrouvez : {0}</value>
+  </data>
+  <data name="StayOnBreak" xml:space="preserve">
+    <value>Rester en pause</value>
+  </data>
+  <data name="ReturnedEarly" xml:space="preserve">
+    <value>Votre pause est terminée. Vous êtes de nouveau attendu à ces séances.</value>
+  </data>
+  <data name="BreakChangeRefused" xml:space="preserve">
+    <value>Votre pause n’a pas pu être modifiée. Vérifiez où elle en est ci-dessous.</value>
+  </data>
+  <data name="BreakChangeFailed" xml:space="preserve">
+    <value>La modification ne nous est peut-être pas parvenue. Vérifiez votre pause ci-dessous avant de réessayer.</value>
+  </data>
+  <data name="ParticipationOnBreak" xml:space="preserve">
+    <value>En pause : {0}</value>
+  </data>
 </root>

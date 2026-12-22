@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 
@@ -134,6 +135,18 @@ public sealed record EnrollmentDto
 
     /// <summary>When each occurrence the participant declined was declined, by occurrence.</summary>
     internal IReadOnlyDictionary<Guid, DateTimeOffset> DeclinedOccurrences { get; init; } = new Dictionary<Guid, DateTimeOffset>();
+
+    /// <summary>Every break the participant asked for, before the latest is described.</summary>
+    internal IReadOnlyCollection<ParticipationBreak> BreaksTaken { get; init; } = [];
+
+    /// <summary>The last break the participant asked for, whatever became of it, or null (ADR 0199).</summary>
+    public ParticipationBreakDto? ParticipationBreak { get; init; }
+
+    /// <summary>Whether the participant may ask for a break now: none is open, and a class can be missed before another.</summary>
+    public bool CanRequestBreak { get; init; }
+
+    /// <summary>Whether returning now would give a class back to the participant.</summary>
+    public bool CanReturnFromBreak { get; init; }
 
     /// <summary>The last reply, compared with the current schedule before publication.</summary>
     public Guid? ReconfirmedScheduleId { get; init; }

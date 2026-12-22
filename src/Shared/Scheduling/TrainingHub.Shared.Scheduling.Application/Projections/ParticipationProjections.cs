@@ -55,9 +55,10 @@ public static class ParticipationProjections
             Late = counts.GetValueOrDefault(Category.Late),
             Absent = counts.GetValueOrDefault(Category.Absent),
             Unknown = counts.GetValueOrDefault(Category.Unknown),
+            OnBreak = counts.GetValueOrDefault(Category.OnBreak),
             Undelivered = counts.GetValueOrDefault(Category.Undelivered),
             Pending = counts.GetValueOrDefault(Category.Pending),
-            Interrupted = days.Count(item => item.Sheet?.Outcome?.Kind == OccurrenceOutcome.InterruptedName)
+            Interrupted = days.Count(item => !item.Day.OnBreak && item.Sheet?.Outcome?.Kind == OccurrenceOutcome.InterruptedName)
         };
         var reviews = days.Select(item => Receipt(enrollment.Id, item.Sheet, now))
             .OfType<AttendanceReceiptDto>().ToList();
@@ -93,6 +94,12 @@ public static class ParticipationProjections
             return Category.Undelivered;
         }
 
+        // Missed by agreement: no mark was taken, and an unrecorded one would read as doubt (ADR 0199).
+        if (day.OnBreak)
+        {
+            return Category.OnBreak;
+        }
+
         var mark = sheet is null || ParticipantRetention.AttendanceExpired(sheet.Schedule.EndsAt, outcome, now)
             ? null
             : sheet.Entries.FirstOrDefault(entry => entry.EnrollmentId.Value == enrollment.Id)?.Mark;
@@ -116,7 +123,7 @@ public static class ParticipationProjections
             : Category.Unknown;
     }
 
-    private enum Category { Present, Late, Absent, Unknown, Undelivered, Pending }
+    private enum Category { Present, Late, Absent, Unknown, Undelivered, Pending, OnBreak }
 
     /// <summary>Resolve names for the requested page only.</summary>
     public static async Task<PagedResult<PendingReviewDto>> PendingReviewsAsync(

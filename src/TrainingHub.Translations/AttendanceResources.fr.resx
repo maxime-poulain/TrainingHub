@@ -293,4 +293,13 @@
   <data name="NoneRecorded" xml:space="preserve"><value>Aucune</value></data>
   <data name="TimeSaved" xml:space="preserve"><value>Horaires de présence enregistrés.</value></data>
   <data name="TimeConflict" xml:space="preserve"><value>Les horaires ont changé. Vérifiez-les à nouveau.</value></data>
+  <data name="OnBreak" xml:space="preserve">
+    <value>En pause dans la session : {0}</value>
+  </data>
+  <data name="OnBreakExplanation" xml:space="preserve">
+    <value>Ces participants gardent leur place et ne sont pas attendus à cette séance : il n’y a rien à relever.</value>
+  </data>
+  <data name="EveryoneOnBreak" xml:space="preserve">
+    <value>Personne n’est attendu à cette séance.</value>
+  </data>
 </root>

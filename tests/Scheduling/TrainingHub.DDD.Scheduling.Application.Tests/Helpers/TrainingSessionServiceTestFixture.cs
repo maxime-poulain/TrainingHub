@@ -326,6 +326,15 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     /// <summary>Stores the member's enrollment in a session canceled before it began.</summary>
     public Task<Guid> ACanceledEnrollmentAsync() => PublishedSessions.CanceledEnrollmentAsync(_store, Member);
 
+    /// <summary>Stores a weekly session of <see cref="Caller"/> from now on, with the member enrolled in it.</summary>
+    /// <returns>The session and the enrollment.</returns>
+    public async Task<(Guid Session, Guid Enrollment)> EnrolledWeeklyAsync()
+    {
+        var (session, enrollment, trainer) = await PublishedSessions.WeeklyAsync(_store, Member);
+        Caller = trainer;
+        return (session, enrollment);
+    }
+
     /// <summary>Two open sessions of the same training.</summary>
     public Task<(Guid Source, Guid Destination)> TransferSessionsAsync() => PublishedSessions.TransferSessionsAsync(_store);
     /// <summary>Two appointments fifteen minutes apart in different cities.</summary>

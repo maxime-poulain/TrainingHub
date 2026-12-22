@@ -350,4 +350,18 @@ public static class HttpToApplicationMappings
     /// <summary>Map the observed times.</summary>
     public static AttendanceTimeRequest ToApplicationRequest(this AttendanceTimeHttpRequest request)
         => request.ToTimeRequest();
+
+    /// <summary>Restates the break the participant asks for, on the dates they read.</summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <returns>The application request.</returns>
+    public static ParticipationBreakRequest ToParticipationBreakRequest(this RequestParticipationBreakHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new ParticipationBreakRequest(
+            [.. request.Occurrences.Select(ToBreakOccurrenceRequest)], request.ReturnOccurrence.ToBreakOccurrenceRequest());
+    }
+
+    private static BreakOccurrenceRequest ToBreakOccurrenceRequest(this BreakOccurrenceHttpRequest occurrence)
+        => new(occurrence.TrainingOccurrenceId, occurrence.ExpectedStart);
 }

@@ -61,6 +61,9 @@ stacks are compared at equal business scope.
   (`OccurrenceSeatChange`): the seat held on an occurrence is the seat of the last change made for it, and
   nothing stores it a second time
   ([ADR 0142](../../../../docs/adr/0142-let-a-participant-change-seat-for-one-occurrence.md)).
+  It also keeps the breaks the participant asked for (`ParticipationBreak`): the occurrences they
+  miss with the trainer's approval, without giving up a seat
+  ([ADR 0199](../../../../docs/adr/0199-keep-the-seat-of-a-participant-on-break.md)).
 - **`EnrollmentDomainService`**, the one path by which a seat is taken, changed for an occurrence or given back: it changes the
   session's seats and the enrollment as one, because the invariant between them — the seats a
   session counts are its active enrollments — belongs to neither. The use case saves both in one

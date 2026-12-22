@@ -294,6 +294,32 @@ public interface INotificationComposer
     /// <param name="declined">The class as it was to take place when they declined it.</param>
     Notification OccurrenceDeclineConfirmed(string? language, string recipient, string? title, NoticeSchedule declined);
 
+    /// <summary>Asks a trainer to answer a participant's request for a break (ADR 0199).</summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The trainer's name, as the greeting should say it.</param>
+    /// <param name="participant">The participant's name, or their address when the account states none.</param>
+    /// <param name="requested">The break asked for.</param>
+    /// <param name="trainingSessionId">The session, whose page answers the request.</param>
+    Notification BreakRequestedForTheTrainer(
+        string? language, string recipient, string participant, BreakNotice requested, Guid trainingSessionId);
+
+    /// <summary>Tells a participant whether their break was approved, and what it means for them (ADR 0199).</summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The participant's name, as the greeting should say it.</param>
+    /// <param name="decided">The break they asked for.</param>
+    /// <param name="approved">Whether it was approved.</param>
+    Notification BreakDecided(string? language, string recipient, BreakNotice decided, bool approved);
+
+    /// <summary>Tells a trainer that a participant came back before the end of their break (ADR 0199).</summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The trainer's name, as the greeting should say it.</param>
+    /// <param name="participant">The participant's name, or their address when the account states none.</param>
+    /// <param name="title">The training's title, or <see langword="null"/> when none was found.</param>
+    /// <param name="restoredClasses">How many classes they will attend after all.</param>
+    /// <param name="nextStart">The start of the first one, or <see langword="null"/> when none has a date.</param>
+    Notification ReturnedFromBreakForTheTrainer(
+        string? language, string recipient, string participant, string? title, int restoredClasses, DateTimeOffset? nextStart);
+
     /// <summary>Tells a trainer that a participant gave their seat in one of their sessions back.</summary>
     /// <remarks>
     /// Only for a participant's own choice: a seat given back for an erased account is not announced

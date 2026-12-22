@@ -21,6 +21,9 @@ public sealed class ParticipationSummaryDto
     /// <summary>Upcoming, ongoing or postponed occurrences without a mark.</summary>
     public required int Pending { get; init; }
 
+    /// <summary>Occurrences missed by agreement, past or to come: neither present nor absent (ADR 0199).</summary>
+    public required int OnBreak { get; init; }
+
     /// <summary>Occurrences cut short by cancellation, also counted under their mark or unknown.</summary>
     public required int Interrupted { get; init; }
 

@@ -125,6 +125,20 @@ public interface ITrainingSessionApplicationService
         string justification,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Approves or refuses a participant's request for a break, as the trainer responsible for the session (ADR 0199).</summary>
+    /// <param name="trainingSessionId">The caller's session.</param>
+    /// <param name="enrollmentId">The enrollment in that session.</param>
+    /// <param name="requestedAt">When the request the caller read was made.</param>
+    /// <param name="approved">Whether they approve it.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>Success, or why the answer was refused; somebody else's session is not found.</returns>
+    Task<Result> DecideBreakAsync(
+        Guid trainingSessionId,
+        Guid enrollmentId,
+        DateTimeOffset requestedAt,
+        bool approved,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Refuses a confirmed enrollment before the first occurrence of the caller's session.</summary>
     Task<Result> RefuseEnrollmentAsync(
         Guid trainingSessionId,
@@ -502,6 +516,17 @@ public sealed class TrainingSessionApplicationService(
             trainingSessionId, enrollmentId, justification, cancellationToken);
 
     /// <inheritdoc />
+    public Task<Result> DecideBreakAsync(
+        Guid trainingSessionId,
+        Guid enrollmentId,
+        DateTimeOffset requestedAt,
+        bool approved,
+        CancellationToken cancellationToken = default)
+        => ParticipationBreakChange.DecideAsync(
+            trainingSessionRepository, enrollmentRepository, unitOfWork, TrainerId.Create(currentUserService.TrainerId),
+            trainingSessionId, enrollmentId, requestedAt, approved, timeProvider.GetUtcNow(), cancellationToken);
+
+    /// <inheritdoc />
     public Task<Result> RefuseEnrollmentAsync(
         Guid trainingSessionId,
         Guid enrollmentId,
@@ -532,7 +557,7 @@ public sealed class TrainingSessionApplicationService(
             trainingSession.Id, paging, now, cancellationToken);
 
         return Result<PagedResult<SessionParticipantDto>>.Success(
-            await enrollments.ToParticipantsAsync(accountNames, trainingSession, titles, exclusions, now, cancellationToken));
+            await enrollments.ToParticipantsAsync(accountNames, trainingSession, trainer, titles, exclusions, now, cancellationToken));
     }
 
     /// <inheritdoc />

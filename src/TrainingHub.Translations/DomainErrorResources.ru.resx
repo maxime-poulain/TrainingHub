@@ -66,6 +66,18 @@
   <data name="Enrollment.AlreadyEnrolled" xml:space="preserve">
     <value>У вас уже есть место в этой сессии.</value>
   </data>
+  <data name="Enrollment.BreakAlreadyOpen" xml:space="preserve">
+    <value>У вас уже есть перерыв. Отзовите запрос или вернитесь, прежде чем просить о другом.</value>
+  </data>
+  <data name="Enrollment.BreakChanged" xml:space="preserve">
+    <value>Перерыв или его занятия изменились. Проверьте актуальные даты и повторите попытку.</value>
+  </data>
+  <data name="Enrollment.InvalidBreak" xml:space="preserve">
+    <value>Выберите идущие подряд занятия после вашего первого занятия и занятие, на которое вы вернётесь.</value>
+  </data>
+  <data name="Enrollment.OnBreak" xml:space="preserve">
+    <value>На этом занятии у вас перерыв. Вернитесь, прежде чем менять место.</value>
+  </data>
   <data name="Enrollment.InvalidAbsence" xml:space="preserve">
     <value>Нельзя изменить уведомление об отсутствии или решение по нему.</value>
   </data>

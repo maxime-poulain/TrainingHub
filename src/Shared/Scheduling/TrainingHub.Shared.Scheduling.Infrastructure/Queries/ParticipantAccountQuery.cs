@@ -155,7 +155,7 @@ public sealed class ParticipantAccountQuery(
             .Where(enrollment => enrollment.TrainingSessionId == sessionId)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
-        List<Guid> onsite = [.. enrollments.Where(enrollment => enrollment.SeatHeldOn(occurrenceId) == DeliveryChoice.Onsite)
+        List<Guid> onsite = [.. enrollments.Where(enrollment => enrollment.SeatExpectedOn(occurrenceId) == DeliveryChoice.Onsite)
             .Select(enrollment => enrollment.Participant.Value)];
 
         return new VenueChangeRecipientsDto(
@@ -330,7 +330,8 @@ public sealed class ParticipantAccountQuery(
 
         // Whoever follows at least one occurrence remotely opens the remote room, whichever seat they
         // enrolled in (ADR 0142). The seat held for an occurrence is read from the enrollment's changes, one
-        // stored document, so the session's enrollments are read whole and judged here.
+        // stored document, so the session's enrollments are read whole and judged here. Whoever is on break for
+        // every one of them reads the new room when they return (ADR 0199).
         var enrollments = await schedulingDbContext.Enrollments
             .AsNoTracking()
             .Where(enrollment => enrollment.TrainingSessionId == sessionId
@@ -339,7 +340,7 @@ public sealed class ParticipantAccountQuery(
             .ConfigureAwait(false);
 
         var participants = enrollments
-            .Where(enrollment => enrollment.SeatsHeldOver(occurrences).Contains(DeliveryChoice.Remote.Name))
+            .Where(enrollment => occurrences.Exists(occurrence => enrollment.SeatExpectedOn(occurrence) == DeliveryChoice.Remote))
             .Select(enrollment => enrollment.Participant)
             .ToList();
 

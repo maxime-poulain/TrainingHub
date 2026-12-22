@@ -559,4 +559,136 @@
   <data name="DeclineFailed" xml:space="preserve">
     <value>Возможно, ваш ответ не дошёл. Проверьте занятие ниже, прежде чем повторить.</value>
   </data>
+  <data name="BreakLabel" xml:space="preserve">
+    <value>Перерыв в обучении</value>
+  </data>
+  <data name="OnBreak" xml:space="preserve">
+    <value>Перерыв в обучении</value>
+  </data>
+  <data name="RequestBreak" xml:space="preserve">
+    <value>Попросить о перерыве</value>
+  </data>
+  <data name="BreakRequestTitle" xml:space="preserve">
+    <value>Перерыв в обучении: «{0}»</value>
+  </data>
+  <data name="BreakFirstMissed" xml:space="preserve">
+    <value>Первое занятие, которое вы пропустите</value>
+  </data>
+  <data name="BreakReturnClass" xml:space="preserve">
+    <value>Занятие, на которое вы вернётесь</value>
+  </data>
+  <data name="BreakChooseBoth" xml:space="preserve">
+    <value>Выберите оба занятия, чтобы увидеть все даты. Время брюссельское.</value>
+  </data>
+  <data name="BreakMissedClasses" xml:space="preserve">
+    <value>Вы пропустите занятий: {0}</value>
+  </data>
+  <data name="BreakReturnDay" xml:space="preserve">
+    <value>Вы вернётесь</value>
+  </data>
+  <data name="BreakNeedsApproval" xml:space="preserve">
+    <value>Ничего не изменится, пока преподаватель не одобрит запрос. До этого вас ждут на всех занятиях.</value>
+  </data>
+  <data name="BreakSeatKept" xml:space="preserve">
+    <value>За вами сохраняется место на каждом пропущенном занятии.</value>
+  </data>
+  <data name="BreakNoAbsence" xml:space="preserve">
+    <value>Перерыв не считается отсутствием: вас не отметят ни присутствующим, ни отсутствующим. Отработка не предусмотрена.</value>
+  </data>
+  <data name="BreakNoRefund" xml:space="preserve">
+    <value>Стоимость не меняется. Перерыв не даёт права на возврат денег.</value>
+  </data>
+  <data name="BreakFollowsClasses" xml:space="preserve">
+    <value>После одобрения перерыв распространяется на эти занятия, даже если одно из них перенесут.</value>
+  </data>
+  <data name="BreakRemovesAbsence" xml:space="preserve">
+    <value>Если преподаватель одобрит перерыв, ваше сообщение об отсутствии на одном из этих занятий будет удалено.</value>
+  </data>
+  <data name="BreakSend" xml:space="preserve">
+    <value>Отправить запрос</value>
+  </data>
+  <data name="BreakSent" xml:space="preserve">
+    <value>Запрос отправлен. Ничего не изменится, пока преподаватель не ответит.</value>
+  </data>
+  <data name="BreakNotAccepted" xml:space="preserve">
+    <value>Запросить перерыв не удалось. Проверьте последние даты ниже.</value>
+  </data>
+  <data name="BreakAlreadyStarted" xml:space="preserve">
+    <value>Одно из занятий перерыва уже началось. Отправьте новый запрос, выбрав более поздние занятия.</value>
+  </data>
+  <data name="BreakSendFailed" xml:space="preserve">
+    <value>Возможно, ваш запрос не дошёл. Проверьте запись ниже, прежде чем повторить.</value>
+  </data>
+  <data name="BreakPending" xml:space="preserve">
+    <value>Запрос отправлен ({0}). Преподаватель ещё не ответил, поэтому ничего не изменилось.</value>
+  </data>
+  <data name="BreakLapsed" xml:space="preserve">
+    <value>Запрошен {0}, но ответа до первого занятия не было. Ваши занятия остаются в силе.</value>
+  </data>
+  <data name="BreakRefused" xml:space="preserve">
+    <value>Преподаватель отказал ({0}). Ваши занятия остаются в силе.</value>
+  </data>
+  <data name="BreakApproved" xml:space="preserve">
+    <value>Преподаватель одобрил перерыв ({0}). Место остаётся за вами.</value>
+  </data>
+  <data name="BreakResumes" xml:space="preserve">
+    <value>Вы вернётесь {0} в {1} по брюссельскому времени.</value>
+  </data>
+  <data name="BreakResumesUndated" xml:space="preserve">
+    <value>Вы вернётесь на следующее занятие, для которого назначат дату.</value>
+  </data>
+  <data name="BreakOver" xml:space="preserve">
+    <value>Ваш перерыв завершён.</value>
+  </data>
+  <data name="BreakEndedEarly" xml:space="preserve">
+    <value>Ваш перерыв завершился досрочно ({0}).</value>
+  </data>
+  <data name="BreakClassAt" xml:space="preserve">
+    <value>{0} в {1}</value>
+  </data>
+  <data name="BreakReturnAt" xml:space="preserve">
+    <value>Возвращение: {0} в {1}</value>
+  </data>
+  <data name="BreakDatesChanged" xml:space="preserve">
+    <value>После вашего запроса одно из занятий изменилось, и преподаватель не может его одобрить. Отзовите запрос и отправьте новый с актуальными датами.</value>
+  </data>
+  <data name="RetractBreak" xml:space="preserve">
+    <value>Отозвать запрос</value>
+  </data>
+  <data name="RetractBreakTitle" xml:space="preserve">
+    <value>Отозвать запрос о перерыве?</value>
+  </data>
+  <data name="RetractBreakExplanation" xml:space="preserve">
+    <value>Ваши занятия остаются в силе. Позже вы сможете отправить новый запрос.</value>
+  </data>
+  <data name="BreakRetracted" xml:space="preserve">
+    <value>Запрос отозван. Ваши занятия остаются в силе.</value>
+  </data>
+  <data name="ReturnEarly" xml:space="preserve">
+    <value>Вернуться раньше</value>
+  </data>
+  <data name="ReturnEarlyTitle" xml:space="preserve">
+    <value>Вернуться раньше к занятиям «{0}»?</value>
+  </data>
+  <data name="ReturnEarlyExplanation" xml:space="preserve">
+    <value>Вас снова будут ждать на этих занятиях, ваше место сохранено. Уже начавшиеся занятия останутся частью перерыва. Чтобы снова их пропустить, понадобится новый запрос.</value>
+  </data>
+  <data name="ReturnEarlyClasses" xml:space="preserve">
+    <value>К вам вернутся занятия: {0}</value>
+  </data>
+  <data name="StayOnBreak" xml:space="preserve">
+    <value>Продолжить перерыв</value>
+  </data>
+  <data name="ReturnedEarly" xml:space="preserve">
+    <value>Ваш перерыв завершён. Вас снова ждут на этих занятиях.</value>
+  </data>
+  <data name="BreakChangeRefused" xml:space="preserve">
+    <value>Изменить перерыв не удалось. Проверьте его состояние ниже.</value>
+  </data>
+  <data name="BreakChangeFailed" xml:space="preserve">
+    <value>Возможно, изменение не дошло. Проверьте перерыв ниже, прежде чем повторить.</value>
+  </data>
+  <data name="ParticipationOnBreak" xml:space="preserve">
+    <value>Перерыв в обучении: {0}</value>
+  </data>
 </root>

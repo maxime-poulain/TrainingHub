@@ -230,6 +230,12 @@ public static class SchedulingServiceCollectionExtensions
                 NotifyTrainerWhenParticipantDeclinedOccurrenceIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantDeclinedOccurrenceIntegrationEvent>,
                 NotifyParticipantWhenParticipantDeclinedOccurrenceIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<ParticipationBreakRequestedIntegrationEvent>,
+                NotifyTrainerWhenParticipationBreakRequestedIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<ParticipationBreakDecidedIntegrationEvent>,
+                NotifyParticipantWhenParticipationBreakDecidedIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<ParticipantReturnedFromBreakIntegrationEvent>,
+                NotifyTrainerWhenParticipantReturnedFromBreakIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantLeftIntegrationEvent>,
                 NotifyTrainerWhenParticipantLeftIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>,

@@ -157,6 +157,53 @@ public sealed class EnrollmentFactTranslationTests
     }
 
     /// <summary>
+    /// A break is published when it is asked for, answered and ended early, with the dates the
+    /// participant was shown and the first class given back (NOT-39).
+    /// </summary>
+    [Fact]
+    public async Task ABreak_IsPublishedAtEachOfItsSteps()
+    {
+        var (session, calendar) = Sessions.PublishedWeekly();
+        var enrollment = PublishedSessions.Enroll(session, UserId.Generate());
+        var days = session.Occurrences.OrderBy(day => day.Schedule.StartsAt).ToArray();
+        BreakOccurrence Shown(int day) => BreakOccurrence.Create(days[day].Id, days[day].Schedule.StartsAt).ShouldBeSuccess();
+        var (missed, back) = (Shown(1), Shown(3));
+        EnrollmentDomainService.RequestBreak(session, enrollment, [missed, Shown(2)], back, Moments.Now).ShouldBeSuccess();
+        EnrollmentDomainService.DecideBreak(session, enrollment, session.TrainerId, Moments.Now, true, Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, days[1].Id, Moments.Now).ShouldBeSuccess();
+        EnrollmentDomainService.ReturnFromBreak(session, enrollment, Moments.Now).ShouldBeSuccess();
+        var requested = enrollment.DomainEvents.OfType<ParticipationBreakRequestedDomainEvent>().Single();
+        var decided = enrollment.DomainEvents.OfType<ParticipationBreakDecidedDomainEvent>().Single();
+        var returned = enrollment.DomainEvents.OfType<ParticipantReturnedFromBreakDomainEvent>().Single();
+        var request = new PublishIntegrationEventWhenParticipationBreakRequestedDomainEventHandler(_sessions.Object, _publisher.Object);
+        var decision = new PublishIntegrationEventWhenParticipationBreakDecidedDomainEventHandler(_sessions.Object, _publisher.Object);
+        var comeback = new PublishIntegrationEventWhenParticipantReturnedFromBreakDomainEventHandler(_sessions.Object, _publisher.Object);
+        foreach (var unread in new Func<Task>[]
+                 {
+                     async () => await request.Handle(requested, CancellationToken.None),
+                     async () => await decision.Handle(decided, CancellationToken.None),
+                     async () => await comeback.Handle(returned, CancellationToken.None)
+                 })
+        {
+            await unread.Should().ThrowAsync<InvalidOperationException>();
+        }
+
+        Serves(session);
+        var (id, participant) = (enrollment.Id.Value, enrollment.Participant.Value);
+
+        await request.Handle(requested, CancellationToken.None);
+        _published.Should().Be(new ParticipationBreakRequestedIntegrationEvent(
+            id, session.Id.Value, session.TrainingId.Value, session.TrainerId.Value, participant, 2, missed.StartsAt, back.StartsAt));
+        await decision.Handle(decided, CancellationToken.None);
+        _published.Should().Be(new ParticipationBreakDecidedIntegrationEvent(
+            id, session.Id.Value, session.TrainingId.Value, participant, true, 2, missed.StartsAt, back.StartsAt));
+        await comeback.Handle(returned, CancellationToken.None);
+        _published.Should().Be(new ParticipantReturnedFromBreakIntegrationEvent(
+            id, session.Id.Value, session.TrainingId.Value, session.TrainerId.Value, participant, 2, days[2].Schedule.StartsAt),
+            "the postponed class has no date to announce");
+    }
+
+    /// <summary>
     /// A withdrawal, is published with the seats its kind has left taken once the seat went back.
     /// </summary>
     [Fact]

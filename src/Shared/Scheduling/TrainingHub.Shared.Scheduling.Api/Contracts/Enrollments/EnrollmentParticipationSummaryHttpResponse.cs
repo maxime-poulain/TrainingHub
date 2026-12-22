@@ -21,6 +21,9 @@ public sealed class EnrollmentParticipationSummaryHttpResponse
     /// <summary>Upcoming, ongoing or postponed occurrences without a mark.</summary>
     public required int Pending { get; init; }
 
+    /// <summary>Missed by agreement during a break, past or to come. Counted neither present nor absent.</summary>
+    public required int OnBreak { get; init; }
+
     /// <summary>Occurrences cut short by cancellation, also counted under their mark or unknown.</summary>
     public required int Interrupted { get; init; }
 

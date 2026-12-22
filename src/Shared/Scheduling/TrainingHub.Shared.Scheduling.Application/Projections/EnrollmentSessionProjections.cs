@@ -243,7 +243,9 @@ public static class EnrollmentSessionProjections
             .Select(day => day with
             {
                 Seat = SeatOn(enrollment, day.Id),
-                DeclinedAt = enrollment.DeclinedOccurrences.TryGetValue(day.Id, out var declinedAt) ? declinedAt : null
+                DeclinedAt = enrollment.DeclinedOccurrences.TryGetValue(day.Id, out var declinedAt) ? declinedAt : null,
+                OnBreak = !enrollment.DeclinedOccurrences.ContainsKey(day.Id)
+                    && enrollment.BreaksTaken.Any(taken => taken.Covers(TrainingOccurrenceId.Create(day.Id)))
             })
             .Select(day => WithItsAgreedSlot(day, enrollment.EnrolledAt, mayDecline, now))
             .Select(day => day with
@@ -255,7 +257,17 @@ public static class EnrollmentSessionProjections
         // Only what they still expect to attend keeps an enrollment active (ADR 0196).
         List<EnrollmentOccurrenceDto> expected = [.. occurrences.Where(occurrence => occurrence.DeclinedAt is null)];
         List<EnrollmentOccurrenceDto> scheduled = [.. expected.Where(occurrence => !occurrence.Postponed)];
-        var firstStart = scheduled.Min(day => (DateTimeOffset?)day.StartsAt);
+
+        // A break keeps the seat, so the enrollment stays active and may still be left. It only
+        // takes away the way in, the reminder and the reply for the occurrences missed (ADR 0199).
+        List<EnrollmentOccurrenceDto> attended = [.. scheduled.Where(occurrence => !occurrence.OnBreak)];
+        TrainingOccurrenceId[] yetToBegin = [.. session.Occurrences
+            .Where(day => day.InterruptedStart is null && (day.NeedsReplacement || day.StartsAt > now))
+            .Select(day => TrainingOccurrenceId.Create(day.Id))];
+        var lastBreak = enrollment.BreaksTaken.LastOrDefault();
+        var takesBreaks = mayDecline && lastBreak?.StatusWith(yetToBegin).IsOpen != true;
+        var breakable = takesBreaks ? BreakableIn(scheduled, begun, now) : [];
+        var firstStart = attended.Min(day => (DateTimeOffset?)day.StartsAt);
         var eligible = status == EnrollmentStatus.Confirmed && sessionStatus == TrainingSessionStatus.Published
             && !begun && firstStart > now
             && firstStart == occurrences.Where(day => !day.Postponed).Min(day => (DateTimeOffset?)day.StartsAt)
@@ -286,6 +298,11 @@ public static class EnrollmentSessionProjections
             Reconfirmed = replied,
             ReconfirmationScheduleId = eligible && !replied ? session.FirstScheduleId : null,
             AwaitsNewDates = status.AwaitsNewDatesAt(sessionStatus, lastScheduledEnd, scheduled.Count < expected.Count, now),
+            ParticipationBreak = lastBreak?.ToDto(yetToBegin,
+                attended.Select(day => (TrainingOccurrenceId.Create(day.Id), day.StartsAt))),
+            CanRequestBreak = breakable.Count > 0,
+            CanReturnFromBreak = mayDecline
+                && enrollment.BreaksTaken.Any(taken => taken.StatusWith(yetToBegin) == ParticipationBreakStatus.Approved),
             FullRefundDue = enrollment.FullRefundDue ?? refund?.FullRefundDue,
             PartialRefundDue = refund?.PartialRefundDue,
             RefundPending = refund?.RefundPending ?? false,
@@ -296,13 +313,14 @@ public static class EnrollmentSessionProjections
                 // A place an occurrence moved to is read as the usual one is: by whoever sits in it.
                 Occurrences = [.. occurrences.Select(occurrence => occurrence with
                 {
-                    Access = active && !occurrence.Postponed && occurrence.DeclinedAt is null && enrollment.Status == EnrollmentStatus.Confirmed.Name
+                    CanTakeBreak = breakable.Contains(occurrence.Id),
+                    Access = active && !occurrence.Postponed && occurrence.DeclinedAt is null && !occurrence.OnBreak && enrollment.Status == EnrollmentStatus.Confirmed.Name
                         && occurrence.Seat == DeliveryChoice.Onsite.Name ? occurrence.Access : null
                 })],
                 // Whoever enrolled since never expected these classes.
                 CanceledOccurrences = [.. session.CanceledOccurrences.Where(day => enrollment.EnrolledAt <= day.CanceledAt)],
                 Access = active
-                    ? SessionAccess.For(enrollment.Status, [.. scheduled
+                    ? SessionAccess.For(enrollment.Status, [.. attended
                         .Where(occurrence => !occurrence.VenueChanged || occurrence.Seat == DeliveryChoice.Remote.Name)
                         .Select(occurrence => occurrence.Seat!).Distinct()], session.EveryAccess)
                     : null,
@@ -310,6 +328,16 @@ public static class EnrollmentSessionProjections
             }
         };
     }
+
+    // What a new break may cover: every class still ahead but the last, which is left to come back
+    // for, and never the participant's first one. EnrollmentDomainService.RequestBreak decides.
+    private static HashSet<Guid> BreakableIn(IEnumerable<EnrollmentOccurrenceDto> scheduled, bool begun, DateTimeOffset now) =>
+    [
+        .. scheduled.OrderBy(day => day.StartsAt).Skip(begun ? 0 : 1)
+            .Where(day => day.InterruptedStart is null && day.StartsAt > now)
+            .SkipLast(1)
+            .Select(day => day.Id)
+    ];
 
     // What the participant agreed to and lost, and whether they may still answer the new start: the
     // rule EnrollmentDomainService.DeclineOccurrence holds (ADR 0196).

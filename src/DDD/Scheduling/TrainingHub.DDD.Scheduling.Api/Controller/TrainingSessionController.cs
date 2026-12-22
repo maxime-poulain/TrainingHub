@@ -554,6 +554,37 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
             EnrollmentErrorCodes.NotActive);
     }
 
+    /// <summary>Approves or refuses a participant's request for a break (ADR 0199).</summary>
+    /// <param name="trainingSessionId">The session the caller is responsible for.</param>
+    /// <param name="enrollmentId">The enrollment in that session.</param>
+    /// <param name="request">The answer, and the request it answers.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>
+    /// 204 on success, 400 to approve it once one of its classes has started, 404 outside the caller's
+    /// session, 409 when the request changed, was answered or a class changed since it was made.
+    /// </returns>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [Authorize(Policy = MemberPolicy.Name)]
+    [HttpPost("{trainingSessionId:guid}/enrollments/{enrollmentId:guid}/participation-break/decision")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> DecideParticipationBreakAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromBody] DecideParticipationBreakHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return Acted(
+            await trainingSessionApplicationService.DecideBreakAsync(
+                trainingSessionId, enrollmentId, request.RequestedAt, request.Approved, cancellationToken),
+            EnrollmentErrorCodes.NotActive,
+            EnrollmentErrorCodes.BreakChanged);
+    }
+
     /// <summary>Record a reprimand without ending the enrollment.</summary>
     [Authorize(Policy = ActiveTrainerPolicy.Name)]
     [Authorize(Policy = MemberPolicy.Name)]
@@ -825,12 +856,12 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
     /// Answers an action on a session: no content, or the status the refusal deserves. A session
     /// already where the action would take it, or changed by another request first, is a conflict.
     /// </summary>
-    private ActionResult Acted(Result result, ErrorCode? alreadyThere = null)
+    private ActionResult Acted(Result result, params ErrorCode[] conflicts)
         => result.Match<ActionResult>(
             NoContent,
             errors => errors.Any(IsNotFound) ? NotFound()
                 : errors.Any(error => IsCalendarConflict(error)
-                                      || error.ErrorCode == alreadyThere
+                                      || conflicts.Contains(error.ErrorCode)
                                       || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
                     ? this.Problem(StatusCodes.Status409Conflict, errors)
                     : this.Problem(StatusCodes.Status400BadRequest, errors));

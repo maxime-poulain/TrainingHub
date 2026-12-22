@@ -42,6 +42,18 @@ public sealed class SessionParticipantHttpResponse
     /// </summary>
     public required IReadOnlyList<Guid> DeclinedOccurrences { get; init; }
 
+    /// <summary>The occurrences the participant misses during an approved break. They keep their seat for them.</summary>
+    public required IReadOnlyList<Guid> OnBreakOccurrences { get; init; }
+
+    /// <summary>The last break they asked for, or null. One they took back is not shown.</summary>
+    public ParticipationBreakHttpResponse? ParticipationBreak { get; init; }
+
+    /// <summary>
+    /// Whether the caller is responsible for the session and may answer the request. One that lapsed
+    /// can still be refused, and no longer approved.
+    /// </summary>
+    public bool CanDecideBreak { get; init; }
+
     /// <summary>When the participant enrolled.</summary>
     public required DateTimeOffset EnrolledAt { get; init; }
 }

@@ -107,6 +107,34 @@ public sealed class PersonalCalendarTests : ComponentTest
         rows[2].QuerySelectorAll(".th-commitment-overlap, .th-commitment-travel").Should().BeEmpty();
     }
 
+    /// <summary>ENR-70, CAL-12. A class missed on break stays a commitment, marked so beside its date.</summary>
+    [Theory]
+    [InlineData("en", "On break")]
+    [InlineData("fr", "En pause")]
+    [InlineData("ru", "Перерыв в обучении")]
+    public void AClassOnBreak_StaysInTheCalendar_MarkedSo(string language, string marker)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+            var missed = Entry(Saturday);
+            missed.OnBreak = true;
+            Listing(missed, Entry(Saturday.AddDays(7)));
+
+            var rows = Render<PersonalCalendar>().FindAll(".th-commitment");
+
+            rows.Should().HaveCount(2);
+            rows[0].QuerySelector(".th-commitment-break")!.TextContent.Trim().Should().Be(marker);
+            rows[0].QuerySelectorAll(".th-day").Should().ContainSingle();
+            rows[1].QuerySelectorAll(".th-commitment-break").Should().BeEmpty();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     /// <summary>The day filter includes both bounds in Brussels. A pending class still follows the role filter.</summary>
     [Fact]
     public async Task FilteringUsesLocalDaysAndKeepsUndatedCommitments()

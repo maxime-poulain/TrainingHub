@@ -73,6 +73,15 @@ public sealed record EnrollmentOccurrenceDto
     /// <summary>When the participant declined it, which gave their seat for it back, or <see langword="null"/>.</summary>
     public DateTimeOffset? DeclinedAt { get; init; }
 
+    /// <summary>
+    /// Whether the participant misses it by agreement. They keep <see cref="Seat"/> and are not
+    /// expected, so no attendance is recorded and no reminder is sent (ADR 0199).
+    /// </summary>
+    public bool OnBreak { get; init; }
+
+    /// <summary>Whether a break asked for now may cover it (ADR 0199).</summary>
+    public bool CanTakeBreak { get; init; }
+
     internal OccurrenceSchedule? Schedule { get; init; }
 
     internal IReadOnlyCollection<OccurrenceReschedule> Moves { get; init; } = [];

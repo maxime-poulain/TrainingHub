@@ -11,7 +11,7 @@
 @* Who enrolled in the session, one page at a time: the name each account gave,
    the seat it took, the occurrences it follows from the other one and the day it enrolled (ADR 0127,
    ADR 0142). Only the session's own trainer reads it; somebody else's session is not found
-   (ADR 0122). *@
+   (ADR 0122). A request for a break comes first, since it waits for an answer (ADR 0199). *@
 <MudStack Spacing="3" Class="pt-4">
     @foreach (var error in _errors)
     {
@@ -36,6 +36,41 @@
         <MudText Typo="Typo.caption" role="status" Class="th-cue-label th-participants-count">
             @L[_page.Items.Any(item => item.Discipline?.ExcludedAt is not null) ? "ParticipantFileCount" : "ParticipantsCount", _page.TotalCount]
         </MudText>
+        @foreach (var person in _page.Items.Where(item => item.ParticipationBreak is { BreakStatus: ParticipationBreaks.Requested or ParticipationBreaks.Lapsed }))
+        {
+            var asked = person.ParticipationBreak!;
+            var answerable = person.CanDecideBreak && !ReadOnly && !_denied;
+            var stale = DatesChanged(asked);
+            <MudPaper Outlined="true" Class="pa-4 th-break-request" @key="@(("break", person.EnrollmentId))">
+                <MudText Typo="Typo.subtitle1" HtmlTag="h2" Class="th-break-request-name">@L["BreakRequestedBy", NameOf(person)]</MudText>
+                <MudText Typo="Typo.body2" Class="th-break-standing">
+                    @L[asked.BreakStatus == ParticipationBreaks.Lapsed ? "BreakLapsed" : "BreakRequestedOn", SessionTimes.Day(asked.RequestedAt)]
+                </MudText>
+                <ParticipationBreakDates Break="asked" />
+                @if (stale && asked.BreakStatus == ParticipationBreaks.Requested)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Warning" Class="th-break-stale">@L["BreakDatesChanged"]</MudText>
+                }
+                @if (answerable)
+                {
+                    <MudStack Row="true" Wrap="Wrap.Wrap" Class="mt-2">
+                        @if (!stale && MayApprove(asked))
+                        {
+                            <MudButton Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small" Disabled="Busy"
+                                       aria-label="@L["ApproveBreakFor", NameOf(person)]"
+                                       OnClick="@(() => AnswerBreakAsync(person, asked, approved: true))" Class="th-break-approve">
+                                @L["ApproveBreak"]
+                            </MudButton>
+                        }
+                        <MudButton Color="Color.Error" Size="Size.Small" Disabled="Busy"
+                                   aria-label="@L["RefuseBreakFor", NameOf(person)]"
+                                   OnClick="@(() => AnswerBreakAsync(person, asked, approved: false))" Class="th-break-refuse">
+                            @L["RefuseBreak"]
+                        </MudButton>
+                    </MudStack>
+                }
+            </MudPaper>
+        }
         <MudTable Items="_page.Items.Where(item => item.Discipline?.ExcludedAt is null)" Dense="true" Elevation="0" Outlined="true" Class="th-participants">
             <HeaderContent>
                 <MudTh>@L["ParticipantHeader"]</MudTh>
@@ -59,6 +94,16 @@
                         @foreach (var declined in DeclinedBy(context))
                         {
                             <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-participant-day-declined">@declined</MudText>
+                        }
+                        @foreach (var paused in OnBreakIn(context))
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-participant-day-break">@paused</MudText>
+                        }
+                        @if (context.ParticipationBreak is { BreakStatus: ParticipationBreaks.Approved, ResumesAt: { } resumes })
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-participant-back">
+                                @L["BackFromBreakOn", SessionTimes.Day(resumes), SessionTimes.Time(resumes)]
+                            </MudText>
                         }
                     </div>
                 </MudTd>
@@ -205,9 +250,60 @@
 
     private Task RefreshAsync() => Task.WhenAll(LoadAsync(_requestedPage), Changed.InvokeAsync());
 
-    private async Task DecideAsync(SessionParticipantHttpResponse participant, DisciplineCaseHttpResponse? current)
+    private Task DecideAsync(SessionParticipantHttpResponse participant, DisciplineCaseHttpResponse? current)
     {
-        if (Busy || ReadOnly || _denied || (current is null && !participant.CanRefuse) || _page is not { } roster)
+        if (current is null && !participant.CanRefuse)
+        {
+            return Task.CompletedTask;
+        }
+
+        var name = NameOf(participant);
+        return current is null
+            ? DecideAsync(
+                async () => await RefuseEnrollmentDialogs.AskAsync(
+                    DialogService, L["RefuseEnrollmentFor", name], Occurrences.MinBy(day => day.StartsAt)) is { } choice
+                    ? () => SessionClient.RefuseEnrollmentAsync(TrainingSessionId, participant.EnrollmentId, choice)
+                    : null,
+                L["EnrollmentRefused", name], L["RefusalFailed"])
+            : DecideAsync(
+                async () => await ExcludeEnrollmentDialogs.AskAsync(
+                    DialogService, L["ExcludeParticipantFor", name], current, TrainingTitle) is { } choice
+                    ? () => SessionClient.ExcludeEnrollmentAsync(TrainingSessionId, participant.EnrollmentId, choice)
+                    : null,
+                L["EnrollmentExcluded", name], L["ExclusionFailed"]);
+    }
+
+    // A page that knows no date of the session, such as a stand-in's, has nothing to compare with.
+    private bool DatesChanged(ParticipationBreakHttpResponse asked) =>
+        Occurrences.Any() && ParticipationBreaks.DatesChanged(asked,
+            Occurrences.Where(day => !day.Postponed).ToDictionary(day => day.Id, day => day.StartsAt));
+
+    // The clock only hides an approval that expired while the page stayed open. From the first class
+    // missed on, the request can only be refused (ENR-68).
+    private static bool MayApprove(ParticipationBreakHttpResponse asked) =>
+        asked.BreakStatus == ParticipationBreaks.Requested
+        && asked.Occurrences.All(missed => missed.StartsAt > DateTimeOffset.UtcNow);
+
+    private Task AnswerBreakAsync(SessionParticipantHttpResponse participant, ParticipationBreakHttpResponse asked, bool approved)
+    {
+        var name = NameOf(participant);
+        return DecideAsync(
+            async () => await DialogService.ShowMessageBoxAsync(
+                L[approved ? "ApproveBreakFor" : "RefuseBreakFor", name],
+                L[approved ? "ApproveBreakExplanation" : "RefuseBreakExplanation"],
+                yesText: L[approved ? "ApproveBreak" : "RefuseBreak"],
+                cancelText: Common["Cancel"]) == true
+                // The request shown goes with the answer, so a newer one is never answered in its place.
+                ? () => SessionClient.DecideParticipationBreakAsync(TrainingSessionId, participant.EnrollmentId,
+                    new DecideParticipationBreakHttpRequest { Approved = approved, RequestedAt = asked.RequestedAt })
+                : null,
+            L[approved ? "BreakApproved" : "BreakRefused", name], L["BreakDecisionFailed"], L["BreakAlreadyStarted"]);
+    }
+
+    // Asks, sends what was chosen and reads the roster again. Nothing is sent when nothing was chosen.
+    private async Task DecideAsync(Func<Task<Func<Task>?>> ask, string done, string failure, string? classStarted = null)
+    {
+        if (Busy || ReadOnly || _denied || _page is not { } roster)
         {
             return;
         }
@@ -216,37 +312,12 @@
         _pendingDecision = request;
         try
         {
-            var name = NameOf(participant);
-            Func<Task> send;
-            if (current is null)
-            {
-                var choice = await RefuseEnrollmentDialogs.AskAsync(
-                    DialogService, L["RefuseEnrollmentFor", name], Occurrences.MinBy(day => day.StartsAt));
-                if (choice is null)
-                {
-                    return;
-                }
-
-                send = () => SessionClient.RefuseEnrollmentAsync(TrainingSessionId, participant.EnrollmentId, choice);
-            }
-            else
-            {
-                var choice = await ExcludeEnrollmentDialogs.AskAsync(
-                    DialogService, L["ExcludeParticipantFor", name], current, TrainingTitle);
-                if (choice is null)
-                {
-                    return;
-                }
-
-                send = () => SessionClient.ExcludeEnrollmentAsync(TrainingSessionId, participant.EnrollmentId, choice);
-            }
-
-            if (ReadOnly || request != _request)
+            if (await ask() is not { } send || ReadOnly || request != _request)
             {
                 return;
             }
 
-            var errors = await SendAsync(send, current is null ? L["RefusalFailed"] : L["ExclusionFailed"]);
+            var errors = await SendAsync(send, failure, classStarted);
             if (request != _request)
             {
                 return;
@@ -255,7 +326,7 @@
             // Do not announce a participant's name after the trainer leaves this roster.
             if (errors.Count == 0)
             {
-                Snackbar.Add(L[current is null ? "EnrollmentRefused" : "EnrollmentExcluded", name], Severity.Success);
+                Snackbar.Add(done, Severity.Success);
             }
 
             // A stale tab may have missed a withdrawal, the first start or another refusal.
@@ -271,7 +342,7 @@
         }
     }
 
-    private async Task<IReadOnlyList<string>> SendAsync(Func<Task> send, string failure)
+    private async Task<IReadOnlyList<string>> SendAsync(Func<Task> send, string failure, string? classStarted)
     {
         var request = _request;
         try
@@ -288,6 +359,11 @@
             }
 
             return [standing is { IsSuspended: true } ? Common["SuspendedCannotChange"] : L["ChangeRefused"]];
+        }
+        catch (ApiException<ProblemDetails> exception) when (
+            classStarted is not null && ProblemDetailsMessages.Names(exception.Result, ParticipationBreaks.ClassStarted))
+        {
+            return [classStarted];
         }
         catch (ApiException<ProblemDetails> exception)
         {
@@ -332,4 +408,10 @@
         from occurrence in Occurrences.OrderBy(occurrence => occurrence.StartsAt)
         where participant.DeclinedOccurrences.Contains(occurrence.Id)
         select L["DeclinedOn", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt)].Value;
+
+    // The classes this participant misses by agreement, with their seat kept (ADR 0199).
+    private IEnumerable<string> OnBreakIn(SessionParticipantHttpResponse participant) =>
+        from occurrence in Occurrences.OrderBy(occurrence => occurrence.StartsAt)
+        where participant.OnBreakOccurrences.Contains(occurrence.Id)
+        select L["OnBreakOn", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt)].Value;
 }

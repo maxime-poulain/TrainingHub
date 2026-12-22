@@ -63,6 +63,26 @@ public static class EnrollDialogs
         return await ConfirmedAsync(dialog);
     }
 
+    /// <summary>Asks which classes to miss and which one to come back for, and answers the request to send.</summary>
+    internal static async Task<RequestParticipationBreakHttpRequest?> AskForBreakAsync(
+        IDialogService dialogService, string title, IReadOnlyList<EnrollmentOccurrenceHttpResponse> classes)
+    {
+        var parameters = new DialogParameters<RequestBreakDialog> { { dialog => dialog.Classes, classes } };
+        var dialog = await dialogService.ShowAsync<RequestBreakDialog>(title, parameters, Options);
+        var result = await dialog.Result;
+
+        return result is { Canceled: false, Data: RequestParticipationBreakHttpRequest request } ? request : null;
+    }
+
+    /// <summary>Shows the classes an early return gives back, and asks whether to return.</summary>
+    internal static async Task<bool> ConfirmReturnAsync(
+        IDialogService dialogService, string title, IReadOnlyList<EnrollmentOccurrenceHttpResponse> givenBack)
+    {
+        var parameters = new DialogParameters<ReturnEarlyDialog> { { dialog => dialog.GivenBack, givenBack } };
+        var dialog = await dialogService.ShowAsync<ReturnEarlyDialog>(title, parameters, Options);
+        return await ConfirmedAsync(dialog);
+    }
+
     private static DialogOptions Options { get; } = new()
     {
         CloseButton = true,

@@ -1,0 +1,21 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<EnrollmentResources> L
+
+@* The classes a request for a break named and the one its participant comes back for, as they were
+   shown when they asked. The participant and the trainer read the same list (ADR 0199). *@
+<ul class="pl-4 my-1 th-break-classes">
+    @foreach (var missed in Break.Occurrences)
+    {
+        <li>@L["BreakClassAt", SessionTimes.Day(missed.StartsAt), SessionTimes.Time(missed.StartsAt)]</li>
+    }
+</ul>
+<MudText Typo="Typo.body2" Class="th-break-return">
+    @L["BreakReturnAt", SessionTimes.Day(Break.ReturnOccurrence.StartsAt), SessionTimes.Time(Break.ReturnOccurrence.StartsAt)]
+</MudText>
+
+@code {
+    /// <summary>The break to spell out.</summary>
+    [Parameter, EditorRequired]
+    public ParticipationBreakHttpResponse Break { get; set; } = null!;
+}

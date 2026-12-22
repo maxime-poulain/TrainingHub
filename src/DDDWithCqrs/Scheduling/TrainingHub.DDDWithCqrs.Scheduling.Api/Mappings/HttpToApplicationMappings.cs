@@ -9,6 +9,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.LeaveW
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.JoinWaitingList;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Replacements;
 using TrainingHub.Shared.Scheduling.Application.Changes;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Propose;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.ChangeVenue;
@@ -37,7 +38,11 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByC
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Leave;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Reconfirm;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.RequestParticipationBreak;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.RetractParticipationBreak;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.ReturnFromParticipationBreak;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.DecideParticipationBreak;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.OfferedSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeDelivery;
@@ -963,4 +968,45 @@ public static class HttpToApplicationMappings
     /// <summary>Reconfirms the schedule the caller saw.</summary>
     public static ReconfirmEnrollmentCommand ToReconfirmEnrollmentCommand(Guid enrollmentId, Guid firstScheduleId) =>
         new(enrollmentId, firstScheduleId);
+
+    /// <summary>Restates the break the participant asks for, on the dates they read.</summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <param name="enrollmentId">The enrollment the route names.</param>
+    /// <returns>The command.</returns>
+    public static RequestParticipationBreakCommand ToRequestParticipationBreakCommand(
+        this RequestParticipationBreakHttpRequest request, Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new RequestParticipationBreakCommand(enrollmentId, new ParticipationBreakRequest(
+            [.. request.Occurrences.Select(ToBreakOccurrenceRequest)], request.ReturnOccurrence.ToBreakOccurrenceRequest()));
+    }
+
+    private static BreakOccurrenceRequest ToBreakOccurrenceRequest(this BreakOccurrenceHttpRequest occurrence)
+        => new(occurrence.TrainingOccurrenceId, occurrence.ExpectedStart);
+
+    /// <summary>Builds the command that takes a request for a break back.</summary>
+    /// <param name="enrollmentId">The enrollment the route names.</param>
+    /// <returns>The command.</returns>
+    public static RetractParticipationBreakCommand ToRetractParticipationBreakCommand(Guid enrollmentId)
+        => new(enrollmentId);
+
+    /// <summary>Builds the command that ends a break early.</summary>
+    /// <param name="enrollmentId">The enrollment the route names.</param>
+    /// <returns>The command.</returns>
+    public static ReturnFromParticipationBreakCommand ToReturnFromParticipationBreakCommand(Guid enrollmentId)
+        => new(enrollmentId);
+
+    /// <summary>Builds the command that answers a request for a break.</summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="enrollmentId">The enrollment the route names.</param>
+    /// <returns>The command.</returns>
+    public static DecideParticipationBreakCommand ToDecideParticipationBreakCommand(
+        this DecideParticipationBreakHttpRequest request, Guid trainingSessionId, Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new DecideParticipationBreakCommand(trainingSessionId, enrollmentId, request.RequestedAt, request.Approved);
+    }
 }

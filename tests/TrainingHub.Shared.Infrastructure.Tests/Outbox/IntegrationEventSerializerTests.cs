@@ -68,6 +68,14 @@ public sealed class IntegrationEventSerializerTests
         new ParticipantDeclinedOccurrenceIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
             DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddHours(3)),
+        new ParticipationBreakRequestedIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 2,
+            DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(14)),
+        new ParticipationBreakDecidedIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), true, 2,
+            DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(14)),
+        new ParticipantReturnedFromBreakIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1, DateTimeOffset.UnixEpoch),
         new NewDateReminderDueIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(1)),
         new NewDateEscalationDueIntegrationEvent(
