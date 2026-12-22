@@ -1453,6 +1453,44 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         restored.GetProperty("isActive").GetBoolean().Should().BeTrue();
     }
 
+    /// <summary>
+    /// ENR-44, ENR-45. The last class is postponed without a new date and its former end goes by: the
+    /// session is not over, so both hosts still offer and accept the trainer's reprimand and the
+    /// administration's exclusion.
+    /// </summary>
+    [Fact]
+    public async Task Discipline_PastTheFormerEndOfAPostponedLastClass_IsStillOfferedAndAccepted()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(weeklyRepeats: 1);
+        var last = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}")).GetProperty("occurrences")[1];
+        (await trainer.PostAsJsonAsync("/TrainerReplacement/postpone", new
+        {
+            trainingSessionId = sessionId,
+            occurrenceId = last.GetProperty("id").GetGuid(),
+            expectedStart = last.GetProperty("startsAt").GetDateTimeOffset()
+        })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
+
+        // The first class has its outcome, so the attendance worker has nothing left to write here.
+        (await trainer.PutAsync(Sheet(sessionId, dayId), content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PostAsync($"{Sheet(sessionId, dayId)}/close", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        Factory.Clock.Advance(last.GetProperty("endsAt").GetDateTimeOffset().AddMinutes(5) - Factory.Clock.GetUtcNow());
+        var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+
+        var roster = $"/TrainingSession/{sessionId}/enrollments";
+        var offered = (await trainer.GetFromJsonAsync<JsonElement>(roster)).GetProperty("items")[0].GetProperty("discipline");
+        offered.ValueKind.Should().Be(JsonValueKind.Object, "the roster offers the decision");
+        offered.GetProperty("inProgress").GetBoolean().Should().BeTrue();
+        (await trainer.PostAsJsonAsync($"{roster}/{enrollmentId}/reprimands", new { severity = "Minor", justification = "Late reply" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await administrator.PostAsJsonAsync($"/Administration/enrollments/sessions/{sessionId}/{enrollmentId}/exclude",
+            new { motive = "Theft", explanation = "Private justification" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}"))
+            .GetProperty("status").GetString().Should().Be("Excluded");
+    }
+
     /// <summary>An administrative bookmark cannot outlive the account or the enrollment's operational window.</summary>
     [Theory]
     [InlineData(true)]

@@ -305,16 +305,30 @@ public static partial class EnrollmentDomainService
         TrainerId? trainer, bool forCenter, DateTimeOffset now)
     {
         return Authorize(session, enrollment, author, trainer, forCenter, now)
-            .Bind(session.EnsureNotFinal).Bind(() =>
+            .Bind(() => CheckDisciplineWindow(session, now));
+    }
+
+    /// <summary>
+    /// Whether the session is at a time when a participant can be reprimanded or excluded: a class has
+    /// begun, and the session is not over. Both decisions and the reads that offer them ask here.
+    /// </summary>
+    /// <param name="session">The session the enrollment is for.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success, or a refusal: the session is canceled or completed, has not begun, or is over.</returns>
+    public static Result CheckDisciplineWindow(TrainingSession session, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        return session.EnsureNotFinal().Bind(() =>
         {
             if (session.Status != TrainingSessionStatus.Published || !session.HasBegun(now))
             {
                 return Result.Failure(EnrollmentErrorCodes.SessionNotStarted, "The session has not started.");
             }
 
-            return session.Occurrences.Any(day => day.Schedule.EndsAt > now)
-                ? Result.Success()
-                : Result.Failure(TrainingSessionErrorCodes.AlreadyOver, "The session has already ended.");
+            return session.IsOver(now)
+                ? Result.Failure(TrainingSessionErrorCodes.AlreadyOver, "The session has already ended.")
+                : Result.Success();
         });
     }
 
@@ -347,8 +361,7 @@ public static partial class EnrollmentDomainService
         }
 
         return session.EnsureNotFinal()
-            .Bind(() => enrollment.Status.CheckDeparture(session.Status, session.HasBegun(now),
-                session.Occurrences.Any(day => day.NeedsReplacement || day.Schedule.EndsAt > now)))
+            .Bind(() => enrollment.Status.CheckDeparture(session.Status, session.HasBegun(now), !session.IsOver(now)))
             .Bind(() => session.ReleaseRemainingSeats(enrollment.Seat, enrollment.SeatStillHeldOn, now))
             .Bind(() => EndWithItsBreak(session, enrollment, now, () => enrollment.Leave(now)));
     }

@@ -4,6 +4,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -44,6 +45,95 @@ public sealed class EnrollmentExclusionTests
         enrollment.AgreedPrice.Should().Be(Prices.Standard);
         enrollment.Status.IsActiveAt(session.Status, end, first).Should().BeFalse();
         enrollment.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<EnrollmentEndedDomainEvent>();
+    }
+
+    /// <summary>
+    /// A last class that awaits a new date keeps the session open: a reprimand, then an exclusion, are
+    /// accepted at its former end and after it, by the trainer and by the administration.
+    /// </summary>
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 0)]
+    [InlineData(false, 24)]
+    [InlineData(true, 24)]
+    public async Task ReprimandAndExclude_PastTheFormerEndOfAPostponedLastClass_AreAccepted(bool forCenter, int hoursAfter)
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var enrollment = await EnrollAsync(session);
+        var last = LastClassOf(session);
+        var now = last.Schedule.EndsAt.AddHours(hoursAfter);
+        Postpone(session, calendar, last);
+        var author = UserId.Generate();
+        var trainer = forCenter ? null : session.TrainerId;
+
+        EnrollmentDomainService.RecordReprimand(session, enrollment, author, trainer, forCenter,
+            ReprimandSeverity.Minor, now, Justifications.Of("Recorded incident")).ShouldBeSuccess();
+        EnrollmentDomainService.Exclude(session, enrollment, author, trainer, forCenter, Theft, now).ShouldBeSuccess();
+
+        enrollment.Reprimands.Should().ContainSingle();
+        enrollment.Status.Should().Be(EnrollmentStatus.Excluded);
+        enrollment.ExcludedAt.Should().Be(now);
+    }
+
+    /// <summary>Once the postponed class has a new date, its new end closes the session to these decisions.</summary>
+    [Fact]
+    public async Task Exclude_OnceThePostponedLastClassHasANewDate_IsAcceptedUntilItsNewEnd()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var enrollment = await EnrollAsync(session);
+        var last = LastClassOf(session);
+        Postpone(session, calendar, last);
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, last.Id, Moments.ScheduleIn(40),
+            RescheduleReason.Unforeseen, UserId.Generate(), last.Schedule.StartsAt).ShouldBeSuccess();
+        var end = Moments.ScheduleIn(40).EndsAt;
+
+        EnrollmentDomainService.Exclude(session, enrollment, UserId.Generate(), session.TrainerId, false, Theft, end)
+            .ShouldContainError(TrainingSessionErrorCodes.AlreadyOver);
+        enrollment.Status.Should().Be(EnrollmentStatus.Confirmed);
+        EnrollmentDomainService.Exclude(session, enrollment, UserId.Generate(), session.TrainerId, false, Theft, end.AddTicks(-1))
+            .ShouldBeSuccess();
+    }
+
+    /// <summary>A class that awaits a new date does not begin the session: nobody is reprimanded or excluded before a class is given.</summary>
+    [Fact]
+    public async Task ReprimandAndExclude_WhileNoClassHasBegun_AreRefused_WhateverFormerSlotWentBy()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var enrollment = await EnrollAsync(session);
+        var first = session.Occurrences.MinBy(day => day.Schedule.StartsAt)!;
+        Postpone(session, calendar, first);
+        var now = first.Schedule.EndsAt;
+
+        EnrollmentDomainService.Exclude(session, enrollment, UserId.Generate(), session.TrainerId, false, Theft, now)
+            .ShouldContainError(EnrollmentErrorCodes.SessionNotStarted);
+        EnrollmentDomainService.RecordReprimand(session, enrollment, UserId.Generate(), session.TrainerId, false,
+            ReprimandSeverity.Minor, now, Justifications.Of("Recorded incident")).ShouldContainError(EnrollmentErrorCodes.SessionNotStarted);
+
+        enrollment.Status.Should().Be(EnrollmentStatus.Confirmed);
+        enrollment.Reprimands.Should().BeEmpty();
+        enrollment.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>The postponement extends nobody's cover: a substitute keeps the window of the classes they accepted.</summary>
+    [Fact]
+    public async Task Exclude_ByASubstitute_StillEndsWithTheClassesTheyAccepted()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var enrollment = await EnrollAsync(session);
+        var substitute = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var first = session.Occurrences.MinBy(day => day.Schedule.StartsAt)!;
+        var last = LastClassOf(session);
+        TrainingSessionPlanningDomainService.ProposeReplacement(session, substitute, UserId.Generate(), [first.Id], Moments.Now)
+            .ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.AnswerReplacement(session, substitute, session.Replacements.Single().Id, true, true,
+            new Dictionary<TrainerId, TrainerCalendar> { [calendar.Id] = calendar }, Moments.Now, UserId.Generate()).ShouldBeSuccess();
+        Postpone(session, calendar, last);
+        var now = last.Schedule.EndsAt;
+
+        EnrollmentDomainService.Exclude(session, enrollment, UserId.Generate(), substitute.Id, false, Theft, now)
+            .ShouldContainError(EnrollmentErrorCodes.NotAuthorized);
+        EnrollmentDomainService.Exclude(session, enrollment, UserId.Generate(), session.TrainerId, false, Theft, now)
+            .ShouldBeSuccess();
     }
 
     /// <summary>No caller can cross the enrollment boundary, including an administrator acting on themselves.</summary>
@@ -279,6 +369,14 @@ public sealed class EnrollmentExclusionTests
         enrollment.ExcludedAt.Should().BeNull();
         enrollment.CorrectedExclusions.Should().ContainSingle().Which.Justification.Text.Should().Be("Mistaken identity");
     }
+
+    private static TrainingOccurrence LastClassOf(TrainingSession session)
+        => session.Occurrences.MaxBy(day => day.Schedule.StartsAt)!;
+
+    // Calls the class off without a new date, an hour before it was due to start.
+    private static void Postpone(TrainingSession session, TrainerCalendar calendar, TrainingOccurrence day)
+        => TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, day.Id, day.Schedule.StartsAt.AddHours(-1))
+            .ShouldBeSuccess();
 
     private static async Task<Enrollment> EnrollAsync(TrainingSession session)
     {
