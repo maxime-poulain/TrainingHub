@@ -1137,14 +1137,17 @@ public sealed class NotificationComposerTests
     [InlineData("en", "An onsite seat is reserved for you", "Brussels time")]
     [InlineData("fr", "Une place en présentiel vous est réservée", "heure de Bruxelles")]
     [InlineData("ru", "Для вас зарезервировано очное место", "брюссельское время")]
-    public void SeatOfferedNamesTheDeadlineAndLinksOnlyTheRequest(string language, string subject, string zone)
+    [InlineData("en", "An invitation to attend remotely", "Brussels time", true)]
+    [InlineData("fr", "Une invitation à participer à distance", "heure de Bruxelles", true)]
+    [InlineData("ru", "Приглашение на дистанционное обучение", "брюссельское время", true)]
+    public void SeatOfferedNamesTheDeadlineAndLinksOnlyTheRequest(string language, string subject, string zone, bool remote = false)
     {
         var session = Guid.CreateVersion7();
         var request = Guid.CreateVersion7();
         var deadline = new DateTimeOffset(2027, 4, 1, 8, 15, 30, TimeSpan.Zero);
 
         var notice = _sut.SeatOffered(language, Recipient, "C# basics",
-            new SeatOfferDetails(session, request, deadline.AddDays(1), 129.5m, deadline));
+            new SeatOfferDetails(session, request, deadline.AddDays(1), 129.5m, deadline) { Remote = remote });
 
         notice.Subject.Should().Be(subject);
         notice.Body.Should().Contain(Recipient).And.Contain("C# basics").And.Contain("129")

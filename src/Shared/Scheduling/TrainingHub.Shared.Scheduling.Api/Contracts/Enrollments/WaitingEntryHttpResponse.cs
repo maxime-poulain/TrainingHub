@@ -14,6 +14,12 @@ public sealed class WaitingEntryHttpResponse
     /// <summary>The exclusive deadline, absent while waiting.</summary>
     public DateTimeOffset? ExpiresAt { get; init; }
 
+    /// <summary>Whether this is a private exception after enrollment closed.</summary>
+    public bool LateInvitation { get; init; }
+
+    /// <summary>Whether the invitation is for remote participation.</summary>
+    public bool Remote { get; init; }
+
     /// <summary>The current total in euros.</summary>
     public required decimal AmountIncludingVat { get; init; }
 

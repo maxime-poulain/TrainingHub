@@ -24,6 +24,10 @@ namespace TrainingHub.DDD.Scheduling.Application.Services.TrainingSessionService
 /// </summary>
 public interface ITrainingSessionApplicationService
 {
+    /// <summary>Authorize a single private invitation without reopening enrollment.</summary>
+    Task<Result> InviteAfterCloseAsync(Guid trainingSessionId, LateInvitationRequest request,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Previews local dates against the caller's calendar without committing any hours.</summary>
     Task<OccurrencePreviewDto?> GetOccurrencePreviewAsync(
         Guid trainingSessionId,
@@ -676,6 +680,15 @@ public sealed class TrainingSessionApplicationService(
             trainingOffer,
             now,
             cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<Result> InviteAfterCloseAsync(Guid trainingSessionId, LateInvitationRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var now = timeProvider.GetUtcNow();
+        return ActAsync(trainingSessionId, session => request.ApplyAsync(session, now), cancellationToken);
     }
 
     /// <inheritdoc />

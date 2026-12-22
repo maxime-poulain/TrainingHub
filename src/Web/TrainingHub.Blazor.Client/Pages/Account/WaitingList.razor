@@ -8,11 +8,11 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<EnrollmentResources> L
 
-<PageTitle>@L["WaitingList"] — TrainingHub</PageTitle>
+<PageTitle>@Heading — TrainingHub</PageTitle>
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="my-4">
     <MudStack Spacing="3">
-        <MudText Typo="Typo.h4">@L["WaitingList"]</MudText>
+        <MudText Typo="Typo.h4">@Heading</MudText>
         @if (_notice is not null)
         {
             <MudAlert Severity="Severity.Warning" Class="th-waiting-notice">@_notice</MudAlert>
@@ -36,7 +36,7 @@
             {
                 <MudAlert Severity="Severity.Info" Class="th-offer-deadline">@L["OfferDeadline", SessionTimes.Deadline(deadline)]</MudAlert>
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => AcceptAsync(entry.Id))" Class="th-accept-offer">
-                    @L["AcceptOffer"]
+                    @(entry.Remote ? L["AcceptRemoteOffer"] : L["AcceptOffer"])
                 </MudButton>
             }
             else
@@ -68,6 +68,10 @@
     /// <summary>Present only on private invitation links.</summary>
     [Parameter]
     public Guid? WaitingEntryId { get; set; }
+
+    private string Heading => _entry is { LateInvitation: true }
+        && (WaitingEntryId is null || WaitingEntryId == _entry.Id)
+        ? L["LateInvitation"] : L["WaitingList"];
 
     private WaitingEntryHttpResponse? _entry;
     private bool _busy;

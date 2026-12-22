@@ -349,4 +349,13 @@
   <data name="TrainingSession.TravelWarning" xml:space="preserve">
     <value>Времени на дорогу может не хватить. Доступное / рекомендуемое время в минутах, время Брюсселя — {0}.</value>
   </data>
+  <data name="TrainingSession.LateAdmissionUnavailable" xml:space="preserve">
+    <value>На момент закрытия записи должен быть набран минимум участников, а первое занятие ещё не должно начаться.</value>
+  </data>
+  <data name="TrainingSession.WaitingPriority" xml:space="preserve">
+    <value>Сначала пригласите следующего участника из списка ожидания.</value>
+  </data>
+  <data name="TrainingSession.NobodyWaiting" xml:space="preserve">
+    <value>Список ожидания пуст. Введите код участника.</value>
+  </data>
 </root>

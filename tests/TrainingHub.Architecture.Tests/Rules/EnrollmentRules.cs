@@ -52,6 +52,15 @@ public sealed class EnrollmentRules
                 $"account for; go through {nameof(EnrollmentDomainService)}")
             .ShouldHold();
 
+    /// <summary>Only the enrollment service consumes a private offer, including after closing.</summary>
+    /// <remarks>A separate caller could increase occupancy and record consent without creating an enrollment.</remarks>
+    [Fact]
+    [ArchitectureRule("0192", "Only EnrollmentDomainService may exchange an offer for a seat.")]
+    public void OnlyTheEnrollmentDomainService_ConsumesAnOffer()
+        => CallsFromOutsideTheDomainService((nameof(TrainingSession), "TakeOfferedSeat"))
+            .Select(call => $"{call.Caller} calls {call.Called}. Accept through {nameof(EnrollmentDomainService)}.")
+            .ShouldHold();
+
     /// <summary>
     /// No code changes the seat a participant holds for one occurrence except the enrollments'
     /// domain service.

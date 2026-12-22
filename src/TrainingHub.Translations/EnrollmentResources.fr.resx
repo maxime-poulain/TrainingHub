@@ -474,4 +474,10 @@
   <data name="TravelCancel" xml:space="preserve">
     <value>Revenir</value>
   </data>
+  <data name="LateInvitation" xml:space="preserve">
+    <value>Invitation après la clôture des inscriptions</value>
+  </data>
+  <data name="AcceptRemoteOffer" xml:space="preserve">
+    <value>Accepter et m’inscrire à distance</value>
+  </data>
 </root>

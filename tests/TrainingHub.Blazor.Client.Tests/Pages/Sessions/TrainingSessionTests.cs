@@ -37,6 +37,52 @@ public sealed class TrainingSessionTests : ComponentTest
             .ReturnsAsync(TrainingSessionSamples.Training(TrainingId, "Domain-Driven Design"));
     }
 
+    /// <summary>Without a shared reference the trainer can invite only the next waiting member.</summary>
+    [Fact]
+    public void AfterClose_OffersWaitingPriorityBeforeDirectInvitations()
+    {
+        var session = Reading(TrainingSessionSamples.Published(TrainingId, seatsTaken: 4));
+        session.EnrollmentClosesAt = DateTimeOffset.UtcNow.AddDays(-1);
+        foreach (var day in session.Occurrences)
+        {
+            day.StartsAt = DateTimeOffset.UtcNow.AddDays(1);
+            day.EndsAt = day.StartsAt.AddHours(2);
+        }
+
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, session.Id));
+
+        page.WaitForAssertion(() => page.Find(".th-invite-onsite").HasAttribute("disabled").Should().BeTrue());
+        page.Find(".th-invite-next").Click();
+        _sessions.Verify(client => client.InviteAfterCloseAsync(session.Id,
+            It.Is<LateInvitationHttpRequest>(request => request.MemberId == null && !request.Remote)), Times.Once);
+    }
+
+    /// <summary>A full room still permits remote invitations, subject to the server's deadline.</summary>
+    [Fact]
+    public void AfterClose_FullRoomAllowsOnlyRemoteAndShowsAStaleRefusal()
+    {
+        var session = Reading(TrainingSessionSamples.Published(TrainingId, seatsTaken: 12));
+        var member = Guid.CreateVersion7();
+        session.EnrollmentClosesAt = DateTimeOffset.UtcNow.AddDays(-1);
+        foreach (var day in session.Occurrences)
+        {
+            day.StartsAt = DateTimeOffset.UtcNow.AddDays(1);
+            day.EndsAt = day.StartsAt.AddHours(2);
+        }
+
+        _sessions.Setup(client => client.InviteAfterCloseAsync(session.Id,
+                It.Is<LateInvitationHttpRequest>(request => request.MemberId == member && request.Remote)))
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, "The session has begun."));
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, session.Id));
+
+        page.WaitForAssertion(() => page.Find(".th-invite-remote").HasAttribute("disabled").Should().BeTrue());
+        page.FindAll(".th-invite-next").Should().BeEmpty();
+        page.FindAll(".th-invite-onsite").Should().BeEmpty();
+        page.Find(".th-late-invitation input").Input(member.ToString());
+        page.Find(".th-invite-remote").Click();
+        page.WaitForAssertion(() => Shown().Should().Contain(item => item.Message == "The session has begun."));
+    }
+
     /// <summary>A draft offers to publish and to discard, and its days can be moved.</summary>
     [Fact]
     public void ADraft_OffersToPublishAndToDiscard()

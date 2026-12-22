@@ -22,6 +22,13 @@ namespace TrainingHub.DDD.Scheduling.Api.Mappings;
 /// </remarks>
 public static class HttpToApplicationMappings
 {
+    /// <summary>Map the private invitation the session owner authorized.</summary>
+    public static LateInvitationRequest ToApplicationRequest(this LateInvitationHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new LateInvitationRequest(request.MemberId, request.Remote);
+    }
+
     /// <summary>Passes the four local components of an interval to the calendar service.</summary>
     public static UnavailabilityRequest ToApplicationRequest(this UnavailabilityHttpRequest request)
     {

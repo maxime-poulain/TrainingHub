@@ -210,6 +210,15 @@ public static class TrainingSessionErrorCodes
     /// <summary>Enrollment has not opened yet.</summary>
     public static readonly ErrorCode EnrollmentNotOpen = new("TrainingSession.EnrollmentNotOpen");
 
+    /// <summary>A late invitation needs a successful close and a future start.</summary>
+    public static readonly ErrorCode LateAdmissionUnavailable = new("TrainingSession.LateAdmissionUnavailable");
+
+    /// <summary>Former waiting members must be invited in order before a named member.</summary>
+    public static readonly ErrorCode WaitingPriority = new("TrainingSession.WaitingPriority");
+
+    /// <summary>There are no more members waiting for an invitation.</summary>
+    public static readonly ErrorCode NobodyWaiting = new("TrainingSession.NobodyWaiting");
+
     /// <summary>Enrollment has closed.</summary>
     public static readonly ErrorCode EnrollmentClosed = new("TrainingSession.EnrollmentClosed");
 

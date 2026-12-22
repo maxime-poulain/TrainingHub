@@ -264,7 +264,7 @@ public sealed class EnrollmentController(
             EnrollmentFailure);
     }
 
-    /// <summary>Accepts a specific invitation and enrolls onsite.</summary>
+    /// <summary>Accepts a specific invitation for the seat it offers.</summary>
     [HttpPost("waiting/{trainingSessionId:guid}/{waitingEntryId:guid}/accept")]
     [ProducesResponseType(typeof(Guid), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]

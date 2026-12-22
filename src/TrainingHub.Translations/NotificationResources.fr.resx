@@ -594,4 +594,10 @@
   <data name="OccurrenceRescheduledTravel" xml:space="preserve">
     <value>Vérifiez votre temps de trajet entre les cours. Temps disponible / temps conseillé en minutes, heure de Bruxelles — {0}. Vos deux engagements sont maintenus.</value>
   </data>
+  <data name="RemoteSeatOfferedSubject" xml:space="preserve">
+    <value>Une invitation à participer à distance</value>
+  </data>
+  <data name="RemoteSeatOfferedBody" xml:space="preserve">
+    <value>La session {0} commence le {1} à {2}. Le tarif pour toute la session est de {3} € TVAC. Acceptez avant le {4} (heure de Bruxelles) pour vous inscrire à distance.</value>
+  </data>
 </root>

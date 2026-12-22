@@ -89,6 +89,43 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         }
     }
 
+    /// <summary>Both hosts keep enrollment closed and the exception private until consent.</summary>
+    [Fact]
+    public async Task AfterClose_OnlyTheOwnerInvitesAndOnlyTheMemberAccepts()
+    {
+        var morning = PlanningDay.ToDateTime(new TimeOnly(8, 0));
+        using var trip = Factory.Clock.TravelTo(new DateTimeOffset(
+            morning, TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels").GetUtcOffset(morning)));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var other = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var session = await APublishedSessionOfAsync(trainer, "Late invitation", new SessionPlan(
+            Day: PlanningDay, StartsAt: "08:10:00", EndsAt: "08:20:00",
+            OpensOn: PlanningDay.AddDays(-1), OpensAt: "09:00:00",
+            ClosesOn: PlanningDay, ClosesAt: "08:05:00", MinimumParticipants: 1));
+        var member = await AMemberCalledAsync("Ada", verified: true);
+        var seated = await AMemberCalledAsync("Alan", verified: true);
+        (await EnrollAsync(seated, session, "Remote")).StatusCode.Should().Be(HttpStatusCode.Created);
+        var memberId = (await member.GetFromJsonAsync<JsonElement>("/Auth/me")).GetProperty("id").GetGuid();
+        var invitation = new { memberId, remote = true };
+        var route = $"/TrainingSession/{session}/late-invitations";
+        await AdvancePastCloseAsync(trainer, session, TimeSpan.FromMinutes(6));
+
+        (await other.PostAsJsonAsync(route, invitation)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await member.PostAsJsonAsync(route, invitation)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await trainer.PostAsJsonAsync(route, invitation)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedWithAsync(await EnrollAsync(member, session, "Remote"),
+            HttpStatusCode.BadRequest, "TrainingSession.EnrollmentClosed");
+        var path = $"/Enrollment/waiting/{session}";
+        var offer = await member.GetFromJsonAsync<JsonElement>(path);
+        offer.GetProperty("remote").GetBoolean().Should().BeTrue();
+        offer.GetProperty("lateInvitation").GetBoolean().Should().BeTrue();
+        (await other.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var accept = $"{path}/{offer.GetProperty("id").GetGuid()}/accept";
+        (await other.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await member.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await member.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
     /// <summary>The participant alone can leave a class under way. A stale second request is refused.</summary>
     [Fact]
     public async Task OnlyTheParticipantCanLeaveAnOngoingSession()
@@ -108,7 +145,7 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         await ShouldBeRefusedWithAsync(await member.PostAsync(leave, null), HttpStatusCode.BadRequest,
             "Enrollment.SessionNotStarted");
 
-        Factory.Clock.Advance(TimeSpan.FromMinutes(12));
+        await AdvancePastCloseAsync(trainer, session, TimeSpan.FromMinutes(12));
         (await trainer.PostAsync(leave, null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await member.GetFromJsonAsync<JsonElement>(url)).GetProperty("canLeave").GetBoolean().Should().BeTrue();
         (await member.PostAsync(leave, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -138,16 +175,7 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         var day = detail.GetProperty("session").GetProperty("occurrences")[0].GetProperty("id").GetGuid();
         var sheet = $"/Attendance/{session}/occurrences/{day}";
 
-        Factory.Clock.Advance(TimeSpan.FromMinutes(25));
-        var settled = false;
-        for (var attempt = 0; attempt < 40 && !settled; attempt++)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(250));
-            settled = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{session}"))
-                .GetProperty("enrollmentSettled").GetBoolean();
-        }
-
-        settled.Should().BeTrue();
+        await AdvancePastCloseAsync(trainer, session, TimeSpan.FromMinutes(25));
         (await trainer.PutAsync(sheet, content: null)).EnsureSuccessStatusCode();
         (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollment}", new { mark = "Present" })).EnsureSuccessStatusCode();
         (await trainer.PostAsync($"{sheet}/close", content: null)).EnsureSuccessStatusCode();
@@ -840,5 +868,21 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         (await trainer.GetFromJsonAsync<JsonElement>(reports)).GetProperty("items")[0].GetProperty("absenceStatus").GetString().Should().Be("Reported");
         (await member.DeleteAsync(declaration)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await trainer.GetFromJsonAsync<JsonElement>(reports)).GetProperty("items").GetArrayLength().Should().Be(0);
+    }
+
+    // The clock jumps, but settlement polls on a real timer. Wait for its row version
+    // change before inviting a participant or leaving the session.
+    private async Task AdvancePastCloseAsync(HttpClient trainer, Guid session, TimeSpan duration)
+    {
+        Factory.Clock.Advance(duration);
+        var settled = false;
+        for (var attempt = 0; attempt < 40 && !settled; attempt++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+            settled = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{session}"))
+                .GetProperty("enrollmentSettled").GetBoolean();
+        }
+
+        settled.Should().BeTrue("the settlement worker must finish its write before the next request");
     }
 }

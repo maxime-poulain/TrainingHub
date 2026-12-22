@@ -474,4 +474,10 @@
   <data name="TravelCancel" xml:space="preserve">
     <value>Назад</value>
   </data>
+  <data name="LateInvitation" xml:space="preserve">
+    <value>Приглашение после закрытия записи</value>
+  </data>
+  <data name="AcceptRemoteOffer" xml:space="preserve">
+    <value>Принять и записаться дистанционно</value>
+  </data>
 </root>

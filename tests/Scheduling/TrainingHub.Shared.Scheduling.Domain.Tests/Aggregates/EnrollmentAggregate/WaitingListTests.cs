@@ -228,13 +228,136 @@ public sealed class WaitingListTests
         if (pastTheFormerStart)
         {
             session.DomainEvents.OfType<SeatOfferedDomainEvent>().Should().BeEmpty();
-            session.WaitingEntries.Should().BeEmpty();
+            session.WaitingEntries.Select(entry => entry.Member).Should().Equal(First, Second);
+            session.WaitingEntries.Should().OnlyContain(entry => entry.ExpiresAt == null);
         }
         else
         {
             session.DomainEvents.OfType<SeatOfferedDomainEvent>().Should().ContainSingle().Which.Member.Should().Be(First);
             session.WaitingEntries.Single(entry => entry.Member == Second).ExpiresAt.Should().BeNull();
         }
+    }
+
+    /// <summary>AC-ENR-56. Waiting priority survives both settlement paths, without reviving an old link.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InviteAfterClose_WithdrawalPreservesPriorityAndRequiresConsent(bool workerFirst)
+    {
+        var (session, participant, calendar) = await FullSessionAsync();
+        var now = session.EnrollmentPeriod!.ClosesAt.AddHours(1);
+        var old = session.WaitingEntries.Single(item => item.Member == First).Id;
+        if (workerFirst)
+        {
+            TrainingSessionPlanningDomainService.SettleEnrollment(session, calendar, now).ShouldBeSuccess();
+        }
+
+        EnrollmentDomainService.Withdraw(session, participant, now).ShouldBeSuccess();
+        session.ClearDomainEvents();
+        session.InviteAfterClose(Second, DeliveryChoice.Onsite, now).ShouldContainError(TrainingSessionErrorCodes.WaitingPriority);
+        session.LateApprovals.Should().BeEmpty();
+        session.DomainEvents.Should().BeEmpty();
+        session.InviteAfterClose(null, DeliveryChoice.Onsite, now).ShouldBeSuccess();
+
+        var approval = session.LateApprovals.Should().ContainSingle().Which;
+        approval.ApprovedBy.Should().Be(session.TrainerId);
+        approval.ApprovedAt.Should().Be(now);
+        session.WaitingEntries.Single(entry => entry.Id == approval.OfferId).Member.Should().Be(First);
+        approval.OfferId.Should().NotBe(old);
+        session.EnrollmentSettled.Should().BeTrue();
+        session.Occupancy.Total.Should().Be(1);
+        session.InviteAfterClose(null, DeliveryChoice.Onsite, now).ShouldContainError(TrainingSessionErrorCodes.SeatsExhausted);
+        (await EnrollAsync(session, NewMember(), now)).ShouldContainError(TrainingSessionErrorCodes.EnrollmentClosed);
+        (await EnrollAsync(session, First, now, old)).ShouldContainError(ErrorCodes.NotFound);
+        (await EnrollAsync(session, Second, now, approval.OfferId)).ShouldContainError(ErrorCodes.NotFound);
+        session.ClearDomainEvents();
+
+        Task<Result<Enrollment>> ClaimAsync(bool verified = true, bool refused = false, bool conflict = false)
+            => EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), First, null,
+                DeliveryChoice.Onsite, new ParticipantVerifications(verified), new EnrollmentQuestions(wasRefused: refused),
+                now, offerId: approval.OfferId,
+                commitments: conflict ? [session.Occurrences.MaxBy(day => day.Schedule.StartsAt)!.Schedule] : []);
+
+        (await ClaimAsync(verified: false)).ShouldContainError(EnrollmentErrorCodes.UnverifiedParticipant);
+        (await ClaimAsync(refused: true)).ShouldContainError(EnrollmentErrorCodes.RefusedByTheTrainer);
+        (await ClaimAsync(conflict: true)).ShouldContainError(TrainingSessionErrorCodes.CommitmentConflict);
+        session.DomainEvents.Should().BeEmpty();
+        approval.AcceptedAt.Should().BeNull();
+        session.Occurrences.Should().OnlyContain(day => day.Occupancy.Onsite == 1);
+
+        (await EnrollAsync(session, First, now.AddMinutes(1), approval.OfferId)).ShouldBeSuccess();
+        approval.AcceptedAt.Should().Be(now.AddMinutes(1));
+        session.Occurrences.Should().OnlyContain(day => day.Occupancy.Onsite == 2);
+        (await ClaimAsync()).ShouldContainError(ErrorCodes.NotFound);
+    }
+
+    /// <summary>A regular offer cut short at closing keeps its position and loses its old link.</summary>
+    [Fact]
+    public async Task InviteAfterClose_OfferEndingAtCloseKeepsPriorityUntilDeclined()
+    {
+        var (session, participant, calendar) = await FullSessionAsync();
+        (await EnrollAsync(session, NewMember(), Moments.Now, remote: true)).ShouldBeSuccess();
+        var close = session.EnrollmentPeriod!.ClosesAt;
+        EnrollmentDomainService.Withdraw(session, participant, close.AddHours(-1)).ShouldBeSuccess();
+        var former = session.WaitingEntries.Single(item => item.Member == First);
+        former.ExpiresAt.Should().Be(close);
+        TrainingSessionPlanningDomainService.SettleEnrollment(session, calendar, close).ShouldBeSuccess();
+        session.ExpireOffers(close).ShouldBeSuccess();
+        (await EnrollAsync(session, First, close, former.Id)).ShouldContainError(TrainingSessionErrorCodes.OfferExpired);
+
+        session.InviteAfterClose(null, DeliveryChoice.Onsite, close).ShouldBeSuccess();
+        var offer = session.WaitingEntries.Single(item => item.Member == First);
+        offer.Id.Should().NotBe(former.Id);
+        session.ClearDomainEvents();
+        session.LeaveWaitingList(First, offer.Id, close).ShouldBeSuccess();
+        session.DomainEvents.Should().BeEmpty();
+        session.WaitingEntries.Single().Member.Should().Be(Second);
+        session.WaitingEntries.Single().ExpiresAt.Should().BeNull();
+        session.InviteAfterClose(NewMember(), DeliveryChoice.Onsite, close)
+            .ShouldContainError(TrainingSessionErrorCodes.WaitingPriority);
+        session.InviteAfterClose(null, DeliveryChoice.Onsite, close).ShouldBeSuccess();
+        session.WaitingEntries.Single().ExpiresAt.Should().NotBeNull();
+    }
+
+    /// <summary>The minimum is never reached through invitations. Cancellation is final.</summary>
+    [Fact]
+    public void InviteAfterClose_BelowMinimumRefusesBeforeAndAfterSettlement()
+    {
+        var (session, calendar) = Sessions.Published();
+        var now = session.EnrollmentPeriod!.ClosesAt;
+        session.InviteAfterClose(First, DeliveryChoice.Onsite, now)
+            .ShouldContainError(TrainingSessionErrorCodes.LateAdmissionUnavailable);
+        session.EnrollmentSettled.Should().BeFalse();
+        TrainingSessionPlanningDomainService.SettleEnrollment(session, calendar, now).ShouldBeSuccess();
+        session.InviteAfterClose(First, DeliveryChoice.Onsite, now).ShouldContainError(TrainingSessionErrorCodes.Canceled);
+        session.Status.Should().Be(TrainingSessionStatus.Canceled);
+        session.LateApprovals.Should().BeEmpty();
+    }
+
+    /// <summary>Neither a pending reservation nor a delayed expiry check extends either deadline.</summary>
+    [Fact]
+    public async Task InviteAfterClose_OnlyTheOfferedSeatIsTakenBeforeTheFirstStart()
+    {
+        var (session, _, _) = await FullSessionAsync();
+        var close = session.EnrollmentPeriod!.ClosesAt;
+        var start = session.FirstScheduledStart!.Value;
+        var member = NewMember();
+        session.InviteAfterClose(member, DeliveryChoice.Remote, Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.LateAdmissionUnavailable);
+        session.InviteAfterClose(member, DeliveryChoice.Remote, close).ShouldBeSuccess();
+        var firstOffer = session.LateApprovals.Single().OfferId;
+        (await EnrollAsync(session, member, close.AddHours(24), firstOffer))
+            .ShouldContainError(TrainingSessionErrorCodes.OfferExpired);
+
+        session.InviteAfterClose(member, DeliveryChoice.Remote, start.AddHours(-1)).ShouldBeSuccess();
+        var offer = session.WaitingEntries.Single(entry => entry.Member == member);
+        offer.ExpiresAt.Should().Be(start);
+        (await EnrollAsync(session, member, start, offer.Id)).ShouldContainError(TrainingSessionErrorCodes.OfferExpired);
+        session.InviteAfterClose(NewMember(), DeliveryChoice.Remote, start)
+            .ShouldContainError(TrainingSessionErrorCodes.LateAdmissionUnavailable);
+        session.Occupancy.Remote.Should().Be(0);
+        (await EnrollAsync(session, member, start.AddTicks(-1), offer.Id)).ShouldBeSuccess().Seat.Should().Be(DeliveryChoice.Remote);
+        session.Occurrences.Should().OnlyContain(day => day.Occupancy.Remote == 1 && day.Occupancy.Onsite == 2);
     }
 
     private static UserId NewMember() => UserId.Create(Guid.NewGuid());

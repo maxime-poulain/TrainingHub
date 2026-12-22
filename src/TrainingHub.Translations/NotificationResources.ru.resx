@@ -594,4 +594,10 @@
   <data name="OccurrenceRescheduledTravel" xml:space="preserve">
     <value>Проверьте время на дорогу между занятиями. Доступное / рекомендуемое время в минутах, время Брюсселя — {0}. Оба занятия остаются в вашем расписании.</value>
   </data>
+  <data name="RemoteSeatOfferedSubject" xml:space="preserve">
+    <value>Приглашение на дистанционное обучение</value>
+  </data>
+  <data name="RemoteSeatOfferedBody" xml:space="preserve">
+    <value>Сессия {0} начнётся {1} в {2}. Стоимость всей сессии — {3} € с НДС. Чтобы записаться дистанционно, примите предложение до {4} (брюссельское время).</value>
+  </data>
 </root>

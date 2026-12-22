@@ -14,4 +14,8 @@ public sealed record SeatOfferDetails(
     Guid EntryId,
     DateTimeOffset? StartsAt,
     decimal AmountIncludingVat,
-    DateTimeOffset Deadline);
+    DateTimeOffset Deadline)
+{
+    /// <summary>The invitation is for a remote seat.</summary>
+    public bool Remote { get; init; }
+}

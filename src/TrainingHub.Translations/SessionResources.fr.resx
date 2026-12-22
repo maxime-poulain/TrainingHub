@@ -669,4 +669,25 @@
   <data name="ManagerLine" xml:space="preserve">
     <value>Nom et signature du responsable ________________________</value>
   </data>
+  <data name="LateInvitation" xml:space="preserve">
+    <value>Inviter après la clôture des inscriptions</value>
+  </data>
+  <data name="LateInvitationHelp" xml:space="preserve">
+    <value>La liste d’attente est prioritaire en présentiel. Pour une invitation directe, demandez la référence figurant sur la page du compte du membre. Il peut accepter dans les 24 heures, avant le premier cours.</value>
+  </data>
+  <data name="InviteNext" xml:space="preserve">
+    <value>Inviter la prochaine personne en attente</value>
+  </data>
+  <data name="MemberReference" xml:space="preserve">
+    <value>Référence du membre</value>
+  </data>
+  <data name="InviteOnsite" xml:space="preserve">
+    <value>Inviter en présentiel</value>
+  </data>
+  <data name="InviteRemote" xml:space="preserve">
+    <value>Inviter à distance</value>
+  </data>
+  <data name="InvitationRecorded" xml:space="preserve">
+    <value>Invitation enregistrée. Seuls les membres admissibles reçoivent un e-mail.</value>
+  </data>
 </root>

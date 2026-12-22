@@ -860,11 +860,11 @@ public sealed class NotificationComposer(
             var culture = CultureInfo.CurrentCulture;
             var until = TimeZoneInfo.ConvertTime(offer.Deadline, Brussels).ToString("yyyy-MM-dd HH:mm:ss zzz", culture);
             return new Notification(
-                localizer["SeatOfferedSubject"],
+                localizer[offer.Remote ? "RemoteSeatOfferedSubject" : "SeatOfferedSubject"],
                 Paragraphs(
                     localizer["SessionCanceledGreeting", recipient],
                     offer.StartsAt is { } startsAt
-                        ? localizer["SeatOfferedBody", title ?? offer.SessionId.ToString(), Day(startsAt, culture),
+                        ? localizer[offer.Remote ? "RemoteSeatOfferedBody" : "SeatOfferedBody", title ?? offer.SessionId.ToString(), Day(startsAt, culture),
                             Time(startsAt, culture), offer.AmountIncludingVat.ToString("N2", culture), until]
                         : localizer["SeatOfferedBodyPending", title ?? offer.SessionId.ToString(),
                             offer.AmountIncludingVat.ToString("N2", culture), until],

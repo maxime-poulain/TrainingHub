@@ -336,8 +336,11 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
     public async Task<IReadOnlyList<TrainingSession>> GetWithExpiredOffersAsync(
         DateTimeOffset now, int count, CancellationToken cancellationToken = default)
         => await schedulingDbContext.TrainingSessions
-            .Where(session => session.WaitingEntries.Any(entry => entry.ExpiresAt <= now)
-                              && session.EnrollmentPeriod != null && session.EnrollmentPeriod.ClosesAt > now)
+            .Where(session => session.EnrollmentPeriod != null &&
+                (session.WaitingEntries.Any(entry => entry.ExpiresAt <= now
+                    && entry.ExpiresAt != session.EnrollmentPeriod.ClosesAt)
+                 || (session.WaitingEntries.Any() && session.Occurrences.Any(day =>
+                     !day.NeedsReplacement && day.Schedule.StartsAt <= now))))
             .OrderBy(session => session.WaitingEntries.Min(entry => entry.ExpiresAt))
             .Take(count)
             .ToListAsync(cancellationToken)

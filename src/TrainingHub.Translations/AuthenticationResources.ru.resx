@@ -282,4 +282,7 @@
   <data name="ChangePasswordFailedRetry" xml:space="preserve">
     <value>Не удалось сменить пароль. Попробуйте еще раз.</value>
   </data>
+  <data name="InvitationReference" xml:space="preserve">
+    <value>Ваш код участника для приглашения. Передайте его преподавателю в личном сообщении.</value>
+  </data>
 </root>

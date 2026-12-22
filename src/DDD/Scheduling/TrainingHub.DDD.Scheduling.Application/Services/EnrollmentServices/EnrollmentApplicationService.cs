@@ -32,7 +32,7 @@ public interface IEnrollmentApplicationService
     /// <summary>Gets the caller’s active request and deadline.</summary>
     Task<WaitingEntryDto?> GetWaitingEntryAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
 
-    /// <summary>Accepts a specific invitation and enrolls onsite.</summary>
+    /// <summary>Accepts a specific invitation for the seat it offers.</summary>
     Task<Result<Guid>> EnrollFromOfferAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default, string? travelAcknowledgment = null);
 
     /// <summary>Removes the caller’s request, declining any offer.</summary>

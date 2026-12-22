@@ -885,6 +885,8 @@ A trainer can refuse an enrollment before the first start (ENR-35–37). The enr
 the session change in one save. The participant alone receives an email. The agreed price
 determines the full refund due (FIN-23). The decision survives expiry of the motive.
 
+- **Late admission (ENR-61).** Scheduling records one trainer approval per invitation,
+  protects onsite priority and confirms a seat only on the member’s acceptance.
 - **Waiting list (WAI-01–11).** Scheduling
   keeps the order of requests per session and reserves room capacity for the first eligible
   member across every occurrence. Only acceptance creates an enrollment. Waiting and live offers

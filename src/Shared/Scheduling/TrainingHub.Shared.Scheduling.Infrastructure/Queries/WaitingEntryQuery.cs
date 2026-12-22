@@ -20,23 +20,29 @@ public sealed class WaitingEntryQuery(SchedulingDbContext schedulingDbContext) :
         return await schedulingDbContext.TrainingSessions.AsNoTracking()
             .Where(session => session.Id == id && session.Status == TrainingSessionStatus.Published
                               && !session.KeptForItsParticipants && session.EnrollmentPeriod != null
-                              && session.EnrollmentPeriod.OpensAt <= now && session.EnrollmentPeriod.ClosesAt > now)
-            .SelectMany(session => session.WaitingEntries
-                    .Where(entry => entry.Member == member && (entry.ExpiresAt == null || entry.ExpiresAt > now)),
-                (session, entry) => new WaitingEntryDto
-                {
-                    Id = entry.Id.Value,
-                    TrainingId = session.TrainingId.Value,
-                    ExpiresAt = entry.ExpiresAt,
-                    AmountIncludingVat = Total(session.Price!),
-                    Occurrences = session.Occurrences.OrderBy(item => item.Schedule.StartsAt)
-                        .Select(item => new SessionOccurrenceDto
-                        {
-                            StartsAt = item.Schedule.StartsAt,
-                            EndsAt = item.Schedule.EndsAt,
-                            Postponed = item.PostponedAt != null
-                        }).ToList()
-                })
+                              && session.EnrollmentPeriod.OpensAt <= now)
+            .SelectMany(session => session.WaitingEntries, (session, entry) => new { session, entry })
+            .Where(pair => pair.entry.Member == member && (pair.entry.ExpiresAt == null || pair.entry.ExpiresAt > now)
+                        && (pair.session.EnrollmentPeriod!.ClosesAt > now ||
+                            (pair.entry.ExpiresAt > now && pair.session.LateApprovals.Any(item => item.OfferId == pair.entry.Id)
+                                && pair.session.Occurrences.Any(day => day.PostponedAt == null)
+                                && pair.session.Occurrences.All(day => day.PostponedAt != null || day.Schedule.StartsAt > now))))
+            .Select(pair => new WaitingEntryDto
+            {
+                Id = pair.entry.Id.Value,
+                TrainingId = pair.session.TrainingId.Value,
+                ExpiresAt = pair.entry.ExpiresAt,
+                LateInvitation = pair.session.LateApprovals.Any(item => item.OfferId == pair.entry.Id),
+                Remote = pair.session.LateApprovals.Any(item => item.OfferId == pair.entry.Id && item.Seat == DeliveryChoice.Remote),
+                AmountIncludingVat = Total(pair.session.Price!),
+                Occurrences = pair.session.Occurrences.OrderBy(item => item.Schedule.StartsAt)
+                    .Select(item => new SessionOccurrenceDto
+                    {
+                        StartsAt = item.Schedule.StartsAt,
+                        EndsAt = item.Schedule.EndsAt,
+                        Postponed = item.PostponedAt != null
+                    }).ToList()
+            })
             .SingleOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
     }

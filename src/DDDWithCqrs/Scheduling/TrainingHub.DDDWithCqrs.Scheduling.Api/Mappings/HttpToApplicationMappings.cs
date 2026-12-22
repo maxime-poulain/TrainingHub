@@ -53,6 +53,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.R
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RefuseEnrollment;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RemoveOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RescheduleOccurrence;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.InviteAfterClose;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerCalendars.ChangeUnavailability;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerCalendars.CreateUnavailability;
@@ -77,6 +78,19 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Api.Mappings;
 /// </remarks>
 public static class HttpToApplicationMappings
 {
+    /// <summary>Map the private invitation the session owner authorized.</summary>
+    public static InviteAfterCloseCommand ToInviteAfterCloseCommand(
+        Guid trainingSessionId, LateInvitationHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new InviteAfterCloseCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            MemberId = request.MemberId,
+            Remote = request.Remote
+        };
+    }
+
     /// <summary>Scopes the preview to the session in the route.</summary>
     public static GetOccurrencePreviewByTrainingSessionIdQuery ToQuery(
         this OccurrencePreviewHttpRequest request, Guid trainingSessionId)
@@ -726,7 +740,7 @@ public static class HttpToApplicationMappings
         };
     }
 
-    /// <summary>Acceptance always enrolls onsite.</summary>
+    /// <summary>Ordinary offers are onsite. A late approval determines its own seat.</summary>
     public static EnrollInTrainingSessionCommand ToAcceptSeatOfferCommand(Guid trainingSessionId, Guid waitingEntryId, string? travelAcknowledgment = null)
         => new() { TrainingSessionId = trainingSessionId, WaitingEntryId = waitingEntryId, Seat = "Onsite", TravelAcknowledgment = travelAcknowledgment };
 

@@ -916,7 +916,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
         }
 
         EnrollmentSettled = true;
-        _waitingEntries.Clear();
+        AdvanceWaitingList(now);
 
         return !MeetsMinimum && !HasBegun(now)
             ? Cancel(SessionCancellation.ByTheSystem(CancellationCause.BelowMinimum, now)).Bind(freeTheTrainer)
@@ -1016,12 +1016,11 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
             .Bind(EnsurePublished)
             .Tap(() =>
             {
-                // After the close the count can only fall. Preserve a reached minimum before
-                // the first departure. Only the worker may cancel and free the calendar (ADR 0161).
+                // Preserve a reached minimum before the first departure. Only the worker may
+                // cancel and free the calendar (ADR 0161).
                 if (!EnrollmentSettled && EnrollmentPeriod!.HasClosedAt(now) && MeetsMinimum)
                 {
                     EnrollmentSettled = true;
-                    _waitingEntries.Clear();
                 }
 
                 Occupancy = Occupancy.WithOneFewer(choice);

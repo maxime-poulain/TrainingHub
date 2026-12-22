@@ -507,6 +507,8 @@ public static class SchedulingToHttpMappings
             Id = entry.Id,
             TrainingId = entry.TrainingId,
             ExpiresAt = entry.ExpiresAt,
+            LateInvitation = entry.LateInvitation,
+            Remote = entry.Remote,
             AmountIncludingVat = entry.AmountIncludingVat,
             Occurrences = [.. entry.Occurrences.Select(occurrence => occurrence.ToHttp())]
         };

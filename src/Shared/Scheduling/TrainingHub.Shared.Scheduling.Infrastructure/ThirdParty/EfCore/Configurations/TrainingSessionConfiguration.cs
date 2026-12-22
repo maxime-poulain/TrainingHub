@@ -28,6 +28,13 @@ public sealed class TrainingSessionConfiguration : AggregateRootTypeConfiguratio
     protected override void ConfigureAggregate(EntityTypeBuilder<TrainingSession> builder)
     {
         builder.ToTable("TrainingSession");
+        builder.HasMany(session => session.LateApprovals)
+            .WithOne()
+            .HasForeignKey("TrainingSessionId")
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(session => session.LateApprovals).AutoInclude();
+
         builder.HasMany(session => session.WaitingEntries)
             .WithOne()
             .HasForeignKey("TrainingSessionId")

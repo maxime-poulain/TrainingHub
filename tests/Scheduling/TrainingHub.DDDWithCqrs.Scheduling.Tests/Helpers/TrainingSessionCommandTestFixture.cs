@@ -51,6 +51,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.P
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RemoveOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RescheduleOccurrence;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.InviteAfterClose;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetById;
@@ -296,6 +297,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             RescheduleTrainingOccurrenceCommand reschedule => await new RescheduleTrainingOccurrenceCommandHandler(
                 sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Moments.Now), unitOfWork)
                 .Handle(reschedule, CancellationToken.None),
+            InviteAfterCloseCommand invite => await new InviteAfterCloseCommandHandler(
+                sessions, caller, new FixedClock(Now), unitOfWork)
+                .Handle(invite, CancellationToken.None),
             UnpublishTrainingSessionCommand unpublish => await new UnpublishTrainingSessionCommandHandler(
                 sessions, caller, new FixedClock(Moments.Now), unitOfWork)
                 .Handle(unpublish, CancellationToken.None),
@@ -307,7 +311,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 .Handle(reinstate, CancellationToken.None),
             EnrollInTrainingSessionCommand enroll => await new EnrollInTrainingSessionCommandHandler(
                 sessions, new EnrollmentRepository(context), new Verification(MemberIsVerified),
-                new TrainingTitles(_trainingTitles), member, new FixedClock(Moments.Now), unitOfWork)
+                new TrainingTitles(_trainingTitles), member, new FixedClock(Now), unitOfWork)
                 .Handle(enroll, CancellationToken.None),
             ReportAbsenceCommand report => await new ReportAbsenceCommandHandler(
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)

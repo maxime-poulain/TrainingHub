@@ -1,5 +1,6 @@
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
@@ -9,11 +10,83 @@ public sealed partial class TrainingSession
 {
     private readonly List<WaitingEntry> _waitingEntries = [];
 
-    /// <summary>Active requests only. A member rejoining receives a new identity and goes to the back.</summary>
+    private readonly List<LateApproval> _lateApprovals = [];
+
+    /// <summary>Recorded exceptions, including those whose offers are no longer live.</summary>
+    public IReadOnlyCollection<LateApproval> LateApprovals => _lateApprovals.AsReadOnly();
+
+    /// <summary>Requests, including priority retained at closing. A member rejoining receives a new identity and goes to the back.</summary>
     public IReadOnlyCollection<WaitingEntry> WaitingEntries => _waitingEntries.AsReadOnly();
 
     /// <summary>The last position assigned under the session's row version.</summary>
     public long LastWaitingPosition { get; private set; }
+
+    /// <summary>
+    /// Reserves one place after closing. A null member selects the oldest outstanding request.
+    /// The caller's ownership is checked by the application before this decision.
+    /// </summary>
+    public Result InviteAfterClose(UserId? member, DeliveryChoice choice, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+        return EnsurePublished()
+            .Bind(EnsureItTakesNewParticipants)
+            .Bind(() => EnsureLateAdmission(now))
+            .Bind(() => EnsureTheSeatIsOffered(choice))
+            .Bind(() => EnsureRoomForEveryOccurrence(choice, now))
+            .Bind(() => InviteNext(member, choice, now));
+    }
+
+    private Result EnsureLateAdmission(DateTimeOffset now)
+        => EnrollmentPeriod is not null && EnrollmentPeriod.HasClosedAt(now)
+            && (EnrollmentSettled || MeetsMinimum) && FirstScheduledStart > now && !HasBegun(now)
+            ? Result.Success()
+            : Result.Failure(TrainingSessionErrorCodes.LateAdmissionUnavailable,
+                "Late admission requires a successful close and a future start.");
+
+    private Result InviteNext(UserId? member, DeliveryChoice choice, DateTimeOffset now)
+    {
+        var next = choice == DeliveryChoice.Onsite
+            ? _waitingEntries.Where(HasPriority).MinBy(entry => entry.Position)
+            : null;
+        // An unsolicited remote offer must never erase a member's priority for the room.
+        if ((next is not null && member is not null && next.Member != member)
+            || (choice == DeliveryChoice.Remote && _waitingEntries.Exists(entry => entry.Member == member && HasPriority(entry))))
+        {
+            return Result.Failure(TrainingSessionErrorCodes.WaitingPriority, "Invite the next waiting member first.");
+        }
+
+        var recipient = next?.Member ?? member;
+        if (recipient is null)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.NobodyWaiting, "Nobody is waiting.");
+        }
+
+        if (_waitingEntries.Exists(entry => entry.Member == recipient && entry.ExpiresAt > now))
+        {
+            return Result.Failure(TrainingSessionErrorCodes.SeatsExhausted, "This member already has a reservation.");
+        }
+
+        var start = FirstScheduledStart!.Value;
+        var deadline = start - now > TimeSpan.FromHours(24) ? now.AddHours(24) : start;
+        return EnrollmentPeriod.Create(now, deadline).Match(period =>
+        {
+            // As with a post-close withdrawal, settle the reached minimum before changing anything.
+            EnrollmentSettled = true;
+            AdvanceWaitingList(now);
+            _waitingEntries.RemoveAll(item => item.Member == recipient);
+            // Give the invitation a new identity. A link from before closing can never accept it.
+            var offer = WaitingEntry.Join(recipient, ++LastWaitingPosition);
+            offer.OfferUntil(deadline);
+            _waitingEntries.Add(offer);
+            _lateApprovals.Add(LateApproval.For(offer, choice, TrainerId, now));
+            AddDomainEvent(new SeatOfferedDomainEvent(Id, offer.Id, recipient, period));
+            return Result.Success();
+        }, Result.Failure);
+    }
+
+    // An ordinary offer cut short by closing preserves the member's place, never its link.
+    private bool HasPriority(WaitingEntry entry)
+        => entry.ExpiresAt is null || entry.ExpiresAt == EnrollmentPeriod!.ClosesAt;
 
     internal Result JoinWaitingList(UserId member, DateTimeOffset now)
     {
@@ -56,7 +129,8 @@ public sealed partial class TrainingSession
         return Result.Success();
     }
 
-    internal Result TakeOfferedSeat(UserId member, WaitingEntryId entryId, DateTimeOffset now, Func<Result> checkAvailability)
+    internal Result TakeOfferedSeat(UserId member, WaitingEntryId entryId, EnrollmentId enrollmentId,
+        DateTimeOffset now, Func<Result> checkAvailability)
     {
         var entry = _waitingEntries.Find(item => item.Member == member && item.Id == entryId);
         if (entry?.ExpiresAt is null)
@@ -69,18 +143,21 @@ public sealed partial class TrainingSession
             return Result.Failure(TrainingSessionErrorCodes.OfferExpired, "This offer has expired.");
         }
 
+        var approval = _lateApprovals.Find(item => item.OfferId == entryId);
+        var choice = approval?.Seat ?? DeliveryChoice.Onsite;
         return EnsurePublished()
             .Bind(EnsureItTakesNewParticipants)
-            .Bind(() => EnsureEnrollmentIsOpen(now))
-            .Bind(() => EnsureTheSeatIsOffered(DeliveryChoice.Onsite))
-            .Bind(() => SeatsTakenAtTheFullestOccurrence() >= Delivery!.OnsiteCapacity!.Seats
+            .Bind(() => approval is null ? EnsureEnrollmentIsOpen(now) : EnsureLateAdmission(now))
+            .Bind(() => EnsureTheSeatIsOffered(choice))
+            .Bind(() => choice == DeliveryChoice.Onsite && FreePlaces < ReservedOnsite(now)
                 ? Result.Failure(TrainingSessionErrorCodes.SeatsExhausted, "There is no seat left.")
                 : Result.Success())
             .Bind(checkAvailability)
             .Tap(() =>
             {
+                approval?.Accept(enrollmentId, now);
                 _waitingEntries.Remove(entry);
-                TakeSeat(DeliveryChoice.Onsite);
+                TakeSeat(choice);
                 AdvanceWaitingList(now);
             });
     }
@@ -99,12 +176,21 @@ public sealed partial class TrainingSession
         HasEverHadAnEnrollment = true;
     }
 
+    private int ReservedOnsite(DateTimeOffset now)
+        => _waitingEntries.Count(entry => entry.ExpiresAt > now &&
+            !_lateApprovals.Exists(item => item.OfferId == entry.Id && item.Seat == DeliveryChoice.Remote));
+
     // Until a late worker advances the list, a waiting successor already has priority over a walk-in.
     private int ProtectedPlaces(DateTimeOffset now)
     {
-        if (_waitingEntries.Count == 0 || EnrollmentPeriod is null || EnrollmentPeriod.HasClosedAt(now))
+        if (_waitingEntries.Count == 0 || EnrollmentPeriod is null)
         {
             return 0;
+        }
+
+        if (EnrollmentPeriod.HasClosedAt(now))
+        {
+            return ReservedOnsite(now);
         }
 
         var eligible = _waitingEntries.Count(entry => entry.ExpiresAt is null || entry.ExpiresAt > now);
@@ -123,9 +209,15 @@ public sealed partial class TrainingSession
         }
 
         if (Status != TrainingSessionStatus.Published || KeptForItsParticipants
-            || EnrollmentPeriod is null || EnrollmentPeriod.HasClosedAt(now))
+            || EnrollmentPeriod is null || HasBegun(now))
         {
             _waitingEntries.Clear();
+            return;
+        }
+
+        if (EnrollmentPeriod.HasClosedAt(now))
+        {
+            _waitingEntries.RemoveAll(entry => !HasPriority(entry) && entry.ExpiresAt <= now);
             return;
         }
 

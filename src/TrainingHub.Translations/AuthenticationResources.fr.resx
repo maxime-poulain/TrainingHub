@@ -282,4 +282,7 @@
   <data name="ChangePasswordFailedRetry" xml:space="preserve">
     <value>Votre mot de passe n'a pas pu être changé. Veuillez réessayer.</value>
   </data>
+  <data name="InvitationReference" xml:space="preserve">
+    <value>Votre référence de membre à transmettre en privé au formateur pour une invitation</value>
+  </data>
 </root>
