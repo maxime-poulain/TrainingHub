@@ -95,6 +95,8 @@ public static class AttendanceLookupProjections
             TrainingTitle = titles.GetValueOrDefault(mark.TrainingId.Value),
             StartsAt = mark.Schedule.StartsAt,
             EndsAt = mark.Schedule.EndsAt,
+            Times = AttendanceSheetProjections.ToTimes(mark.Times),
+            AttendedMinutes = mark.AttendedMinutes,
             Mark = mark.Mark.Name,
             CanCorrect = AttendanceMark.CanCorrectAsAdministrator(mark.Schedule, mark.Outcome, now)
         });

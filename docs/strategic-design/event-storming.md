@@ -655,6 +655,7 @@ the reschedule notice. The reason for the absence stays private.
 | Give back an erased account's seats *(Identity's fact)* | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | A confirmed enrollment in a published session that has not begun | *(none, deliberately: the member chose nothing)* | — | — |
 | Review retained enrollments nightly (RET-05) | `Enrollment` | At or beyond the 24-month operational cutoff, count each retained enrollment once, including sessions on hold. Among them, count those 31 days past it that still name their participant: due for unlinking outside held sessions, and held apart. Count enrollments with no known end apart. Preserve financial evidence. | *(none)* | Log the totals without identifiers. | `ParticipantRetentionWorker` |
 | Clean expired participant data nightly *(retention worker)* (RET-04) | `AttendanceSheet` and `Enrollment` | Only once a deployment turns `ReportOnly` off, and never in a held session. At 12 months remove evaluations, revisions, observations and outcome text, and a refusal's motive and explanation. At 24 months remove attendance entries, corrections and linked occurrence reminders. 31 days after the end of the 24 months that follow the enrollment's end, unlink its participant and clear its discipline details (ADR 0184), while RET-01 hides it from 24 months. Keep the outcome, every enrollment, its agreed price, seat changes and refund evidence | *(none)* | Log counts without identifiers. Retry a failed batch row by row; only a row that fails again waits for the next pass | `ParticipantRetentionWorker`, `ParticipantRetentionBatch` |
+| Record or correct attendance times | `AttendanceSheet` | Record visits at minute precision. Reject overlapping visits and subtract only overlapping portions of known breaks. Apply the trainer or administrative window and retain corrections privately (ATT-32) | *(none)* | — | — |
 | Open an attendance sheet | `AttendanceSheet` | The session trainer can open a sheet for a started occurrence. After cancellation, only an existing sheet can be reopened. Repeated requests leave it unchanged. Another trainer’s session or an unknown occurrence returns 404 (ATT-15 to ATT-17, ATT-22) | *(none)* | — | — |
 | Print a statement (ENR-51) | `Enrollment` and `AttendanceSheet` | Read current Present and Late marks on retained days confirmed given. Corrections change the revision on the next issue | *(none)* | — | — |
 | Evaluate an attendee | `AttendanceSheet` | Owner, present or late, before the seven-day deadline. Keep each revision. Scores below 6 and Other require a comment (EVA-01 to EVA-04). | *(none)* | Recompute the mean on read from recorded scores (EVA-05) | — |
@@ -721,7 +722,8 @@ And the notices are written by consumers of Scheduling's own facts, after the co
 The owner opens one enrollment. Scheduling reads the current marks for that enrollment,
 omits private observations and counts each eligible occurrence once (ENR-57).
 A correction changes the next read. An interruption can accompany a mark and adds
-no extra class. TrainingHub records no verified minutes per participant.
+no extra class. Only complete observations for retained Given classes contribute to the verified
+minutes shown on the statement and in the participation summary (ATT-32).
 
 ### Participant history
 

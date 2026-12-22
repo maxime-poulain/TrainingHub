@@ -469,4 +469,42 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
         (await _fixture.RunAsMemberAsync(service => service.RequestAttendanceReviewAsync(enrollment, day, request)))
             .ShouldContainError(ErrorCodes.NotFound);
     }
+
+    /// <summary>Both surfaces read the revised total and stale evidence never reaches the save.</summary>
+    [Fact]
+    public async Task RecordTime_RecalculatesAfterAnAdministrativeCorrection()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync("Ada", "Lovelace");
+        _fixture.Now = AfterTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var sheet = (await GetAsync(session, day)).ShouldBeSuccess();
+        var enrollment = sheet.Entries.Single().EnrollmentId;
+        (await MarkAsync(session, day, enrollment, "Late")).ShouldBeSuccess();
+        var request = new AttendanceTimeRequest
+        {
+            ExpectedRevision = 0,
+            Visits = [new() { From = sheet.StartsAt.AddMinutes(20), Until = sheet.EndsAt.AddMinutes(-30) }],
+            ActualEnd = sheet.EndsAt
+        };
+
+        (await _fixture.RunAttendanceAsync(service => service.RecordTimeAsync(session, day, enrollment, request))).ShouldBeSuccess();
+        (await GetAsync(session, day)).ShouldBeSuccess().Entries.Single().AttendedMinutes.Should().BeNull();
+        _fixture.Now = sheet.RecordingClosesAt;
+        var correction = new CorrectAttendanceTimeRequest
+        {
+            Reason = "Verified the break",
+            Time = new AttendanceTimeRequest
+            {
+                ExpectedRevision = 1,
+                Visits = request.Visits,
+                Breaks = [new() { From = sheet.StartsAt.AddMinutes(60), Until = sheet.StartsAt.AddMinutes(75) }],
+                ActualEnd = sheet.EndsAt
+            }
+        };
+        (await _fixture.CorrectTimeAsync(day, enrollment, correction)).ShouldBeSuccess();
+        (await _fixture.CorrectTimeAsync(day, enrollment, correction, saveFails: new InvalidOperationException())).ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        var revised = (await GetAsync(session, day)).ShouldBeSuccess().Entries.Single();
+        revised.AttendedMinutes.Should().Be(115);
+        revised.Times.Select(time => time.IsAdministrative).Should().Equal(false, true);
+    }
 }

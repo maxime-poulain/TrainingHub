@@ -1169,4 +1169,42 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         updated.GetProperty("statement").GetProperty("occurrences")[0].GetProperty("mark").GetString().Should().Be("Present");
         updated.GetRawText().Should().NotContain(decision.reason);
     }
+
+    /// <summary>Both hosts attest observed minutes and withhold the private reasoning behind a correction.</summary>
+    [Fact]
+    public async Task AttendanceTimes_ReviseTheParticipantsStatement()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
+        var sheet = Sheet(sessionId, dayId);
+        (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "Late" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var read = await trainer.GetFromJsonAsync<JsonElement>(sheet);
+        var start = read.GetProperty("startsAt").GetDateTimeOffset();
+        var actualEnd = read.GetProperty("endsAt").GetDateTimeOffset();
+        var visits = new[] { new { from = start.AddMinutes(1), until = start.AddMinutes(9) } };
+        var times = $"{sheet}/times/{enrollmentId}";
+        var request = new { visits, actualEnd, expectedRevision = 0, breaks = Array.Empty<object>() };
+        (await member.PutAsJsonAsync(times, request)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await trainer.PutAsJsonAsync(times, request)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PutAsJsonAsync(times, request)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await trainer.PostAsync($"{sheet}/close", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var detail = $"/Enrollment/{enrollmentId}";
+        var original = (await member.GetFromJsonAsync<JsonElement>(detail)).GetProperty("statement");
+        original.GetProperty("occurrences")[0].GetProperty("attendedMinutes").GetInt32().Should().Be(8);
+
+        var admin = await AuthHelper.SignInAsAdministratorAsync(Factory);
+        var url = $"/Administration/attendance/occurrences/{dayId}/enrollments/{enrollmentId}/time-corrections";
+        var breaks = new[] { new { from = start.AddMinutes(3), until = start.AddMinutes(5) } };
+        var correction = new { time = new { expectedRevision = 1, visits, breaks, actualEnd }, reason = "Private evidence" };
+        (await admin.PostAsJsonAsync(url, correction)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var result = await member.GetFromJsonAsync<JsonElement>(detail);
+        result.GetProperty("participation").GetProperty("attendedMinutes").GetInt32().Should().Be(6);
+        var revised = result.GetProperty("statement");
+        revised.GetProperty("revision").GetString().Should().NotBe(original.GetProperty("revision").GetString());
+        revised.GetRawText().Should().NotContain("Private evidence").And.NotContain("visits");
+        (await trainer.GetStringAsync(sheet)).Should().NotContain("Private evidence");
+    }
 }

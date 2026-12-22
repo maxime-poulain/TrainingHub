@@ -1,6 +1,8 @@
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Reviews;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.PersonalCalendars.GetByCurrentMember;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Absences;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectTime;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordTime;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetWaitingEntry;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.LeaveWaitingList;
@@ -894,4 +896,28 @@ public static class HttpToApplicationMappings
             Appeal = request.Appeal
         };
     }
+
+    /// <summary>Address the attendance times to the reviewed entry.</summary>
+    public static CorrectAttendanceTimeCommand ToCommand(this CorrectAttendanceTimeHttpRequest request,
+        Guid trainingOccurrenceId, Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new CorrectAttendanceTimeCommand
+        {
+            TrainingOccurrenceId = trainingOccurrenceId,
+            EnrollmentId = enrollmentId,
+            Time = request.ToTimeRequest()
+        };
+    }
+
+    /// <summary>Address the observed times to one participant.</summary>
+    public static RecordAttendanceTimeCommand ToCommand(this AttendanceTimeHttpRequest request,
+        Guid trainingSessionId, Guid trainingOccurrenceId, Guid enrollmentId)
+        => new()
+        {
+            TrainingSessionId = trainingSessionId,
+            TrainingOccurrenceId = trainingOccurrenceId,
+            EnrollmentId = enrollmentId,
+            Time = request.ToTimeRequest()
+        };
 }

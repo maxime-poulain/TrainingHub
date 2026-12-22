@@ -43,6 +43,8 @@ public static class SchedulingToHttpMappings
                     Seat = entry.Seat,
                     OfferSupport = entry.OfferSupport,
                     Mark = entry.Mark,
+                    AttendedMinutes = entry.AttendedMinutes,
+                    Times = entry.Times.ConvertAll(ToTime),
                     IsMarkLocked = entry.IsMarkLocked,
                     Corrections = [.. entry.Corrections.Select(change => new AttendanceCorrectionHttpResponse
                     {
@@ -187,6 +189,7 @@ public static class SchedulingToHttpMappings
             Participation = enrollment.Participation is { } summary
                 ? new EnrollmentParticipationSummaryHttpResponse
                 {
+                    AttendedMinutes = summary.AttendedMinutes,
                     Present = summary.Present,
                     Late = summary.Late,
                     Absent = summary.Absent,
@@ -208,6 +211,7 @@ public static class SchedulingToHttpMappings
                         .. statement.Occurrences.Select(day => new AttestedOccurrenceHttpResponse
                         {
                             StartsAt = day.StartsAt,
+                            AttendedMinutes = day.AttendedMinutes,
                             Mark = day.Mark
                         })
                     ]
@@ -463,6 +467,8 @@ public static class SchedulingToHttpMappings
             StartsAt = item.StartsAt,
             EndsAt = item.EndsAt,
             Mark = item.Mark,
+            AttendedMinutes = item.AttendedMinutes,
+            Times = item.Times.ConvertAll(ToTime),
             CanCorrect = item.CanCorrect
         })];
     }
@@ -560,4 +566,18 @@ public static class SchedulingToHttpMappings
             item.Firstname, item.Lastname, item.OriginalMark, item.CurrentMark, item.RequestedMark, item.RequestedAt,
             item.Appeal, item.CanApprove);
     }
+
+    private static AttendanceTimeHttpResponse ToTime(AttendanceTimeDto time)
+        => new()
+        {
+            Visits = time.Visits.ConvertAll(ToInterval),
+            Breaks = time.Breaks?.ConvertAll(ToInterval),
+            ActualEnd = time.ActualEnd,
+            ScheduledStart = time.ScheduledStart,
+            RecordedAt = time.RecordedAt,
+            IsAdministrative = time.IsAdministrative
+        };
+
+    private static AttendanceIntervalHttpResponse ToInterval(AttendanceIntervalDto interval)
+        => new() { From = interval.From, Until = interval.Until };
 }

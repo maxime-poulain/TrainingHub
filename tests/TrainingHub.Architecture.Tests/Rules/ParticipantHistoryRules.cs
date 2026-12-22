@@ -62,10 +62,16 @@ public sealed class ParticipantHistoryRules
             .Should().BeEquivalentTo("TrainingOccurrenceId", "StartsAt", "CurrentMark", "RequestedMark",
                 "RequestedAt", "ReviewedAt", "Accepted", "Appeal", "CanRequest");
         typeof(EnrollmentParticipationSummaryHttpResponse).GetProperties().Select(property => property.Name)
-            .Should().BeEquivalentTo("Present", "Late", "Absent", "Unknown", "Undelivered", "Pending", "Interrupted");
+            .Should().BeEquivalentTo("Present", "Late", "Absent", "Unknown", "Undelivered", "Pending", "Interrupted", "AttendedMinutes");
         typeof(AttendanceStatementHttpResponse).GetProperties().Select(property => property.Name)
             .Should().BeEquivalentTo("ParticipantName", "TrainingTitle", "IssuedAt", "Revision", "Occurrences");
         typeof(AttestedOccurrenceHttpResponse).GetProperties().Select(property => property.Name)
-            .Should().BeEquivalentTo("StartsAt", "Mark");
+            .Should().BeEquivalentTo("StartsAt", "Mark", "AttendedMinutes");
+
+        // ATT-32 exposes a nullable count alone. Private evidence must stay on the sheet.
+        typeof(EnrollmentParticipationSummaryHttpResponse).GetProperty("AttendedMinutes")!.PropertyType
+            .Should().Be(typeof(int?));
+        typeof(AttestedOccurrenceHttpResponse).GetProperty("AttendedMinutes")!.PropertyType
+            .Should().Be(typeof(int?));
     }
 }

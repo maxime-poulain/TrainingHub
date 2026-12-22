@@ -366,6 +366,32 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         return ReplaceEntry(index, entry.WithCorrection(mark, administratorId, now, reason));
     }
 
+    /// <summary>Record observations or correct an existing revision within the author's window.</summary>
+    public Result RecordTime(EnrollmentId enrollmentId, AttendanceTime time, int expectedRevision, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(enrollmentId);
+        ArgumentNullException.ThrowIfNull(time);
+        if (time.Schedule != Schedule || time.RecordedAt != now)
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.InvalidAttendanceTime, "Review the current occurrence times.");
+        }
+
+        if (time.Reason is null)
+        {
+            return ChangeEntry(enrollmentId, now, entry => entry.WithTime(time, expectedRevision));
+        }
+
+        var index = _entries.FindIndex(entry => entry.EnrollmentId == enrollmentId);
+        if (index < 0)
+        {
+            return Result.Failure(ErrorCodes.NotFound, "This enrollment has no attendance entry.");
+        }
+
+        return AttendanceMark.CanCorrectAsAdministrator(Schedule, Outcome, now)
+            ? ReplaceEntry(index, _entries[index].WithTime(time, expectedRevision))
+            : Result.Failure(AttendanceSheetErrorCodes.RecordingClosed, "Attendance recording is closed for this occurrence.");
+    }
+
     /// <summary>Append a private observation even for an absence, without assigning a score.</summary>
     public Result RecordObservation(EnrollmentId enrollmentId, string text, DateTimeOffset now)
     {

@@ -480,4 +480,5 @@
   <data name="AcceptRemoteOffer" xml:space="preserve">
     <value>Accepter et m’inscrire à distance</value>
   </data>
+  <data name="TimedStatementScope" xml:space="preserve"><value>Seuls les cours aux horaires attestés contribuent à la durée. Cette attestation ne certifie aucun résultat d’évaluation.</value></data>
 </root>

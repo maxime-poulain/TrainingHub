@@ -259,7 +259,22 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         var corrected = (await ReadAsync())!;
         corrected.Revision.Should().NotBe(statement.Revision);
         corrected.Occurrences.Single().Mark.Should().Be("Late");
+        corrected.Occurrences.Single().AttendedMinutes.Should().BeNull();
+        var time = new AttendanceTimeRequest
+        {
+            ExpectedRevision = 0,
+            Visits = [new() { From = day.StartsAt.AddMinutes(20), Until = day.EndsAt.AddMinutes(-30) }],
+            Breaks = [new() { From = day.StartsAt.AddHours(1), Until = day.StartsAt.AddMinutes(75) }],
+            ActualEnd = day.EndsAt
+        };
+        (await _fixture.RunAttendanceAsync(service => service.RecordTimeAsync(
+            session.Id, day.Id, enrollment.Id, time))).ShouldBeSuccess();
+        var timed = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollment.Id))).ShouldBeSuccess();
+        timed.Statement!.Revision.Should().NotBe(corrected.Revision);
+        timed.Statement.Occurrences.Single().AttendedMinutes.Should().Be(115);
+        timed.Participation!.AttendedMinutes.Should().Be(115);
         await MarkAsync("Absent");
+        (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollment.Id))).ShouldBeSuccess().Participation!.AttendedMinutes.Should().BeNull();
         (await ReadAsync()).Should().BeNull();
         await MarkAsync("Present");
         (await ReadAsync())!.Revision.Should().NotBe(statement.Revision);

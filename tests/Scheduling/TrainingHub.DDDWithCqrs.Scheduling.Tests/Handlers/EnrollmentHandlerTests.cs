@@ -1,5 +1,7 @@
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ExcludeEnrollment;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ReinstateEnrollment;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordTime;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
@@ -205,7 +207,27 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
         var corrected = (await ReadAsync())!;
         corrected.Revision.Should().NotBe(statement.Revision);
         corrected.Occurrences.Single().Mark.Should().Be("Late");
+        corrected.Occurrences.Single().AttendedMinutes.Should().BeNull();
+        var time = new AttendanceTimeRequest
+        {
+            ExpectedRevision = 0,
+            Visits = [new() { From = day.StartsAt.AddMinutes(20), Until = day.EndsAt.AddMinutes(-30) }],
+            Breaks = [new() { From = day.StartsAt.AddHours(1), Until = day.StartsAt.AddMinutes(75) }],
+            ActualEnd = day.EndsAt
+        };
+        (await _fixture.SendAsync(new RecordAttendanceTimeCommand
+        {
+            TrainingSessionId = session,
+            TrainingOccurrenceId = day.Id,
+            EnrollmentId = enroll.EnrollmentId,
+            Time = time
+        })).ShouldBeSuccess();
+        var timed = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        timed.Statement!.Revision.Should().NotBe(corrected.Revision);
+        timed.Statement.Occurrences.Single().AttendedMinutes.Should().Be(115);
+        timed.Participation!.AttendedMinutes.Should().Be(115);
         await MarkAsync("Absent");
+        (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!.Participation!.AttendedMinutes.Should().BeNull();
         (await ReadAsync()).Should().BeNull();
         await MarkAsync("Present");
         (await ReadAsync())!.Revision.Should().NotBe(statement.Revision);

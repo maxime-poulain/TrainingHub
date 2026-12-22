@@ -322,4 +322,15 @@ public static class HttpToApplicationMappings
         ArgumentNullException.ThrowIfNull(request);
         return new AttendanceReviewRequest(request.RequestedMark, request.Appeal);
     }
+
+    /// <summary>Map the reviewed attendance evidence.</summary>
+    public static CorrectAttendanceTimeRequest ToApplicationRequest(this CorrectAttendanceTimeHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return request.ToTimeRequest();
+    }
+
+    /// <summary>Map the observed times.</summary>
+    public static AttendanceTimeRequest ToApplicationRequest(this AttendanceTimeHttpRequest request)
+        => request.ToTimeRequest();
 }

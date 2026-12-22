@@ -51,7 +51,7 @@
             {
                 <MudText Typo="Typo.body2" Class="th-participation-interrupted">@L["ParticipationInterrupted", summary.Interrupted]</MudText>
             }
-            <MudText Typo="Typo.body2" Class="th-participation-minutes">@L["ParticipationMinutesUnknown"]</MudText>
+            <MudText Typo="Typo.body2" Class="th-participation-minutes">@(summary.AttendedMinutes is { } total ? Marks["VerifiedMinutes", total] : L["ParticipationMinutesUnknown"])</MudText>
         </MudPaper>
     }
     @if (_enrollment?.AttendanceReviews is { Count: > 0 } reviews)
@@ -113,10 +113,15 @@
                 <ul class="pl-4 my-2">
                     @foreach (var occurrence in statement.Occurrences)
                     {
-                        <li>@L["StatementLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), Marks[occurrence.Mark]]</li>
+                        <li>@L["StatementLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), Marks[occurrence.Mark]]
+                            @if (occurrence.AttendedMinutes is { } minutes)
+                            {
+                                <span class="th-statement-minutes">@Marks["VerifiedMinutes", minutes]</span>
+                            }
+                        </li>
                     }
                 </ul>
-                <MudText Typo="Typo.body2">@L["StatementScope"]</MudText>
+                <MudText Typo="Typo.body2">@L[statement.Occurrences.Any(day => day.AttendedMinutes.HasValue) ? "TimedStatementScope" : "StatementScope"]</MudText>
                 <MudText Typo="Typo.caption" HtmlTag="p" Class="mt-4">@L["StatementIssued", SessionTimes.Day(statement.IssuedAt)]</MudText>
                 <MudText Typo="Typo.caption" HtmlTag="p" Class="text-break">@L["StatementRevision", statement.Revision]</MudText>
             </article>

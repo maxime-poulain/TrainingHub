@@ -23,4 +23,10 @@ public sealed class ParticipantMarkDto
 
     /// <summary>Whether an administrator can correct the mark now.</summary>
     public required bool CanCorrect { get; init; }
+
+    /// <summary>Verified minutes from complete evidence only. Null when none are known.</summary>
+    public int? AttendedMinutes { get; init; }
+
+    /// <summary>Time revisions without account identifiers or confidential reasons.</summary>
+    public List<AttendanceTimeDto> Times { get; init; } = [];
 }

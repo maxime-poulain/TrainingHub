@@ -24,6 +24,8 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.G
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetSessionEvaluations;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordTime;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectTime;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordObservation;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.GetByOccurrence;
@@ -340,6 +342,12 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             EvaluateParticipantCommand evaluation => await new EvaluateParticipantCommandHandler(
                 sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(evaluation, CancellationToken.None),
+            RecordAttendanceTimeCommand time => await new RecordAttendanceTimeCommandHandler(
+                sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
+                .Handle(time, CancellationToken.None),
+            CorrectAttendanceTimeCommand revision => await new CorrectAttendanceTimeCommandHandler(
+                new AttendanceSheetRepository(context), unitOfWork, new SignedInMember(UserId.Generate(), null), new FixedClock(Now))
+                .Handle(revision, CancellationToken.None),
             RecordAttendanceObservationCommand observation => await new RecordAttendanceObservationCommandHandler(
                 sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(observation, CancellationToken.None),

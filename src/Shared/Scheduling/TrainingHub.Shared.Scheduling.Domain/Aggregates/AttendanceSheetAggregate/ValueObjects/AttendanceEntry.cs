@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -33,14 +34,25 @@ public sealed class AttendanceEntry : ValueObject
     /// <summary>The trainer's private observations, in write order.</summary>
     public IReadOnlyList<AttendanceObservation> Observations { get; private init; }
 
+    /// <summary>Evidence revisions in write order, including superseded values.</summary>
+    public IReadOnlyList<AttendanceTime> Times { get; private init; }
+
+    /// <summary>Only evidence for the current schedule and an attendee can support a duration.</summary>
+    public int? AttendedMinutes(OccurrenceSchedule schedule, OccurrenceOutcome? outcome)
+        => (Mark == AttendanceMark.Present || Mark == AttendanceMark.Late)
+           && outcome?.Kind is null or OccurrenceOutcome.GivenName
+           && Times.Count > 0 && Times[^1].Schedule == schedule ? Times[^1].Minutes : null;
+
     private AttendanceEntry(EnrollmentId enrollmentId, DeliveryChoice seat, AttendanceMark mark,
-        IReadOnlyList<AttendanceCorrection> corrections, IReadOnlyList<AttendanceObservation> observations)
+        IReadOnlyList<AttendanceCorrection> corrections, IReadOnlyList<AttendanceObservation> observations,
+        IReadOnlyList<AttendanceTime> times)
     {
         EnrollmentId = enrollmentId;
         Seat = seat;
         Mark = mark;
         Corrections = corrections;
         Observations = observations;
+        Times = times;
     }
 
     /// <summary>
@@ -54,7 +66,7 @@ public sealed class AttendanceEntry : ValueObject
         ArgumentNullException.ThrowIfNull(enrollmentId);
         ArgumentNullException.ThrowIfNull(seat);
 
-        return new AttendanceEntry(enrollmentId, seat, AttendanceMark.NotRecorded, [], []);
+        return new AttendanceEntry(enrollmentId, seat, AttendanceMark.NotRecorded, [], [], []);
     }
 
     /// <summary>
@@ -65,9 +77,11 @@ public sealed class AttendanceEntry : ValueObject
     /// <param name="markName">The name of the mark the line was left with.</param>
     /// <param name="corrections">The recorded changes, absent on older sheets.</param>
     /// <param name="observations">The trainer's observations, absent on older sheets.</param>
+    /// <param name="times">Observed attendance revisions.</param>
     /// <returns>The line or the reason its recorded history is invalid.</returns>
     public static Result<AttendanceEntry> Create(EnrollmentId enrollmentId, DeliveryChoice seat, string markName,
-        IReadOnlyList<AttendanceCorrection>? corrections = null, IReadOnlyList<AttendanceObservation>? observations = null)
+        IReadOnlyList<AttendanceCorrection>? corrections = null, IReadOnlyList<AttendanceObservation>? observations = null,
+        IReadOnlyList<AttendanceTime>? times = null)
     {
         ArgumentNullException.ThrowIfNull(enrollmentId);
         ArgumentNullException.ThrowIfNull(seat);
@@ -86,10 +100,11 @@ public sealed class AttendanceEntry : ValueObject
                 expected = correction.PreviousMark;
             }
 
-            return mark == AttendanceMark.NotRecorded && observations is { Count: > 0 }
+            return mark == AttendanceMark.NotRecorded && (observations is { Count: > 0 } || times is { Count: > 0 })
                 ? MissingMark()
                 : Result<AttendanceEntry>.Success(new AttendanceEntry(enrollmentId, seat, mark,
-                    Array.AsReadOnly(corrections?.ToArray() ?? []), Array.AsReadOnly(observations?.ToArray() ?? [])));
+                    Array.AsReadOnly(corrections?.ToArray() ?? []), Array.AsReadOnly(observations?.ToArray() ?? []),
+                    Array.AsReadOnly(times?.ToArray() ?? [])));
         });
     }
 
@@ -112,7 +127,7 @@ public sealed class AttendanceEntry : ValueObject
         }
 
         return Mark == AttendanceMark.NotRecorded
-            ? Result<AttendanceEntry>.Success(new AttendanceEntry(EnrollmentId, Seat, mark, Corrections, Observations))
+            ? Result<AttendanceEntry>.Success(new AttendanceEntry(EnrollmentId, Seat, mark, Corrections, Observations, Times))
             : WithCorrection(mark, author, now, null);
     }
 
@@ -120,10 +135,42 @@ public sealed class AttendanceEntry : ValueObject
         AttendanceCorrectionReason? reason)
         => AttendanceCorrection.Create(Mark, mark, author, now, reason).Bind(correction =>
                 Result<AttendanceEntry>.Success(new AttendanceEntry(EnrollmentId, Seat, mark,
-                    Array.AsReadOnly<AttendanceCorrection>([.. Corrections, correction]), Observations)));
+                    Array.AsReadOnly<AttendanceCorrection>([.. Corrections, correction]), Observations, Times)));
+
+    internal Result<AttendanceEntry> WithTime(AttendanceTime time, int expectedRevision)
+    {
+        if (expectedRevision != Times.Count)
+        {
+            return Result<AttendanceEntry>.Failure(ErrorCodes.ConcurrencyConflict,
+                "Review the latest attendance times before changing them.");
+        }
+
+        if (Mark != AttendanceMark.Present && Mark != AttendanceMark.Late)
+        {
+            return Result<AttendanceEntry>.Failure(AttendanceSheetErrorCodes.AttendanceRequired,
+                "Record a present or late mark before recording times.");
+        }
+
+        if (time.Reason is null && (IsMarkLocked || (Times.Count > 0 && Times[^1].Reason is not null)))
+        {
+            return Result<AttendanceEntry>.Failure(AttendanceSheetErrorCodes.MarkLocked,
+                "Only an administrator can revise this entry.");
+        }
+
+        if (Times.Count == 0 && (time.Reason is not null || time.Visits.Count == 0))
+        {
+            return Result<AttendanceEntry>.Failure(AttendanceSheetErrorCodes.InvalidAttendanceTime,
+                "The trainer must record an arrival or departure first.");
+        }
+
+        return Result<AttendanceEntry>.Success(Times.Count > 0 && Times[^1].SameEvidence(time)
+            ? this
+            : new AttendanceEntry(EnrollmentId, Seat, Mark, Corrections, Observations,
+                Array.AsReadOnly<AttendanceTime>([.. Times, time])));
+    }
 
     internal AttendanceEntry WithoutObservations()
-        => Observations.Count == 0 ? this : new AttendanceEntry(EnrollmentId, Seat, Mark, Corrections, []);
+        => Observations.Count == 0 ? this : new AttendanceEntry(EnrollmentId, Seat, Mark, Corrections, [], Times);
 
     internal Result<AttendanceEntry> WithObservation(string text, DateTimeOffset now)
         => Mark == AttendanceMark.NotRecorded
@@ -132,7 +179,7 @@ public sealed class AttendanceEntry : ValueObject
                 Result<AttendanceEntry>.Success(Observations.Count > 0 && Observations[^1].Text == observation.Text
                     ? this
                     : new AttendanceEntry(EnrollmentId, Seat, Mark, Corrections,
-                        Array.AsReadOnly<AttendanceObservation>([.. Observations, observation]))));
+                        Array.AsReadOnly<AttendanceObservation>([.. Observations, observation]), Times)));
 
     private static Result<AttendanceEntry> MissingMark()
         => Result<AttendanceEntry>.Failure(AttendanceSheetErrorCodes.MarkRequired,
@@ -147,6 +194,11 @@ public sealed class AttendanceEntry : ValueObject
         foreach (var correction in Corrections)
         {
             yield return correction;
+        }
+
+        foreach (var time in Times)
+        {
+            yield return time;
         }
 
         foreach (var observation in Observations)

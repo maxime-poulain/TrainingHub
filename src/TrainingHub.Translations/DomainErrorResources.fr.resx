@@ -280,7 +280,7 @@
     <value>La période d’évaluation est fermée pour cette séance.</value>
   </data>
   <data name="AttendanceSheet.AttendanceRequired" xml:space="preserve">
-    <value>Seuls les participants présents ou en retard peuvent être évalués.</value>
+    <value>Indiquez que la personne est présente ou en retard avant de saisir ses horaires de présence ou son évaluation.</value>
   </data>
   <data name="Enrollment.InvalidMotive" xml:space="preserve">
     <value>Choisissez un motif dans la liste.</value>
@@ -364,4 +364,5 @@
   <data name="AttendanceSheet.InvalidReview" xml:space="preserve">
     <value>Choisissez une autre présence et vérifiez les données de la demande.</value>
   </data>
+  <data name="AttendanceSheet.InvalidAttendanceTime" xml:space="preserve"><value>Vérifiez l’ordre des présences et des pauses pendant le cours, à la minute près. Saisissez seulement les heures déjà observées.</value></data>
 </root>

@@ -601,4 +601,17 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new SignedInMember(Administrator, null), new FixedClock(Now));
         return await service.CorrectTaughtMinutesAsync(occurrenceId, request);
     }
+
+    /// <summary>Correct attendance times as a separate account with no trainer identity.</summary>
+    public async Task<Result> CorrectTimeAsync(Guid occurrenceId, Guid enrollmentId, CorrectAttendanceTimeRequest request,
+        Exception? saveFails = null)
+    {
+        await using var context = _store.OpenSession();
+        ISchedulingUnitOfWork unitOfWork = saveFails is null
+            ? new SchedulingUnitOfWork(context)
+            : new FailingUnitOfWork(saveFails);
+        var service = new AttendanceCorrectionApplicationService(new AttendanceSheetRepository(context), unitOfWork,
+            new SignedInMember(Administrator, null), new FixedClock(Now));
+        return await service.CorrectTimeAsync(occurrenceId, enrollmentId, request);
+    }
 }

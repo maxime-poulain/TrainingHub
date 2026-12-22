@@ -187,7 +187,8 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         var summary = updated.GetProperty("participation");
         summary.GetProperty("present").GetInt32().Should().Be(1);
         summary.EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo(
-            "present", "late", "absent", "unknown", "undelivered", "pending", "interrupted");
+            "present", "late", "absent", "unknown", "undelivered", "pending", "interrupted", "attendedMinutes");
+        summary.GetProperty("attendedMinutes").ValueKind.Should().Be(JsonValueKind.Null);
         var statement = updated.GetProperty("statement");
         statement.GetProperty("participantName").GetString().Should().StartWith("Ada ");
         statement.GetProperty("trainingTitle").GetString().Should().Be("Practical DDD");
@@ -195,7 +196,8 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         statement.GetProperty("issuedAt").GetDateTimeOffset().Should().BeOnOrAfter(requestedAt).And.BeOnOrBefore(Factory.Clock.GetUtcNow());
         var attested = statement.GetProperty("occurrences").EnumerateArray().Should().ContainSingle().Subject;
         attested.GetProperty("mark").GetString().Should().Be("Present");
-        attested.EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo("startsAt", "mark");
+        attested.EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo("startsAt", "mark", "attendedMinutes");
+        attested.GetProperty("attendedMinutes").ValueKind.Should().Be(JsonValueKind.Null);
         var listed = (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine")).GetProperty("items")[0];
         (listed.TryGetProperty("participation", out var counts) && counts.ValueKind != JsonValueKind.Null).Should().BeFalse();
         (listed.TryGetProperty("statement", out var copy) && copy.ValueKind != JsonValueKind.Null).Should().BeFalse();

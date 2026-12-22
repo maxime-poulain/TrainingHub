@@ -480,4 +480,5 @@
   <data name="AcceptRemoteOffer" xml:space="preserve">
     <value>Accept and enroll remotely</value>
   </data>
+  <data name="TimedStatementScope" xml:space="preserve"><value>Only classes with verified times contribute minutes. This statement does not certify assessment results.</value></data>
 </root>

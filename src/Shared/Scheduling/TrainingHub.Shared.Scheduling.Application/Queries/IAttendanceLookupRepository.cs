@@ -44,6 +44,12 @@ public sealed class RecordedAttendance
     /// <summary>What became of the occurrence.</summary>
     public OccurrenceOutcome? Outcome { get; init; }
 
+    /// <summary>The participant's time evidence.</summary>
+    public IReadOnlyList<AttendanceTime> Times { get; init; } = [];
+
+    /// <summary>Current duration when established.</summary>
+    public int? AttendedMinutes { get; init; }
+
     /// <summary>The current mark alone.</summary>
     public required AttendanceMark Mark { get; init; }
 }
