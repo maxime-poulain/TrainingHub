@@ -262,7 +262,8 @@ The build enforces the style, so match what is there rather than normalizing it.
 - **What is exempt is exempt by name** (ADR 0066). A name from outside the repository keeps its
   spelling (`Color`, `IPipelineBehavior`); the records merged before ADR 0064 keep theirs; every file
   the rule leaves unread is declared in `AmericanSpellingRules` with its reason. A vendored skill's
-  `SKILL.md` is one of them, recognized by the `LICENSE.txt` beside it.
+  `SKILL.md` is one of them, recognized by the `LICENSE.txt` beside it. A word a published format spells
+  its own way is skipped as a literal of `WordsOfAFormat`, and the rest of its line is read (ADR 0201).
 
 ## Git and GitHub
 

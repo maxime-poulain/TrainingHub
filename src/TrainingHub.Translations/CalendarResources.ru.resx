@@ -153,4 +153,37 @@
   <data name="ClearFilters" xml:space="preserve">
     <value>Сбросить фильтры</value>
   </data>
+  <data name="FileAwaitingDate" xml:space="preserve">
+    <value>Дата уточняется: {0}</value>
+  </data>
+  <data name="FileCanceled" xml:space="preserve">
+    <value>Отменено: {0}</value>
+  </data>
+  <data name="FileGivenUp" xml:space="preserve">
+    <value>Больше не в вашем расписании: {0}</value>
+  </data>
+  <data name="FileOnBreak" xml:space="preserve">
+    <value>Перерыв в обучении: {0}</value>
+  </data>
+  <data name="FileBreakSlot" xml:space="preserve">
+    <value>У вас перерыв на это занятие. Место остаётся за вами.</value>
+  </data>
+  <data name="FileFormerSlot" xml:space="preserve">
+    <value>Это время больше не занято.</value>
+  </data>
+  <data name="FileDetails" xml:space="preserve">
+    <value>Подробности в разделе «Моё расписание» на TrainingHub.</value>
+  </data>
+  <data name="Export" xml:space="preserve">
+    <value>Скачать файл календаря</value>
+  </data>
+  <data name="ExportHint" xml:space="preserve">
+    <value>Импортируйте файл в свой календарь. В нём все ваши занятия независимо от фильтров. После изменений скачайте и импортируйте его снова, чтобы обновить их.</value>
+  </data>
+  <data name="ExportNothing" xml:space="preserve">
+    <value>Пока нет занятий для файла календаря.</value>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>Не удалось скачать файл календаря. Попробуйте ещё раз.</value>
+  </data>
 </root>

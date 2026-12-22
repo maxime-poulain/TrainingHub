@@ -383,6 +383,20 @@ public sealed partial class AmericanSpellingRules
                            "rule (ADR 0088)",
         };
 
+    /// <summary>
+    /// The words of a published format this repository has to write as the format spells them.
+    /// </summary>
+    /// <remarks>
+    /// Keyed by the quoted literal rather than by a file, so that the sentences beside it stay
+    /// governed. A program that reads the format recognizes that spelling and no other.
+    /// </remarks>
+    private static readonly IReadOnlyDictionary<string, string> WordsOfAFormat =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["\"CANCELLED\""] = "the status of a canceled event in an iCalendar file (RFC 5545, ADR 0201)",
+            ["STATUS:CANCELLED"] = "the same status as the file carries it, in a test or a record (ADR 0201)",
+        };
+
     /// <summary>The file that declares the list above, and therefore has to hold every word in it.</summary>
     private const string ThisRule = "tests/TrainingHub.Architecture.Tests/Rules/AmericanSpellingRules.cs";
 
@@ -409,6 +423,8 @@ public sealed partial class AmericanSpellingRules
     [Fact]
     [ArchitectureRule("0064",
         "American English is this repository's spelling, in identifiers, in prose and in the records alike")]
+    [ArchitectureRule("0201",
+        "the spelling rule lets the format keep its own word: it skips that literal and still reads the rest of the line")]
     public void EveryWordThisRepositoryWrites_UsesAmericanSpelling() =>
         GovernedFiles()
             .Selected("written file")
@@ -525,7 +541,10 @@ public sealed partial class AmericanSpellingRules
                 continue;
             }
 
-            foreach (var (written, folded) in Words(line))
+            var governed = WordsOfAFormat.Keys.Aggregate(
+                line, (text, literal) => text.Replace(literal, string.Empty, StringComparison.Ordinal));
+
+            foreach (var (written, folded) in Words(governed))
             {
                 if (BritishToAmerican.TryGetValue(folded, out var american))
                 {

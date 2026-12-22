@@ -8,4 +8,10 @@ public interface IPersonalCalendarQuery
 {
     /// <summary>Return appointments in chronological order, then occurrences awaiting a date.</summary>
     Task<PagedResult<PersonalCalendarEntryDto>> GetAsync(ICurrentUserService caller, PageRequest paging, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Return every commitment <see cref="GetAsync"/> shows, whatever its page, and those the caller
+    /// has lost, so that a file already imported can be corrected (CAL-13, CAL-16).
+    /// </summary>
+    Task<PersonalCalendarExportDto> GetExportAsync(ICurrentUserService caller, CancellationToken cancellationToken);
 }

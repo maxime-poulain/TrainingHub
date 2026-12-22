@@ -153,4 +153,37 @@
   <data name="ClearFilters" xml:space="preserve">
     <value>Clear filters</value>
   </data>
+  <data name="FileAwaitingDate" xml:space="preserve">
+    <value>New date pending: {0}</value>
+  </data>
+  <data name="FileCanceled" xml:space="preserve">
+    <value>Canceled: {0}</value>
+  </data>
+  <data name="FileGivenUp" xml:space="preserve">
+    <value>No longer in your commitments: {0}</value>
+  </data>
+  <data name="FileOnBreak" xml:space="preserve">
+    <value>On break: {0}</value>
+  </data>
+  <data name="FileBreakSlot" xml:space="preserve">
+    <value>You are on break for this class. Your seat is kept.</value>
+  </data>
+  <data name="FileFormerSlot" xml:space="preserve">
+    <value>This time is no longer an appointment.</value>
+  </data>
+  <data name="FileDetails" xml:space="preserve">
+    <value>Open My commitments on TrainingHub for the details.</value>
+  </data>
+  <data name="Export" xml:space="preserve">
+    <value>Download calendar file</value>
+  </data>
+  <data name="ExportHint" xml:space="preserve">
+    <value>Import the file into your own calendar. It holds all your classes, whatever the filters. After a change, download and import it again to update them.</value>
+  </data>
+  <data name="ExportNothing" xml:space="preserve">
+    <value>There is no class to put in a calendar file yet.</value>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>The calendar file couldn’t be downloaded. Try again.</value>
+  </data>
 </root>

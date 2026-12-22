@@ -135,6 +135,46 @@ public sealed class PersonalCalendarTests : ComponentTest
         }
     }
 
+    /// <summary>The file goes to the browser as the server wrote it, one download at a time.</summary>
+    [Fact]
+    public void ExportHandsTheFileToTheBrowser()
+    {
+        Listing();
+        var answer = new TaskCompletionSource<FileResponse>();
+        _calendar.Setup(client => client.GetPersonalCalendarExportAsync()).Returns(answer.Task);
+        var saving = JSInterop.SetupModule("./calendar-file.js").SetupVoid("saveCalendar", _ => true).SetVoidResult();
+
+        var page = Render<PersonalCalendar>();
+        page.FindAll(".th-commitments-empty").Should().ContainSingle("a canceled class may still have to leave the member's own calendar");
+        page.Find(".th-commitments-export").Click();
+        page.Find(".th-commitments-export").HasAttribute("disabled").Should().BeTrue();
+        using var content = new MemoryStream("BEGIN:VCALENDAR"u8.ToArray());
+        answer.SetResult(new FileResponse(200, new Dictionary<string, IEnumerable<string>>(), content, null, null));
+
+        page.WaitForAssertion(() => saving.Invocations.Should().ContainSingle().Which.Arguments[0].Should().Be("my-commitments.ics"));
+        page.WaitForAssertion(() => page.Find(".th-commitments-export").HasAttribute("disabled").Should().BeFalse());
+        page.FindAll(".th-commitments-export-nothing, .th-commitments-export-failed").Should().BeEmpty();
+    }
+
+    /// <summary>Nothing to export is no failure, and a failure says what to do. Trying again clears both.</summary>
+    [Fact]
+    public void ExportSaysWhenThereIsNothingAndWhenItFailed()
+    {
+        Listing(Entry(Saturday));
+        _calendar.SetupSequence(client => client.GetPersonalCalendarExportAsync())
+            .ThrowsAsync(ApiExceptions.Bare(204))
+            .ThrowsAsync(ApiExceptions.Bare(500));
+
+        var page = Render<PersonalCalendar>();
+        page.Find(".th-commitments-export").Click();
+        page.WaitForAssertion(() => page.Find(".th-commitments-export-nothing").TextContent.Should().Contain("no class"));
+        page.Find(".th-commitments-export").Click();
+
+        page.WaitForAssertion(() => page.Find(".th-commitments-export-failed").TextContent.Should().Contain("Try again"));
+        page.FindAll(".th-commitments-export-nothing").Should().BeEmpty();
+        page.FindAll(".th-commitment").Should().ContainSingle("the list does not depend on the file");
+    }
+
     /// <summary>The day filter includes both bounds in Brussels. A pending class still follows the role filter.</summary>
     [Fact]
     public async Task FilteringUsesLocalDaysAndKeepsUndatedCommitments()

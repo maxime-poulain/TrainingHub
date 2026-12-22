@@ -100,6 +100,7 @@
         <ProjectReference Include="..\Catalog\TrainingHub.DDDWithCqrs.Catalog.Tests\TrainingHub.DDDWithCqrs.Catalog.Tests.csproj" />
         <ProjectReference Include="..\Scheduling\TrainingHub.DDD.Scheduling.Application.Tests\TrainingHub.DDD.Scheduling.Application.Tests.csproj" />
         <ProjectReference Include="..\Scheduling\TrainingHub.DDDWithCqrs.Scheduling.Tests\TrainingHub.DDDWithCqrs.Scheduling.Tests.csproj" />
+        <ProjectReference Include="..\Scheduling\TrainingHub.Shared.Scheduling.Api.Tests\TrainingHub.Shared.Scheduling.Api.Tests.csproj" />
         <ProjectReference Include="..\Scheduling\TrainingHub.Shared.Scheduling.Domain.Tests\TrainingHub.Shared.Scheduling.Domain.Tests.csproj" />
         <ProjectReference Include="..\Scheduling\TrainingHub.Shared.Scheduling.Infrastructure.Tests\TrainingHub.Shared.Scheduling.Infrastructure.Tests.csproj" />
         <ProjectReference Include="..\Scheduling\TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests\TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests.csproj" />

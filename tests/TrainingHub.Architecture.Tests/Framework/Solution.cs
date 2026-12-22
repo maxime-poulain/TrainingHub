@@ -22,6 +22,7 @@ using CqrsUnitSuite = TrainingHub.DDDWithCqrs.Catalog.Tests.Pagination.Paginatio
 using DomainSuite = TrainingHub.Shared.Catalog.Domain.Tests.Aggregates.TrainingAggregate.ValueObjects.AcquiredSkillsTests;
 using SchedulingDomainSuite = TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.TrainingSessionAggregate.TrainingSessionDraftTests;
 using CatalogApiSuite = TrainingHub.Shared.Catalog.Api.Tests.Contracts.CatalogSearchMappingsTests;
+using SchedulingApiSuite = TrainingHub.Shared.Scheduling.Api.Tests.Http.CommitmentCalendarFileTests;
 using CatalogInfrastructureSuite = TrainingHub.Shared.Catalog.Infrastructure.Tests.Search.SearchTermsTests;
 using SchedulingInfrastructureSuite = TrainingHub.Shared.Scheduling.Infrastructure.Tests.Repositories.TrainingSessionRepositoryTests;
 using SchedulingIntegrationSuite = TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests.Persistence.SchedulingPersistenceTests;
@@ -196,6 +197,7 @@ internal static class Solution
         typeof(CqrsSchedulingSuite).Assembly,
         typeof(SchedulingIntegrationSuite).Assembly,
         typeof(CatalogApiSuite).Assembly,
+        typeof(SchedulingApiSuite).Assembly,
         typeof(BffSuite).Assembly,
         typeof(ClientSuite).Assembly,
         typeof(Solution).Assembly

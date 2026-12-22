@@ -8,15 +8,30 @@
 @inject IStringLocalizer<CommonResources> Common
 @inject IStringLocalizer<SessionResources> Sessions
 @inject IStringLocalizer<EnrollmentResources> EnrollmentsText
+@inject IJSRuntime JS
 
 <PageTitle>@Common["MyCommitments"] — TrainingHub</PageTitle>
 <MudContainer MaxWidth="MaxWidth.Medium" Class="my-4">
     <MudStack Spacing="3">
         <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
             <MudText Typo="Typo.h4" HtmlTag="h1">@Common["MyCommitments"]</MudText>
-            <MudButton Class="th-commitments-refresh" StartIcon="@Icons.Material.Filled.Refresh"
-                       Color="Color.Primary" Disabled="_loading" OnClick="LoadAsync">@L["Refresh"]</MudButton>
+            <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2">
+                <MudButton Class="th-commitments-refresh" StartIcon="@Icons.Material.Filled.Refresh"
+                           Color="Color.Primary" Disabled="_loading" OnClick="LoadAsync">@L["Refresh"]</MudButton>
+                <MudButton Class="th-commitments-export" StartIcon="@Icons.Material.Filled.Download"
+                           Color="Color.Primary" Variant="Variant.Outlined" Disabled="_exporting"
+                           aria-describedby="commitments-export-hint" OnClick="ExportAsync">@L["Export"]</MudButton>
+            </MudStack>
         </MudStack>
+        <MudText id="commitments-export-hint" Typo="Typo.body2">@L["ExportHint"]</MudText>
+        @if (_exportNothing)
+        {
+            <MudAlert Severity="Severity.Info" Class="th-commitments-export-nothing">@L["ExportNothing"]</MudAlert>
+        }
+        @if (_exportFailed)
+        {
+            <MudAlert Severity="Severity.Error" Class="th-commitments-export-failed">@L["ExportFailed"]</MudAlert>
+        }
         @if (_loading)
         {
             <MudProgressLinear Class="th-commitments-loading" Indeterminate="true" aria-label="@L["Loading"]" />
@@ -118,8 +133,12 @@
     private const string All = "All";
     private const string Participant = "Participant";
     private const string Trainer = "Trainer";
+    private const string FileName = "my-commitments.ics";
     private List<PersonalCalendarEntryHttpResponse>? _entries;
     private bool _loading;
+    private bool _exporting;
+    private bool _exportNothing;
+    private bool _exportFailed;
     private string _role = All;
     private DateTime? _from;
     private DateTime? _through;
@@ -159,6 +178,39 @@
         finally
         {
             _loading = false;
+        }
+    }
+
+    // Offered whatever the list shows: a member whose last class was canceled has an empty list, and
+    // the file that removes the class from their own calendar.
+    private async Task ExportAsync()
+    {
+        if (_exporting)
+        {
+            return;
+        }
+
+        _exporting = true;
+        _exportNothing = _exportFailed = false;
+        try
+        {
+            using var file = await CalendarClient.GetPersonalCalendarExportAsync();
+            using var content = new DotNetStreamReference(file.Stream);
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./calendar-file.js");
+            await module.InvokeVoidAsync("saveCalendar", FileName, content);
+        }
+        catch (ApiException exception) when (exception.StatusCode == 204)
+        {
+            _exportNothing = true;
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            _exportFailed = true;
+        }
+        finally
+        {
+            _exporting = false;
         }
     }
 

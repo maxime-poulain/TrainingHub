@@ -74,6 +74,7 @@
   <Folder Name="/Tests/Scheduling/">
     <Project Path="tests/Scheduling/TrainingHub.DDD.Scheduling.Application.Tests/TrainingHub.DDD.Scheduling.Application.Tests.csproj" />
     <Project Path="tests/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Tests/TrainingHub.DDDWithCqrs.Scheduling.Tests.csproj" />
+    <Project Path="tests/Scheduling/TrainingHub.Shared.Scheduling.Api.Tests/TrainingHub.Shared.Scheduling.Api.Tests.csproj" />
     <Project Path="tests/Scheduling/TrainingHub.Shared.Scheduling.Domain.Tests/TrainingHub.Shared.Scheduling.Domain.Tests.csproj" />
     <Project Path="tests/Scheduling/TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests/TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests.csproj" />
     <Project Path="tests/Scheduling/TrainingHub.Shared.Scheduling.Infrastructure.Tests/TrainingHub.Shared.Scheduling.Infrastructure.Tests.csproj" />
