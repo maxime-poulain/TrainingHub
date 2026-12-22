@@ -13,7 +13,7 @@ public sealed record AttendanceReviewRequest(string RequestedMark, bool Appeal);
 
 /// <summary>A decision tied to the request and mark the administrator saw.</summary>
 public sealed record AttendanceDecisionRequest(DateTimeOffset RequestedAt, bool Appeal, string ExpectedMark,
-    bool Accepted, string? Reason);
+    int ExpectedMarkRevision, bool Accepted, string? Reason);
 
 /// <summary>Find the caller's enrollment before looking for a mark.</summary>
 public static class AttendanceReviewChange

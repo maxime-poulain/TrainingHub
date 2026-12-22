@@ -425,7 +425,7 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
             pending.CanApprove.Should().BeFalse();
             var repository = new AttendanceSheetRepository(context);
             var stored = (await repository.GetByOccurrenceAsync(day.Id))!;
-            stored.DecideAttendanceReview(enrollment.Id, AttendanceMark.NotRecorded, AfterTheDay, false,
+            stored.DecideAttendanceReview(enrollment.Id, ReviewedMark.Create("NotRecorded", 0).ShouldBeSuccess(), AfterTheDay, false,
                 false, null, administrator, AfterTheDay).ShouldBeSuccess();
             repository.Update(stored);
             await new SchedulingUnitOfWork(context).SaveChangesAsync();

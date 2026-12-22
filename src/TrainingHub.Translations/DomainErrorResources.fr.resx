@@ -344,7 +344,7 @@
     <value>Choisissez une autre session de la même formation au tarif convenu, avant le début des deux sessions.</value>
   </data>
   <data name="Enrollment.OfferChanged" xml:space="preserve">
-    <value>L’offre a changé. Fermez cette fenêtre et vérifiez les nouvelles dates et les modalités avant le transfert.</value>
+    <value>L’offre a changé. Vérifiez les dates, les modalités et le prix avant de confirmer.</value>
   </data>
   <data name="TrainingSession.TravelWarning" xml:space="preserve">
     <value>Le temps de trajet risque d’être trop court. Temps disponible / temps conseillé en minutes, heure de Bruxelles — {0}.</value>

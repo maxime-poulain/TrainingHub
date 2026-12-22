@@ -163,10 +163,11 @@ public static class RecordedAttendanceQuery
 
             foreach (var review in row.Reviews.Where(item => !item.Accepted.HasValue).OrderBy(item => item.EnrollmentId.Value))
             {
-                var current = row.Entries.Single(item => item.EnrollmentId == review.EnrollmentId).Mark;
+                var entry = row.Entries.Single(item => item.EnrollmentId == review.EnrollmentId);
+                var current = entry.Mark;
                 yield return new PendingReview(row.TrainingOccurrenceId, row.Schedule.StartsAt, review, current,
                     current == review.Requested || (current != AttendanceMark.NotRecorded
-                        && AttendanceMark.CanCorrectAsAdministrator(row.Schedule, row.Outcome, now)));
+                        && AttendanceMark.CanCorrectAsAdministrator(row.Schedule, row.Outcome, now)), entry.Corrections.Count);
             }
         }
     }

@@ -53,10 +53,11 @@ public sealed class WaitingEntryQueryTests
             invitation.Should().NotBeNull();
             invitation.LateInvitation.Should().BeTrue();
             invitation.Remote.Should().BeFalse();
+            LateOfferRevision.TryFrom(invitation.OfferRevision, out var revision).Should().BeTrue();
             var stored = await accept.TrainingSessions.SingleAsync();
             var enrollment = (await EnrollmentDomainService.EnrollAsync(stored, EnrollmentId.Generate(), member,
                 null, DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentQuestions(), close,
-                offerId: WaitingEntryId.Create(invitation.Id))).ShouldBeSuccess();
+                offerId: WaitingEntryId.Create(invitation.Id), reviewedOffer: revision)).ShouldBeSuccess();
             accept.Enrollments.Add(enrollment);
             await accept.SaveChangesAsync();
         }

@@ -505,7 +505,9 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **AttendanceEntry** | One participant's line on a sheet | The enrollment, the seat for that occurrence and one mark; every mark begins `NotRecorded` |
 | **AttendanceCorrection** | A change between recorded marks | The entry keeps both marks, the authenticated author and the instant (ATT-05) |
 | **AttendanceCorrectionReason** | The confidential justification for an administrative correction | Required for each administrative change, 1 to 500 characters after trimming. The trainer sees the change without the reason (ATT-13). |
-| **AttendanceReview** | A challenge to the participant’s own entry on an existing sheet | One pending request per entry. A refusal permits one appeal. Approval follows the administrative correction rules. The receipt expires with the evidence (ATT-31). |
+| **AttendanceReview** | A challenge to the participant’s own entry on an existing sheet | One pending request per entry. A refusal permits one appeal. Decisions check the current mark and correction count. Approval follows the administrative correction rules. The receipt expires with the evidence (ATT-31). |
+| **ReviewedMark** | The mark and correction count the administrator saw | Every correction requires a fresh decision, even if the mark returns to its former value (ATT-31). |
+| **LateOfferRevision** | The terms a member reviewed for one late invitation | Acceptance requires the same dates, postponements, seat and total price (ENR-61). |
 | **AttendanceObservation** | Private text about one participant on one occurrence | Requires a mark, including Absent. Independent of grades (ATT-27) |
 | **MemberAppointment** | A class a member attends or teaches | Combines a dated schedule with the actual onsite location, when known, to check neighboring trips (ENR-60). |
 | **AbsenceReport** | A declaration for a single occurrence on a confirmed enrollment | Holds the optional request, the administrator who reviewed it, the time and the decision independently of the attendance mark (ATT-29, ATT-30). |
@@ -894,7 +896,7 @@ the session change in one save. The participant alone receives an email. The agr
 determines the full refund due (FIN-23). The decision survives expiry of the motive.
 
 - **Late admission (ENR-61).** Scheduling records one trainer approval per invitation,
-  protects onsite priority and confirms a seat only on the member’s acceptance.
+  protects onsite priority and confirms a seat only if the dates, seat and price still match what the member accepted.
 - **Waiting list (WAI-01–11).** Scheduling
   keeps the order of requests per session and reserves room capacity for the first eligible
   member across every occurrence. Only acceptance creates an enrollment. Waiting and live offers

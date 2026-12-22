@@ -35,7 +35,7 @@
             @if (entry.ExpiresAt is { } deadline)
             {
                 <MudAlert Severity="Severity.Info" Class="th-offer-deadline">@L["OfferDeadline", SessionTimes.Deadline(deadline)]</MudAlert>
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => AcceptAsync(entry.Id))" Class="th-accept-offer">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => AcceptAsync(entry.Id, entry.OfferRevision))" Class="th-accept-offer">
                     @(entry.Remote ? L["AcceptRemoteOffer"] : L["AcceptOffer"])
                 </MudButton>
             }
@@ -127,8 +127,8 @@
 
     private Task LeaveAsync(Guid id) => ChangeAsync(_ => EnrollmentClient.LeaveWaitingListAsync(TrainingSessionId, id));
 
-    private Task AcceptAsync(Guid id) => ChangeAsync(
-        acknowledgment => EnrollmentClient.AcceptSeatOfferAsync(TrainingSessionId, id, acknowledgment), accepting: true);
+    private Task AcceptAsync(Guid id, string? revision) => ChangeAsync(
+        acknowledgment => EnrollmentClient.AcceptSeatOfferAsync(TrainingSessionId, id, acknowledgment, revision), accepting: true);
 
     private async Task ChangeAsync(Func<string?, Task> action, bool accepting = false)
     {

@@ -451,7 +451,7 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
         var detail = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollment))).ShouldBeSuccess();
         detail.Statement.Should().BeNull();
         detail.AttendanceReviews.Single().CurrentMark.Should().Be("Absent");
-        var decision = new AttendanceDecisionRequest(_fixture.Now, false, "Absent", true, "Register");
+        var decision = new AttendanceDecisionRequest(_fixture.Now, false, "Absent", 0, true, "Register");
         (await _fixture.RunAttendanceAsync(service => service.DecideAttendanceReviewAsync(enrollment, day, decision),
             saveFails: new InvalidOperationException())).ShouldContainError(ErrorCodes.NotFound);
         (await _fixture.RunAttendanceAsync(service => service.GetPendingReviewsAsync(new PageRequest()))).Items.Should().BeEmpty();

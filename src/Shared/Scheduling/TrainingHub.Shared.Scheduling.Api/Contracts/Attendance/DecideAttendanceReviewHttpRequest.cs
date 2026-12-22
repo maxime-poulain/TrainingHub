@@ -12,6 +12,9 @@ public sealed class DecideAttendanceReviewHttpRequest
     /// <summary>The mark the administrator saw.</summary>
     public required string ExpectedMark { get; init; }
 
+    /// <summary>Number of corrections when the administrator reviewed this mark.</summary>
+    public required int ExpectedMarkRevision { get; init; }
+
     /// <summary>Whether to approve.</summary>
     public required bool Accepted { get; init; }
 

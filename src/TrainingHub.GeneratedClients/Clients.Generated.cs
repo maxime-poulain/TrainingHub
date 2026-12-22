@@ -10812,12 +10812,12 @@ namespace TrainingHub.GeneratedClients
 
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<System.Guid> AcceptSeatOfferAsync(System.Guid trainingSessionId, System.Guid waitingEntryId, string? x_Travel_Acknowledgment);
+        System.Threading.Tasks.Task<System.Guid> AcceptSeatOfferAsync(System.Guid trainingSessionId, System.Guid waitingEntryId, string? x_Travel_Acknowledgment, string? offerRevision);
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<System.Guid> AcceptSeatOfferAsync(System.Guid trainingSessionId, System.Guid waitingEntryId, string? x_Travel_Acknowledgment, System.Threading.CancellationToken cancellationToken);
+        System.Threading.Tasks.Task<System.Guid> AcceptSeatOfferAsync(System.Guid trainingSessionId, System.Guid waitingEntryId, string? x_Travel_Acknowledgment, string? offerRevision, System.Threading.CancellationToken cancellationToken);
 
         /// <returns>No Content</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -12080,15 +12080,15 @@ namespace TrainingHub.GeneratedClients
 
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task<System.Guid> AcceptSeatOfferAsync(System.Guid trainingSessionId, System.Guid waitingEntryId, string? x_Travel_Acknowledgment)
+        public virtual System.Threading.Tasks.Task<System.Guid> AcceptSeatOfferAsync(System.Guid trainingSessionId, System.Guid waitingEntryId, string? x_Travel_Acknowledgment, string? offerRevision)
         {
-            return AcceptSeatOfferAsync(trainingSessionId, waitingEntryId, x_Travel_Acknowledgment, System.Threading.CancellationToken.None);
+            return AcceptSeatOfferAsync(trainingSessionId, waitingEntryId, x_Travel_Acknowledgment, offerRevision, System.Threading.CancellationToken.None);
         }
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<System.Guid> AcceptSeatOfferAsync(System.Guid trainingSessionId, System.Guid waitingEntryId, string? x_Travel_Acknowledgment, System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task<System.Guid> AcceptSeatOfferAsync(System.Guid trainingSessionId, System.Guid waitingEntryId, string? x_Travel_Acknowledgment, string? offerRevision, System.Threading.CancellationToken cancellationToken)
         {
             if (trainingSessionId == null)
                 throw new System.ArgumentNullException("trainingSessionId");
@@ -12117,6 +12117,12 @@ namespace TrainingHub.GeneratedClients
                     urlBuilder_.Append('/');
                     urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(waitingEntryId, System.Globalization.CultureInfo.InvariantCulture)));
                     urlBuilder_.Append("/accept");
+                    urlBuilder_.Append('?');
+                    if (offerRevision != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("offerRevision")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(offerRevision, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Length--;
 
                     PrepareRequest(client_, request_, urlBuilder_);
 
@@ -20977,6 +20983,14 @@ namespace TrainingHub.GeneratedClients
         public string ExpectedMark { get; set; } = default!;
 
         /// <summary>
+        /// Number of corrections when the administrator reviewed this mark.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("expectedMarkRevision")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
+        public int ExpectedMarkRevision { get; set; } = default!;
+
+        /// <summary>
         /// Whether to approve.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("accepted")]
@@ -24161,6 +24175,11 @@ namespace TrainingHub.GeneratedClients
         [System.Text.Json.Serialization.JsonPropertyName("canApprove")]
         public bool CanApprove { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("markRevision")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
+        public int MarkRevision { get; set; } = default!;
+
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
         [System.Text.Json.Serialization.JsonExtensionData]
@@ -26287,6 +26306,12 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("lateInvitation")]
         public bool LateInvitation { get; set; } = default!;
+
+        /// <summary>
+        /// Send this revision back when accepting the late invitation.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("offerRevision")]
+        public string? OfferRevision { get; set; } = default!;
 
         /// <summary>
         /// Whether the invitation is for remote participation.

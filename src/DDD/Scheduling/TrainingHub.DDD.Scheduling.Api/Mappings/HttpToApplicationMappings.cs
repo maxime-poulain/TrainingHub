@@ -313,7 +313,8 @@ public static class HttpToApplicationMappings
     public static AttendanceDecisionRequest ToApplicationRequest(this DecideAttendanceReviewHttpRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return new AttendanceDecisionRequest(request.RequestedAt, request.Appeal, request.ExpectedMark, request.Accepted, request.Reason);
+        return new AttendanceDecisionRequest(request.RequestedAt, request.Appeal, request.ExpectedMark,
+            request.ExpectedMarkRevision, request.Accepted, request.Reason);
     }
 
     /// <summary>Request review of a mark on the caller’s enrollment.</summary>

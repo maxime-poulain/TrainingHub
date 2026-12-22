@@ -286,9 +286,10 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
         [NotEmptyIdentifier] Guid trainingSessionId,
         [NotEmptyIdentifier] Guid waitingEntryId,
         [FromHeader(Name = "X-Travel-Acknowledgment")] string? travelAcknowledgment = null,
+        [FromQuery] string? offerRevision = null,
         CancellationToken cancellationToken = default)
     {
-        var result = await enrollmentApplicationService.EnrollFromOfferAsync(trainingSessionId, waitingEntryId, cancellationToken, travelAcknowledgment);
+        var result = await enrollmentApplicationService.EnrollFromOfferAsync(trainingSessionId, waitingEntryId, cancellationToken, travelAcknowledgment, offerRevision);
 
         return result.Match<ActionResult>(
             enrollmentId => CreatedAtAction("GetEnrollmentById", new { enrollmentId }, enrollmentId),
@@ -316,6 +317,7 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
         }
 
         return errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.AlreadyEnrolled
+                                   || error.ErrorCode == EnrollmentErrorCodes.OfferChanged
                                    || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
             ? this.Problem(StatusCodes.Status409Conflict, errors)
             : this.Problem(StatusCodes.Status400BadRequest, errors);
