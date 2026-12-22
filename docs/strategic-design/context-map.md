@@ -296,7 +296,8 @@ of its title, one row per topic it is filed under (ADR 0069) — written by a si
 unchanged: the delivery worker (ADR 0025) replays the committed facts into this port after each
 commit, so the index only ever learns of trainings the database accepted, and it learns of them
 eventually rather than at once. The port carries no document, so the adapter reads back the one
-training a fact spoke about; a public visibility composed from two aggregates and stored nowhere on
+training a fact spoke about, or its trainer's standing, and writes what they say now: the order in
+which facts arrive does not matter (FCT-01). A public visibility composed from two aggregates and stored nowhere on
 the write side (ADR 0050, ADR 0056) is stored here, which is what a read model is for.
 
 Its readers are the catalog's anonymous endpoints — `GET /Catalog/trainings`,

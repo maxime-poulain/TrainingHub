@@ -8,6 +8,7 @@ using TrainingHub.Shared.Catalog.Domain.Tests.Helpers;
 using TrainingHub.Shared.Catalog.Infrastructure.Search;
 using TrainingHub.Shared.Catalog.Infrastructure.Tests.Queries;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Search;
 using Xunit;
@@ -118,6 +119,58 @@ public abstract class SearchIndexTest : IAsyncLifetime
         await Context.SaveChangesAsync();
 
         return training;
+    }
+
+    /// <summary>Changes a stored training through its own behavior, and commits it.</summary>
+    /// <remarks>
+    /// The index follows the write model, so a fact about it starts by moving the write model. The
+    /// tracker is left alone: a batch of facts shares one session, and some suites are about that.
+    /// </remarks>
+    protected async Task ChangeAsync(Training training, Func<Training, Task<Result>> change)
+    {
+        ArgumentNullException.ThrowIfNull(training);
+        ArgumentNullException.ThrowIfNull(change);
+
+        var stored = await Context.Trainings.SingleAsync(candidate => candidate.Id == training.Id);
+
+        (await change(stored)).ShouldBeSuccess();
+        await Context.SaveChangesAsync();
+    }
+
+    /// <summary>Publishes a stored training again, for a trainer with room and in good standing.</summary>
+    protected Task PublishAsync(Training training)
+    {
+        var builder = new TrainingBuilder();
+
+        return ChangeAsync(training, stored => stored.PublishAsync(
+            builder.CreateTrainerStandingMock().Object,
+            builder.CreateTrainingCounterMock().Object));
+    }
+
+    /// <summary>Unpublishes a stored training.</summary>
+    protected Task UnpublishAsync(Training training) =>
+        ChangeAsync(training, stored => Task.FromResult(stored.Unpublish()));
+
+    /// <summary>Suspends a stored trainer.</summary>
+    protected async Task SuspendAsync(Trainer trainer)
+    {
+        ArgumentNullException.ThrowIfNull(trainer);
+
+        var stored = await Context.Trainers.SingleAsync(candidate => candidate.Id == trainer.Id);
+
+        stored.Suspend(SuspensionReason.Create("Repeated policy breaches.").ShouldBeSuccess()).ShouldBeSuccess();
+        await Context.SaveChangesAsync();
+    }
+
+    /// <summary>Reinstates a stored trainer.</summary>
+    protected async Task ReinstateAsync(Trainer trainer)
+    {
+        ArgumentNullException.ThrowIfNull(trainer);
+
+        var stored = await Context.Trainers.SingleAsync(candidate => candidate.Id == trainer.Id);
+
+        stored.Reinstate().ShouldBeSuccess();
+        await Context.SaveChangesAsync();
     }
 
     /// <summary>

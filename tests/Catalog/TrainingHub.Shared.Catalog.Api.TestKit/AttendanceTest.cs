@@ -528,6 +528,40 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         (await admin.GetStringAsync(list)).Should().NotContain(change.reason);
     }
 
+    /// <summary>
+    /// An exclusion keeps the participant's name on the sheet and their grade in the evaluations,
+    /// on both hosts (ENR-44, EVA-03).
+    /// </summary>
+    [Fact]
+    public async Task AnExclusionKeepsTheParticipantOnTheSheetAndInTheEvaluations()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, _) = await ADayWithAParticipantAsync();
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(15));
+        var sheet = Sheet(sessionId, dayId);
+        var register = $"/Attendance/{sessionId}/evaluations";
+        (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "Present" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PutAsJsonAsync($"{sheet}/evaluations/{enrollmentId}", new { score = 10 }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var entryBefore = (await trainer.GetFromJsonAsync<JsonElement>(sheet)).GetProperty("entries")[0];
+        var gradedBefore = (await trainer.GetFromJsonAsync<JsonElement>(register)).GetProperty("entries");
+
+        (await trainer.PostAsJsonAsync(
+            $"/TrainingSession/{sessionId}/enrollments/{enrollmentId}/exclude",
+            new { motive = "Theft", explanation = "Private justification" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var entry = (await trainer.GetFromJsonAsync<JsonElement>(sheet)).GetProperty("entries")[0];
+        entry.GetProperty("firstname").GetString().Should().NotBeNullOrEmpty()
+            .And.Be(entryBefore.GetProperty("firstname").GetString());
+        entry.GetProperty("mark").GetString().Should().Be("Present");
+        var graded = (await trainer.GetFromJsonAsync<JsonElement>(register)).GetProperty("entries");
+        gradedBefore.GetArrayLength().Should().Be(1);
+        graded.GetRawText().Should().Be(gradedBefore.GetRawText());
+    }
+
     /// <summary>A correction changes eligibility without losing grades or disclosing the trainer's private notes.</summary>
     [Fact]
     public async Task CorrectingAttendanceKeepsPrivateHistoryAndRecomputesEligibility()

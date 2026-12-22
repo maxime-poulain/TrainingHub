@@ -157,9 +157,8 @@
                 Lastname = _lastname
             };
 
-            // Through the BFF's own endpoint, not the generated client: /api/Auth/register sits
-            // behind the proxy's session-guarded route, and a visitor creating an account is the
-            // one caller who never has a session.
+            // Through the BFF's own endpoint, not the generated client: the proxy never forwards
+            // /api/Auth/register (BFF-05).
             var problem = await SessionClient.RegisterAsync(request);
 
             if (problem is null)

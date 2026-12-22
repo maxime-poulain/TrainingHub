@@ -1,6 +1,6 @@
 # 0160 — Let every signed-in account change its own password
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0206](0206-let-every-signed-in-account-choose-the-language-it-is-written-to-in.md): the password is no longer the only door an administrator shares with the members, who also share the choice of a language
 - **Amends:** [0126](0126-register-a-member-and-make-a-trainer-by-choice.md), [0159](0159-change-a-password-while-signed-in-against-the-current-one.md)
 - **Date:** 2026-12-19
 

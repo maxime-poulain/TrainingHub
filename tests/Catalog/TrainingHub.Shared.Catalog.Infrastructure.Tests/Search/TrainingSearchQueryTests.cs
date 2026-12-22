@@ -124,9 +124,11 @@ public sealed class TrainingSearchQueryTests : SearchIndexTest
 
         await IndexedAsync(trainer, "Sanctioned Course");
 
+        await SuspendAsync(trainer);
         await Indexer.HideTrainerCatalogAsync(trainer.Id.Value);
         (await Query().SearchAsync("sanctioned", [], CatalogOrder.Title, new PageRequest())).Items.Should().BeEmpty();
 
+        await ReinstateAsync(trainer);
         await Indexer.ShowTrainerCatalogAsync(trainer.Id.Value);
         (await Query().SearchAsync("sanctioned", [], CatalogOrder.Title, new PageRequest())).Items.Should().ContainSingle();
     }

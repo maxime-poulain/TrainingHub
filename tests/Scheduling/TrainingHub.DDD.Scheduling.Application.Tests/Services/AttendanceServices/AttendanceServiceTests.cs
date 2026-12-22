@@ -263,6 +263,34 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
         final.Entries.Single().IsProvisional.Should().BeFalse();
     }
 
+    /// <summary>
+    /// An exclusion keeps the participant's name and mark on the sheet, and their grade in the
+    /// evaluations (ENR-44, ATT-22, EVA-03).
+    /// </summary>
+    [Fact]
+    public async Task Exclusion_KeepsTheParticipantOnTheSheetAndInTheEvaluations()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync("Ada", "Lovelace");
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var enrollment = (await GetAsync(session, day)).ShouldBeSuccess().Entries.Single().EnrollmentId;
+        (await MarkAsync(session, day, enrollment, "Present")).ShouldBeSuccess();
+        (await _fixture.RunAttendanceAsync(service => service.EvaluateAsync(session, day, enrollment,
+            new EvaluationRequest { Score = 10 }))).ShouldBeSuccess();
+        var graded = (await _fixture.RunAttendanceAsync(service => service.GetEvaluationsAsync(session))).ShouldBeSuccess();
+
+        (await _fixture.RunAsync(service => service.ExcludeEnrollmentAsync(
+            session, enrollment, "Theft", "Explained in person"))).ShouldBeSuccess();
+
+        var entry = (await GetAsync(session, day)).ShouldBeSuccess().Entries.Single();
+        entry.Firstname.Should().Be("Ada");
+        entry.Lastname.Should().Be("Lovelace");
+        entry.Mark.Should().Be("Present");
+        var register = (await _fixture.RunAttendanceAsync(service => service.GetEvaluationsAsync(session))).ShouldBeSuccess();
+        register.Entries.Should().ContainSingle().Which.Score.Should().Be(10);
+        register.Entries.Should().BeEquivalentTo(graded.Entries);
+    }
+
     /// <summary>Correcting to absent removes even an extreme grade from every visible calculation.</summary>
     [Theory]
     [InlineData(0)]

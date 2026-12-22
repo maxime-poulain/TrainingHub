@@ -81,8 +81,8 @@ public sealed class BffSessionClientTests
     /// Login, posts to the BFF's own endpoint and not to the API.
     /// </summary>
     /// <remarks>
-    /// The address is the security property. <c>/api/Auth/login</c> would be forwarded to the API
-    /// and answer with the token in the body, which is exactly what this class exists to avoid.
+    /// The address is the security property. The BFF's own endpoint keeps the token and answers a
+    /// cookie, and the proxy never forwards <c>/api/Auth/login</c> (BFF-05).
     /// </remarks>
     [Fact]
     public async Task Login_PostsToTheBffsOwnEndpoint()
@@ -105,8 +105,7 @@ public sealed class BffSessionClientTests
     /// </summary>
     /// <remarks>
     /// The address is the defect this method was written against: the generated client's
-    /// <c>/api/Auth/register</c> is behind the proxy's session-guarded route, and a visitor
-    /// creating an account never has a session.
+    /// <c>/api/Auth/register</c> is an address the proxy never forwards (BFF-05).
     /// </remarks>
     [Fact]
     public async Task Register_Accepted_AnswersNoProblemAndPostsToTheBffsOwnEndpoint()

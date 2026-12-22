@@ -6,8 +6,8 @@ using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.GetSessionEvaluations;
@@ -59,12 +59,8 @@ public sealed class GetEvaluationsByTrainingSessionIdQueryHandler(
             .Where(sheet => sheet.TrainingSessionId == trainingSessionId && sheet.TrainerId == trainerId)
             .ToListAsync(cancellationToken);
 
-        var enrollments = await schedulingDbContext.Enrollments
+        var enrollments = await schedulingDbContext.ParticipantsOf(trainingSessionId)
             .AsNoTracking()
-            .Where(enrollment => enrollment.TrainingSessionId == trainingSessionId
-                                 && (enrollment.Status == EnrollmentStatus.Confirmed
-                                     || enrollment.Status == EnrollmentStatus.Left
-                                     || enrollment.Status == EnrollmentStatus.Canceled))
             .ToListAsync(cancellationToken);
 
         return await sheets.ToEvaluationsAsync(enrollments, status, accountNames, timeProvider.GetUtcNow(), cancellationToken);

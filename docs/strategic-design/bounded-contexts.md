@@ -301,7 +301,9 @@ Together those three are an anti-corruption layer reduced to its minimum — two
 Visitor (register as a member, sign in, recover a forgotten password) and Member — any account but
 an administrator's, trainer or not (present a token, read the account, choose its language, prove
 its address, become a trainer, and erase the account — for a trainer the one write that removes
-rows from both contexts at once, ADR 0085, ADR 0126).
+rows from both contexts at once, ADR 0085, ADR 0126). An administrator does two things with their
+own account: change its password and choose the language it is written to in (POL-12, ADR 0160,
+ADR 0206).
 
 ### Business capabilities
 
@@ -418,7 +420,10 @@ verification, the account's language, account erasure.
   the others: what a public search would show changes, because the training is filed under a
   different trainer. The last three are the sanctions (ADR 0056), and the two trainer facts are
   why this port speaks about a catalog at all: a suspension writes to no training, so the index
-  is told about its owner once instead of about each training in turn.
+  is told about its owner once instead of about each training in turn. A fact says what to look at
+  again, and the index follows the present state of the training and its trainer. A fact delivered
+  late or twice therefore changes nothing a visitor sees
+  ([DSC-03 and FCT-01](../functional/catalog-rules.md)).
 
 ---
 

@@ -8,9 +8,9 @@ namespace TrainingHub.Blazor.Client.Authorization;
 /// <remarks>
 /// Three policies, and each is a mirror rather than an invention: the API refuses the trainer surface
 /// to a caller whose token carries no <see cref="SessionClaims.TrainerId"/>, its member surface to
-/// an administrator, and one's own password to a caller who is not signed in. The browser asks the
+/// an administrator, and one's own password and language to a caller who is not signed in. The browser asks the
 /// same questions of the same claims, under the same names, so the two can never drift into two
-/// notions of what a trainer or a member is (ADR 0051, ADR 0078, ADR 0126, ADR 0160). Both hosts
+/// notions of what a trainer or a member is (ADR 0051, ADR 0078, ADR 0126, ADR 0160, ADR 0206). Both hosts
 /// that render components register them through <see cref="AddTo"/>, so the prerendered pass and
 /// the interactive one agree.
 /// <para>
@@ -42,10 +42,11 @@ public static class SessionPolicies
 
     /// <summary>
     /// Name of the policy demanding only that the caller be signed in, whoever they are: the door
-    /// to one's own password, which an administrator shares with the members.
+    /// to one's own password, which an administrator shares with the members. The API guards the
+    /// account's language with it too, and no page does: the selector is offered to visitors.
     /// </summary>
     /// <remarks>
-    /// Character for character the API's own <c>AccountPolicy.Name</c> (ADR 0160).
+    /// Character for character the API's own <c>AccountPolicy.Name</c> (ADR 0160, ADR 0206).
     /// </remarks>
     public const string Account = "Account";
 

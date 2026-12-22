@@ -542,11 +542,11 @@ public abstract class AuthControllerBase(
     /// A 204 No Content response: the preference is recorded and there is nothing to read back.
     /// </returns>
     /// <remarks>
-    /// Behind the member policy rather than the active-trainer one, for the resend's reason: every
-    /// account reads its emails in some language (ADR 0126), choosing one grants nothing a
-    /// suspension withholds, and a suspended trainer still
-    /// receives the notice telling them so — in whatever language they last asked for (ADR 0085,
-    /// ADR 0091).
+    /// Guarded by the account policy rather than the member policy: every signed-in account is
+    /// written to in some language, an administrator's included, who is alerted when a postponed
+    /// occurrence stays without a date (ADR 0197, ADR 0206). Choosing one grants nothing a
+    /// suspension withholds, and a suspended trainer still receives the notice telling them so, in
+    /// whatever language they last asked for (ADR 0085, ADR 0091).
     /// <para>
     /// A <c>PUT</c> because it is idempotent and the account holds exactly one preference:
     /// sending the same language twice leaves the same single row, which is what the primary key
@@ -555,7 +555,7 @@ public abstract class AuthControllerBase(
     /// alone.
     /// </para>
     /// </remarks>
-    [Authorize(Policy = MemberPolicy.Name)]
+    [Authorize(Policy = AccountPolicy.Name)]
     [HttpPut("language")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]

@@ -586,7 +586,7 @@ public sealed class BffTests : IDisposable
     /// </summary>
     /// <remarks>
     /// The defect this fact was written against: the registration page used to call
-    /// <c>/api/Auth/register</c>, which the proxy's catch-all route answers with a 401 for anyone
+    /// <c>/api/Auth/register</c>, which the proxy's catch-all route answered with a 401 for anyone
     /// without a session — and creating an account is the one thing a visitor with a session never
     /// does. The BFF now owns the call, beside sign-in, so the proxy's anonymous family stays
     /// exactly the catalog's (ADR 0062).
@@ -881,10 +881,16 @@ public sealed class BffTests : IDisposable
     /// <summary>
     /// User without the application header is refused.
     /// </summary>
-    [Fact]
-    public async Task User_without_the_application_header_is_refused()
+    /// <remarks>
+    /// The group's own filter refuses it, so the refusal follows whatever address reaches the
+    /// endpoint (BFF-06).
+    /// </remarks>
+    [Theory]
+    [InlineData(UserPath)]
+    [InlineData("BFF/User")]
+    public async Task User_without_the_application_header_is_refused(string path)
     {
-        var response = await _browser.GetAsync(UserPath);
+        var response = await _browser.GetAsync(path);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
@@ -927,6 +933,84 @@ public sealed class BffTests : IDisposable
             "outside the catalog an anonymous call would be forwarded without a token and " +
             "refused anyway, one hop later");
         _factory.ProxiedApi.Requests.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// An account door is never forwarded, whoever asks.
+    /// </summary>
+    /// <remarks>
+    /// This host answers these conversations itself, because it keeps the token and counts the
+    /// visitor's attempts. The last addresses name nothing anybody decided to forward: a new account
+    /// action waits for that decision (BFF-05, ABU-02, ABU-05).
+    /// </remarks>
+    [Theory]
+    [InlineData("api/Auth/login")]
+    [InlineData("api/auth/LOGIN/")]
+    [InlineData("api/Auth/register")]
+    [InlineData("api/Auth/forgot-password")]
+    [InlineData("api/Auth/reset-password")]
+    [InlineData("api/Auth/verify-email")]
+    [InlineData("api/Auth/erase-account")]
+    [InlineData("api/Auth/become-trainer")]
+    [InlineData("api/Auth/something-new")]
+    [InlineData("api/Auth")]
+    public async Task An_account_door_is_never_forwarded(string path)
+    {
+        await SignInAsync();
+
+        var response = await SendAsync(HttpMethod.Post, path, Credentials());
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        _factory.ProxiedApi.Requests.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// An account door without a session is refused like any other path that needs one.
+    /// </summary>
+    [Fact]
+    public async Task An_account_door_without_a_session_is_refused()
+    {
+        var response = await SendAsync(HttpMethod.Post, "api/Auth/login", Credentials());
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        _factory.ProxiedApi.Requests.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// An account action is forwarded for the method it was decided for, and no other.
+    /// </summary>
+    [Fact]
+    public async Task An_account_action_is_not_forwarded_for_another_method()
+    {
+        await SignInAsync();
+
+        var response = await SendAsync(HttpMethod.Delete, "api/Auth/me");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        _factory.ProxiedApi.Requests.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// The account actions the front end calls through the proxy reach the api.
+    /// </summary>
+    [Theory]
+    [InlineData("GET", "me")]
+    [InlineData("PUT", "language")]
+    [InlineData("POST", "change-password")]
+    [InlineData("POST", "resend-verification")]
+    public async Task An_account_action_of_a_signed_in_member_is_forwarded(string method, string action)
+    {
+        await SignInAsync();
+
+        var response = await SendAsync(new HttpMethod(method), $"api/Auth/{action}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var forwarded = _factory.ProxiedApi.Requests.Should().ContainSingle().Subject;
+
+        forwarded.Method.Should().Be(new HttpMethod(method));
+        forwarded.Uri!.AbsolutePath.Should().Be($"/Auth/{action}");
+        forwarded.Authorization.Should().Be($"Bearer {_token}");
     }
 
     /// <summary>
@@ -1096,12 +1180,17 @@ public sealed class BffTests : IDisposable
     /// <remarks>
     /// The boundary of the relaxation, and the fact that makes it defensible: it covers reads and
     /// nothing else. A write is what the guard was built for, and a same-origin attestation does not
-    /// excuse one — the header stays the only thing that admits a write.
+    /// excuse one — the header stays the only thing that admits a write. Asserted with a session,
+    /// so that the guard alone can be what refuses it, and at an address in either case (BFF-06).
     /// </remarks>
-    [Fact]
-    public async Task A_write_from_this_origin_without_the_application_header_is_still_refused()
+    [Theory]
+    [InlineData(ForwardedPath)]
+    [InlineData("API/Trainer/me")]
+    public async Task A_write_from_this_origin_without_the_application_header_is_still_refused(string path)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, ForwardedPath);
+        await SignInAsync();
+
+        var request = new HttpRequestMessage(HttpMethod.Post, path);
 
         request.Headers.Add("Sec-Fetch-Site", "same-origin");
 
@@ -1114,15 +1203,22 @@ public sealed class BffTests : IDisposable
     /// <summary>
     /// A forwarded call without the application header is refused even with a session.
     /// </summary>
-    [Fact]
-    public async Task A_forwarded_call_without_the_application_header_is_refused_even_with_a_session()
+    /// <remarks>
+    /// The guard covers every address the proxy forwards, and routing reads a path without regard
+    /// to case, so the guard does too (BFF-06).
+    /// </remarks>
+    [Theory]
+    [InlineData(ForwardedPath)]
+    [InlineData("API/Trainer/me")]
+    [InlineData("%61pi/Trainer/me")]
+    public async Task A_forwarded_call_without_the_application_header_is_refused_even_with_a_session(string path)
     {
         await SignInAsync();
 
         // The forgery case exactly: the browser attaches the cookie to a request the application
         // did not make. This one says nothing at all about where it came from — no header, and no
         // Sec-Fetch-Site to speak for it — so neither way past the guard is open to it.
-        var response = await _browser.GetAsync(ForwardedPath);
+        var response = await _browser.GetAsync(path);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         _factory.ProxiedApi.Requests.Should().BeEmpty();
@@ -1586,6 +1682,34 @@ public sealed class BffTests : IDisposable
     }
 
     /// <summary>
+    /// A contact message without the application header is refused before anything is asked.
+    /// </summary>
+    /// <remarks>
+    /// The contact endpoint stands outside the <c>/bff</c> group, so the guard on the <c>/api</c>
+    /// prefix is what refuses the message (BFF-06). It carries a token Cloudflare would accept, so
+    /// that nothing but the missing header can explain the refusal.
+    /// </remarks>
+    [Theory]
+    [InlineData("api/Catalog/trainers")]
+    [InlineData("API/Catalog/trainers")]
+    public async Task A_contact_message_without_the_application_header_is_refused(string trainersPath)
+    {
+        _factory.TurnstileApi.Respond = _ => RecordingHandler.Ok("""{"success":true}""");
+        var request = new HttpRequestMessage(HttpMethod.Post, $"{trainersPath}/{Guid.NewGuid()}/contact")
+        {
+            Content = JsonContent.Create(new { message = "I would like to book this training." })
+        };
+        request.Headers.Add(BffContract.TurnstileTokenHeader, "a-genuine-token");
+
+        var refused = await _browser.SendAsync(request);
+
+        refused.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        _factory.TurnstileApi.Requests.Should().BeEmpty("the guard refuses before any work is done");
+        _factory.LoginApi.Requests.Should().BeEmpty();
+        _factory.ProxiedApi.Requests.Should().BeEmpty();
+    }
+
+    /// <summary>
     /// The apis own verdict passes through the contact endpoint, body and status alike.
     /// </summary>
     /// <remarks>
@@ -1979,6 +2103,26 @@ public sealed class BffTests : IDisposable
         recorded.Method.Should().Be(HttpMethod.Put, "an account holds one preference, so the write is idempotent");
         recorded.Authorization.Should().Be($"Bearer {_token}");
         recorded.Body.Should().Contain("\"language\":\"ru\"");
+    }
+
+    /// <summary>
+    /// A choice the api refuses to record leaves the cookie as it was.
+    /// </summary>
+    /// <remarks>
+    /// The page and the mailbox change together or not at all (ADR 0091): reporting success over a
+    /// refused recording would leave an account written to in a language its owner believes changed.
+    /// </remarks>
+    [Fact]
+    public async Task A_choice_the_api_refuses_to_record_leaves_the_cookie_as_it_was()
+    {
+        await SignInAsync();
+        _factory.LoginApi.Respond = _ => new HttpResponseMessage(HttpStatusCode.Forbidden);
+
+        var chosen = await SendAsync(
+            HttpMethod.Post, CulturePath, JsonContent.Create(new { language = "fr" }));
+
+        chosen.StatusCode.Should().Be(HttpStatusCode.BadGateway);
+        chosen.Headers.Contains("Set-Cookie").Should().BeFalse("nothing was recorded, so nothing changes");
     }
 
     /// <summary>

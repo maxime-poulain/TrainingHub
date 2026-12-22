@@ -13,6 +13,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.C
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordObservation;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ExcludeEnrollment;
 using TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 using TrainingHub.Shared.Common;
@@ -279,6 +280,44 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
         (await _fixture.GetEvaluationsAsync(session)).Should().BeNull();
         (await _fixture.SendAsync(Grade(9))).ShouldContainError(ErrorCodes.NotFound);
         (await _fixture.SendAsync(Grade(11))).ShouldContainError(ErrorCodes.NotFound);
+    }
+
+    /// <summary>
+    /// An exclusion keeps the participant's name and mark on the sheet, and their grade in the
+    /// evaluations (ENR-44, ATT-22, EVA-03).
+    /// </summary>
+    [Fact]
+    public async Task Exclusion_KeepsTheParticipantOnTheSheetAndInTheEvaluations()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync();
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var enrollment = (await _fixture.GetAttendanceSheetAsync(session, day))!.Entries.Single().EnrollmentId;
+        (await MarkAsync(session, day, enrollment, "Present")).ShouldBeSuccess();
+        (await _fixture.SendAsync(new EvaluateParticipantCommand
+        {
+            TrainingSessionId = session,
+            TrainingOccurrenceId = day,
+            EnrollmentId = enrollment,
+            Score = 10
+        })).ShouldBeSuccess();
+        var graded = (await _fixture.GetEvaluationsAsync(session))!;
+
+        (await _fixture.SendAsync(new ExcludeEnrollmentCommand
+        {
+            TrainingSessionId = session,
+            EnrollmentId = enrollment,
+            Motive = "Theft",
+            Explanation = "Explained in person"
+        })).ShouldBeSuccess();
+
+        var entry = (await _fixture.GetAttendanceSheetAsync(session, day))!.Entries.Single();
+        entry.Firstname.Should().Be("Ada");
+        entry.Lastname.Should().Be("Lovelace");
+        entry.Mark.Should().Be("Present");
+        var register = (await _fixture.GetEvaluationsAsync(session))!;
+        register.Entries.Should().ContainSingle().Which.Score.Should().Be(10);
+        register.Entries.Should().BeEquivalentTo(graded.Entries);
     }
 
     /// <summary>The shared projection reports the window and both histories to the sheet's trainer.</summary>

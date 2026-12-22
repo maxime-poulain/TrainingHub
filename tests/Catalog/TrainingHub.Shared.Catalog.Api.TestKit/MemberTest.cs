@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
 using AwesomeAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Shared.Api.Contracts.Auth;
+using TrainingHub.Shared.Application.Notifications;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainers;
 using Xunit;
 
@@ -171,5 +173,70 @@ public abstract class MemberTest<TFactory>(TFactory factory) : IntegrationTest<T
         (await AuthHelper.BecomeTrainerAsync(administrator, "Ada", "Lovelace", "ada@example.com"))
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await administrator.GetAsync("/Auth/me")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    /// <summary>
+    /// An administrator chooses the language their account is written to in, and choosing again
+    /// replaces the choice (ADR 0206).
+    /// </summary>
+    /// <remarks>
+    /// Read back through the query the administration's alert reads its recipients from
+    /// (ADR 0197), so the choice is proven where it matters rather than in a table.
+    /// </remarks>
+    [Fact]
+    public async Task AnAdministrator_ChoosesTheLanguageTheyAreWrittenToIn()
+    {
+        var account = await AuthHelper.CreateAdministratorAsync(Factory);
+        var administrator = Factory.CreateClient();
+        var token = await AuthHelper.LoginAsync(administrator, account.Username, account.Password);
+        administrator.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        (await LanguageOnFileAsync(account)).Should().BeNull("an account provisioned by hand states no language");
+
+        (await ChooseLanguageAsync(administrator, "fr")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await LanguageOnFileAsync(account)).Should().Be("fr");
+
+        (await ChooseLanguageAsync(administrator, "ru")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await LanguageOnFileAsync(account)).Should().Be("ru");
+
+        (await ChooseLanguageAsync(administrator, "de")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await LanguageOnFileAsync(account)).Should().Be("ru", "a refused choice changes nothing");
+    }
+
+    /// <summary>
+    /// The language and the password open nothing else: every other door of a member stays shut to
+    /// an administrator (ADR 0126, ADR 0206).
+    /// </summary>
+    [Fact]
+    public async Task AnAdministrator_IsRefusedTheOtherDoorsOfAMember()
+    {
+        var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+
+        (await administrator.GetAsync("/Auth/me")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await administrator.PostAsync("/Auth/resend-verification", null))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await administrator.PostAsJsonAsync("/Auth/erase-account", new EraseAccountHttpRequest { Password = "a-long-test-password" }))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await administrator.GetAsync("/Enrollment/mine")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    /// <summary>
+    /// A caller with no session has no account to record a language on.
+    /// </summary>
+    [Fact]
+    public async Task AnAnonymousCaller_CannotChooseAnAccountsLanguage()
+        => (await ChooseLanguageAsync(Factory.CreateClient(), "fr"))
+            .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+    private static Task<HttpResponseMessage> ChooseLanguageAsync(HttpClient client, string language) =>
+        client.PutAsJsonAsync("/Auth/language", new SetAccountLanguageHttpRequest { Language = language });
+
+    private async Task<string?> LanguageOnFileAsync(AuthHelper.AdministratorAccount account)
+    {
+        using var scope = Factory.CreateScope();
+        var administrators = await scope.ServiceProvider
+            .GetRequiredService<IAdministrationAccountQuery>()
+            .GetAllAsync();
+
+        return administrators.Single(on => on.EmailAddress == $"{account.Username}@example.com").Language;
     }
 }

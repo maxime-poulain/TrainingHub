@@ -53,17 +53,26 @@ public sealed class LoginTests : ComponentTest
     /// <summary>
     /// Sign in, a return address that is a path, is honored.
     /// </summary>
-    [Fact]
-    public async Task SignIn_AReturnAddressThatIsAPath_IsHonored()
+    /// <remarks>
+    /// What follows the path's first characters names no host, so a query string or an encoded
+    /// separator is carried as it came: refusing more than another origin would lose a deep link.
+    /// </remarks>
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/trainings/create")]
+    [InlineData("/trainings?page=2&size=10")]
+    [InlineData("/trainings?title=a%2Fb%5Cc")]
+    [InlineData("/trainings?title=a\\b")]
+    public async Task SignIn_AReturnAddressThatIsAPath_IsHonored(string returnUrl)
     {
         // Arrange
         SignsInAsTrainer();
 
         // Act
-        var navigation = await SignInWith("/trainings/create");
+        var navigation = await SignInWith(returnUrl);
 
         // Assert
-        navigation.Uri.Should().Be("http://localhost/trainings/create");
+        navigation.Uri.Should().Be($"http://localhost{returnUrl}");
     }
 
     /// <summary>
@@ -134,13 +143,18 @@ public sealed class LoginTests : ComponentTest
     /// <c>Uri.IsWellFormedUriString("//evil.example", UriKind.Relative)</c> answers true, so the
     /// obvious guard passes it and the browser reads it as a host. The absolute form is here beside
     /// it because a check that catches only the surprising case tends to be rewritten by somebody
-    /// who cannot see why it is not just <c>StartsWith('/')</c>.
+    /// who cannot see why it is not just <c>StartsWith('/')</c>. A browser normalizes
+    /// an address before it follows it, so each of the last four names a host too.
     /// </remarks>
     [Theory]
     [InlineData("//evil.example")]
     [InlineData("//evil.example/trainings")]
     [InlineData("https://evil.example/trainings")]
     [InlineData("javascript:alert(1)")]
+    [InlineData("/\\evil.example")]
+    [InlineData("/\t/evil.example")]
+    [InlineData("/\n\\evil.example")]
+    [InlineData("/\r/evil.example")]
     public async Task SignIn_AReturnAddressNamingAnotherOrigin_IsRefused(string returnUrl)
     {
         // Arrange

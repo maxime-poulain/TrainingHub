@@ -81,7 +81,8 @@
     /// another origin — an absolute URL, or the protocol-relative <c>//evil.example</c> that
     /// <c>Uri.IsWellFormedUriString(..., Relative)</c> happily accepts — is discarded in favor of
     /// the catalog. Redirecting to wherever a query string says is how a sign-in page becomes a
-    /// phishing hop.
+    /// phishing hop. A browser normalizes an address before it follows it, so the check refuses
+    /// every spelling that would end up naming a host, and leaves what follows alone.
     /// </remarks>
     [Parameter]
     [SupplyParameterFromQuery(Name = "returnUrl")]
@@ -90,7 +91,8 @@
     private string? ReturnUrl =>
         ReturnUrlParameter is not null
         && ReturnUrlParameter.StartsWith('/')
-        && !ReturnUrlParameter.StartsWith("//", StringComparison.Ordinal)
+        && ReturnUrlParameter is not ['/', '/' or '\\', ..]
+        && !ReturnUrlParameter.Any(char.IsControl)
             ? ReturnUrlParameter
             : null;
 

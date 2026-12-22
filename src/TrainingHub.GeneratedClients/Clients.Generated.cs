@@ -1262,11 +1262,11 @@ namespace TrainingHub.GeneratedClients
         /// Records the language the calling account wants to be written to in.
         /// </summary>
         /// <remarks>
-        /// Behind the member policy rather than the active-trainer one, for the resend's reason: every
-        /// <br/>    account reads its emails in some language (ADR 0126), choosing one grants nothing a
-        /// <br/>    suspension withholds, and a suspended trainer still
-        /// <br/>    receives the notice telling them so — in whatever language they last asked for (ADR 0085,
-        /// <br/>    ADR 0091).
+        /// Guarded by the account policy rather than the member policy: every signed-in account is
+        /// <br/>    written to in some language, an administrator's included, who is alerted when a postponed
+        /// <br/>    occurrence stays without a date (ADR 0197, ADR 0206). Choosing one grants nothing a
+        /// <br/>    suspension withholds, and a suspended trainer still receives the notice telling them so, in
+        /// <br/>    whatever language they last asked for (ADR 0085, ADR 0091).
         /// <br/>    A PUT because it is idempotent and the account holds exactly one preference:
         /// <br/>sending the same language twice leaves the same single row, which is what the primary key
         /// <br/>already guarantees. The language selector calls it beside the culture cookie, so a visitor
@@ -1283,11 +1283,11 @@ namespace TrainingHub.GeneratedClients
         /// Records the language the calling account wants to be written to in.
         /// </summary>
         /// <remarks>
-        /// Behind the member policy rather than the active-trainer one, for the resend's reason: every
-        /// <br/>    account reads its emails in some language (ADR 0126), choosing one grants nothing a
-        /// <br/>    suspension withholds, and a suspended trainer still
-        /// <br/>    receives the notice telling them so — in whatever language they last asked for (ADR 0085,
-        /// <br/>    ADR 0091).
+        /// Guarded by the account policy rather than the member policy: every signed-in account is
+        /// <br/>    written to in some language, an administrator's included, who is alerted when a postponed
+        /// <br/>    occurrence stays without a date (ADR 0197, ADR 0206). Choosing one grants nothing a
+        /// <br/>    suspension withholds, and a suspended trainer still receives the notice telling them so, in
+        /// <br/>    whatever language they last asked for (ADR 0085, ADR 0091).
         /// <br/>    A PUT because it is idempotent and the account holds exactly one preference:
         /// <br/>sending the same language twice leaves the same single row, which is what the primary key
         /// <br/>already guarantees. The language selector calls it beside the culture cookie, so a visitor
@@ -2313,11 +2313,11 @@ namespace TrainingHub.GeneratedClients
         /// Records the language the calling account wants to be written to in.
         /// </summary>
         /// <remarks>
-        /// Behind the member policy rather than the active-trainer one, for the resend's reason: every
-        /// <br/>    account reads its emails in some language (ADR 0126), choosing one grants nothing a
-        /// <br/>    suspension withholds, and a suspended trainer still
-        /// <br/>    receives the notice telling them so — in whatever language they last asked for (ADR 0085,
-        /// <br/>    ADR 0091).
+        /// Guarded by the account policy rather than the member policy: every signed-in account is
+        /// <br/>    written to in some language, an administrator's included, who is alerted when a postponed
+        /// <br/>    occurrence stays without a date (ADR 0197, ADR 0206). Choosing one grants nothing a
+        /// <br/>    suspension withholds, and a suspended trainer still receives the notice telling them so, in
+        /// <br/>    whatever language they last asked for (ADR 0085, ADR 0091).
         /// <br/>    A PUT because it is idempotent and the account holds exactly one preference:
         /// <br/>sending the same language twice leaves the same single row, which is what the primary key
         /// <br/>already guarantees. The language selector calls it beside the culture cookie, so a visitor
@@ -2337,11 +2337,11 @@ namespace TrainingHub.GeneratedClients
         /// Records the language the calling account wants to be written to in.
         /// </summary>
         /// <remarks>
-        /// Behind the member policy rather than the active-trainer one, for the resend's reason: every
-        /// <br/>    account reads its emails in some language (ADR 0126), choosing one grants nothing a
-        /// <br/>    suspension withholds, and a suspended trainer still
-        /// <br/>    receives the notice telling them so — in whatever language they last asked for (ADR 0085,
-        /// <br/>    ADR 0091).
+        /// Guarded by the account policy rather than the member policy: every signed-in account is
+        /// <br/>    written to in some language, an administrator's included, who is alerted when a postponed
+        /// <br/>    occurrence stays without a date (ADR 0197, ADR 0206). Choosing one grants nothing a
+        /// <br/>    suspension withholds, and a suspended trainer still receives the notice telling them so, in
+        /// <br/>    whatever language they last asked for (ADR 0085, ADR 0091).
         /// <br/>    A PUT because it is idempotent and the account holds exactly one preference:
         /// <br/>sending the same language twice leaves the same single row, which is what the primary key
         /// <br/>already guarantees. The language selector calls it beside the culture cookie, so a visitor

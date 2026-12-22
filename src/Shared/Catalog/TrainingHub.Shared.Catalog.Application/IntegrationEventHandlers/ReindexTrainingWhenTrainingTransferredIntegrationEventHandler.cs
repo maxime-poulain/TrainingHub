@@ -8,10 +8,9 @@ namespace TrainingHub.Shared.Catalog.Application.IntegrationEventHandlers;
 /// </summary>
 /// <remarks>
 /// Counterpart of <see cref="ReindexTrainingWhenTrainingEditedIntegrationEventHandler"/> for the
-/// hand-over (ADR 0036): the indexer's upsert converges on the training's id, so re-indexing
-/// under <c>NewTrainerId</c> is the whole move — the entry cannot exist twice. The delivery
-/// ledger re-runs this at most across a lapsed lease (ADR 0034), and even then the upsert
-/// converges.
+/// hand-over (ADR 0036): the indexer files the entry under the training's current owner, so
+/// re-indexing it is the whole move — the entry cannot exist twice. The delivery ledger re-runs
+/// this at most across a lapsed lease (ADR 0034), and even then the upsert converges.
 /// </remarks>
 public sealed class ReindexTrainingWhenTrainingTransferredIntegrationEventHandler(ITrainingSearchIndexer searchIndexer)
     : IIntegrationEventHandler<TrainingTransferredIntegrationEvent>
