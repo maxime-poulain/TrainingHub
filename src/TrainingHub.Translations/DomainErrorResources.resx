@@ -365,4 +365,7 @@
     <value>Request a different attendance mark and check the review details.</value>
   </data>
   <data name="AttendanceSheet.InvalidAttendanceTime" xml:space="preserve"><value>Check that visits and breaks are in order, within the class and in whole minutes. Enter only times already observed.</value></data>
+  <data name="Enrollment.ReconfirmationUnavailable" xml:space="preserve">
+    <value>You can no longer reconfirm this schedule. Review your enrollment.</value>
+  </data>
 </root>

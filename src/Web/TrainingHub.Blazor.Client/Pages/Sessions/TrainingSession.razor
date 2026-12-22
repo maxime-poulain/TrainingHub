@@ -194,6 +194,12 @@
             {
                 @* A draft was offered to nobody, so it has nobody to list. *@
                 <MudTabPanel Text="@L["TabParticipants"]" Icon="@Icons.Material.Filled.Groups" Class="th-session-participants-tab">
+                    @if (IsPublished && _session.ReconfirmedCount is { } replies && _session.PendingCount is { } pending)
+                    {
+                        <MudText Typo="Typo.body1" Class="th-reconfirmation-counts mt-4" role="status">
+                            @L["ReconfirmationCounts", replies, pending]
+                        </MudText>
+                    }
                     @* A trainer claim alone does not let an administrator refuse an enrollment. *@
                     <AuthorizeView Policy="@SessionPolicies.Member">
                         <Authorized>

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using TrainingHub.DDDWithCqrs.Scheduling.Api.Mappings;
@@ -185,6 +186,29 @@ public sealed class EnrollmentController(
             NoContent,
             errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
                 : errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.NotActive
+                                      || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                    ? this.Problem(StatusCodes.Status409Conflict, errors)
+                    : this.Problem(StatusCodes.Status400BadRequest, errors));
+    }
+
+    /// <summary>Reconfirms attendance for the first class schedule the participant saw.</summary>
+    [HttpPost("{enrollmentId:guid}/reconfirm")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> ReconfirmEnrollmentAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromQuery, Required, NotEmptyIdentifier] Guid firstScheduleId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await commandDispatcher.DispatchAsync(
+            HttpToApplicationMappings.ToReconfirmEnrollmentCommand(enrollmentId, firstScheduleId), cancellationToken);
+
+        return result.Match<ActionResult>(
+            NoContent,
+            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
+                : errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.ReconfirmationUnavailable
                                       || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
                     ? this.Problem(StatusCodes.Status409Conflict, errors)
                     : this.Problem(StatusCodes.Status400BadRequest, errors));

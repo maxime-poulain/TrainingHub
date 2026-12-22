@@ -94,6 +94,12 @@ public sealed class EnrollmentHttpResponse
     /// <summary>Whether this enrollment can still be transferred to another eligible session.</summary>
     public bool CanTransfer { get; init; }
 
+    /// <summary>The revision open for a reply, absent outside the window or after a reply.</summary>
+    public Guid? ReconfirmationScheduleId { get; init; }
+
+    /// <summary>Whether the participant has replied for the current schedule.</summary>
+    public bool Reconfirmed { get; init; }
+
     /// <summary>
     /// When the enrollment was canceled with its session, the instant the session was canceled,
     /// or <see langword="null"/> while it has not been.

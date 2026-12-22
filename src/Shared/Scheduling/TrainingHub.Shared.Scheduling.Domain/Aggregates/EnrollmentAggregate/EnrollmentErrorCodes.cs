@@ -74,4 +74,7 @@ public static class EnrollmentErrorCodes
 
     /// <summary>The title an enrollment was asked to keep is blank or longer than a title may be.</summary>
     public static readonly ErrorCode InvalidAgreedTitle = new("Enrollment.InvalidAgreedTitle");
+
+    /// <summary>No current schedule can receive this reply.</summary>
+    public static readonly ErrorCode ReconfirmationUnavailable = new("Enrollment.ReconfirmationUnavailable");
 }

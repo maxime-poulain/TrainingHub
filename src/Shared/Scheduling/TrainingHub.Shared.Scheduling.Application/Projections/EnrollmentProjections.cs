@@ -19,6 +19,7 @@ public static class EnrollmentProjections
     public static readonly Expression<Func<Enrollment, EnrollmentDto>> ToDtoExpression = enrollment => new EnrollmentDto
     {
         Id = enrollment.Id.Value,
+        ReconfirmedScheduleId = enrollment.ReconfirmedScheduleId == null ? null : enrollment.ReconfirmedScheduleId.Value,
         TrainingSessionId = enrollment.TrainingSessionId.Value,
         Seat = enrollment.Seat.Name,
         SeatChanges = SeatChangesOf(enrollment),

@@ -35,10 +35,12 @@ using TrainingHub.Shared.Common.Results;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.ChangeSeat;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Leave;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Reconfirm;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.OfferedSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
@@ -59,6 +61,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.I
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetById;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.OfferedSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetParticipants;
@@ -369,6 +372,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             DeclareOccurrenceNotGivenCommand notGiven => await new DeclareOccurrenceNotGivenCommandHandler(
                 sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(notGiven, CancellationToken.None),
+            ReconfirmEnrollmentCommand reconfirm => await new ReconfirmEnrollmentCommandHandler(
+                sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
+                .Handle(reconfirm, CancellationToken.None),
             LeaveEnrollmentCommand leave => await new LeaveEnrollmentCommandHandler(
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(leave, CancellationToken.None),
@@ -681,5 +687,13 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         return await new GetPendingReviewsByCurrentAdministratorQueryHandler(context, _accounts, new FixedClock(Now),
                 ActingForCenter ? new SignedInMember(Administrator, null, true) : new SignedInUser(Caller, CallerAccount))
             .Handle(new GetPendingReviewsByCurrentAdministratorQuery(), CancellationToken.None);
+    }
+
+    /// <summary>Reads the trainer's private detail through its query handler.</summary>
+    public async Task<TrainingSessionDto?> SessionDetailAsync(Guid id)
+    {
+        await using var context = _store.OpenSession();
+        return await new GetTrainingSessionByIdQueryHandler(context, new SignedInUser(Caller, CallerAccount))
+            .Handle(new GetTrainingSessionByIdQuery(id), CancellationToken.None);
     }
 }

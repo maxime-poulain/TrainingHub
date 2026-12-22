@@ -200,9 +200,11 @@ trainers because it is never shown one.
 `TrainingOccurrencePostponedIntegrationEvent`, `TrainingSessionMaintainedIntegrationEvent`,
 `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `ParticipantLeftIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `TrainerReplacementChangedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
 `ParticipantChangedSeatIntegrationEvent`,
-`TrainingSessionRemoteAccessChangedIntegrationEvent` and
+`EnrollmentReconfirmationDueIntegrationEvent`, `TrainingSessionRemoteAccessChangedIntegrationEvent` and
 `TrainingOccurrenceReminderDueIntegrationEvent`, committed to the
-outbox by twenty-five producers.
+outbox by twenty-six producers.
+For a reconfirmation invitation, the fact identifies an enrollment and the revision of the first
+class. Scheduling checks both at delivery. The account supplies the address and language (NOT-34).
 The replacement workflow (#256) separates the private invitation from the public postponement notice.
 Its fact carries the session, occurrence and training identifiers and the original start.
 The reason, trainer names and replacement proposals stay private.

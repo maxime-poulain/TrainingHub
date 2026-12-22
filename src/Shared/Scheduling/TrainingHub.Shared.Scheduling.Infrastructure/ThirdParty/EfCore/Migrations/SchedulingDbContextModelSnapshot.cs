@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222075208_RecordAttendanceTimes";
+    public override string LastMigrationId => "20261222075306_ReconfirmTheFirstClassSchedule";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -219,6 +219,9 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("IncomingTransferId")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<Guid?>("InvitedScheduleId")
+                    .HasColumnType("uniqueidentifier");
+
                 b.Property<DateTimeOffset?>("LeftAt")
                     .HasPrecision(7)
                     .HasColumnType("datetimeoffset(7)");
@@ -231,6 +234,9 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<Guid>("Participant")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid?>("ReconfirmedScheduleId")
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<DateTimeOffset?>("RefusedAt")
@@ -571,6 +577,9 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("EnrollmentSettled")
                     .HasColumnType("bit");
+
+                b.Property<Guid>("FirstScheduleId")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<bool>("HasEverHadAnEnrollment")
                     .HasColumnType("bit")

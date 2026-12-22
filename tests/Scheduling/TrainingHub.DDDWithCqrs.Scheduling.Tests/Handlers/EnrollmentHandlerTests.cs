@@ -9,6 +9,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.R
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Leave;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Reconfirm;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RescheduleOccurrence;
@@ -998,4 +999,30 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
     // The seats taken in the room, day by day, as the session stores them.
     private async Task<IEnumerable<int>> OnsiteSeatsByDayAsync(Guid trainingSessionId)
         => (await _fixture.ReadSessionAsync(trainingSessionId))!.Occurrences.Select(day => day.Occupancy.Onsite);
+
+    /// <summary>Only the current revision can be answered. Both participant reads acknowledge it.</summary>
+    [Fact]
+    public async Task Reconfirm_RefusesStaleSchedulesAndShowsTheReply()
+    {
+        var session = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = session, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        var id = enroll.EnrollmentId;
+        var detail = (await _fixture.GetEnrollmentAsync(id))!;
+        _fixture.Now = detail.Session!.Occurrences[0].StartsAt.AddDays(-7);
+        var revision = (await _fixture.GetMemberEnrollmentsAsync()).Items.Single().ReconfirmationScheduleId!.Value;
+
+        (await _fixture.SendAsync(new ReconfirmEnrollmentCommand(id, Guid.NewGuid()), new InvalidOperationException()))
+            .ShouldContainError(EnrollmentErrorCodes.ReconfirmationUnavailable);
+        (await _fixture.SendAsync(new ReconfirmEnrollmentCommand(id, revision))).ShouldBeSuccess();
+        var roster = (await _fixture.SessionDetailAsync(session))!;
+        roster.ReconfirmedCount.Should().Be(1);
+        roster.PendingCount.Should().Be(0);
+        foreach (var item in new[] { (await _fixture.GetEnrollmentAsync(id))!, (await _fixture.GetMemberEnrollmentsAsync()).Items.Single() })
+        {
+            item.Status.Should().Be("Confirmed");
+            item.Reconfirmed.Should().BeTrue();
+            item.ReconfirmationScheduleId.Should().BeNull();
+        }
+    }
 }

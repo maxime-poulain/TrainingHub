@@ -690,4 +690,7 @@
   <data name="InvitationRecorded" xml:space="preserve">
     <value>Приглашение зарегистрировано. Письмо получат только участники, соответствующие условиям.</value>
   </data>
+  <data name="ReconfirmationCounts" xml:space="preserve">
+    <value>Участие подтвердили повторно: {0}. Пока не ответили: {1}.</value>
+  </data>
 </root>

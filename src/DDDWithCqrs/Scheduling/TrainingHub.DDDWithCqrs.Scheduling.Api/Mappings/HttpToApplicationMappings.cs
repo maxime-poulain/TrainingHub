@@ -33,6 +33,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Leave;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Reconfirm;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.OfferedSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
@@ -920,4 +921,8 @@ public static class HttpToApplicationMappings
             EnrollmentId = enrollmentId,
             Time = request.ToTimeRequest()
         };
+
+    /// <summary>Reconfirms the schedule the caller saw.</summary>
+    public static ReconfirmEnrollmentCommand ToReconfirmEnrollmentCommand(Guid enrollmentId, Guid firstScheduleId) =>
+        new(enrollmentId, firstScheduleId);
 }
