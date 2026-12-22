@@ -38,7 +38,8 @@ internal static class DeliveryDocument
                     location.Address.PostalCode,
                     location.Address.City,
                     location.VenueName?.Value,
-                    location.Instructions?.Value)
+                    location.Instructions?.Value,
+                    location.RoomCode?.Value)
                 : null,
             delivery.OnsiteCapacity?.Seats,
             delivery.RemoteAccess is { } remoteAccess
@@ -63,7 +64,8 @@ internal static class DeliveryDocument
         => Rebuilt(TrainingLocation.Create(
             Rebuilt(PostalAddress.Create(stored.Street, stored.PostalCode, stored.City)),
             stored.VenueName is { } venueName ? Rebuilt(VenueName.Create(venueName)) : null,
-            Instructions(stored.Instructions)));
+            Instructions(stored.Instructions),
+            stored.RoomCode is { } code ? Rebuilt(RoomCode.Create(code)) : null));
 
     private static RemoteAccess RemoteRoom(StoredRemoteAccess stored)
         => Rebuilt(RemoteAccess.Create(stored.Url, Instructions(stored.Instructions)));
@@ -84,7 +86,8 @@ internal static class DeliveryDocument
         string PostalCode,
         string City,
         string? VenueName,
-        string? Instructions);
+        string? Instructions,
+        string? RoomCode = null);
 
     private sealed record StoredRemoteAccess(string Url, string? Instructions);
 }

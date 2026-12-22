@@ -25,6 +25,7 @@ public static class DeliveryPartsMappings
         return new TrainingLocationParts
         {
             VenueName = place.VenueName,
+            RoomCode = place.RoomCode,
             Street = place.Street,
             PostalCode = place.PostalCode,
             City = place.City,

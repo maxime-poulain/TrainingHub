@@ -69,6 +69,21 @@ public sealed class TrainingSessionTests : ComponentTest
         page.FindAll(".th-session-discard").Should().BeEmpty();
     }
 
+    /// <summary>A room taken while the draft was open leaves it available for correction.</summary>
+    [Fact]
+    public void PublishingWithABookedRoom_ShowsTheRefusalAndKeepsTheDraft()
+    {
+        var draft = Reading(TrainingSessionSamples.Draft(TrainingId));
+        _sessions.Setup(client => client.PublishTrainingSessionAsync(draft.Id))
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, ApiExceptions.RoomUnavailable));
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, draft.Id));
+
+        page.Find(".th-session-publish").Click();
+
+        page.WaitForAssertion(() => page.Find(".th-session-publish-needs").TextContent.Should().Contain(ApiExceptions.RoomUnavailable));
+        page.FindAll(".th-session-publish").Should().ContainSingle();
+    }
+
     /// <summary>
     /// Publishing a draft that lacks something lists every rule at once, where the tabs can still
     /// be filled, and reads the session again.

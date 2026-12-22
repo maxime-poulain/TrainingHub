@@ -22,6 +22,8 @@
                 @if (HasPlace)
                 {
                     <MudTextField @bind-Value="_venueName" Label="@L["VenueNameLabel"]" Variant="Variant.Outlined" Disabled="@(!Editable)" />
+                    <MudTextField @bind-Value="_roomCode" Label="@L["RoomCodeLabel"]" HelperText="@L["RoomCodeHelper"]"
+                                  Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-delivery-room-code" />
                     <MudTextField @bind-Value="_street" Label="@L["StreetLabel"]" Required="true" RequiredError="@L["RequiredField"]" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-delivery-street" />
                     <MudStack Row="true" Spacing="2">
                         <MudTextField @bind-Value="_postalCode" Label="@L["PostalCodeLabel"]" Required="true" RequiredError="@L["RequiredField"]" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-delivery-postal-code" />
@@ -137,6 +139,7 @@
 
     private string? _mode;
     private string? _venueName;
+    private string? _roomCode;
     private string? _street;
     private string? _postalCode;
     private string? _city;
@@ -191,6 +194,7 @@
         var delivery = Session.Delivery;
         _mode = delivery?.Mode;
         _venueName = delivery?.Place?.VenueName;
+        _roomCode = delivery?.Place?.RoomCode;
         _street = delivery?.Place?.Street;
         _postalCode = delivery?.Place?.PostalCode;
         _city = delivery?.Place?.City;
@@ -234,6 +238,7 @@
                     ? new TrainingSessionPlaceHttpRequest
                     {
                         VenueName = Blank(_venueName),
+                        RoomCode = Blank(_roomCode),
                         Street = _street!,
                         PostalCode = _postalCode!,
                         City = _city!,

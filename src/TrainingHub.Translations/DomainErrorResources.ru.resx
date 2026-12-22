@@ -111,6 +111,12 @@
   <data name="TrainerCalendar.InvalidUnavailability" xml:space="preserve">
     <value>Период недоступности должен заканчиваться после начала и в будущем.</value>
   </data>
+  <data name="TrainingSession.InvalidRoomCode" xml:space="preserve">
+    <value>Для кода аудитории используйте от 1 до 40 букв (A–Z), цифр или дефисов.</value>
+  </data>
+  <data name="TrainingSession.RoomUnavailable" xml:space="preserve">
+    <value>Аудитория уже занята хотя бы в один из этих периодов.</value>
+  </data>
   <data name="TrainingSession.CommitmentConflict" xml:space="preserve">
     <value>У вас уже есть занятие в это время (UTC) — {0}.</value>
   </data>

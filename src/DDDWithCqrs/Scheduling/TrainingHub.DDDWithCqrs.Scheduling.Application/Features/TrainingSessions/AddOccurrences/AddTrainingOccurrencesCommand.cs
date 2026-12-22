@@ -27,12 +27,14 @@ public sealed class AddTrainingOccurrencesCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        var schedules = request.Selection.ResolveSchedules();
         var now = timeProvider.GetUtcNow();
         return await OwnTrainingSessionChange.DecideWithTheCalendarAsync(
             trainingSessionRepository, trainerCalendarRepository, unitOfWork,
             TrainerId.Create(currentUserService.TrainerId), request.TrainingSessionId,
             (session, calendar) => TrainingSessionPlanningDomainService.AddOccurrences(
-                session, calendar, request.Selection.ResolveSchedules(), now),
+                session, calendar, schedules, now),
+            RoomReservation.ForSelection(schedules),
             cancellationToken);
     }
 }

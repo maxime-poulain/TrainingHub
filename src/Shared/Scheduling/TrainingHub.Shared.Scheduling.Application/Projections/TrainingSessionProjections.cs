@@ -67,6 +67,7 @@ public static class TrainingSessionProjections
                 Place = delivery.Location is null ? null : new TrainingSessionPlaceDto
                 {
                     VenueName = delivery.Location.VenueName?.Value,
+                    RoomCode = delivery.Location.RoomCode?.Value,
                     Street = delivery.Location.Address.Street,
                     PostalCode = delivery.Location.Address.PostalCode,
                     City = delivery.Location.Address.City,

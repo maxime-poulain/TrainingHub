@@ -55,6 +55,6 @@ public sealed class DiscardTrainingSessionCommandHandler(
             TrainerId.Create(currentUserService.TrainerId),
             request.TrainingSessionId,
             TrainingSessionPlanningDomainService.Discard,
-            cancellationToken);
+            cancellationToken: cancellationToken);
     }
 }

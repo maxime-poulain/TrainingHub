@@ -17,24 +17,39 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbContext) : ITrainingSessionRepository
 {
     /// <inheritdoc />
-    public async Task<ICommitmentLock> LockCommitmentsAsync(UserId member, CancellationToken cancellationToken = default)
+    public Task<ICommitmentLock> LockCommitmentsAsync(UserId member, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(member);
 
-        var transaction = await schedulingDbContext.Database.BeginTransactionAsync(cancellationToken);
+        return LockAsync($"Scheduling.Commitments.{member.Value:D}", cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<ICommitmentLock> LockRoomAsync(RoomCode room, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        return LockAsync($"Scheduling.Room.{room.Value}", cancellationToken);
+    }
+
+    private async Task<ICommitmentLock> LockAsync(string resource, CancellationToken cancellationToken)
+    {
+        // Publication, rescheduling and accepting cover acquire the account first, then the room.
+        // Only the outer owner commits. SQL Server releases both locks at that same instant.
+        var transaction = schedulingDbContext.Database.CurrentTransaction is null
+            ? await schedulingDbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
         try
         {
             // SQLite already holds a write transaction. On SQL Server an account can have no
             // enrollment row yet, so both roles lock the same logical resource before reading.
             if (schedulingDbContext.Database.IsSqlServer())
             {
-                var resource = $"Scheduling.Commitments.{member.Value:D}";
                 await schedulingDbContext.Database.ExecuteSqlAsync(
                     $"""
                     DECLARE @outcome int;
                     EXEC @outcome = sys.sp_getapplock @Resource = {resource},
                         @LockMode = 'Exclusive', @LockOwner = 'Transaction';
-                    IF @outcome < 0 THROW 51000, 'Could not lock the member calendar.', 1;
+                    IF @outcome < 0 THROW 51000, 'Could not lock the calendar.', 1;
                     """, cancellationToken);
             }
 
@@ -42,16 +57,34 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
         }
         catch
         {
-            await transaction.DisposeAsync();
+            if (transaction is not null)
+            {
+                await transaction.DisposeAsync();
+            }
+
             throw;
         }
     }
 
-    private sealed class CommitmentLock(IDbContextTransaction transaction) : ICommitmentLock
+    private sealed class CommitmentLock(IDbContextTransaction? transaction) : ICommitmentLock
     {
-        public Task CommitAsync(CancellationToken cancellationToken) => transaction.CommitAsync(cancellationToken);
+        public Task CommitAsync(CancellationToken cancellationToken) => transaction?.CommitAsync(cancellationToken) ?? Task.CompletedTask;
 
-        public ValueTask DisposeAsync() => transaction.DisposeAsync();
+        public ValueTask DisposeAsync() => transaction?.DisposeAsync() ?? ValueTask.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<OccurrenceSchedule>> GetRoomBookingsAsync(RoomCode room, TrainingSessionId exceptSession,
+        DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        return await schedulingDbContext.TrainingSessions.AsNoTracking()
+            .Where(session => session.Status == TrainingSessionStatus.Published && session.Id != exceptSession
+                && EF.Property<string>(session, "RoomCode") == room.Value)
+            .SelectMany(session => session.Occurrences)
+            .Where(day => day.PostponedAt == null && day.Schedule.StartsAt < until && day.Schedule.EndsAt > from)
+            .Select(day => day.Schedule)
+            .ToListAsync(cancellationToken);
     }
 
     /// <inheritdoc />

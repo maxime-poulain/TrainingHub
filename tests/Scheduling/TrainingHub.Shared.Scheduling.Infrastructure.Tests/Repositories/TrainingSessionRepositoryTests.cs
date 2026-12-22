@@ -27,6 +27,21 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
     /// <summary>Closes the connection, and the database with it.</summary>
     public async Task DisposeAsync() => await _store.DisposeAsync();
 
+    /// <summary>A venue saved before room codes existed remains unmanaged until a trainer assigns a code.</summary>
+    [Fact]
+    public async Task APreviousDeliveryWithoutARoomCodeStillReads()
+    {
+        var (session, _) = Sessions.Published();
+        await AddAsync(session);
+        const string earlier = """
+            {"Mode":"Onsite","Location":{"Street":"Rue de la Loi 16","PostalCode":"1000","City":"Brussels",
+            "VenueName":null,"Instructions":null},"OnsiteCapacity":10,"RemoteAccess":null}
+            """;
+        await _store.ExecuteAsync($"""UPDATE "TrainingSession" SET "Delivery" = {earlier}""");
+
+        (await ReadAsync(session.Id)).Delivery.Should().Be(Deliveries.Onsite());
+    }
+
     /// <summary>A draft that has said nothing yet comes back saying nothing.</summary>
     [Fact]
     public async Task ABareDraft_ComesBackWithNothingSaid()

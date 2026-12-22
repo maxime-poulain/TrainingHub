@@ -75,7 +75,7 @@ public sealed class CancelTrainingSessionCommandHandler(
                 request.TrainingSessionId,
                 (trainingSession, trainerCalendar) =>
                     TrainingSessionPlanningDomainService.Cancel(trainingSession, trainerCalendar, decided),
-                cancellationToken),
+                cancellationToken: cancellationToken),
             Result.FailureAsync);
     }
 }

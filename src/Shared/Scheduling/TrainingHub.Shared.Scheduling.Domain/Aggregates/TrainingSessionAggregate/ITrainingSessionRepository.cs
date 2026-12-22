@@ -17,6 +17,13 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// </remarks>
 public interface ITrainingSessionRepository
 {
+    /// <summary>Serialize reservations for this room, joining the caller's transaction when it holds a member lock.</summary>
+    Task<ICommitmentLock> LockRoomAsync(RoomCode room, CancellationToken cancellationToken = default);
+
+    /// <summary>Other published sessions using the room within the requested date range.</summary>
+    Task<IReadOnlyList<OccurrenceSchedule>> GetRoomBookingsAsync(RoomCode room, TrainingSessionId exceptSession,
+        DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken = default);
+
     /// <summary>Hold the member's calendar stable against competing commitments until the write commits.</summary>
     Task<ICommitmentLock> LockCommitmentsAsync(UserId member, CancellationToken cancellationToken = default);
 

@@ -68,17 +68,21 @@ public sealed class SessionPlanningTests : ComponentTest
     }
 
     /// <summary>A calendar refusal keeps the original ticket and names the conflict reported by the API.</summary>
+    /// <param name="status">The status returned for a trainer or room conflict.</param>
     /// <param name="message">The translated domain error, received after the dialog opened.</param>
     [Theory]
-    [InlineData("Allow at least 60 minutes of free time to travel between locations.")]
-    [InlineData("You are unavailable during this occurrence.")]
-    public async Task MovingADayOntoAConflict_ShowsTheRefusalAndKeepsTheOriginalTime(string message)
+    [InlineData(409, "Allow at least 60 minutes of free time to travel between locations.")]
+    [InlineData(409, "You are unavailable during this occurrence.")]
+    [InlineData(400, ApiExceptions.RoomUnavailable)]
+    public async Task MovingADayOntoAConflict_ShowsTheRefusalAndKeepsTheOriginalTime(int status, string message)
     {
-        var session = TrainingSessionSamples.Draft(Guid.CreateVersion7());
-        var occurrence = session.Occurrences.Single();
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7());
+        session.Delivery!.Place!.RoomCode = "BXL-A";
+        var occurrence = session.Occurrences.First();
+        session.Occurrences = [occurrence];
         _sessions.Setup(client => client.ChangeTrainingOccurrenceScheduleAsync(
                 session.Id, occurrence.Id, "\"v3\"", It.IsAny<ChangeTrainingOccurrenceScheduleHttpRequest>()))
-            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(409, message));
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(status, message));
         var dialogs = Render<MudDialogProvider>();
         var refreshed = 0;
         var planning = Render<SessionPlanning>(parameters => parameters
@@ -101,10 +105,20 @@ public sealed class SessionPlanningTests : ComponentTest
     /// <summary>
     /// Adding a day sends the day and hours the trainer chose, and asks the page to read again.
     /// </summary>
-    [Fact]
-    public void AddingADay_SendsWhatWasChosen_AndAsksThePageToReadAgain()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AddingADay_SendsWhatWasChosen_AndAsksThePageToReadAgain(bool roomAvailable)
     {
-        var session = TrainingSessionSamples.Draft(Guid.CreateVersion7());
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7());
+        session.Delivery!.Place!.RoomCode = "BXL-A";
+        if (!roomAvailable)
+        {
+            _sessions.Setup(client => client.PlanTrainingOccurrenceAsync(
+                    session.Id, It.IsAny<PlanTrainingOccurrenceHttpRequest>()))
+                .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, ApiExceptions.RoomUnavailable));
+        }
+
         var dialogs = new Mock<IDialogService>();
         var reference = new Mock<IDialogReference>();
         reference
@@ -131,7 +145,8 @@ public sealed class SessionPlanningTests : ComponentTest
                 && request.StartsAt == new TimeSpan(13, 30, 0)
                 && request.EndsAt == new TimeSpan(17, 0, 0)))));
         changed.Should().Be(1);
-        Shown().Should().Contain(snackbar => snackbar.Message == "Occurrence planned.");
+        Shown().Should().ContainSingle().Which.Message.Should().Be(
+            roomAvailable ? "Occurrence planned." : ApiExceptions.RoomUnavailable);
     }
 
     /// <summary>Removing a day asks first, then removes it on the version read.</summary>
@@ -157,11 +172,21 @@ public sealed class SessionPlanningTests : ComponentTest
     /// A day somebody enrolled for is rescheduled rather than moved: the dialog starts from its
     /// Brussels hours, and the reason and note chosen are sent with the new day.
     /// </summary>
-    [Fact]
-    public void ADaySomebodyEnrolledFor_IsRescheduledWithItsReasonAndNote()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ADaySomebodyEnrolledFor_IsRescheduledWithItsReasonAndNote(bool roomAvailable)
     {
         var session = TrainingSessionSamples.Published(Guid.CreateVersion7(), seatsTaken: 1);
+        session.Delivery!.Place!.RoomCode = "BXL-A";
         var occurrence = session.Occurrences[0];
+        if (!roomAvailable)
+        {
+            _sessions.Setup(client => client.RescheduleTrainingOccurrenceAsync(
+                    session.Id, occurrence.Id, It.IsAny<RescheduleTrainingOccurrenceHttpRequest>()))
+                .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, ApiExceptions.RoomUnavailable));
+        }
+
         var dialogs = new Mock<IDialogService>();
         var reference = new Mock<IDialogReference>();
         reference
@@ -188,7 +213,8 @@ public sealed class SessionPlanningTests : ComponentTest
                 && request.EndsAt == new TimeSpan(12, 0, 0)
                 && request.Reason == "Planned"
                 && request.Note == "Moved for the venue."))));
-        Shown().Should().Contain(snackbar => snackbar.Message == "Occurrence rescheduled.");
+        Shown().Should().ContainSingle().Which.Message.Should().Be(
+            roomAvailable ? "Occurrence rescheduled." : ApiExceptions.RoomUnavailable);
         dialogs.Verify(service => service.ShowAsync<RescheduleDialog>(
             "Reschedule this occurrence",
             It.Is<DialogParameters>(parameters => parameters.Get<OccurrenceChoice>(nameof(RescheduleDialog.Current))

@@ -26,8 +26,9 @@ public static class ReadyDrafts
     /// empty one the session was born with.
     /// </remarks>
     /// <param name="fixture">The fixture the commands run in.</param>
+    /// <param name="roomCode">A managed room when supplied.</param>
     /// <returns>The identifier of the draft.</returns>
-    public static async Task<Guid> AReadyDraftAsync(this TrainingSessionCommandTestFixture fixture)
+    public static async Task<Guid> AReadyDraftAsync(this TrainingSessionCommandTestFixture fixture, string? roomCode = null)
     {
         ArgumentNullException.ThrowIfNull(fixture);
 
@@ -46,7 +47,7 @@ public static class ReadyDrafts
             {
                 TrainingSessionId = create.TrainingSessionId,
                 Mode = "Onsite",
-                Place = new TrainingLocationParts { Street = "Rue de la Loi 16", PostalCode = "1000", City = "Brussels" },
+                Place = new TrainingLocationParts { RoomCode = roomCode, Street = "Rue de la Loi 16", PostalCode = "1000", City = "Brussels" },
                 OnsiteCapacity = 12
             }),
             await fixture.SendAsync(new ChangeTrainingSessionEnrollmentPeriodCommand

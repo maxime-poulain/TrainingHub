@@ -389,14 +389,16 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
 
     /// <summary>A hybrid delivery in Brussels: twelve seats in the room unless told otherwise, and a remote room.</summary>
     /// <param name="onsiteCapacity">The seats of the room.</param>
+    /// <param name="roomCode">A managed room when supplied.</param>
     /// <returns>The request.</returns>
-    public static TrainingSessionDeliveryRequest AHybridDelivery(int onsiteCapacity = 12)
+    public static TrainingSessionDeliveryRequest AHybridDelivery(int onsiteCapacity = 12, string? roomCode = null)
         => new()
         {
             Mode = DeliveryMode.Hybrid.Name,
             Place = new TrainingLocationParts
             {
                 VenueName = "Residence Palace",
+                RoomCode = roomCode,
                 Street = "Rue de la Loi 16",
                 PostalCode = "1000",
                 City = "Brussels"

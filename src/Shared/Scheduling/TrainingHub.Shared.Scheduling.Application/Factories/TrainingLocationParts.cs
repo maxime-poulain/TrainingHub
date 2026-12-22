@@ -16,6 +16,9 @@ public sealed class TrainingLocationParts
     /// </summary>
     public string? VenueName { get; init; }
 
+    /// <summary>The site-wide code of a managed physical room, when one is reserved.</summary>
+    public string? RoomCode { get; init; }
+
     /// <summary>
     /// The street of the place, number included.
     /// </summary>

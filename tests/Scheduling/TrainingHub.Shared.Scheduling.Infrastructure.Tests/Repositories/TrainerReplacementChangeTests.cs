@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using AwesomeAssertions;
 using Moq;
 using TrainingHub.Shared.Application.Queries;
@@ -26,6 +27,59 @@ public class TrainerReplacementChangeTests
     private readonly Mock<IAccountVerificationQuery> _accounts = new();
     private readonly Mock<ITrainingTitleQuery> _titles = new();
     private readonly Mock<TimeProvider> _clock = new();
+
+    /// <summary>A proposal holds no room. A later reservation stops acceptance without changing the invitation.</summary>
+    [Fact]
+    public async Task ABookedRoomPreventsMovingTheClassOnAcceptance()
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var place = TrainingLocation.Create(Deliveries.Location().Address,
+            roomCode: RoomCode.Create("A").ShouldBeSuccess()).ShouldBeSuccess();
+        var delivery = DeliveryConfiguration.Create(DeliveryMode.Onsite, place, Deliveries.Seats(12)).ShouldBeSuccess();
+        var (session, initial) = Sessions.Published(delivery);
+        var candidate = TrainerId.Generate();
+        var account = UserId.Generate();
+        var date = new DateOnly(2027, 4, 1);
+        var request = new ReplacementProposalRequest(session.Id.Value, candidate.Value,
+            [session.OnlyOccurrenceId().Value], date, new TimeOnly(10, 0), new TimeOnly(13, 0), true);
+        _clock.Setup(clock => clock.GetUtcNow()).Returns(Moments.Now);
+        _trainers.Setup(query => query.FindAsync(candidate.Value, It.IsAny<CancellationToken>())).ReturnsAsync(account.Value);
+        _accounts.Setup(query => query.IsVerifiedAsync(account.Value, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _user.SetupGet(user => user.UserId).Returns(UserId.Generate().Value);
+        _user.SetupGet(user => user.TrainerId).Returns(initial.Id.Value);
+        await using (var seed = store.OpenSession())
+        {
+            seed.TrainingSessions.Add(session);
+            seed.TrainerCalendars.Add(initial);
+            await seed.SaveChangesAsync();
+            (await ProposeAsync(seed, request, false)).ShouldBeSuccess();
+        }
+
+        await using (var booking = store.OpenSession())
+        {
+            var (other, calendar) = Sessions.ReadyDraft(delivery);
+            TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(other, calendar,
+                other.OnlyOccurrenceId(), Moments.ScheduleIn(31), Moments.Now).ShouldBeSuccess();
+            other.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
+            booking.TrainingSessions.Add(other);
+            booking.TrainerCalendars.Add(calendar);
+            await booking.SaveChangesAsync();
+        }
+
+        _user.SetupGet(user => user.TrainerId).Returns(candidate.Value);
+        _user.SetupGet(user => user.UserId).Returns(account.Value);
+        await using (var accept = store.OpenSession())
+        {
+            (await AcceptAsync(accept, session.Id.Value, session.Replacements.Single().Id.Value))
+                .ShouldContainError(TrainingSessionErrorCodes.RoomUnavailable);
+        }
+
+        await using var verify = store.OpenSession();
+        var stored = await new TrainingSessionRepository(verify).GetPublishedAsync(session.Id);
+        stored!.Occurrences.Single().Schedule.Should().Be(Moments.ScheduleIn(30));
+        stored.Replacements.Single().Outcome.Should().Be(TrainerReplacement.Pending);
+        (await new TrainerCalendarRepository(verify).GetByTrainerIdAsync(candidate)).Should().BeNull();
+    }
 
     /// <summary>Taking a seat after an invitation stops acceptance of the entire selection.</summary>
     [Fact]

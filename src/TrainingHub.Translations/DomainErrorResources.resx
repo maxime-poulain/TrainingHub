@@ -111,6 +111,12 @@
   <data name="TrainerCalendar.InvalidUnavailability" xml:space="preserve">
     <value>Unavailability must end after it starts and in the future.</value>
   </data>
+  <data name="TrainingSession.InvalidRoomCode" xml:space="preserve">
+    <value>Use 1 to 40 letters (A–Z), digits or hyphens for the room code.</value>
+  </data>
+  <data name="TrainingSession.RoomUnavailable" xml:space="preserve">
+    <value>The room is already booked for at least one of these times.</value>
+  </data>
   <data name="TrainingSession.CommitmentConflict" xml:space="preserve">
     <value>You already have a commitment during this time (UTC) — {0}.</value>
   </data>

@@ -77,6 +77,8 @@ public sealed class ChangeTrainingSessionDeliveryCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        var deliveryResult = DeliveryConfigurationFactory.Create(
+            request.Mode, request.Place, request.OnsiteCapacity, request.RemoteRoom);
         var now = timeProvider.GetUtcNow();
         var changeResult = await OwnTrainingSessionChange.EditWithTheCalendarAsync(
             trainingSessionRepository,
@@ -85,10 +87,10 @@ public sealed class ChangeTrainingSessionDeliveryCommandHandler(
             TrainerId.Create(currentUserService.TrainerId),
             request.TrainingSessionId,
             request.ExpectedVersion,
-            (trainingSession, trainerCalendar) => DeliveryConfigurationFactory
-                .Create(request.Mode, request.Place, request.OnsiteCapacity, request.RemoteRoom)
-                .Match(delivery => TrainingSessionPlanningDomainService.ChangeDelivery(
+            (trainingSession, trainerCalendar) => deliveryResult.Match(
+                delivery => TrainingSessionPlanningDomainService.ChangeDelivery(
                     trainingSession, trainerCalendar, delivery, now), Result.Failure),
+            RoomReservation.ForDelivery(deliveryResult),
             cancellationToken);
 
         return changeResult.Match(_ => Result.Success(), Result.Failure);

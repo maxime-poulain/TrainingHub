@@ -28,6 +28,38 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
     // An eligible week following the enrollment period.
     private static readonly DateOnly Day = SessionJourneys.PlanningDay;
 
+    /// <summary>Two trainers can select the same room in drafts but only one can reserve it.</summary>
+    [Fact]
+    public async Task ConcurrentPublicationsReserveTheRoomOnce()
+    {
+        var first = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var second = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var firstUrl = await ReadyInRoomAsync(first, " brU-a ");
+        var secondUrl = await ReadyInRoomAsync(second, "BRU-A");
+
+        var attempts = await Task.WhenAll(first.PostAsync($"{firstUrl}/publish", null),
+            second.PostAsync($"{secondUrl}/publish", null));
+
+        attempts.Count(response => response.StatusCode == HttpStatusCode.NoContent).Should().Be(1);
+        await ShouldBeRefusedWithAsync(attempts.Single(response => response.StatusCode != HttpStatusCode.NoContent),
+            HttpStatusCode.BadRequest, "TrainingSession.RoomUnavailable");
+    }
+
+    private static async Task<string> ReadyInRoomAsync(HttpClient trainer, string roomCode)
+    {
+        var url = $"/TrainingSession/{await AReadySessionOfAsync(trainer)}";
+        var response = await trainer.PutWithIfMatchAsync($"{url}/delivery", new
+        {
+            mode = "Onsite",
+            place = new { roomCode, street = "Rue de la Loi 16", postalCode = "1000", city = "Brussels" },
+            onsiteCapacity = 12
+        }, await trainer.GetETagAsync(url));
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var session = await trainer.GetFromJsonAsync<JsonElement>(url);
+        session.GetProperty("delivery").GetProperty("place").GetProperty("roomCode").GetString().Should().Be("BRU-A");
+        return url;
+    }
+
     // Enrollment opens tomorrow and closes three weeks later, at hours that always exist.
     private static readonly DateOnly EnrollmentOpensOn = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
 

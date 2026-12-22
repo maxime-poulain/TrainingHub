@@ -111,6 +111,12 @@
   <data name="TrainerCalendar.InvalidUnavailability" xml:space="preserve">
     <value>L’indisponibilité doit se terminer après son début et dans le futur.</value>
   </data>
+  <data name="TrainingSession.InvalidRoomCode" xml:space="preserve">
+    <value>Utilisez de 1 à 40 lettres (A–Z), chiffres ou traits d’union pour le code de la salle.</value>
+  </data>
+  <data name="TrainingSession.RoomUnavailable" xml:space="preserve">
+    <value>La salle est déjà réservée pour au moins un de ces créneaux.</value>
+  </data>
   <data name="TrainingSession.CommitmentConflict" xml:space="preserve">
     <value>Vous avez déjà un engagement sur ce créneau (UTC) — {0}.</value>
   </data>

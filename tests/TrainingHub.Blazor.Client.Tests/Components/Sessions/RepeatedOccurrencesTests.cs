@@ -79,6 +79,28 @@ public sealed class RepeatedOccurrencesTests : ComponentTest
         Shown().Should().Contain(snackbar => snackbar.Message == "Schedule saved.");
     }
 
+    /// <summary>A room taken after the preview leaves the complete selection open for correction.</summary>
+    [Fact]
+    public async Task ABookedRoomAfterPreview_LeavesEveryDateEditable()
+    {
+        _session.Status = "Published";
+        _session.Delivery = TrainingSessionSamples.Published(_session.TrainingId).Delivery;
+        _session.Delivery!.Place!.RoomCode = "BXL-A";
+        _sessions.Setup(client => client.GetOccurrencePreviewAsync(
+            _session.Id, Thursday, Evening, TimeSpan.Zero, 2, "Consecutive")).ReturnsAsync(Preview(0, 1));
+        _sessions.Setup(client => client.AddTrainingOccurrencesAsync(_session.Id, It.IsAny<AddTrainingOccurrencesHttpRequest>()))
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, ApiExceptions.RoomUnavailable));
+        var planning = Open();
+        await EnterAsync(planning, 2);
+        planning.Find(".th-repeat-preview").Click();
+
+        planning.Find(".th-repeat-save").Click();
+
+        planning.WaitForAssertion(() => planning.Find(".th-repeat-error").TextContent.Should().Contain(ApiExceptions.RoomUnavailable));
+        planning.FindAll(".th-repeat-edit").Should().HaveCount(2).And.OnlyContain(button => !button.HasAttribute("disabled"));
+        _reloads.Should().Be(0);
+    }
+
     /// <summary>The generated client sends calendar dates and local times through both query parameters and JSON.</summary>
     [Fact]
     public async Task ThePreviewAndConfirmationCarryTheSameBrusselsHoursOnTheWire()

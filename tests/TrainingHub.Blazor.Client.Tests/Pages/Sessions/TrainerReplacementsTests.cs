@@ -7,6 +7,7 @@ using MudBlazor;
 using TrainingHub.Blazor.Client.Infrastructure;
 using TrainingHub.Blazor.Client.Pages.Administration;
 using TrainingHub.Blazor.Client.Pages.Sessions;
+using TrainingHub.Blazor.Client.Tests.Infrastructure;
 using TrainingHub.GeneratedClients;
 using Xunit;
 
@@ -44,6 +45,32 @@ public sealed class TrainerReplacementsTests : ComponentTest
             answer => answer.TrainingSessionId == _sessionId && answer.InvitationId == _invitationId && answer.Accept == accept)),
             Times.Once());
         _admin.VerifyNoOtherCalls();
+    }
+
+    /// <summary>A replacement who cannot move a class to a booked room can still decline.</summary>
+    [Fact]
+    public void ABookedRoom_LeavesTheInvitationOpenWithTheRefusal()
+    {
+        var duties = Duties(false);
+        var slot = duties.Items.Single().Slots.First();
+        slot.ProposedStart = slot.StartsAt.AddHours(1);
+        slot.ProposedEnd = slot.EndsAt.AddHours(1);
+        duties.Items.Single().Slots = [slot];
+        _trainer.Setup(client => client.GetReplacementSessionsAsync(1, 10)).ReturnsAsync(duties);
+        _trainer.Setup(client => client.AnswerTrainerReplacementAsync(
+                It.Is<ReplacementAnswerHttpRequest>(answer => answer.Accept == true)))
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, ApiExceptions.RoomUnavailable));
+        var page = Render<TrainerReplacements>();
+
+        page.Find(".th-replacement-accept").Click();
+
+        page.WaitForAssertion(() => page.Find(".th-replacement-refusal").TextContent.Trim().Should().Be(ApiExceptions.RoomUnavailable));
+        Shown().Should().BeEmpty();
+
+        page.Find(".th-replacement-decline").Click();
+        page.WaitForAssertion(() => page.FindAll(".th-replacement-refusal").Should().BeEmpty());
+        _trainer.Verify(client => client.AnswerTrainerReplacementAsync(
+            It.Is<ReplacementAnswerHttpRequest>(answer => answer.Accept == false)), Times.Once());
     }
 
     /// <summary>Administration can flag both appointments without consent on behalf of a colleague.</summary>
