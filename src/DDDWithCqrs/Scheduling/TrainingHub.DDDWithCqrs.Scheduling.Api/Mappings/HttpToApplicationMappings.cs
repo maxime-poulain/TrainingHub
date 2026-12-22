@@ -1,3 +1,7 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.Answer;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.GetByTrainingSessionId;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.GetPage;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Feedback;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Reviews;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.DeleteAccommodations;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.RequestAccommodations;
@@ -1041,4 +1045,23 @@ public static class HttpToApplicationMappings
     public static GetAccommodationRequestsBySessionQuery ToAccommodationRequestsQuery(
         this PaginationHttpRequest? pagination, Guid trainingSessionId, bool administration)
         => new(trainingSessionId, administration, pagination.ToPageRequest());
+
+    /// <summary>Send the caller's anonymous answer to the survey of their session.</summary>
+    public static GiveFeedbackCommand ToCommand(this GiveFeedbackHttpRequest request, Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new GiveFeedbackCommand
+        {
+            EnrollmentId = enrollmentId,
+            Ratings = new FeedbackRequest(request.Content, request.Trainer, request.Organization, request.Recommendation)
+        };
+    }
+
+    /// <summary>Read the survey of one of the caller's sessions.</summary>
+    public static GetFeedbackByTrainingSessionIdQuery ToGetFeedbackByTrainingSessionIdQuery(Guid trainingSessionId)
+        => new(trainingSessionId);
+
+    /// <summary>Read one page of the surveyed sessions.</summary>
+    public static GetSurveyedSessionsQuery ToSurveyedSessionsQuery(PaginationHttpRequest? pagination)
+        => new(pagination.ToPageRequest());
 }

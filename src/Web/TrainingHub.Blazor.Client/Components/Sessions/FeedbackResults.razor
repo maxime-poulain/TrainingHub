@@ -1,0 +1,44 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<FeedbackResources> L
+
+@* What can be read of one survey: four averages, or why there is none. The number of answers is never
+   shown, and below the threshold nothing says how far the survey is from it (ADR 0204). *@
+@if (Feedback.Availability == Available)
+{
+    <dl class="th-feedback-averages ma-0">
+        @foreach (var (theme, average) in Averages)
+        {
+            <MudStack Row="true" Justify="Justify.SpaceBetween" Spacing="4" Class="py-1">
+                <MudText HtmlTag="dt">@L[theme]</MudText>
+                <MudText HtmlTag="dd" Class="ma-0 th-feedback-average">@L["Average", average ?? 0]</MudText>
+            </MudStack>
+        }
+    </dl>
+}
+else if (Feedback.Availability == Open)
+{
+    <MudText Class="th-feedback-open">@L["StillOpen", SessionTimes.Day(Feedback.ClosesAt), SessionTimes.Time(Feedback.ClosesAt)]</MudText>
+}
+else
+{
+    <MudText Class="th-feedback-too-few">@L["TooFewAnswers"]</MudText>
+}
+
+@code {
+    // The words the API publishes, compared ordinally: protocol values.
+    private const string Available = "Available";
+    private const string Open = "Open";
+
+    /// <summary>The survey, as the API lets it be read.</summary>
+    [Parameter, EditorRequired]
+    public SessionFeedbackHttpResponse Feedback { get; set; } = null!;
+
+    private IEnumerable<(string Theme, double? Average)> Averages =>
+    [
+        ("Content", Feedback.Content),
+        ("Trainer", Feedback.Trainer),
+        ("Organization", Feedback.Organization),
+        ("Recommendation", Feedback.Recommendation)
+    ];
+}

@@ -117,6 +117,9 @@
   <data name="ResendVerificationEmail" xml:space="preserve">
     <value>Renvoyer l&apos;e-mail</value>
   </data>
+  <data name="SessionFeedback" xml:space="preserve">
+    <value>Avis sur les sessions</value>
+  </data>
   <data name="SignIn" xml:space="preserve">
     <value>Se connecter</value>
   </data>

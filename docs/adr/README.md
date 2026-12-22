@@ -207,7 +207,7 @@ simpler from the outside.
 | [0176](0176-check-travel-and-unavailability-on-the-trainers-calendar.md) | Check travel and unavailability on the trainer's calendar | Accepted |
 | [0177](0177-generate-the-planning-preview-in-scheduling.md) | Generate the planning preview in Scheduling | Accepted |
 | [0178](0178-keep-unavailability-on-the-trainers-own-calendar.md) | Keep unavailability on the trainer's own calendar | Accepted |
-| [0180](0180-thank-participants-when-a-session-completes.md) | Thank participants when a session completes | Accepted |
+| [0180](0180-thank-participants-when-a-session-completes.md) | Thank participants when a session completes | Accepted — amended by [0204](0204-add-up-anonymous-answers-and-never-store-one.md): the thank-you also invites those who attended to answer a survey, so its consumer asks Scheduling whom to invite |
 | [0181](0181-separate-exclusion-and-correction-authority.md) | Separate exclusion and correction authority | Accepted |
 | [0182](0182-prorate-refunds-by-undelivered-teaching-time.md) | Prorate refunds by undelivered teaching time | Accepted — amended by [0194](0194-cancel-one-occurrence-and-go-on-with-the-others.md): an occurrence canceled after a participant enrolled still counts in what their price covers; amended by [0196](0196-let-a-participant-decline-one-moved-occurrence.md): an occurrence a participant declined counts as not delivered to them |
 | [0183](0183-confirm-temporary-teaching-per-occurrence.md) | Confirm temporary teaching per occurrence | Accepted |
@@ -227,3 +227,4 @@ simpler from the outside.
 | [0201](0201-export-commitments-as-a-file-a-later-one-updates.md) | Export commitments as a file a later one updates | Accepted |
 | [0202](0202-keep-a-participants-practical-needs-on-their-enrollment-alone.md) | Keep a participant's practical needs on their enrollment alone | Accepted |
 | [0203](0203-ask-a-member-to-confirm-the-prerequisites-before-they-take-a-seat.md) | Ask a member to confirm the prerequisites before they take a seat | Accepted |
+| [0204](0204-add-up-anonymous-answers-and-never-store-one.md) | Add up anonymous answers and never store one | Accepted |

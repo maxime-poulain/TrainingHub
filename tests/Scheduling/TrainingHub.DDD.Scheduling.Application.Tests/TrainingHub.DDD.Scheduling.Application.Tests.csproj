@@ -11,9 +11,12 @@
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="Moq" />
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The controllers, for the statuses they give to each refusal without a host or a database. -->
+    <ProjectReference Include="..\..\..\src\DDD\Scheduling\TrainingHub.DDD.Scheduling.Api\TrainingHub.DDD.Scheduling.Api.csproj" />
     <ProjectReference Include="..\..\..\src\DDD\Scheduling\TrainingHub.DDD.Scheduling.Application\TrainingHub.DDD.Scheduling.Application.csproj" />
     <!-- SchedulingStore, and through it the real repositories and unit of work: a use case that
          changes two aggregates in one transaction is proven by what a second session reads back,

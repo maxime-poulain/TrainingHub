@@ -1,6 +1,7 @@
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.Shared.Scheduling.Application.Settlements;
@@ -13,18 +14,21 @@ namespace TrainingHub.Shared.Scheduling.Application.Settlements;
 /// Each pass reads the clock once and commits each step before the next. First it settles
 /// overdue open sheets, including those opened on cancellation. It then opens missing sheets
 /// for overdue occurrences of published sessions and records the presumption. Finally each
-/// eligible session decides whether to complete. If two hosts compete, the version check
-/// rejects the stale write and the next poll finds only work still due (ADR 0121).
+/// eligible session decides whether to complete, and its feedback survey opens in the same save
+/// (ADR 0204). If two hosts compete, the version check rejects the stale write and the next poll
+/// finds only work still due (ADR 0121).
 /// </remarks>
 /// <param name="sessionRepository">Where the sessions are found and staged.</param>
 /// <param name="enrollmentRepository">Where the enrollments that held a seat are found.</param>
 /// <param name="sheetRepository">Where the sheets are found and staged.</param>
+/// <param name="surveyRepository">Where the survey of a completed session is staged.</param>
 /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
 /// <param name="timeProvider">The clock, read once per pass (ADR 0113).</param>
 public sealed class AttendanceSettlement(
     ITrainingSessionRepository sessionRepository,
     IEnrollmentRepository enrollmentRepository,
     IAttendanceSheetRepository sheetRepository,
+    IFeedbackSurveyRepository surveyRepository,
     ISchedulingUnitOfWork unitOfWork,
     TimeProvider timeProvider)
 {
@@ -54,7 +58,7 @@ public sealed class AttendanceSettlement(
         await CommitAsync(due.Count, cancellationToken);
         var presumed = await PresumeTheOpenSheetsAsync(endedBefore, now, batchSize, cancellationToken);
         var opened = await PresumeOccurrencesWithoutSheetsAsync(endedBefore, now, batchSize, cancellationToken);
-        var completed = await CompleteTheSettledSessionsAsync(batchSize, cancellationToken);
+        var completed = await CompleteTheSettledSessionsAsync(now, batchSize, cancellationToken);
 
         return Math.Max(due.Count, Math.Max(presumed, Math.Max(opened, completed)));
     }
@@ -111,7 +115,7 @@ public sealed class AttendanceSettlement(
         return sessions.Count;
     }
 
-    private async Task<int> CompleteTheSettledSessionsAsync(int batchSize, CancellationToken cancellationToken)
+    private async Task<int> CompleteTheSettledSessionsAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
     {
         var sessions = await sessionRepository.GetWithEveryOccurrenceSettledAsync(batchSize, cancellationToken);
 
@@ -124,6 +128,9 @@ public sealed class AttendanceSettlement(
             session.Complete(settled).Switch(
                 () => sessionRepository.Update(session),
                 errors => throw Refused("a session", errors));
+
+            // In the save that completes the session, so the thank-you always finds the survey it invites to (ADR 0204).
+            FeedbackSurvey.Open(session, now).Switch(surveyRepository.Add, errors => throw Refused("a survey", errors));
         }
 
         await CommitAsync(sessions.Count, cancellationToken);

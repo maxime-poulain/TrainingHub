@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Scheduling.Api.Contracts.Feedback;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Replacements;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainerCalendarServices;
@@ -371,5 +372,12 @@ public static class HttpToApplicationMappings
     {
         ArgumentNullException.ThrowIfNull(request);
         return new AccommodationsRequest { Needs = request.Needs, Consent = request.Consent };
+    }
+
+    /// <summary>Send the caller's anonymous answer to the survey of their session.</summary>
+    public static FeedbackRequest ToApplicationRequest(this GiveFeedbackHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new FeedbackRequest(request.Content, request.Trainer, request.Organization, request.Recommendation);
     }
 }

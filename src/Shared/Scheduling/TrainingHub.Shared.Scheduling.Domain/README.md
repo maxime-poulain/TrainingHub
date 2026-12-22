@@ -98,6 +98,11 @@ stacks are compared at equal business scope.
   ([ADR 0145](../../../../docs/adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md),
   [ADR 0149](../../../../docs/adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md),
   [ADR 0150](../../../../docs/adr/0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md)).
+- **`FeedbackSurvey`** collects what the participants of one completed session think of it. It
+  keeps the enrollments that answered (`AnswerReceipts`) apart from the totals of their ratings
+  (`FeedbackTally`). A `FeedbackAnswer` is added to the totals and never stored, so it cannot be
+  tied to its author. `FeedbackAverages` can be read once the survey has closed and from five answers
+  ([ADR 0204](../../../../docs/adr/0204-add-up-anonymous-answers-and-never-store-one.md)).
 - **`TrainingId`** and **`TrainerId`**, Scheduling's own identifiers for a training and a trainer
   of the Catalog. The values are the same; the types are not shared, because one bounded context
   never references another. A trainer is named by the Catalog's trainer, never by the account
@@ -107,7 +112,7 @@ stacks are compared at equal business scope.
 
 - **The ports its persistence answers**: `ITrainingSessionRepository`, which also finds every
   session of a training or of a trainer, the session an enrollment is for whatever became of it
-  since, and those the attendance settlement owes a sheet or a completion, `ITrainerCalendarRepository`, `IEnrollmentRepository` and `IAttendanceSheetRepository`,
+  since, and those the attendance settlement owes a sheet or a completion, `ITrainerCalendarRepository`, `IEnrollmentRepository`, `IAttendanceSheetRepository` and `IFeedbackSurveyRepository`,
   each beside its aggregate, and `ISchedulingUnitOfWork`, the unit of
   work a Scheduling use case commits through
   ([ADR 0114](../../../../docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)).

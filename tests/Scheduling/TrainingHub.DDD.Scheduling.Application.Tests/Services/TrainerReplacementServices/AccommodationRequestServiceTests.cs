@@ -37,5 +37,6 @@ public sealed class AccommodationRequestServiceTests : AccommodationRequestChang
     private EnrollmentApplicationService Enrollments(SchedulingDbContext context, ISchedulingUnitOfWork unitOfWork) => new(
         new TrainingSessionRepository(context), new AttendanceSheetRepository(context), Accounts, new EnrollmentRepository(context),
         Mock.Of<IParticipantVerification>(), Caller, Clock, unitOfWork, Mock.Of<ITrainingTitleQuery>(), Mock.Of<ITrainingPrerequisitesQuery>(),
-        Mock.Of<ITrainingOfferQuery>(), Mock.Of<IExclusionRefundQuery>(), Mock.Of<IEnrollmentRefundQuery>(), Mock.Of<IWaitingEntryQuery>(), Accounts);
+        Mock.Of<ITrainingOfferQuery>(), Mock.Of<IExclusionRefundQuery>(), Mock.Of<IEnrollmentRefundQuery>(), Mock.Of<IFeedbackInvitationQuery>(),
+        Mock.Of<IWaitingEntryQuery>(), Accounts);
 }

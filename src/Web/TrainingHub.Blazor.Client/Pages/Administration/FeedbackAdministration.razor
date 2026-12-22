@@ -1,0 +1,85 @@
+@page "/administration/feedback"
+@attribute [Authorize(Roles = SessionRoles.Administrator)]
+@using TrainingHub.Blazor.Client.Components.Sessions
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IFeedbackAdministrationClient Client
+@inject IStringLocalizer<FeedbackResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+<PageTitle>@Common["SessionFeedback"] — TrainingHub</PageTitle>
+<MudContainer MaxWidth="MaxWidth.Medium" Class="my-4">
+    <MudStack Spacing="3">
+        <MudText Typo="Typo.h4" HtmlTag="h1">@Common["SessionFeedback"]</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">@L["ResultsIntro"]</MudText>
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Class="th-feedback-loading" aria-label="@Common["SessionFeedback"]" />
+        }
+        else if (_sessions is null)
+        {
+            <MudAlert Severity="Severity.Error" Class="th-feedback-failed">@L["LoadFailed"]</MudAlert>
+            <MudButton OnClick="@(() => LoadAsync(_page))" Class="th-feedback-retry align-self-start">@Common["Retry"]</MudButton>
+        }
+        else if (_sessions.Items.Count == 0)
+        {
+            <MudText role="status" Class="th-feedback-none">@L["NoSurveys"]</MudText>
+        }
+        else
+        {
+            @foreach (var session in _sessions.Items)
+            {
+                <MudPaper Outlined="true" Class="pa-4 th-feedback-session" @key="session.TrainingSessionId">
+                    <MudText Typo="Typo.subtitle1" HtmlTag="h2">@(session.TrainingTitle ?? L["UnknownTraining"].Value)</MudText>
+                    <MudText Typo="Typo.body2" Class="mb-3 th-feedback-dates">@Dates(session)</MudText>
+                    <FeedbackResults Feedback="session.Feedback" />
+                </MudPaper>
+            }
+        }
+        @if (_sessions is { TotalPages: > 1 } pages)
+        {
+            <MudPagination Count="pages.TotalPages" Selected="_page" SelectedChanged="LoadAsync" Class="th-feedback-pages" />
+        }
+    </MudStack>
+</MudContainer>
+
+@code {
+    private const int PageSize = 10;
+    private PagedHttpResponseOfSurveyedSessionHttpResponse? _sessions;
+    private int _page = 1;
+    private int _request;
+    private bool _loading;
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => LoadAsync(1);
+
+    // Most sessions last one day, which is not a range.
+    private static string Dates(SurveyedSessionHttpResponse session)
+    {
+        var (first, last) = (SessionTimes.Day(session.StartsAt), SessionTimes.Day(session.EndsAt));
+        return first == last ? first : $"{first} – {last}";
+    }
+
+    private async Task LoadAsync(int page)
+    {
+        var request = ++_request;
+        _page = page;
+        _loading = true;
+        PagedHttpResponseOfSurveyedSessionHttpResponse? read = null;
+        try
+        {
+            read = await Client.GetSurveyedSessionsAsync(page, PageSize);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+        }
+
+        // An earlier page that arrives last is not the one asked for.
+        if (request == _request)
+        {
+            _sessions = read;
+            _loading = false;
+        }
+    }
+}

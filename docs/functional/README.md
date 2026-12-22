@@ -93,7 +93,9 @@ the 12-month alert window (OPEN-25).
    occurrence leaves delivery and the refund amount undetermined (ATT-17, FIN-11).
    A published session whose every occurrence has an outcome is completed, and from then on, like a canceled
    one, refuses changes to its schedule. Confirmed participants receive a thank-you email
-   without a statement of attendance (NOT-29). From Planning the trainer accesses available
+   without a statement of attendance (NOT-29). Those who attended a class are invited in it to rate the session
+   anonymously within 14 days. The trainer and the administration then read averages, from 5 answers on
+   (ENR-95 to ENR-99). From Planning the trainer accesses available
    sheets for started occurrences. The page saves individual marks immediately. The trainer confirms
    delivery or gives a reason for an occurrence that did not take place (ATT-24).
    The trainer can correct a mark and add a private observation without grading, even for

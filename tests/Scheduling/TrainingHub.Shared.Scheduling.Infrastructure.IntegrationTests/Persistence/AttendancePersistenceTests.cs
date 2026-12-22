@@ -8,6 +8,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -201,6 +202,7 @@ public sealed class AttendancePersistenceTests(SchedulingDatabase database) : IC
                 services.GetRequiredService<ITrainingSessionRepository>(),
                 services.GetRequiredService<IEnrollmentRepository>(),
                 services.GetRequiredService<IAttendanceSheetRepository>(),
+                services.GetRequiredService<IFeedbackSurveyRepository>(),
                 services.GetRequiredService<ISchedulingUnitOfWork>(),
                 new FixedClock(now))
             .SettleDueAsync(batchSize: 50);

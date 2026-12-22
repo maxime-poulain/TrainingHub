@@ -66,6 +66,20 @@ including a refusal on hold. The enrollment remains searchable for 24 months. Th
 
 The deployment owner must document backup rotation and how to reapply erasures before restoring access. The repository defines no backup expiry schedule.
 
+### Feedback after a session
+
+`FeedbackSurvey` keeps the identifiers of the enrollments that answered and the totals of their ratings, never an
+answer ([ADR 0204](../adr/0204-add-up-anonymous-answers-and-never-store-one.md), ENR-97). Neither has an
+expiry yet (OPEN-67). An erased account's answer stays in the totals. Somebody with access to the database or to
+its backups can still:
+
+- read which enrollments answered, but not when, except that the row carries the time of its last change;
+- work out one answer by comparing the totals before and after it, in two backups or in the transaction log;
+- read the answer of the only person who answered, or everybody's when every rating is the same.
+
+The access log of the host records who called the address of the survey and when, without the ratings. Restrict
+access to the database, its backups and these logs accordingly.
+
 ## Reading a disciplinary case
 
 Administration checks that the account still exists before reading a participant’s cases.

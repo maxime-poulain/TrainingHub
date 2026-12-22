@@ -24,6 +24,12 @@
   <data name="AbsenceRetracted" xml:space="preserve">
     <value>Déclaration d’absence retirée.</value>
   </data>
+  <data name="FeedbackUntil" xml:space="preserve">
+    <value>Avant le {0} à {1}</value>
+  </data>
+  <data name="GiveFeedback" xml:space="preserve">
+    <value>Donner votre avis</value>
+  </data>
   <data name="ReportAbsence" xml:space="preserve">
     <value>Signaler une absence</value>
   </data>

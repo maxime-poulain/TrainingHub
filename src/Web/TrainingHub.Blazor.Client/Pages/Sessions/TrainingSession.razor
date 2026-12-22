@@ -11,6 +11,7 @@
 @inject ISnackbar Snackbar
 @inject IStringLocalizer<SessionResources> L
 @inject IStringLocalizer<EvaluationResources> Evaluations
+@inject IStringLocalizer<FeedbackResources> Feedback
 @inject IStringLocalizer<CommonResources> Common
 
 @* One of the trainer's sessions: where it stands and what moves it on, above its days and what it
@@ -214,6 +215,12 @@
                 <MudTabPanel Text="@Evaluations["Tab"]" Icon="@Icons.Material.Filled.Assessment" Class="th-session-evaluations-tab">
                     <SessionEvaluations @key="_session.Id" Session="_session" Suspended="_standing.IsSuspended" />
                 </MudTabPanel>
+                @if (_session.Status == Completed)
+                {
+                    <MudTabPanel Text="@Feedback["Tab"]" Icon="@Icons.Material.Filled.RateReview" Class="th-session-feedback-tab">
+                        <SessionFeedback @key="_session.Id" TrainingSessionId="_session.Id" />
+                    </MudTabPanel>
+                }
             }
         </MudTabs>
     }

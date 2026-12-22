@@ -28,6 +28,7 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments
 /// <param name="trainingOffers">Which trainings anybody can still open in the catalog (ADR 0185).</param>
 /// <param name="exclusions">Exclusion refunds for the participant.</param>
 /// <param name="refunds">Refunds after cancellation or completion.</param>
+/// <param name="feedback">The open surveys that invite the participant (ADR 0204).</param>
 /// <param name="timeProvider">The clock for enrollment activity and access.</param>
 public sealed class GetEnrollmentByIdQueryHandler(
     SchedulingDbContext schedulingDbContext,
@@ -37,6 +38,7 @@ public sealed class GetEnrollmentByIdQueryHandler(
     ITrainingOfferQuery trainingOffers,
     IExclusionRefundQuery exclusions,
     IEnrollmentRefundQuery refunds,
+    IFeedbackInvitationQuery feedback,
     TimeProvider timeProvider)
     : IQueryHandler<GetEnrollmentByIdQuery, EnrollmentDto?>
 {
@@ -72,8 +74,9 @@ public sealed class GetEnrollmentByIdQueryHandler(
             .Select(EnrollmentSessionProjections.ToEnrollmentSessionDtoExpression)
             .FirstOrDefaultAsync(cancellationToken);
 
-        var detail = await enrollment.WithSessionAsync(
+        var read = await enrollment.WithSessionAsync(
             session, trainingTitles, trainingOffers, refunds, exclusions, now, cancellationToken);
+        var detail = await read.WithFeedbackAsync(feedback, now, cancellationToken);
         if (!detail.NeedsAttendanceSheets(now))
         {
             return detail.WithParticipation([], now);

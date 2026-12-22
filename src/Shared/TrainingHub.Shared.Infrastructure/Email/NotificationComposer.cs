@@ -198,16 +198,25 @@ public sealed class NotificationComposer(
     }
 
     /// <inheritdoc />
-    public Notification SessionCompleted(string? language, string recipient)
+    public Notification SessionCompleted(string? language, string recipient, FeedbackNotice? feedback)
     {
         ArgumentNullException.ThrowIfNull(recipient);
 
+        var culture = Resolve(language);
         return Compose(language, () => new Notification(
             localizer["SessionCompletedSubject"],
             Paragraphs(
+            [
                 localizer["SessionCompletedGreeting", recipient],
                 localizer["SessionCompletedThanks"],
-                localizer["SessionCompletedNext", publicSite.Value.LinkTo("/catalog")])));
+                .. feedback is null ? Array.Empty<string>() :
+                [
+                    localizer["SessionCompletedFeedback", Day(feedback.ClosesAt, culture), Time(feedback.ClosesAt, culture)],
+                    localizer["SessionCompletedFeedbackLink",
+                        publicSite.Value.LinkTo($"/account/enrollments/{feedback.EnrollmentId}/feedback")]
+                ],
+                localizer["SessionCompletedNext", publicSite.Value.LinkTo("/catalog")]
+            ])));
     }
 
     /// <inheritdoc />

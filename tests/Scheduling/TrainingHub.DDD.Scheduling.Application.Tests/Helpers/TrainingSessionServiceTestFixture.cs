@@ -1,6 +1,7 @@
 using TrainingHub.DDD.Scheduling.Application.Services.TrainerCalendarServices;
 using TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
 using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
+using TrainingHub.DDD.Scheduling.Application.Services.FeedbackServices;
 using TrainingHub.DDD.Scheduling.Application.Services.OfferedSessionServices;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainingSessionServices;
 using TrainingHub.Shared;
@@ -12,6 +13,7 @@ using TrainingHub.Shared.Scheduling.Application.Factories;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -260,6 +262,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new TrainingOffers(_trainingTitles, _trainingsOffTheOffer, _withheldTrainings),
             new ExclusionRefundQuery(context),
             new EnrollmentRefundQuery(context),
+            new FeedbackInvitationQuery(context),
             new WaitingEntryQuery(context),
             _accounts);
 
@@ -293,6 +296,50 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new AttendanceLookupRepository(context));
 
         return await useCase(service);
+    }
+
+    /// <summary>Runs one use case of the surveys, as the member who answers or as the trainer who reads.</summary>
+    public async Task<TResult> RunFeedbackAsync<TResult>(
+        Func<IFeedbackApplicationService, Task<TResult>> useCase, bool asMember = false, Exception? saveFails = null)
+    {
+        ArgumentNullException.ThrowIfNull(useCase);
+
+        await using var context = _store.OpenSession();
+        ISchedulingUnitOfWork unitOfWork = saveFails is null
+            ? new SchedulingUnitOfWork(context)
+            : new FailingUnitOfWork(saveFails);
+
+        return await useCase(new FeedbackApplicationService(
+            new FeedbackSurveyRepository(context),
+            new EnrollmentRepository(context),
+            new AttendanceSheetRepository(context),
+            new TrainingSessionRepository(context),
+            new TrainingTitles(_trainingTitles),
+            asMember ? new SignedInMember(Member, MemberAsTrainer) : new SignedInUser(Caller, CallerAccount),
+            new FixedClock(Now),
+            unitOfWork));
+    }
+
+    /// <summary>A completed session of <see cref="Caller"/> with its survey open, and one participant who missed the class.</summary>
+    public Task<SurveyedSession> ASurveyedSessionAsync(int present, DateTimeOffset completedAt)
+        => PublishedSessions.SurveyedAsync(_store, Caller, present, completedAt);
+
+    /// <summary>A completed session followed by two participants on break for one class, only one of whom attended another.</summary>
+    public Task<SurveyedSession> ASurveyedSessionAfterABreakAsync(DateTimeOffset completedAt)
+        => PublishedSessions.SurveyedAfterABreakAsync(_store, completedAt);
+
+    /// <summary>Makes the following member use cases run as one of the participants.</summary>
+    public void SignInAs(Enrollment enrollment)
+    {
+        ArgumentNullException.ThrowIfNull(enrollment);
+        Member = enrollment.Participant;
+    }
+
+    /// <summary>Reads a survey back through a session of its own.</summary>
+    public async Task<FeedbackSurvey?> ReadSurveyAsync(TrainingSessionId trainingSessionId)
+    {
+        await using var context = _store.OpenSession();
+        return await new FeedbackSurveyRepository(context).GetBySessionAsync(trainingSessionId);
     }
 
     /// <summary>Use the administrator account for the next enrollment decision or review.</summary>

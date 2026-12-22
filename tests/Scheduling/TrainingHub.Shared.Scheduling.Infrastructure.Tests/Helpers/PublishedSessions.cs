@@ -2,6 +2,7 @@ using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -138,6 +139,80 @@ public static class PublishedSessions
     }
 
     /// <summary>
+    /// A completed session with its open survey: one class given, attended by some participants and missed by one more.
+    /// </summary>
+    /// <param name="store">The store that receives them.</param>
+    /// <param name="trainer">The trainer who delivered it.</param>
+    /// <param name="present">How many participants were present.</param>
+    /// <param name="completedAt">When the session became completed.</param>
+    /// <returns>What was stored.</returns>
+    public static async Task<SurveyedSession> SurveyedAsync(
+        SchedulingStore store, TrainerId trainer, int present, DateTimeOffset completedAt)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        var session = Planned(TrainerCalendar.OpenFor(trainer), days: 30);
+        var enrollments = Enumerable.Range(0, present + 1).Select(_ => Enroll(session, UserId.Generate())).ToArray();
+        var sheet = Surveys.GivenClass(session, 0, AttendanceMark.Present, enrollments);
+        MarkAbsent(sheet, enrollments[^1], completedAt);
+        return await StoreSurveyedAsync(store, session, [sheet], enrollments, completedAt);
+    }
+
+    /// <summary>
+    /// The same over three weekly classes, where two participants were on break for the second one and missed the third.
+    /// One of them was present at the first class, and the other attended none.
+    /// </summary>
+    /// <param name="store">The store that receives them.</param>
+    /// <param name="completedAt">When the session became completed.</param>
+    /// <returns>What was stored.</returns>
+    public static async Task<SurveyedSession> SurveyedAfterABreakAsync(SchedulingStore store, DateTimeOffset completedAt)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        var session = Sessions.PublishedWeekly(3).Session;
+        var enrollments = new[] { Enroll(session, UserId.Generate()), Enroll(session, UserId.Generate()) };
+        foreach (var enrollment in enrollments)
+        {
+            Surveys.TakeBreak(session, enrollment, 1);
+        }
+
+        var first = Surveys.GivenClass(session, 0, AttendanceMark.Present, enrollments);
+        MarkAbsent(first, enrollments[^1], completedAt);
+        AttendanceSheet[] sheets =
+        [
+            first,
+            Surveys.GivenClass(session, 1, AttendanceMark.Present, enrollments),
+            Surveys.GivenClass(session, 2, AttendanceMark.Absent, enrollments)
+        ];
+        return await StoreSurveyedAsync(store, session, sheets, enrollments, completedAt);
+    }
+
+    private static void MarkAbsent(AttendanceSheet sheet, Enrollment enrollment, DateTimeOffset now)
+        => sheet.CorrectMarkByAdministrator(enrollment.Id, AttendanceMark.Present, AttendanceMark.Absent,
+            AttendanceCorrectionReason.Create("Signed register").ShouldBeSuccess(), UserId.Generate(), now).ShouldBeSuccess();
+
+    // The last enrollment is the one that attended nothing.
+    private static async Task<SurveyedSession> StoreSurveyedAsync(SchedulingStore store, TrainingSession session,
+        IEnumerable<AttendanceSheet> sheets, Enrollment[] enrollments, DateTimeOffset completedAt)
+    {
+        Surveys.Complete(session);
+
+        await using var context = store.OpenSession();
+        new TrainingSessionRepository(context).Add(session);
+        foreach (var sheet in sheets)
+        {
+            new AttendanceSheetRepository(context).Add(sheet);
+        }
+
+        new FeedbackSurveyRepository(context).Add(FeedbackSurvey.Open(session, completedAt).ShouldBeSuccess());
+        foreach (var enrollment in enrollments)
+        {
+            new EnrollmentRepository(context).Add(enrollment);
+        }
+
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        return new SurveyedSession(session, enrollments[..^1], enrollments[^1]);
+    }
+
+    /// <summary>
     /// Postpones one occurrence of a stored session without a new date, as its trainer does, and
     /// frees the trainer's calendar of the slot (ADR 0183).
     /// </summary>
@@ -196,3 +271,9 @@ public static class PublishedSessions
             .GetAwaiter().GetResult()
             .ShouldBeSuccess();
 }
+
+/// <summary>A completed session whose survey is open, and who may answer it.</summary>
+/// <param name="Session">The session.</param>
+/// <param name="Present">The enrollments present at its class.</param>
+/// <param name="Absent">The enrollment that missed it.</param>
+public sealed record SurveyedSession(TrainingSession Session, IReadOnlyList<Enrollment> Present, Enrollment Absent);

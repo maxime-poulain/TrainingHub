@@ -1,6 +1,6 @@
 # 0180 — Thank participants when a session completes
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0204](0204-add-up-anonymous-answers-and-never-store-one.md): the thank-you also invites those who attended to answer a survey, so its consumer asks Scheduling whom to invite
 - **Amends:** [0145](0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)
 - **Date:** 2026-12-20
 

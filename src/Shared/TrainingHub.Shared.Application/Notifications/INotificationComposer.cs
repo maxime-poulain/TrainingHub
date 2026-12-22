@@ -76,8 +76,11 @@ public interface INotificationComposer
     /// <summary>Reassures a confirmed participant whose session continues after a training leaves the catalog.</summary>
     Notification SessionMaintained(string? language, string recipient, string? title, DateTimeOffset startsAt);
 
-    /// <summary>Thanks a member for their enrollment after the session ends.</summary>
-    Notification SessionCompleted(string? language, string recipient);
+    /// <summary>
+    /// Thanks a member for their enrollment after the session ends and, for whoever is invited to its survey,
+    /// asks for their opinion in the same notice (ADR 0204).
+    /// </summary>
+    Notification SessionCompleted(string? language, string recipient, FeedbackNotice? feedback);
 
     /// <summary>Welcomes a trainer whose account has just been created.</summary>
     /// <param name="language">The language its reader reads in.</param>
@@ -501,3 +504,10 @@ public sealed record AccessNotice(
 /// <param name="Schedule">When it takes place.</param>
 /// <param name="Access">Where it is held, and how to get in.</param>
 public sealed record MovedClassNotice(NoticeSchedule Schedule, AccessNotice Access);
+
+/// <summary>
+/// Where a participant answers the survey of their session, and until when (ADR 0204).
+/// </summary>
+/// <param name="EnrollmentId">The enrollment whose page asks the four questions.</param>
+/// <param name="ClosesAt">The first instant at which an answer is refused.</param>
+public sealed record FeedbackNotice(Guid EnrollmentId, DateTimeOffset ClosesAt);

@@ -1,0 +1,64 @@
+@using TrainingHub.GeneratedClients
+@inject IFeedbackClient Client
+@inject IStringLocalizer<FeedbackResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+<MudStack Spacing="3" Class="pt-4">
+    @if (_loading)
+    {
+        <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="th-feedback-loading" aria-label="@L["Tab"]" />
+    }
+    else if (_failed)
+    {
+        <MudAlert Severity="Severity.Error" Class="th-feedback-failed">@L["LoadFailed"]</MudAlert>
+        <MudButton OnClick="LoadAsync" Class="th-feedback-retry align-self-start">@Common["Retry"]</MudButton>
+    }
+    else if (_feedback is null)
+    {
+        <MudText Class="th-feedback-none">@L["NoSurveyForSession"]</MudText>
+    }
+    else
+    {
+        <MudText Typo="Typo.body2" Color="Color.Secondary">@L["ResultsIntro"]</MudText>
+        <MudPaper Outlined="true" Class="pa-4">
+            <FeedbackResults Feedback="_feedback" />
+        </MudPaper>
+    }
+</MudStack>
+
+@code {
+    private SessionFeedbackHttpResponse? _feedback;
+    private bool _loading;
+    private bool _failed;
+
+    /// <summary>The trainer's completed session.</summary>
+    [Parameter, EditorRequired]
+    public Guid TrainingSessionId { get; set; }
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _failed = false;
+        try
+        {
+            _feedback = await Client.GetSessionFeedbackAsync(TrainingSessionId);
+        }
+        catch (ApiException exception) when (exception.StatusCode == 404)
+        {
+            // A session completed before the surveys existed has none.
+            _feedback = null;
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            _failed = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

@@ -117,6 +117,9 @@
   <data name="ResendVerificationEmail" xml:space="preserve">
     <value>Отправить письмо еще раз</value>
   </data>
+  <data name="SessionFeedback" xml:space="preserve">
+    <value>Отзывы о сессиях</value>
+  </data>
   <data name="SignIn" xml:space="preserve">
     <value>Войти</value>
   </data>

@@ -14,6 +14,7 @@ using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
@@ -110,6 +111,9 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<ITrainerCalendarRepository, TrainerCalendarRepository>()
             .AddScoped<IEnrollmentRepository, EnrollmentRepository>()
             .AddScoped<IAttendanceSheetRepository, AttendanceSheetRepository>()
+            // The survey of a completed session, and who it invites (ADR 0204).
+            .AddScoped<IFeedbackSurveyRepository, FeedbackSurveyRepository>()
+            .AddScoped<IFeedbackInvitationQuery, FeedbackInvitationQuery>()
             .AddScoped<IParticipantHistoryRepository, ParticipantHistoryRepository>()
             .AddScoped<IAttendanceLookupRepository, AttendanceLookupRepository>()
             // Whether a member proved their address, asked of the store no context owns (ADR 0127).

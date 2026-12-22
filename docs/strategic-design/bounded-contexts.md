@@ -161,7 +161,7 @@ holds a `Trainer` instance.
 | **Trainer** | Everything in this context, and only to their own data | Implemented — `ICurrentUserService.TrainerId` |
 | **Visitor** | Browse the public catalog, write to a trainer through it, register, then sign in | Implemented — the reading needs no account (ADR 0062, ADR 0070, ADR 0082) |
 | **Member** | Become a trainer, once, with a name and a contact address | Implemented — `POST /Auth/become-trainer`, which writes the catalog and nothing else (ADR 0126) |
-| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks and attendance times, review attendance challenges, absence justification requests and disputed teaching minutes, exclude a participant and correct an exclusion, arrange temporary teaching cover, read the practical needs shared for a session, hold one occurrence elsewhere or cancel it | Implemented — thirty-one endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
+| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks and attendance times, review attendance challenges, absence justification requests and disputed teaching minutes, exclude a participant and correct an exclusion, arrange temporary teaching cover, read the practical needs shared for a session, hold one occurrence elsewhere or cancel it, read what participants think of each completed session | Implemented — thirty-two endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
 
 The administrator's row has said three different things in three commits, and the sequence is the point. It
 began by saying the permission was absent — no role was ever granted, so the rules it named could
@@ -512,6 +512,12 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **TrainingSessionStatus** | Where a session stands | `Draft`, `Published`, `Canceled`, `Completed` or `Discarded`. Canceled and completed sessions refuse every change. Only drafts without enrollment history can be discarded. The same commit removes them |
 | **AttendanceSheet** | What was recorded of one occurrence: who was there, and whether the occurrence was given | Aggregate root; one per occurrence, opened by its trainer, by the cancellation of a session after the occurrence began, or by the settlement ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)); lists the enrollments that held a seat for that occurrence. The trainer can close it after the occurrence ends. Cancellation can record an interruption before then (ADR 0162). Its outcome never changes ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)) |
 | **EvaluationScore** | A grade for one attendee | Integer from 0 to 10. A grade below 6 requires an explanation. Below 3 it is negative. |
+| **FeedbackSurvey** | What the participants of one completed session think of it | Aggregate root; one per completed session, open for 14 days. It takes one answer per invited enrollment and stores none ([ADR 0204](../adr/0204-add-up-anonymous-answers-and-never-store-one.md)) |
+| **FeedbackAnswer** | The four ratings one participant sends | Content, trainer, organization and recommendation, all required. It ends in the tally and is never kept (ENR-96) |
+| **FeedbackRating** | One theme's rating | A whole number from 1 to 5 |
+| **AnswerReceipts** | Which enrollments have answered | Each one once, sorted by identifier, without a time (ENR-97) |
+| **FeedbackTally** | The ratings added up | The number of answers and one total per theme, which must agree |
+| **FeedbackAverages** | What the trainer and the administration read | Only once the survey has closed and from 5 answers, to one decimal, without the number of answers (ENR-98) |
 | **OccurrenceEvaluation** | One revision of the trainer's assessment of an attendee | Grade, comment and conduct motives for one enrollment on one sheet. Only the latest eligible revision contributes to the session average (ADR 0167). |
 | **AttendanceEntry** | One participant's line on a sheet | The enrollment, the seat for that occurrence and one mark; every mark begins `NotRecorded` |
 | **AttendanceCorrection** | A change between recorded marks | The entry keeps both marks, the authenticated author and the instant (ATT-05) |
@@ -622,6 +628,7 @@ onward.
 - `TrainerCalendar` — the trainer’s commitments, travel constraints and private periods of unavailability.
 - `Enrollment` — one member's seat in one session, and what became of it.
 - `AttendanceSheet` — what was recorded of one occurrence of a session, and whether it was given.
+- `FeedbackSurvey` — what the participants of one completed session think of it, added up.
 
 Each is its own consistency boundary, and they name each other by identifier only. They commit
 together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `scheduling` schema
@@ -850,6 +857,8 @@ Every one of them exists twice, once per application style.
 | Add a private observation | Trainer | `AttendanceSheet`, any recorded mark in the same window, without a grade (ATT-27) |
 | Close the attendance sheet of one own occurrence | Trainer | `AttendanceSheet`, once the occurrence has ended; the occurrence is `Given` |
 | Declare an occurrence not given | Trainer | `AttendanceSheet`, once the occurrence has ended, with a cause and an optional note |
+| Answer the survey of a completed session | Participant | `FeedbackSurvey`, once and anonymously, within 14 days of the completion, after attending one class or more (ENR-95 to ENR-97) |
+| Read the averages of a survey | Session trainer or administrator | `FeedbackSurvey`, once it has closed and from 5 answers (ENR-98) |
 | Read My commitments | Signed-in member | Scheduling combines the caller’s enrollments and teaching assignments. Only the authorized detail provides access instructions (CAL-12). |
 | Download My commitments as a calendar file | Signed-in member | The same read, with the commitments the member lost marked as canceled. The file gives no way in and nothing records the download (CAL-13 to CAL-18). |
 | Check travel before taking an onsite seat | Member | Scheduling combines the member’s effective seat on each date with assigned teaching. Only the member sees and may accept a short trip (ENR-60, NOT-35). |
@@ -910,7 +919,9 @@ in its outbox. Notification thanks confirmed participants in their language. A t
 says nothing about individual attendance or the outcome of an occurrence (NOT-29,
 [ADR 0180](../adr/0180-thank-participants-when-a-session-completes.md)). The save that completes the
 session also deletes the accommodation requests of its participants
-([ADR 0202](../adr/0202-keep-a-participants-practical-needs-on-their-enrollment-alone.md)).
+([ADR 0202](../adr/0202-keep-a-participants-practical-needs-on-their-enrollment-alone.md)) and opens its
+`FeedbackSurvey`, to which the thank-you invites those who attended (NOT-49,
+[ADR 0204](../adr/0204-add-up-anonymous-answers-and-never-store-one.md)).
 
 **Teaching choices (NOT-33).** The trainer who teaches the occurrence, including a
 replacement, can adapt the methods, technologies and modules without prior approval.

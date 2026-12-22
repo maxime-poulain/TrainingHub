@@ -382,6 +382,30 @@ public sealed class TrainingSessionTests : ComponentTest
         page.FindAll(".th-participant-refuse").Should().HaveCount(actions);
     }
 
+    /// <summary>The survey of a session has its own tab once the session is completed, and none before (ADR 0204).</summary>
+    [Theory]
+    [InlineData("Completed", true)]
+    [InlineData("Published", false)]
+    public async Task TheSurvey_HasATabOnceTheSessionIsCompleted(string status, bool offered)
+    {
+        var session = TrainingSessionSamples.Published(TrainingId);
+        session.Status = status;
+        Reading(session);
+        var feedback = new Mock<IFeedbackClient>();
+        feedback.Setup(client => client.GetSessionFeedbackAsync(session.Id))
+            .ReturnsAsync(new SessionFeedbackHttpResponse { Availability = "TooFewAnswers" });
+        Services.AddSingleton(feedback.Object);
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, session.Id));
+        var tabs = page.FindComponent<MudTabs>().Instance;
+        tabs.Panels.Should().HaveCount(offered ? 5 : 4);
+
+        if (offered)
+        {
+            await page.InvokeAsync(() => tabs.ActivatePanelAsync(4, false));
+            page.WaitForAssertion(() => page.FindAll(".th-feedback-too-few").Should().ContainSingle());
+        }
+    }
+
     /// <summary>A draft was offered to nobody, so it has no participants to list.</summary>
     [Fact]
     public void ADraft_HasNoParticipantsTab()

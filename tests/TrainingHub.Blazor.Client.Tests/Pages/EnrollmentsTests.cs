@@ -2137,6 +2137,31 @@ public sealed class EnrollmentsTests : ComponentTest
         };
     }
 
+    /// <summary>
+    /// The way to the survey is offered with its deadline while the participant is invited and has not answered (ADR 0204).
+    /// </summary>
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    [InlineData(null, 0)]
+    public void ASurvey_IsOfferedUntilItIsAnswered(bool? answered, int links)
+    {
+        var completed = AnEnrollment(Guid.NewGuid(), "Event storming", sessionStatus: "Completed");
+        completed.Feedback = answered is { } said
+            ? new FeedbackInvitationHttpResponse { Answered = said, ClosesAt = new DateTimeOffset(2027, 7, 14, 7, 0, 0, TimeSpan.Zero) }
+            : null;
+        Listing(completed);
+
+        var page = Render<Enrollments>();
+
+        page.FindAll(".th-enrollment-feedback").Should().HaveCount(links);
+        if (links == 1)
+        {
+            page.Find(".th-enrollment-feedback").GetAttribute("href").Should().Be($"/account/enrollments/{completed.Id}/feedback");
+            page.Markup.Should().Contain(SessionTimes.Day(completed.Feedback!.ClosesAt));
+        }
+    }
+
     /// <summary>Both a reply and a stale page refresh the holder's own schedule. Neither withdraws.</summary>
     [Theory]
     [InlineData(true)]

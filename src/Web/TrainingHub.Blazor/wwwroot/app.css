@@ -553,3 +553,20 @@
     outline: 2px solid var(--mud-palette-secondary);
     outline-offset: 3px;
 }
+
+/* The survey after a session. MudBlazor marks a focused radio with a shade too faint to follow, and
+   five of them sit in a row, so the one about to be chosen wears the same brass outline as elsewhere. */
+.th-feedback-theme .mud-radio:has(input:focus-visible) {
+    outline: 2px solid var(--mud-palette-secondary);
+    outline-offset: 1px;
+    border-radius: 4px;
+}
+
+/* An average is read beside its theme, never across the width of the page, and stays on one line. */
+.th-feedback-averages {
+    max-width: 32rem;
+}
+
+.th-feedback-average {
+    white-space: nowrap;
+}

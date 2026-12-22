@@ -10,7 +10,7 @@ keeping.
 flowchart TB
     subgraph built ["Built"]
         TC["<b>Training Catalog</b><br/>core domain<br/>Trainer · Training"]
-        SC["<b>Scheduling</b><br/>core domain<br/>TrainingSession · TrainerCalendar · Enrollment · AttendanceSheet"]
+        SC["<b>Scheduling</b><br/>core domain<br/>TrainingSession · TrainerCalendar · Enrollment · AttendanceSheet · FeedbackSurvey"]
         IA["<b>Identity &amp; Access</b><br/>supporting · off the shelf"]
         MS["<b>Media Storage</b><br/>generic · S3 protocol"]
         NT["<b>Notification</b><br/>generic · SMTP"]
@@ -231,6 +231,7 @@ every participant is reminded a day before each occurrence (ADR 0140). When a se
 publishes the session ID so Notification can thank confirmed participants. Attendance
 marks and outcomes stay inside Scheduling. Even when all occurrences were marked
 not given, administrative completion triggers the thank-you (NOT-29, ADR 0180).
+The consumer asks Scheduling whom its feedback survey invites and adds the invitation to their email (NOT-49, ADR 0204).
 Scheduling derives enrollment activity on each read. No activity event crosses a context
 boundary and completion says nothing about individual attendance (ADR 0166).
 A seat fact names the first scheduled start, and none while every occurrence awaits a new date:

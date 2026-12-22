@@ -93,6 +93,18 @@
   <data name="Enrollment.UnverifiedParticipant" xml:space="preserve">
     <value>Prove your email address before enrolling: every notice about the session is sent to it.</value>
   </data>
+  <data name="FeedbackSurvey.AlreadyAnswered" xml:space="preserve">
+    <value>You have already answered, and an answer cannot be changed.</value>
+  </data>
+  <data name="FeedbackSurvey.Closed" xml:space="preserve">
+    <value>This survey is closed. Answers were accepted for 14 days after the session was completed.</value>
+  </data>
+  <data name="FeedbackSurvey.InvalidRating" xml:space="preserve">
+    <value>Give each theme a rating from 1 to 5.</value>
+  </data>
+  <data name="FeedbackSurvey.NotInvited" xml:space="preserve">
+    <value>Only a participant present at one class or more can answer.</value>
+  </data>
   <data name="Trainer.AlreadySuspended" xml:space="preserve">
     <value>This trainer is already suspended.</value>
   </data>

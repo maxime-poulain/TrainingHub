@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Anonymity" xml:space="preserve">
+    <value>Ваши оценки прибавляются к итогам без вашего имени. Мы отмечаем, что вы ответили, но не храним копию вашего ответа. После отправки ответ нельзя просмотреть, изменить или отозвать.</value>
+  </data>
+  <data name="Answered" xml:space="preserve">
+    <value>Спасибо, ваш ответ учтён. Мы не храним его копию, поэтому его нельзя показать или изменить.</value>
+  </data>
+  <data name="Average" xml:space="preserve">
+    <value>{0:F1} из 5</value>
+  </data>
+  <data name="Content" xml:space="preserve">
+    <value>Содержание</value>
+  </data>
+  <data name="Deadline" xml:space="preserve">
+    <value>Срок ответа: {0}, {1}.</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить опрос.</value>
+  </data>
+  <data name="NoSurvey" xml:space="preserve">
+    <value>Для этой сессии нет опроса. Опрос открыт 14 дней после завершения сессии для участников, посетивших хотя бы одно занятие.</value>
+  </data>
+  <data name="NoSurveyForSession" xml:space="preserve">
+    <value>У этой сессии нет опроса. Опрос открывается при завершении сессии, а у сессий, завершённых раньше, его нет.</value>
+  </data>
+  <data name="NoSurveys" xml:space="preserve">
+    <value>Пока ни у одной завершённой сессии нет опроса.</value>
+  </data>
+  <data name="Organization" xml:space="preserve">
+    <value>Организация</value>
+  </data>
+  <data name="Recommendation" xml:space="preserve">
+    <value>Вы бы порекомендовали этот курс?</value>
+  </data>
+  <data name="ResultsIntro" xml:space="preserve">
+    <value>Оценки от 1 до 5. Средние значения показываются после закрытия опроса и только при 5 и более ответах, чтобы ответ отдельного участника было труднее определить.</value>
+  </data>
+  <data name="Scale" xml:space="preserve">
+    <value>Оцените каждый пункт от 1 (очень плохо) до 5 (отлично).</value>
+  </data>
+  <data name="Send" xml:space="preserve">
+    <value>Отправить ответ</value>
+  </data>
+  <data name="SendAgain" xml:space="preserve">
+    <value>Одновременно пришёл другой ответ, поэтому ваш не был учтён. Отправьте его ещё раз.</value>
+  </data>
+  <data name="SendFailed" xml:space="preserve">
+    <value>Не удалось отправить ответ. Попробуйте ещё раз.</value>
+  </data>
+  <data name="StillOpen" xml:space="preserve">
+    <value>Опрос ещё открыт. Срок ответа: {0}, {1}. Средние значения появятся после этого.</value>
+  </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Отзывы</value>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>Ваше мнение о сессии</value>
+  </data>
+  <data name="TooFewAnswers" xml:space="preserve">
+    <value>Получено слишком мало ответов, чтобы показать средние значения.</value>
+  </data>
+  <data name="Trainer" xml:space="preserve">
+    <value>Преподаватель</value>
+  </data>
+  <data name="UnknownTraining" xml:space="preserve">
+    <value>Курса больше нет в каталоге</value>
+  </data>
+</root>

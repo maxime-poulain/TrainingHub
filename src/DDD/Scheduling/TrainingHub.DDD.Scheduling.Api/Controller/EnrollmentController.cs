@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using TrainingHub.DDD.Scheduling.Api.Mappings;
 using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
+using TrainingHub.DDD.Scheduling.Application.Services.FeedbackServices;
 using TrainingHub.Shared.Api.Contracts;
 using TrainingHub.Shared.Api.Contracts.Mappings;
 using TrainingHub.Shared.Api.Contracts.Pagination;
@@ -11,8 +12,10 @@ using TrainingHub.Shared.Api.Http;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Feedback;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.DDD.Scheduling.Api.Controller;
@@ -27,7 +30,10 @@ namespace TrainingHub.DDD.Scheduling.Api.Controller;
 /// else's is answered as not found.
 /// </remarks>
 /// <param name="enrollmentApplicationService">Application service for the enrollment's use cases.</param>
-public sealed class EnrollmentController(IEnrollmentApplicationService enrollmentApplicationService)
+/// <param name="feedbackApplicationService">Application service for the survey the enrollment answers (ADR 0204).</param>
+public sealed class EnrollmentController(
+    IEnrollmentApplicationService enrollmentApplicationService,
+    IFeedbackApplicationService feedbackApplicationService)
     : MemberControllerBase
 {
     /// <summary>
@@ -461,6 +467,7 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
                                    || error.ErrorCode == EnrollmentErrorCodes.OfferChanged
                                    || error.ErrorCode == EnrollmentErrorCodes.OnBreak
                                    || error.ErrorCode == EnrollmentErrorCodes.PrerequisitesChanged
+                                   || error.ErrorCode == FeedbackSurveyErrorCodes.AlreadyAnswered
                                    || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
             ? this.Problem(StatusCodes.Status409Conflict, errors)
             : this.Problem(StatusCodes.Status400BadRequest, errors);
@@ -568,6 +575,34 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
         CancellationToken cancellationToken = default)
     {
         var result = await enrollmentApplicationService.DeleteAccommodationRequestAsync(enrollmentId, cancellationToken);
+        return result.Match<ActionResult>(NoContent, EnrollmentFailure);
+    }
+
+    /// <summary>
+    /// Answers the survey of a completed session, once and anonymously. The answer cannot be read back, changed or
+    /// withdrawn.
+    /// </summary>
+    /// <param name="enrollmentId">The caller's enrollment.</param>
+    /// <param name="request">The four ratings.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 204 No Content when the answer was counted.
+    /// 400 Bad Request when a rating is off the scale, the survey has closed or the caller attended no class.
+    /// 404 Not Found when the caller has no such enrollment, or its session has no survey.
+    /// 409 Conflict when the caller has already answered, or another answer arrived at the same time.
+    /// </returns>
+    [HttpPost("{enrollmentId:guid}/feedback")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> GiveFeedbackAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromBody] GiveFeedbackHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await feedbackApplicationService.AnswerAsync(
+            enrollmentId, request.ToApplicationRequest(), cancellationToken);
         return result.Match<ActionResult>(NoContent, EnrollmentFailure);
     }
 }
