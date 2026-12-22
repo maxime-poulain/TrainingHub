@@ -153,4 +153,37 @@
   <data name="ClearFilters" xml:space="preserve">
     <value>Effacer les filtres</value>
   </data>
+  <data name="FileAwaitingDate" xml:space="preserve">
+    <value>Nouvelle date à convenir : {0}</value>
+  </data>
+  <data name="FileCanceled" xml:space="preserve">
+    <value>Annulé : {0}</value>
+  </data>
+  <data name="FileGivenUp" xml:space="preserve">
+    <value>Ne fait plus partie de vos engagements : {0}</value>
+  </data>
+  <data name="FileOnBreak" xml:space="preserve">
+    <value>En pause : {0}</value>
+  </data>
+  <data name="FileBreakSlot" xml:space="preserve">
+    <value>Vous êtes en pause pour ce cours. Votre place est conservée.</value>
+  </data>
+  <data name="FileFormerSlot" xml:space="preserve">
+    <value>Cet horaire n’est plus un rendez-vous.</value>
+  </data>
+  <data name="FileDetails" xml:space="preserve">
+    <value>Les détails sont dans Mes engagements sur TrainingHub.</value>
+  </data>
+  <data name="Export" xml:space="preserve">
+    <value>Télécharger le fichier d’agenda</value>
+  </data>
+  <data name="ExportHint" xml:space="preserve">
+    <value>Importez ce fichier dans votre agenda. Il contient tous vos cours, quels que soient les filtres. Après un changement, téléchargez-le et importez-le à nouveau pour les mettre à jour.</value>
+  </data>
+  <data name="ExportNothing" xml:space="preserve">
+    <value>Il n’y a encore aucun cours à mettre dans un fichier d’agenda.</value>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>Impossible de télécharger le fichier d’agenda. Réessayez.</value>
+  </data>
 </root>

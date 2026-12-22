@@ -31,6 +31,7 @@ public static class SchedulingModuleExtensions
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddSchedulingOpenApi();
+        services.AddCommitmentCalendarFile();
 
         services.AddSchedulingApplication();
         services.AddSchedulingInfrastructure(configuration);

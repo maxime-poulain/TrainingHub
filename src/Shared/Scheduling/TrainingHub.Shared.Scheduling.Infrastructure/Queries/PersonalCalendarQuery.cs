@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
@@ -18,6 +19,16 @@ public sealed class PersonalCalendarQuery(
     SchedulingDbContext context, ITrainingTitleQuery titles, TimeProvider clock)
     : IPersonalCalendarQuery
 {
+    private const string Participant = "Participant";
+    private const string Trainer = "Trainer";
+
+    // At most one such enrollment exists per member and session. Withdrawn and refused ones hold nothing.
+    private static readonly Expression<Func<Enrollment, bool>> HoldsASeat = item =>
+        item.Status == EnrollmentStatus.Confirmed || item.Status == EnrollmentStatus.Canceled
+        || item.Status == EnrollmentStatus.Excluded || item.Status == EnrollmentStatus.Left;
+
+    private static readonly Func<Enrollment, bool> HeldASeat = HoldsASeat.Compile();
+
     /// <inheritdoc />
     public async Task<PagedResult<PersonalCalendarEntryDto>> GetAsync(ICurrentUserService caller, PageRequest paging, CancellationToken cancellationToken)
     {
@@ -27,9 +38,7 @@ public sealed class PersonalCalendarQuery(
         var participant = UserId.Create(caller.UserId);
         var trainer = caller.IsTrainer ? TrainerId.Create(caller.TrainerId) : null;
         var enrollments = await context.VisibleEnrollments(clock.GetUtcNow()).AsNoTracking()
-            .Where(item => item.Participant == participant && (item.Status == EnrollmentStatus.Confirmed
-                || item.Status == EnrollmentStatus.Canceled || item.Status == EnrollmentStatus.Excluded
-                || item.Status == EnrollmentStatus.Left))
+            .Where(item => item.Participant == participant).Where(HoldsASeat)
             .ToDictionaryAsync(item => item.TrainingSessionId, cancellationToken);
 
         var sessions = enrollments.Keys.ToList();
@@ -74,6 +83,118 @@ public sealed class PersonalCalendarQuery(
             TrainingTitle = names.GetValueOrDefault(trainings[item.TrainingSessionId]) ?? item.TrainingTitle
         }), paging.Page, paging.PageSize, entries.Count);
     }
+
+    /// <inheritdoc />
+    public async Task<PersonalCalendarExportDto> GetExportAsync(ICurrentUserService caller, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(caller);
+
+        var now = clock.GetUtcNow();
+        var participant = UserId.Create(caller.UserId);
+        var trainer = caller.IsTrainer ? TrainerId.Create(caller.TrainerId) : null;
+        var enrollments = (await context.VisibleEnrollments(now).AsNoTracking()
+                .Where(item => item.Participant == participant)
+                .ToListAsync(cancellationToken))
+            .ToLookup(item => item.TrainingSessionId);
+
+        var enrolled = enrollments.Select(group => group.Key).ToList();
+        if (enrolled.Count == 0 && trainer is null)
+        {
+            return new(now, []);
+        }
+
+        // Whole sessions rather than slots: a canceled occurrence and an accepted invitation live in the
+        // session's documents, and both can leave an event behind in a file imported earlier.
+        var sessions = await context.TrainingSessions.AsNoTracking().AsSplitQuery()
+            .Where(session => session.Status == TrainingSessionStatus.Published
+                || session.Status == TrainingSessionStatus.Completed
+                || session.Status == TrainingSessionStatus.Canceled)
+            .Where(session => enrolled.Contains(session.Id)
+                || (trainer != null && (session.TrainerId == trainer
+                    || session.Occurrences.Any(slot => slot.ReplacementTrainerId == trainer)
+                    || session.Replacements.Any(invitation => invitation.CandidateId == trainer
+                        && invitation.Outcome == TrainerReplacement.Accepted))))
+            .ToListAsync(cancellationToken);
+
+        var names = await titles.FindTitlesAsync([.. sessions.Select(session => session.TrainingId.Value).Distinct()], cancellationToken);
+        var commitments = sessions
+            .SelectMany(session =>
+            {
+                var own = enrollments[session.Id].OrderByDescending(item => item.EnrolledAt).ToList();
+                var title = names.GetValueOrDefault(session.TrainingId.Value) ?? own.FirstOrDefault()?.AgreedTitle?.Value;
+                return Exported(session, own, trainer).Select(item => item with { TrainingTitle = title });
+            })
+            .OrderBy(item => item.StartsAt)
+            .ThenBy(item => item.TrainingOccurrenceId)
+            .ThenBy(item => item.Role, StringComparer.Ordinal)
+            .ToList();
+        return new(now, commitments);
+    }
+
+    // One entry per occurrence and role. What is held comes from the page's own definition, and the rest
+    // is what the member once held here: an event of an earlier file nothing else would correct.
+    private static IEnumerable<ExportedCommitmentDto> Exported(TrainingSession session, List<Enrollment> own, TrainerId? trainer)
+    {
+        var enrollment = own.Find(item => HeldASeat(item));
+        return session.Occurrences.SelectMany(occurrence => OfOccurrence(session, occurrence, enrollment, own.Count > 0, trainer))
+            .Concat(session.CanceledOccurrences.SelectMany(canceled => OfCanceledOccurrence(session, canceled, own, trainer)));
+    }
+
+    private static IEnumerable<ExportedCommitmentDto> OfOccurrence(
+        TrainingSession session, TrainingOccurrence occurrence, Enrollment? enrollment, bool wasEnrolled, TrainerId? trainer)
+    {
+        var slot = new Slot(session.Id, session.TrainingId, session.TrainerId, session.Delivery, session.Cancellation,
+            occurrence, occurrence.AwaitsNewDate, occurrence.Schedule.StartsAt, occurrence.Schedule.EndsAt);
+        var held = slot.For(enrollment, trainer).ToList();
+        foreach (var entry in held)
+        {
+            yield return new ExportedCommitmentDto(entry.TrainingOccurrenceId, entry.TrainingTitle, entry.Role,
+                Standing(slot, entry), entry.Seat, entry.Mode, entry.City, entry.IsReplacement, slot.Start, slot.End);
+        }
+
+        var lost = slot.IsCalledOff ? ExportedCommitmentDto.Canceled : ExportedCommitmentDto.GivenUp;
+        if (wasEnrolled && !held.Exists(entry => entry.Role == Participant))
+        {
+            yield return Former(occurrence.Id, occurrence.Schedule, Participant, lost);
+        }
+
+        if (WasToTeach(session, occurrence.Id, trainer) && !held.Exists(entry => entry.Role == Trainer))
+        {
+            yield return Former(occurrence.Id, occurrence.Schedule, Trainer, lost);
+        }
+    }
+
+    private static IEnumerable<ExportedCommitmentDto> OfCanceledOccurrence(
+        TrainingSession session, CanceledOccurrence canceled, List<Enrollment> own, TrainerId? trainer)
+    {
+        if (own.Exists(item => canceled.WasPromisedTo(item.EnrolledAt)))
+        {
+            yield return Former(canceled.TrainingOccurrenceId, canceled.Schedule, Participant, ExportedCommitmentDto.Canceled);
+        }
+
+        if (WasToTeach(session, canceled.TrainingOccurrenceId, trainer))
+        {
+            yield return Former(canceled.TrainingOccurrenceId, canceled.Schedule, Trainer, ExportedCommitmentDto.Canceled);
+        }
+    }
+
+    // Without a date there is nothing to miss yet, so a class that awaits one says that first.
+    private static string Standing(Slot slot, PersonalCalendarEntryDto entry) => (slot.Pending, entry.OnBreak) switch
+    {
+        (true, _) => ExportedCommitmentDto.AwaitingNewDate,
+        (_, true) => ExportedCommitmentDto.OnBreak,
+        _ => ExportedCommitmentDto.Held
+    };
+
+    private static bool WasToTeach(TrainingSession session, TrainingOccurrenceId occurrence, TrainerId? trainer)
+        => trainer is not null && (session.TrainerId == trainer || session.Replacements.Any(invitation =>
+            invitation.CandidateId == trainer && invitation.Outcome == TrainerReplacement.Accepted
+            && invitation.Selection.Contains(occurrence)));
+
+    // No seat, mode or city: a commitment that is over sends nobody anywhere.
+    private static ExportedCommitmentDto Former(TrainingOccurrenceId occurrence, OccurrenceSchedule schedule, string role, string standing)
+        => new(occurrence.Value, TrainingTitle: null, role, standing, Seat: null, Mode: null, City: null, IsReplacement: false,
+            schedule.StartsAt, schedule.EndsAt);
 
     // Only the longest-running earlier appointment can be the first to expose a new overlap.
     // Other earlier appointments still in progress already overlap that one.
@@ -122,9 +243,12 @@ public sealed class PersonalCalendarQuery(
         // An occurrence held elsewhere takes its members and its trainer there (ADR 0195).
         public TrainingLocation? Location => Delivery?.At(Occurrence.ReplacementVenue).Location;
 
+        // A class given before its session was canceled stays in the history.
+        public bool IsCalledOff => Cancellation is not null && (Pending || Start >= Cancellation.CanceledAt);
+
         public IEnumerable<PersonalCalendarEntryDto> For(Enrollment? enrollment, TrainerId? trainer)
         {
-            if (Cancellation is not null && (Pending || Start >= Cancellation.CanceledAt))
+            if (IsCalledOff)
             {
                 yield break;
             }
@@ -151,7 +275,7 @@ public sealed class PersonalCalendarQuery(
                 TrainingOccurrenceId: Occurrence.Id.Value,
                 EnrollmentId: enrollment?.Id.Value,
                 TrainingTitle: enrollment?.AgreedTitle?.Value,
-                Role: enrollment is null ? "Trainer" : "Participant",
+                Role: enrollment is null ? Trainer : Participant,
                 Seat: seat?.Name,
                 Mode: Delivery?.Mode.Name,
                 City: seat == DeliveryChoice.Remote ? null : Location?.Address.City,

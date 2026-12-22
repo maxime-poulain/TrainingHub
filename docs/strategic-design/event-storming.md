@@ -800,6 +800,10 @@ Cancellation removes future appointments and preserves retained history.
 Overlaps refer to shared time only. Travel allowances remain a separate policy.
 Reading this view creates no reservations or events.
 
+The same read answers the calendar file a member downloads (CAL-13 to CAL-18). Beside the
+commitments they hold, it names those they lost, so that importing the file again corrects a
+copy made earlier. The download is no event and leaves no trace (ADR 0201).
+
 ### Negative record alert
 
 After an enrollment commits, Scheduling considers earlier refusals and evaluations in

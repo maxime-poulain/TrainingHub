@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
@@ -1020,6 +1021,72 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         teaching.GetProperty("isReplacement").GetBoolean().Should().BeTrue();
         teaching.GetProperty("trainingOccurrenceId").GetGuid().Should().Be(occurrenceId);
     }
+
+    /// <summary>
+    /// AC-CAL-05, AC-CAL-06 and AC-CAL-09. A member downloads their own commitments, a moved class keeps
+    /// its event, and the file says nothing of how to get in.
+    /// </summary>
+    [Fact]
+    public async Task CalendarExport_KeepsTheEventOfAMovedClass_AndGivesNoWayIn()
+    {
+        const string export = "/PersonalCalendar/export";
+        using var trip = TravelToAMorningInBrussels();
+        (await Factory.CreateClient().GetAsync(export)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var (owner, sessionId, occurrenceId, _, member) = await ADayWithAParticipantAsync();
+        var stranger = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        (await stranger.GetAsync(export)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        using var response = await member.GetAsync(export);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Headers.CacheControl!.NoStore.Should().BeTrue();
+        response.Content.Headers.ContentType!.ToString().Should().Be("text/calendar; charset=utf-8");
+        response.Content.Headers.ContentDisposition!.DispositionType.Should().Be("attachment");
+        response.Content.Headers.ContentDisposition.FileName.Should().Be("my-commitments.ics");
+        var first = Unfolded(await response.Content.ReadAsStringAsync());
+        first.Should().ContainSingle(line => line == "BEGIN:VEVENT");
+        first.Should().Contain($"UID:{occurrenceId}-participant@traininghub").And.Contain("STATUS:CONFIRMED")
+            .And.Contain("SUMMARY:A training held this morning");
+        first.Should().NotContain(line => line.Contains("http", StringComparison.OrdinalIgnoreCase)
+            || line.StartsWith("LOCATION", StringComparison.Ordinal));
+
+        Factory.Clock.Advance(TimeSpan.FromMinutes(1));
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Factory.Clock.GetUtcNow(), Brussels).DateTime);
+        (await owner.PostAsJsonAsync($"/TrainingSession/{sessionId}/occurrences/{occurrenceId}/reschedule",
+            new { day = Iso(today), startsAt = "10:10:00", endsAt = "10:20:00", reason = "Unforeseen" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var second = Unfolded(await member.GetStringAsync(export));
+        second.Should().ContainSingle(line => line == "BEGIN:VEVENT");
+        Value(second, "UID").Should().Be(Value(first, "UID"));
+        Value(second, "DTSTART").Should().NotBe(Value(first, "DTSTART"));
+        long.Parse(Value(second, "SEQUENCE"), CultureInfo.InvariantCulture)
+            .Should().BeGreaterThan(long.Parse(Value(first, "SEQUENCE"), CultureInfo.InvariantCulture));
+        Value(Unfolded(await owner.GetStringAsync(export)), "UID").Should().Be($"{occurrenceId}-trainer@traininghub");
+    }
+
+    /// <summary>AC-CAL-07. A canceled class is canceled in the file, in the language the member reads.</summary>
+    [Fact]
+    public async Task CalendarExport_CancelsACanceledClass_InTheMembersLanguage()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (owner, sessionId, occurrenceId, _, member) = await ADayWithAParticipantAsync();
+        Factory.Clock.Advance(TimeSpan.FromMinutes(1));
+        (await owner.PostAsJsonAsync($"/TrainingSession/{sessionId}/cancel", new { cause = "TrainerUnavailable" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        member.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
+
+        var file = Unfolded(await member.GetStringAsync("/PersonalCalendar/export"));
+
+        Value(file, "UID").Should().Be($"{occurrenceId}-participant@traininghub");
+        file.Should().Contain("STATUS:CANCELLED");
+        Value(file, "SUMMARY").Should().Be("Annulé : A training held this morning");
+        file.Should().Contain("TRANSP:TRANSPARENT");
+    }
+
+    private static string[] Unfolded(string file) => file.Replace("\r\n ", string.Empty, StringComparison.Ordinal).Split("\r\n");
+
+    private static string Value(string[] lines, string name)
+        => lines.Single(line => line.StartsWith(name + ":", StringComparison.Ordinal))[(name.Length + 1)..];
 
     /// <summary>The invited colleague gains access at the accepted start and loses it at the end.</summary>
     [Fact]

@@ -11,4 +11,8 @@ public sealed class PersonalCalendarApplicationService(IPersonalCalendarQuery ca
     /// <inheritdoc />
     public Task<PagedResult<PersonalCalendarEntryDto>> GetAsync(PageRequest paging, CancellationToken cancellationToken)
         => calendar.GetAsync(caller, paging, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<PersonalCalendarExportDto> GetExportAsync(CancellationToken cancellationToken)
+        => calendar.GetExportAsync(caller, cancellationToken);
 }
