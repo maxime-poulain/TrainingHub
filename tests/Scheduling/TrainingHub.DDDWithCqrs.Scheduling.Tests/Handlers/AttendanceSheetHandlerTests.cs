@@ -263,13 +263,13 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
             .ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
         (await _fixture.SendAsync(Grade(11), saveFails: new InvalidOperationException()))
             .ShouldContainError(AttendanceSheetErrorCodes.InvalidScore);
-        var invalid = await _fixture.SendAsync(Grade(11, "Unknown", "Other"), saveFails: new InvalidOperationException());
-        invalid.ShouldContainError(AttendanceSheetErrorCodes.InvalidScore);
-        invalid.ShouldContainError(AttendanceSheetErrorCodes.InvalidMotive);
-        invalid.ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
-        var low = await _fixture.SendAsync(Grade(5, "Unknown"), saveFails: new InvalidOperationException());
-        low.ShouldContainError(AttendanceSheetErrorCodes.InvalidMotive);
-        low.ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
+        var invalidGradeResult = await _fixture.SendAsync(Grade(11, "Unknown", "Other"), saveFails: new InvalidOperationException());
+        invalidGradeResult.ShouldContainError(AttendanceSheetErrorCodes.InvalidScore);
+        invalidGradeResult.ShouldContainError(AttendanceSheetErrorCodes.InvalidMotive);
+        invalidGradeResult.ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
+        var lowGradeResult = await _fixture.SendAsync(Grade(5, "Unknown"), saveFails: new InvalidOperationException());
+        lowGradeResult.ShouldContainError(AttendanceSheetErrorCodes.InvalidMotive);
+        lowGradeResult.ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
         var row = (await _fixture.GetEvaluationsAsync(session))!.Entries.Should().ContainSingle().Which;
         row.Score.Should().Be(8);
         row.Average.Should().Be(8m);
