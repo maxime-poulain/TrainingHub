@@ -568,7 +568,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **AccessInstructions** | What a participant needs to know to get in | At most 500 characters |
 | **RemoteAccess** | How the remote part is joined | An absolute HTTPS address, and what to know before opening it |
 | **Capacity** | How many seats a room offers | At least one; a remote room has none |
-| **MinimumParticipants** | The number below which a session is not worth delivering | Required to publish; at least one, and never above the room's capacity in a session held in a room alone; held to once, when the enrollment closes |
+| **MinimumParticipants** | The number below which a session is not worth delivering | Required to publish; at least one, and never above the room's capacity in a session held in a room alone, nor set above that of an occurrence held elsewhere; held to once, when the enrollment closes |
 | **Price** | What a seat in a session costs, in euros | An amount excluding VAT, from 0 to 100,000 euros, to the cent, and a Belgian rate of 0, 6, 12 or 21 %; the session's, not the training's; required to publish, frozen by the first enrollment ([ADR 0124](../adr/0124-price-a-session-not-a-training.md)) |
 | **EnrollmentPeriod** | When a session can be enrolled in | Closes after it opens; at publication and afterwards, closes no later than the first occurrence starts and has not closed yet; frozen by the first enrollment |
 | **SeatOccupancy** | How many seats are taken, in the room and in the remote room | Kept by the session for its participants and by each occurrence for its own seats; moved by the session alone, when `EnrollmentDomainService` asks; on no occurrence above the room's capacity for the seats in the room |
@@ -671,7 +671,8 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   minimum of participants and the price, and they stay frozen even if that seat is released. The
   room's capacity and the remote room's address and instructions still change.
 - A room's capacity never drops below the seats already taken in it at the occurrence with the highest onsite occupancy, and a
-  minimum never exceeds what the delivery can seat.
+  minimum never exceeds what the delivery can seat, and is never set above what it can seat at an
+  occurrence held elsewhere.
 - A published session keeps at least one occurrence.
 - A planned reschedule gives 48 hours of notice; an unforeseen one does not. Only an occurrence of
   a published session that is not over yet is rescheduled.

@@ -90,6 +90,88 @@ public sealed class OccurrenceVenueChangeTests
             .ShouldContainError(TrainingSessionErrorCodes.MinimumAboveCapacity);
     }
 
+    /// <summary>A minimum set after the move must fit the room of that class too.</summary>
+    [Fact]
+    public void ChangeMinimumParticipants_AboveAReplacementRoom_IsRefusedWithoutAnyChange()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays(Deliveries.Onsite(20));
+        Move(session, calendar, Days(session).First, Deliveries.Elsewhere(4)).ShouldBeSuccess();
+        var before = session.MinimumParticipants;
+        var facts = session.DomainEvents.ToArray();
+
+        ChangeMinimum(session, 5).ShouldContainError(TrainingSessionErrorCodes.MinimumAboveCapacity);
+
+        session.MinimumParticipants.Should().Be(before);
+        session.DomainEvents.Should().Equal(facts);
+        ChangeMinimum(session, 4).ShouldBeSuccess();
+        session.MinimumParticipants.Count.Should().Be(4);
+    }
+
+    /// <summary>Whoever finds the replacement room full follows remotely, as in the usual one (ADR 0141).</summary>
+    [Fact]
+    public void ChangeMinimumParticipants_WithARemoteRoom_IsNotBoundedByAReplacementRoom()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        Move(session, calendar, Days(session).First, Deliveries.Elsewhere(4)).ShouldBeSuccess();
+
+        ChangeMinimum(session, 10).ShouldBeSuccess();
+    }
+
+    /// <summary>The room of a class that was called off bounds nothing any more.</summary>
+    [Fact]
+    public void ChangeMinimumParticipants_OnceTheMovedClassIsCanceled_IsBoundedByTheUsualRoomAlone()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays(Deliveries.Onsite(20));
+        var (first, _) = Days(session);
+        Move(session, calendar, first, Deliveries.Elsewhere(4)).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.CancelOccurrence(
+            session, calendar, first.Id, Cancellations.ByTheTrainer(Moments.Now), []).ShouldBeSuccess();
+
+        ChangeMinimum(session, 21).ShouldContainError(TrainingSessionErrorCodes.MinimumAboveCapacity);
+        ChangeMinimum(session, 20).ShouldBeSuccess();
+    }
+
+    /// <summary>A class keeps its replacement room when the session returns to draft.</summary>
+    [Fact]
+    public void ChangeMinimumParticipants_BackInDraft_IsStillBoundedByAReplacementRoom()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays(Deliveries.Onsite(20));
+        Move(session, calendar, Days(session).First, Deliveries.Elsewhere(4)).ShouldBeSuccess();
+        session.Unpublish(Moments.Now).ShouldBeSuccess();
+
+        ChangeMinimum(session, 5).ShouldContainError(TrainingSessionErrorCodes.MinimumAboveCapacity);
+    }
+
+    /// <summary>
+    /// Once enrollment is settled a class may move to a room below the minimum. Changing the usual
+    /// room afterwards leaves that class as it is, so its room is not judged again.
+    /// </summary>
+    [Fact]
+    public void ChangeDelivery_WithAReplacementRoomBelowTheFrozenMinimum_JudgesTheUsualRoomAlone()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays(Deliveries.Onsite(12));
+        var (first, _) = Days(session);
+        ChangeMinimum(session, 10).ShouldBeSuccess();
+        foreach (var _ in Enumerable.Range(0, 10))
+        {
+            session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
+        }
+
+        var afterTheClose = session.EnrollmentPeriod!.ClosesAt.AddDays(1);
+        foreach (var _ in Enumerable.Range(0, 6))
+        {
+            session.ReleaseSeat(DeliveryChoice.Onsite, [], afterTheClose).ShouldBeSuccess();
+        }
+
+        Move(session, calendar, first, Deliveries.Elsewhere(4), afterTheClose).ShouldBeSuccess();
+
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(20), afterTheClose)
+            .ShouldBeSuccess();
+
+        session.Delivery.Should().Be(Deliveries.Onsite(20));
+        first.ReplacementVenue.Should().Be(Deliveries.Elsewhere(4));
+    }
+
     /// <summary>The seats of the room the class moved to bound that class alone.</summary>
     [Fact]
     public void ReserveSeat_OnceAClassMovedToASmallerRoom_StopsAtThatRoom()
@@ -246,6 +328,9 @@ public sealed class OccurrenceVenueChangeTests
         VenueChangeReason.Create("   ").ShouldContainError(TrainingSessionErrorCodes.InvalidVenueChangeReason);
         VenueChangeReason.Create(" flooded ").ShouldBeSuccess().Value.Should().Be("flooded");
     }
+
+    private static Result ChangeMinimum(TrainingSession session, int count)
+        => session.ChangeMinimumParticipants(MinimumParticipants.Create(count).ShouldBeSuccess());
 
     private static Result Move(
         TrainingSession session, TrainerCalendar calendar, TrainingOccurrence day, OccurrenceVenue venue, DateTimeOffset? now = null)
