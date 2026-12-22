@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
@@ -79,12 +78,17 @@ public static class ContactRateLimiting
     /// The trainer this request is addressed to, as the partition key.
     /// </summary>
     /// <remarks>
-    /// A request the router could not resolve a trainer for falls into one shared partition rather
-    /// than into none: an unpartitioned fallback would be a way past the window.
+    /// The identifier rather than the text of the route, because the limiter runs before the action
+    /// binds one, and one trainer has one window (CON-05). A request that names no trainer falls into
+    /// one shared partition rather than into none: an unpartitioned fallback would be a way past the
+    /// window.
     /// </remarks>
-    private static string Recipient(HttpContext context) =>
-        context.Request.RouteValues.TryGetValue(TrainerRouteValue, out var trainer)
-        && trainer is not null
-            ? Convert.ToString(trainer, CultureInfo.InvariantCulture) ?? string.Empty
-            : string.Empty;
+    private static Guid Recipient(HttpContext context)
+    {
+        // What does not parse leaves the empty identifier, which is the shared partition. The route
+        // only matches an identifier, so nothing reaches it today.
+        _ = Guid.TryParse(context.Request.RouteValues[TrainerRouteValue] as string, out var trainerId);
+
+        return trainerId;
+    }
 }
