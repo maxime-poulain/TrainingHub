@@ -435,4 +435,13 @@
   <data name="StatementPrint" xml:space="preserve">
     <value>Imprimer l’attestation</value>
   </data>
+  <data name="TravelTitle" xml:space="preserve">
+    <value>Vérifiez votre temps de trajet</value>
+  </data>
+  <data name="TravelAccept" xml:space="preserve">
+    <value>Accepter et continuer</value>
+  </data>
+  <data name="TravelCancel" xml:space="preserve">
+    <value>Revenir</value>
+  </data>
 </root>

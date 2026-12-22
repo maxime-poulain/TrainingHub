@@ -1082,12 +1082,14 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <param name="from">The kind of seat the participant holds for that occurrence.</param>
     /// <param name="to">The kind of seat asked for.</param>
     /// <param name="now">The present instant.</param>
+    /// <param name="checkTravel">Checks the member’s itinerary before moving into the room.</param>
     /// <returns>
     /// Success, or a refusal: the session is not published, it has no such occurrence, it offers
     /// no such seat, nobody holds the seat left, the occurrence has begun, it starts in less than
     /// the notice, or the room is full for that occurrence.
     /// </returns>
-    public Result MoveSeat(TrainingOccurrenceId occurrenceId, DeliveryChoice from, DeliveryChoice to, DateTimeOffset now)
+    public Result MoveSeat(TrainingOccurrenceId occurrenceId, DeliveryChoice from, DeliveryChoice to, DateTimeOffset now,
+        Func<OccurrenceSchedule, Result>? checkTravel = null)
     {
         ArgumentNullException.ThrowIfNull(occurrenceId);
         ArgumentNullException.ThrowIfNull(from);
@@ -1108,6 +1110,9 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
                 : EnsureASeatIsHeld(occurrence, from)
                     .Bind(() => EnsureTheSeatMayStillChange(occurrence, now))
                     .Bind(() => EnsureTheRoomSeats(occurrence, to, now))
+                    .Bind(() => to == DeliveryChoice.Onsite && occurrence.PostponedAt is null && checkTravel is not null
+                        ? checkTravel(occurrence.Schedule)
+                        : Result.Success())
                     .Tap(() =>
                     {
                         occurrence.MoveSeat(from, to);

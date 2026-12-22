@@ -4,6 +4,7 @@
 @using TrainingHub.Blazor.Client.Infrastructure
 @using TrainingHub.GeneratedClients
 @inject IEnrollmentClient EnrollmentClient
+@inject IDialogService DialogService
 @inject NavigationManager Navigation
 @inject IStringLocalizer<EnrollmentResources> L
 
@@ -118,14 +119,14 @@
         }
     }
 
-    private Task JoinAsync() => ChangeAsync(() => EnrollmentClient.JoinWaitingListAsync(TrainingSessionId));
+    private Task JoinAsync() => ChangeAsync(_ => EnrollmentClient.JoinWaitingListAsync(TrainingSessionId));
 
-    private Task LeaveAsync(Guid id) => ChangeAsync(() => EnrollmentClient.LeaveWaitingListAsync(TrainingSessionId, id));
+    private Task LeaveAsync(Guid id) => ChangeAsync(_ => EnrollmentClient.LeaveWaitingListAsync(TrainingSessionId, id));
 
     private Task AcceptAsync(Guid id) => ChangeAsync(
-        () => EnrollmentClient.AcceptSeatOfferAsync(TrainingSessionId, id), accepting: true);
+        acknowledgment => EnrollmentClient.AcceptSeatOfferAsync(TrainingSessionId, id, acknowledgment), accepting: true);
 
-    private async Task ChangeAsync(Func<Task> action, bool accepting = false)
+    private async Task ChangeAsync(Func<string?, Task> action, bool accepting = false)
     {
         if (_busy)
         {
@@ -135,7 +136,11 @@
         _busy = true;
         try
         {
-            await action();
+            if (!await TravelConfirmation.RunAsync(DialogService, L, action))
+            {
+                return;
+            }
+
             if (accepting)
             {
                 Navigation.NavigateTo("/account/enrollments");

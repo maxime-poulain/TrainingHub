@@ -591,4 +591,7 @@
   <data name="ReplacementDeclined" xml:space="preserve"><value>Замена отклонена</value></data>
   <data name="ReplacementExpired" xml:space="preserve"><value>Срок предложения о замене истёк</value></data>
   <data name="ReplacementUnavailable" xml:space="preserve"><value>Замена невозможна</value></data>
+  <data name="OccurrenceRescheduledTravel" xml:space="preserve">
+    <value>Проверьте время на дорогу между занятиями. Доступное / рекомендуемое время в минутах, время Брюсселя — {0}. Оба занятия остаются в вашем расписании.</value>
+  </data>
 </root>

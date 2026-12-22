@@ -2,6 +2,8 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Moq;
+using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using TrainingHub.Shared.Scheduling.Application.Queries;
@@ -30,6 +32,7 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Queries;
 /// </remarks>
 public sealed class ParticipantAccountQueryTests : IAsyncLifetime
 {
+    private readonly Mock<ITrainerAccountQuery> _trainers = new();
     private readonly SqliteConnection _identityConnection = new("DataSource=:memory:");
     private SchedulingStore _store = null!;
     private TrainingIdentityDbContext _identity = null!;
@@ -37,6 +40,8 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
     /// <summary>Builds both databases this test runs against.</summary>
     public async Task InitializeAsync()
     {
+        _trainers.Setup(query => query.FindAccountIdsAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, Guid>());
         _store = await SchedulingStore.CreateAsync();
 
         await _identityConnection.OpenAsync();
@@ -54,6 +59,42 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         await _store.DisposeAsync();
     }
 
+    /// <summary>A private travel warning follows the effective seat and includes a participant teaching earlier.</summary>
+    [Fact]
+    public async Task Reschedule_WarnsOnlyOnsiteMembersWithAShortTrip()
+    {
+        var morning = Sessions.Published(Deliveries.Hybrid());
+        var afternoon = Sessions.InCharleroi();
+        var day = afternoon.Session.Occurrences.Single();
+        await StoreAsync(morning);
+        await StoreAsync(afternoon);
+        var participant = UserId.Generate();
+        var teacher = UserId.Generate();
+        var remote = UserId.Generate();
+        var seat = await EnrollAsync(morning.Session.Id, participant, DeliveryChoice.Remote);
+        await ChangeSeatAsync(morning.Session.Id, seat, morning.Session.OnlyOccurrenceId(), DeliveryChoice.Onsite);
+        await EnrollAsync(morning.Session.Id, remote);
+        await EnrollAsync(afternoon.Session.Id, remote, DeliveryChoice.Remote);
+        await EnrollAsync(afternoon.Session.Id, participant);
+        await EnrollAsync(afternoon.Session.Id, teacher);
+        _trainers.Setup(query => query.FindAccountIdsAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, Guid> { [morning.Session.TrainerId.Value] = teacher.Value });
+
+        await using var context = _store.OpenSession();
+        var query = new ParticipantAccountQuery(context, _identity, _trainers.Object);
+        var conflicts = await query.GetOverlappingCommitmentsAsync(afternoon.Session.Id.Value, day.Id.Value,
+            day.Schedule.StartsAt, day.Schedule.EndsAt, CancellationToken.None);
+
+        conflicts.Travel.Keys.Should().BeEquivalentTo([participant.Value, teacher.Value]);
+        conflicts.Travel[participant.Value].Should().Contain("Charleroi").And.Contain("15/60 min");
+        var stale = await query.GetOverlappingCommitmentsAsync(afternoon.Session.Id.Value, day.Id.Value,
+            day.Schedule.StartsAt.AddMinutes(-1), day.Schedule.EndsAt, CancellationToken.None);
+        stale.Travel.Should().BeEmpty();
+        var teaching = await new TrainingSessionRepository(context).GetAppointmentsAsync(teacher, morning.Session.TrainerId,
+            afternoon.Session.Id);
+        teaching.Should().ContainSingle().Which.Location.Should().Be(morning.Session.Delivery!.Location);
+    }
+
     /// <summary>Only a current appointment can trigger a warning for participants with another class.</summary>
     [Fact]
     public async Task SimultaneousClasses_IdentifyTheAffectedMembersAndAssignedTeachers()
@@ -69,7 +110,7 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         await EnrollAsync(other.Session.Id, member);
 
         await using var context = _store.OpenSession();
-        var query = new ParticipantAccountQuery(context, _identity);
+        var query = new ParticipantAccountQuery(context, _identity, _trainers.Object);
         var conflicts = await query.GetOverlappingCommitmentsAsync(moved.Session.Id.Value, day.Id.Value,
             day.Schedule.StartsAt, day.Schedule.EndsAt, CancellationToken.None);
 
@@ -113,7 +154,7 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         var member = await AnAccountAsync("ada@example.org", ("Ada", "Lovelace"), "fr");
         var enrollment = await EnrollAsync(sessionId, member);
         await using var context = _store.OpenSession();
-        var query = new ParticipantAccountQuery(context, _identity);
+        var query = new ParticipantAccountQuery(context, _identity, _trainers.Object);
 
         (await query.GetMaintainedSessionAsync(sessionId.Value, Moments.Now)).Should().BeNull();
         var sessions = new TrainingSessionRepository(context);
@@ -164,7 +205,7 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
 
         await using var delivery = _store.OpenSession();
-        var query = new ParticipantAccountQuery(delivery, _identity);
+        var query = new ParticipantAccountQuery(delivery, _identity, _trainers.Object);
         var recipients = await query.GetForPostponementAsync(sessionId.Value, day.Id.Value, day.Schedule.StartsAt);
         recipients.Select(account => account.AccountId).Should().Equal([member.Value]);
         (await query.GetMaintainedSessionAsync(sessionId.Value, now)).Should().BeNull();
@@ -189,7 +230,7 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         var member = await AnAccountAsync("ada@example.org", ("Ada", "Lovelace"), "fr");
         await EnrollAsync(sessionId, member);
         await using var context = _store.OpenSession();
-        var query = new ParticipantAccountQuery(context, _identity);
+        var query = new ParticipantAccountQuery(context, _identity, _trainers.Object);
 
         var recipients = await query.GetForPostponementAsync(sessionId.Value, day.Id.Value, original.StartsAt);
 
@@ -209,7 +250,7 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         var member = await AnAccountAsync("ada@example.org", ("Ada", "Lovelace"), "fr");
         var enrollment = await EnrollAsync(sessionId, member);
         await using var context = _store.OpenSession();
-        var query = new ParticipantAccountQuery(context, _identity);
+        var query = new ParticipantAccountQuery(context, _identity, _trainers.Object);
 
         var current = await query.GetForPostponementAsync(sessionId.Value, day.Id.Value, start);
         current.Select(account => account.AccountId).Should().Equal([member.Value]);
@@ -261,7 +302,7 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         var recipients = await AskAsync(sessionId);
         recipients.Select(account => account.EmailAddress).Should().Equal(["kept@example.org"]);
         await using var context = _store.OpenSession();
-        var remote = await new ParticipantAccountQuery(context, _identity)
+        var remote = await new ParticipantAccountQuery(context, _identity, _trainers.Object)
             .GetRemoteByTrainingSessionIdAsync(sessionId.Value);
         remote.Select(account => account.EmailAddress).Should().Equal(["kept@example.org"]);
     }
@@ -294,7 +335,7 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         var named = await AnAccountAsync("ada@example.org", ("Ada", "Lovelace"), "fr");
         var silent = await AnAccountAsync(email: null, ("No", "Address"), "en");
         await using var context = _store.OpenSession();
-        var query = new ParticipantAccountQuery(context, _identity);
+        var query = new ParticipantAccountQuery(context, _identity, _trainers.Object);
 
         (await query.GetByParticipantIdAsync(named.Value))
             .Should().Be(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr") { AccountId = named.Value });
@@ -318,7 +359,7 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         await WithdrawAsync(sessionId, await EnrollAsync(sessionId, gone, DeliveryChoice.Remote));
         await using var context = _store.OpenSession();
 
-        var participants = await new ParticipantAccountQuery(context, _identity)
+        var participants = await new ParticipantAccountQuery(context, _identity, _trainers.Object)
             .GetRemoteByTrainingSessionIdAsync(sessionId.Value);
 
         participants.Should().Equal([new ParticipantAccountDto("remote@example.org", "Remote", "Member", "fr") { AccountId = remote.Value }]);
@@ -344,7 +385,7 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         await ChangeSeatAsync(sessionId, fromTheRemoteRoom, days[1], DeliveryChoice.Onsite);
         await using var context = _store.OpenSession();
 
-        var participants = await new ParticipantAccountQuery(context, _identity)
+        var participants = await new ParticipantAccountQuery(context, _identity, _trainers.Object)
             .GetRemoteByTrainingSessionIdAsync(sessionId.Value);
 
         participants.Should().Equal([new ParticipantAccountDto("one-day@example.org", "One", "Day", "fr") { AccountId = oneDayRemote.Value }]);
@@ -367,7 +408,7 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
     {
         await using var context = _store.OpenSession();
 
-        return await new ParticipantAccountQuery(context, _identity).GetByTrainingSessionIdAsync(sessionId.Value);
+        return await new ParticipantAccountQuery(context, _identity, _trainers.Object).GetByTrainingSessionIdAsync(sessionId.Value);
     }
 
     private async Task<UserId> AnAccountAsync(string? email, (string First, string Last)? name, string? language)

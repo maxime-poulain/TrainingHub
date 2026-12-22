@@ -9,6 +9,75 @@ namespace TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.TrainingSessionA
 /// <summary>Availability is assessed for the whole selection, independently of attendance mode.</summary>
 public sealed class MemberCommitmentsTests
 {
+    private static readonly TrainingLocation Charleroi = TrainingLocation.Create(
+        PostalAddress.Create("Private street", "6000", "Charleroi").ShouldBeSuccess(),
+        VenueName.Create("Academy").ShouldBeSuccess()).ShouldBeSuccess();
+
+    /// <summary>Check both sides of the second day and require fresh consent when either trip changes.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(15)]
+    [InlineData(59)]
+    public void CheckAttendance_ShortTrips_RequireTheCurrentWarning(int gap)
+    {
+        var day = Moments.ScheduleIn(31);
+        var end = day.StartsAt.AddMinutes(-gap);
+        var start = day.EndsAt.AddMinutes(10);
+        var before = MemberAppointment.Create(OccurrenceSchedule.Create(end.AddHours(-2), end).ShouldBeSuccess(), Charleroi)
+            .ShouldBeSuccess();
+        var after = MemberAppointment.Create(OccurrenceSchedule.Create(start, start.AddHours(2)).ShouldBeSuccess(), Charleroi)
+            .ShouldBeSuccess();
+        var venue = Deliveries.Location();
+
+        var warning = MemberCommitments.CheckAttendance([Moments.ScheduleIn(30), day], venue, [after, before])
+            .ShouldBeFailure().Single();
+
+        warning.ErrorCode.Should().Be(TrainingSessionErrorCodes.TravelWarning);
+        warning.ErrorMessage.Should().Contain("Academy, Charleroi").And.Contain("Brussels")
+            .And.Contain($"{gap}/60 min").And.Contain("10/60 min").And.NotContain("Private street");
+        warning.Acknowledgment.Should().NotBeNullOrWhiteSpace();
+        MemberCommitments.CheckAttendance([day], venue, [before, after], warning.Acknowledgment).ShouldBeSuccess();
+        MemberCommitments.CheckAttendance([day], venue, [before], warning.Acknowledgment)
+            .ShouldContainError(TrainingSessionErrorCodes.TravelWarning);
+        MemberCommitments.CheckAttendance([day], venue, [before, MemberAppointment.Create(day, null).ShouldBeSuccess()],
+            warning.Acknowledgment).ShouldContainError(TrainingSessionErrorCodes.CommitmentConflict);
+    }
+
+    /// <summary>Recheck a moved session and include its other dates when deciding adjacency.</summary>
+    [Fact]
+    public void CheckAttendance_ARevisedSession_RequiresNewConsentForAdjacentTripsOnly()
+    {
+        var day = Moments.ScheduleIn(31);
+        var end = day.StartsAt.AddMinutes(-45);
+        var earlier = MemberAppointment.Create(OccurrenceSchedule.Create(end.AddHours(-2), end).ShouldBeSuccess(),
+            Charleroi).ShouldBeSuccess();
+        var between = OccurrenceSchedule.Create(end, day.StartsAt).ShouldBeSuccess();
+        var venue = Deliveries.Location();
+        var warning = MemberCommitments.CheckAttendance([day], venue, [earlier], sessionVersion: [1])
+            .ShouldBeFailure().Single();
+
+        MemberCommitments.CheckAttendance([day], venue, [earlier], warning.Acknowledgment, sessionVersion: [2])
+            .ShouldContainError(TrainingSessionErrorCodes.TravelWarning);
+        MemberCommitments.CheckAttendance([day], venue, [earlier], otherDates: [between]).ShouldBeSuccess();
+    }
+
+    /// <summary>Exactly one hour is enough, and only neighboring different physical addresses count.</summary>
+    [Fact]
+    public void CheckAttendance_EnoughTimeSameAddressOrRemote_NoWarning()
+    {
+        var day = Moments.ScheduleIn(31);
+        var adjacent = Moments.ScheduleIn(31, -3);
+        var far = MemberAppointment.Create(Moments.ScheduleIn(31, -4), Charleroi).ShouldBeSuccess();
+        var near = MemberAppointment.Create(adjacent, Charleroi).ShouldBeSuccess();
+        var remote = MemberAppointment.Create(adjacent, null).ShouldBeSuccess();
+
+        MemberCommitments.CheckAttendance([day], Deliveries.Location(), [far]).ShouldBeSuccess();
+        MemberCommitments.CheckAttendance([day], null, [near]).ShouldBeSuccess();
+        MemberCommitments.CheckAttendance([day], Deliveries.Location(), [remote]).ShouldBeSuccess();
+        MemberCommitments.CheckAttendance([day], TrainingLocation.Create(Charleroi.Address).ShouldBeSuccess(), [near])
+            .ShouldBeSuccess();
+    }
+
     /// <summary>Monday fits but the second appointment on Tuesday overlaps by thirty minutes.</summary>
     [Fact]
     public void Check_RejectsOverlapOnTheSecondDay()

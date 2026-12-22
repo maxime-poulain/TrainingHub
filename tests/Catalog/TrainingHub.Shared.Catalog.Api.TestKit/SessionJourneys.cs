@@ -43,7 +43,8 @@ internal static class SessionJourneys
 
     // Optionally repeat the same slot a week later for a session that can end between occurrences.
     internal static async Task<Guid> APublishedSessionOfAsync(
-        HttpClient trainer, string title, SessionPlan plan, int onsiteCapacity = 12, bool repeatNextWeek = false)
+        HttpClient trainer, string title, SessionPlan plan, int onsiteCapacity = 12, bool repeatNextWeek = false,
+        string street = "Rue de la Loi 16")
     {
         var sessionId = await ASessionOfAsync(trainer, title);
         var url = $"/TrainingSession/{sessionId}";
@@ -70,7 +71,7 @@ internal static class SessionJourneys
                      ("delivery", new
                      {
                          mode = "Hybrid",
-                         place = new { street = "Rue de la Loi 16", postalCode = "1000", city = "Brussels" },
+                         place = new { street, postalCode = "1000", city = "Brussels" },
                          onsiteCapacity,
                          remoteRoom = new { url = "https://meet.example.com/enrollment" }
                      }),

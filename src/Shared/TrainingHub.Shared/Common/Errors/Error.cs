@@ -18,6 +18,9 @@ public sealed class Error : ValueObject
     /// <summary>The zero-based item that failed in a collection, if the refusal concerns a single item.</summary>
     public int? ItemIndex { get; init; }
 
+    /// <summary>The optional reference to echo when accepting this specific warning.</summary>
+    public string? Acknowledgment { get; init; }
+
     /// <summary>
     /// Initializes a new instance of the <see cref="Error"/> class with the specified error code and error message.
     /// </summary>
@@ -37,6 +40,7 @@ public sealed class Error : ValueObject
         yield return ErrorCode;
         yield return ErrorMessage;
         yield return ItemIndex;
+        yield return Acknowledgment;
     }
 
     /// <summary>

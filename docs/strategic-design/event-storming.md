@@ -768,6 +768,12 @@ If a trainer moves a class into another participant commitment, the participant 
 the seat and receives a warning in the existing reschedule notice. The trainer learns
 nothing about the other appointment.
 
+Before taking an onsite seat, including an invitation or a switch from remote,
+Scheduling checks short trips in either direction (ENR-60). A warning leaves the
+request uncommitted. Acceptance repeats the checks and applies only to the same trips.
+The reschedule email also warns the affected participant privately (NOT-35).
+No travel decision creates a separate event.
+
 ### Waiting list policy
 
 The [waiting list](../functional/scheduling-rules.md#waiting-list) belongs to Scheduling.

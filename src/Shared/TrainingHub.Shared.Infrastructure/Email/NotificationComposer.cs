@@ -713,7 +713,8 @@ public sealed class NotificationComposer(
         NoticeSchedule previous,
         NoticeSchedule moved,
         string reason,
-        bool overlaps = false)
+        bool overlaps = false,
+        string? travel = null)
     {
         ArgumentNullException.ThrowIfNull(recipient);
         ArgumentNullException.ThrowIfNull(previous);
@@ -734,7 +735,9 @@ public sealed class NotificationComposer(
                     : localizer["OccurrenceRescheduledPlanned"],
                 overlaps
                     ? localizer["OccurrenceRescheduledConflict"]
-                    : localizer["OccurrenceRescheduledEnrollment"])));
+                    : travel is null
+                        ? localizer["OccurrenceRescheduledEnrollment"]
+                        : localizer["OccurrenceRescheduledTravel", travel])));
     }
 
     // The six blanks of a moved day: its old date and hours, then its new ones.

@@ -1085,6 +1085,22 @@ public sealed class NotificationComposerTests
         }
     }
 
+    /// <summary>Only the affected member receives the trip, in the language they read.</summary>
+    [Theory]
+    [InlineData("en", "Check your travel time")]
+    [InlineData("fr", "Vérifiez votre temps de trajet")]
+    [InlineData("ru", "Проверьте время на дорогу")]
+    public void OccurrenceRescheduled_ExplainsTravelPrivately(string language, string warning)
+    {
+        var previous = new NoticeSchedule(SessionStart, SessionStart.AddHours(3));
+        var moved = new NoticeSchedule(SessionStart.AddDays(7), SessionStart.AddDays(7).AddHours(3));
+
+        _sut.OccurrenceRescheduled(language, Recipient, null, previous, moved, "Planned", travel: "15/60 min")
+            .Body.Should().Contain(warning).And.Contain("15/60 min");
+        _sut.OccurrenceRescheduled(language, Recipient, null, previous, moved, "Planned")
+            .Body.Should().NotContain(warning);
+    }
+
     /// <summary>The conflict warning belongs only in the affected participant's message.</summary>
     [Theory]
     [InlineData("en", "overlaps another class")]

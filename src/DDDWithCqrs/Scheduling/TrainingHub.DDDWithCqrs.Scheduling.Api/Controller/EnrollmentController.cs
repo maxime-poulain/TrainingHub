@@ -271,9 +271,10 @@ public sealed class EnrollmentController(
     public async Task<ActionResult> AcceptSeatOfferAsync(
         [NotEmptyIdentifier] Guid trainingSessionId,
         [NotEmptyIdentifier] Guid waitingEntryId,
+        [FromHeader(Name = "X-Travel-Acknowledgment")] string? travelAcknowledgment = null,
         CancellationToken cancellationToken = default)
     {
-        var command = HttpToApplicationMappings.ToAcceptSeatOfferCommand(trainingSessionId, waitingEntryId);
+        var command = HttpToApplicationMappings.ToAcceptSeatOfferCommand(trainingSessionId, waitingEntryId, travelAcknowledgment);
         var enrollmentId = command.EnrollmentId;
         var result = await commandDispatcher.DispatchAsync(command, cancellationToken);
 

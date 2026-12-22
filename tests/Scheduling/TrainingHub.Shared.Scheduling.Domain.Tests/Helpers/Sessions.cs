@@ -25,12 +25,12 @@ public static class Sessions
     /// A draft holding everything publication asks of the session itself: one occurrence in thirty
     /// days, a delivery configuration, an open enrollment period and a minimum of two participants.
     /// </summary>
-    public static PlannedSession ReadyDraft(DeliveryConfiguration? delivery = null)
+    public static PlannedSession ReadyDraft(DeliveryConfiguration? delivery = null, OccurrenceSchedule? schedule = null)
     {
         var (session, calendar) = Draft();
 
         TrainingSessionPlanningDomainService.PlanOccurrence(
-                session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30), Moments.Now)
+                session, calendar, TrainingOccurrenceId.Generate(), schedule ?? Moments.ScheduleIn(days: 30), Moments.Now)
             .ShouldBeSuccess();
         TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, delivery ?? Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
@@ -38,6 +38,19 @@ public static class Sessions
         session.ChangePrice(Prices.Standard).ShouldBeSuccess();
 
         return new PlannedSession(session, calendar);
+    }
+
+    /// <summary>An afternoon session fifteen minutes after the usual morning class.</summary>
+    public static PlannedSession InCharleroi()
+    {
+        var start = Moments.ScheduleIn(30).EndsAt.AddMinutes(15);
+        var location = TrainingLocation.Create(PostalAddress.Create("Quai Arthur Rimbaud 1", "6000", "Charleroi")
+            .ShouldBeSuccess()).ShouldBeSuccess();
+        var delivery = DeliveryConfiguration.Create(DeliveryMode.Hybrid, location, Deliveries.Seats(8), Deliveries.RemoteRoom())
+            .ShouldBeSuccess();
+        var planned = ReadyDraft(delivery, OccurrenceSchedule.Create(start, start.AddHours(2)).ShouldBeSuccess());
+        planned.Session.PublishOnOffer(planned.Calendar, Moments.Now).ShouldBeSuccess();
+        return planned;
     }
 
     /// <summary>

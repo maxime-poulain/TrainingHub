@@ -506,6 +506,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **AttendanceCorrection** | A change between recorded marks | The entry keeps both marks, the authenticated author and the instant (ATT-05) |
 | **AttendanceCorrectionReason** | The confidential justification for an administrative correction | Required for each administrative change, 1 to 500 characters after trimming. The trainer sees the change without the reason (ATT-13). |
 | **AttendanceObservation** | Private text about one participant on one occurrence | Requires a mark, including Absent. Independent of grades (ATT-27) |
+| **MemberAppointment** | A class a member attends or teaches | Combines a dated schedule with the actual onsite location, when known, to check neighboring trips (ENR-60). |
 | **AbsenceReport** | A declaration for a single occurrence on a confirmed enrollment | Holds the optional request, the administrator who reviewed it, the time and the decision independently of the attendance mark (ATT-29, ATT-30). |
 | **AttendanceMark** | What the trainer saw of one participant during one occurrence | `NotRecorded`, `Present`, `Late` or `Absent`; the trainer takes the last three; a mark proves nothing about the occurrence and refunds nothing |
 | **OccurrenceOutcome** | What happened during one occurrence | `Given`, when the trainer closes the sheet; `NotGiven`, with a cause and an optional confidential note; `Interrupted` when cancellation cuts an occurrence short (ADR 0162), or `PresumedGiven` after seven days without a verdict; recorded once |
@@ -798,6 +799,7 @@ Every one of them exists twice, once per application style.
 | Close the attendance sheet of one own occurrence | Trainer | `AttendanceSheet`, once the occurrence has ended; the occurrence is `Given` |
 | Declare an occurrence not given | Trainer | `AttendanceSheet`, once the occurrence has ended, with a cause and an optional note |
 | Read My commitments | Signed-in member | Scheduling combines the caller’s enrollments and teaching assignments. Only the authorized detail provides access instructions (CAL-12). |
+| Check travel before taking an onsite seat | Member | Scheduling combines the member’s effective seat on each date with assigned teaching. Only the member sees and may accept a short trip (ENR-60, NOT-35). |
 | Enroll in a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction; the training's title is asked of the Catalog once and kept by the enrollment (ENR-49) |
 | Change the seat held for one occurrence | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction; the session's version settles the last seat of the room |
 | Withdraw from a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |

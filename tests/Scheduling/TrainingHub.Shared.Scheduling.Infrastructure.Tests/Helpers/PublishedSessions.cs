@@ -35,6 +35,23 @@ public static class PublishedSessions
         return session;
     }
 
+    /// <summary>Two sessions with only fifteen minutes to reach Charleroi.</summary>
+    public static async Task<(Guid Morning, Guid Afternoon)> ShortTripAsync(SchedulingStore store)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        var morning = Sessions.Published();
+        var afternoon = Sessions.InCharleroi();
+        await using var context = store.OpenSession();
+        foreach (var (session, calendar) in new[] { morning, afternoon })
+        {
+            new TrainerCalendarRepository(context).Add(calendar);
+            new TrainingSessionRepository(context).Add(session);
+        }
+
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        return (morning.Session.Id.Value, afternoon.Session.Id.Value);
+    }
+
     /// <summary>Stores an enrollment canceled with its session before the first start.</summary>
     public static async Task<Guid> CanceledEnrollmentAsync(SchedulingStore store, UserId member)
     {

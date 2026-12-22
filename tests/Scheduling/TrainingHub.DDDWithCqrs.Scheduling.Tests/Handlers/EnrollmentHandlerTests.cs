@@ -29,6 +29,27 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
 {
     private TrainingSessionCommandTestFixture _fixture = null!;
 
+    /// <summary>Check the following appointment before accepting an earlier class.</summary>
+    [Fact]
+    public async Task Enroll_ShortTrip_StoresOnlyAfterAcceptance()
+    {
+        var (morning, afternoon) = await _fixture.ShortTripAsync();
+        (await _fixture.SendAsync(new EnrollInTrainingSessionCommand { TrainingSessionId = afternoon, Seat = "Onsite" }))
+            .ShouldBeSuccess();
+        var request = new EnrollInTrainingSessionCommand { TrainingSessionId = morning, Seat = "Onsite" };
+        var warning = (await _fixture.SendAsync(request)).ShouldBeFailure().Single();
+
+        warning.ErrorCode.Should().Be(TrainingSessionErrorCodes.TravelWarning);
+        (await _fixture.GetEnrollmentAsync(request.EnrollmentId)).Should().BeNull();
+        (await _fixture.SendAsync(new EnrollInTrainingSessionCommand
+        {
+            TrainingSessionId = morning,
+            Seat = "Onsite",
+            TravelAcknowledgment = warning.Acknowledgment
+        })).ShouldBeSuccess();
+        (await _fixture.GetMemberEnrollmentsAsync()).Items.Should().HaveCount(2);
+    }
+
     /// <summary>Both reads agree on the affected dates, effective time and loss of access.</summary>
     [Fact]
     public async Task Leave_ShowsRemainingClassesThenEndsParticipationOnce()

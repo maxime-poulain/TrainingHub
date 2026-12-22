@@ -455,7 +455,7 @@
         if (confirmed)
         {
             await SendAsync(
-                () => EnrollmentClient.LeaveEnrollmentAsync(enrollment.Id),
+                _ => EnrollmentClient.LeaveEnrollmentAsync(enrollment.Id),
                 L["LeftMessage"],
                 L["DepartureNotAccepted"],
                 L["DepartureFailed"]);
@@ -473,7 +473,7 @@
         if (confirmed == true)
         {
             await SendAsync(
-                () => EnrollmentClient.WithdrawEnrollmentAsync(enrollment.Id),
+                _ => EnrollmentClient.WithdrawEnrollmentAsync(enrollment.Id),
                 L["WithdrawnMessage"],
                 L["WithdrawalNotAccepted"],
                 L["WithdrawFailed"]);
@@ -493,7 +493,7 @@
             if (await DialogService.ShowMessageBoxAsync(L["RetractAbsence"], L["RetractAbsenceExplanation", date, time],
                     yesText: L["RetractAbsence"], cancelText: Common["Cancel"]) == true)
             {
-                await SendAsync(() => EnrollmentClient.RetractAbsenceAsync(enrollmentId, day.Id),
+                await SendAsync(_ => EnrollmentClient.RetractAbsenceAsync(enrollmentId, day.Id),
                     L["AbsenceRetracted"], L["AbsenceChangeRefused"], L["AbsenceChangeFailed"]);
             }
 
@@ -505,7 +505,7 @@
             yesText: L["RequestJustification"], noText: L["ReportOnly"], cancelText: Common["Cancel"]);
         if (requestJustification is { } requested)
         {
-            await SendAsync(() => EnrollmentClient.ReportAbsenceAsync(enrollmentId, day.Id,
+            await SendAsync(_ => EnrollmentClient.ReportAbsenceAsync(enrollmentId, day.Id,
                     new ReportAbsenceHttpRequest { RequestJustification = requested }),
                 L["AbsenceReported"], L["AbsenceChangeRefused"], L["AbsenceChangeFailed"]);
         }
@@ -553,10 +553,10 @@
         if (confirmed == true)
         {
             await SendAsync(
-                () => EnrollmentClient.ChangeEnrollmentSeatAsync(
+                acknowledgment => EnrollmentClient.ChangeEnrollmentSeatAsync(
                     enrollment.Id,
                     occurrence.Id,
-                    new ChangeEnrollmentSeatHttpRequest { Seat = toTheRoom ? Onsite : Remote }),
+                    new ChangeEnrollmentSeatHttpRequest { Seat = toTheRoom ? Onsite : Remote, TravelAcknowledgment = acknowledgment }),
                 L["SeatChangedMessage", day, time],
                 L["SeatChangeNotAccepted"],
                 L["SeatChangeFailed"]);
@@ -565,12 +565,16 @@
 
     // Sends one change and says what became of it: done, refused in the domain's own translated
     // sentences, or not sent at all.
-    private async Task SendAsync(Func<Task> change, string done, string notAccepted, string failed)
+    private async Task SendAsync(Func<string?, Task> change, string done, string notAccepted, string failed)
     {
         _isBusy = true;
         try
         {
-            await change();
+            if (!await TravelConfirmation.RunAsync(DialogService, L, change))
+            {
+                return;
+            }
+
             Snackbar.Add(done, Severity.Success);
         }
         catch (ApiException<ProblemDetails> exception)

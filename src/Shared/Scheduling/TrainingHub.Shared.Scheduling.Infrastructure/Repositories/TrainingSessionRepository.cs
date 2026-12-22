@@ -7,6 +7,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueO
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Infrastructure.Offer;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
@@ -85,6 +86,23 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
             .Where(day => day.PostponedAt == null && day.Schedule.StartsAt < until && day.Schedule.EndsAt > from)
             .Select(day => day.Schedule)
             .ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<MemberAppointment>> GetAppointmentsAsync(
+        UserId member, TrainerId? trainer, TrainingSessionId exceptSession, CancellationToken cancellationToken = default)
+    {
+        var sessions = Appointments.Published(schedulingDbContext).Where(session => session.Id != exceptSession);
+        var seats = Appointments.Confirmed(schedulingDbContext).Where(seat => seat.Participant == member);
+        var attendance = await Appointments.AttendanceAsync(sessions, seats, cancellationToken);
+        var appointments = attendance.ConvertAll(row => row.Appointment);
+        if (trainer is not null)
+        {
+            var teaching = await Appointments.TeachingAsync(sessions, trainer, cancellationToken);
+            appointments.AddRange(teaching.Select(row => row.Appointment));
+        }
+
+        return appointments;
     }
 
     /// <inheritdoc />

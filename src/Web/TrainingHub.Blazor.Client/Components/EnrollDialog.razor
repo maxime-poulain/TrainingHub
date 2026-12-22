@@ -1,6 +1,7 @@
 @using TrainingHub.Blazor.Client.Infrastructure
 @using TrainingHub.GeneratedClients
 @inject IEnrollmentClient EnrollmentClient
+@inject IDialogService DialogService
 @inject IStringLocalizer<EnrollmentResources> L
 @inject IStringLocalizer<CommonResources> Common
 
@@ -113,13 +114,18 @@
         _errors = [];
         try
         {
-            await EnrollmentClient.EnrollInTrainingSessionAsync(new EnrollInTrainingSessionHttpRequest
+            var seat = _seat;
+            var sessionId = Session.Id;
+            if (await TravelConfirmation.RunAsync(DialogService, L, acknowledgment =>
+                EnrollmentClient.EnrollInTrainingSessionAsync(new EnrollInTrainingSessionHttpRequest
+                {
+                    TrainingSessionId = sessionId,
+                    Seat = seat,
+                    TravelAcknowledgment = acknowledgment
+                })))
             {
-                TrainingSessionId = Session.Id,
-                Seat = _seat
-            });
-
-            MudDialog.Close(DialogResult.Ok(true));
+                MudDialog.Close(DialogResult.Ok(true));
+            }
         }
         catch (ApiException<ProblemDetails> exception)
         {

@@ -199,6 +199,7 @@ public interface INotificationComposer
     /// <param name="moved">When it takes place instead.</param>
     /// <param name="reason">The name of the reschedule reason, <c>Planned</c> or <c>Unforeseen</c>.</param>
     /// <param name="overlaps">The new time conflicts with another commitment of this recipient.</param>
+    /// <param name="travel">The short trips for this recipient alone.</param>
     Notification OccurrenceRescheduled(
         string? language,
         string recipient,
@@ -206,7 +207,8 @@ public interface INotificationComposer
         NoticeSchedule previous,
         NoticeSchedule moved,
         string reason,
-        bool overlaps = false);
+        bool overlaps = false,
+        string? travel = null);
 
     /// <summary>Tells a trainer that a member took a seat in one of their sessions.</summary>
     /// <remarks>

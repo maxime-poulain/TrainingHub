@@ -97,6 +97,27 @@ public sealed class EnrollDialogTests : ComponentTest
             $"{SessionTimes.Day(dated.StartsAt)}, {SessionTimes.Time(dated.StartsAt)} – {SessionTimes.Time(dated.EndsAt)}");
     }
 
+    /// <summary>Only the explicit second choice lets the dialog close as enrolled.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TravelWarning_AsksBeforeRetrying(bool accept)
+    {
+        _enrollments.Setup(client => client.EnrollInTrainingSessionAsync(
+            It.Is<EnrollInTrainingSessionHttpRequest>(request => request.TravelAcknowledgment == null)))
+            .ThrowsAsync(ApiExceptions.TravelWarning("current"));
+        var (dialog, reference) = await OpenAsync(OfferedSessionSamples.Offered("Onsite", onsiteLeft: 2));
+
+        await dialog.InvokeAsync(() => dialog.Find(".th-enroll-confirm").Click());
+        dialog.WaitForAssertion(() => dialog.Markup.Should().Contain("15/60 min"));
+        dialog.FindAll("button").Single(button => button.TextContent.Trim() == (accept ? "Accept and continue" : "Go back")).Click();
+
+        dialog.WaitForAssertion(() => reference.Result.IsCompleted.Should().Be(accept));
+        _enrollments.Verify(client => client.EnrollInTrainingSessionAsync(
+            It.Is<EnrollInTrainingSessionHttpRequest>(request => request.TravelAcknowledgment == "current")),
+            accept ? Times.Once() : Times.Never());
+    }
+
     /// <summary>A refusal is read in the dialog, which stays open.</summary>
     [Fact]
     public async Task ARefusal_IsReadInTheDialog_WhichStaysOpen()

@@ -748,6 +748,31 @@ public sealed class EnrollmentsTests : ComponentTest
         page.Find(".th-enrollment-seat").TextContent.Trim().Should().Be("Remote");
     }
 
+    /// <summary>Canceling the travel warning leaves the remote seat intact.</summary>
+    [Fact]
+    public async Task TravelWarning_BackingOutKeepsTheRemoteSeat()
+    {
+        var day = ADay(DateTimeOffset.UtcNow.AddDays(30), "Remote");
+        var enrollment = AHybridEnrollment(day);
+        Listing(enrollment);
+        _enrollments.Setup(client => client.ChangeEnrollmentSeatAsync(enrollment.Id, day.Id, It.IsAny<ChangeEnrollmentSeatHttpRequest>()))
+            .ThrowsAsync(ApiExceptions.TravelWarning("current"));
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Enrollments>();
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day-change").Should().ContainSingle());
+
+        await page.InvokeAsync(() => page.Find(".th-enrollment-day-change").Click());
+        dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain("Come to the room"));
+        dialogs.FindAll("button").Last(button => button.TextContent.Trim() == "Come to the room").Click();
+        dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain("15/60 min"));
+        dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Go back").Click();
+
+        dialogs.WaitForAssertion(() => dialogs.Markup.Should().NotContain("15/60 min"));
+        _enrollments.Verify(client => client.ChangeEnrollmentSeatAsync(enrollment.Id, day.Id,
+            It.IsAny<ChangeEnrollmentSeatHttpRequest>()), Times.Once);
+        Shown().Should().BeEmpty();
+    }
+
     /// <summary>A new date for a sitting already begun reopens neither withdrawal nor seat changes.</summary>
     [Fact]
     public void AnInterruptedDay_MovedIntoTheFuture_KeepsWithdrawalAndItsSeatClosed()

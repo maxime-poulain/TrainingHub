@@ -6,7 +6,7 @@ namespace TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 /// The body of <c>PUT /Enrollment/{enrollmentId}/occurrences/{trainingOccurrenceId}/seat</c>.
 /// </summary>
 /// <remarks>
-/// The seat the caller wants for that occurrence, and nothing else: the enrollment and the
+/// The seat the caller wants for that occurrence, and any travel acknowledgment: the enrollment and the
 /// occurrence are the route's, the participant is the caller, and the other occurrences keep the
 /// seat they have (ADR 0142).
 /// </remarks>
@@ -17,4 +17,7 @@ public sealed class ChangeEnrollmentSeatHttpRequest
     /// </summary>
     [Required]
     public string Seat { get; init; } = null!;
+
+    /// <summary>Echo the private reference only after accepting the displayed travel warning.</summary>
+    public string? TravelAcknowledgment { get; init; }
 }

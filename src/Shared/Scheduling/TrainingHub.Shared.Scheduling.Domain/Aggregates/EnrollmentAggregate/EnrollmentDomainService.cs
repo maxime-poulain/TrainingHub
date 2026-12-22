@@ -42,6 +42,8 @@ public static class EnrollmentDomainService
     /// <param name="cancellationToken">A token to cancel the reads.</param>
     /// <param name="offerId">The private invitation when accepting an onsite seat.</param>
     /// <param name="commitments">The member's other confirmed attendance and assigned teaching.</param>
+    /// <param name="appointments">The effective seat or teaching venue on each other date.</param>
+    /// <param name="travelAcknowledgment">The reference of the exact travel warning accepted, if any.</param>
     /// <param name="agreedTitle">
     /// What the Catalog calls the session's training now, for the enrollment to keep (ADR 0185), or
     /// <see langword="null"/> when it states none: a fact handed in, which refuses nothing.
@@ -63,7 +65,9 @@ public static class EnrollmentDomainService
         CancellationToken cancellationToken = default,
         WaitingEntryId? offerId = null,
         AgreedTitle? agreedTitle = null,
-        IReadOnlyList<OccurrenceSchedule>? commitments = null)
+        IReadOnlyList<OccurrenceSchedule>? commitments = null,
+        IReadOnlyList<MemberAppointment>? appointments = null,
+        string? travelAcknowledgment = null)
     {
         ArgumentNullException.ThrowIfNull(trainingSession);
         ArgumentNullException.ThrowIfNull(enrollmentId);
@@ -86,9 +90,14 @@ public static class EnrollmentDomainService
             return Result<Enrollment>.Failure(TrainingSessionErrorCodes.SeatsExhausted, "Accept the reserved seat instead.");
         }
 
-        Result CheckAvailability() => MemberCommitments.Check(
-            trainingSession.Occurrences.Where(day => day.PostponedAt is null).Select(day => day.Schedule),
-            commitments ?? []);
+        Result CheckAvailability()
+        {
+            var days = trainingSession.Occurrences.Where(day => day.PostponedAt is null).Select(day => day.Schedule).ToArray();
+            return MemberCommitments.Check(days, commitments ?? [])
+                .Bind(() => MemberCommitments.CheckAttendance(days,
+                    seat == DeliveryChoice.Onsite ? trainingSession.Delivery?.Location : null,
+                    appointments ?? [], travelAcknowledgment, sessionVersion: trainingSession.RowVersion));
+        }
 
         var seatResult = eligibilityResult.Bind(() => offerId is null
             ? CheckAvailability().Bind(() => trainingSession.ReserveSeat(seat, now))
@@ -354,6 +363,8 @@ public static class EnrollmentDomainService
     /// <param name="trainingOccurrenceId">The occurrence the change is for.</param>
     /// <param name="seat">The kind of seat asked for.</param>
     /// <param name="now">The present instant.</param>
+    /// <param name="appointments">The effective seat or teaching venue on each other date.</param>
+    /// <param name="travelAcknowledgment">The reference of the exact travel warning accepted, if any.</param>
     /// <returns>
     /// Success, or a refusal: the session is canceled or completed, the enrollment no longer holds
     /// a seat, the session is not published, it has no such occurrence, it does not offer that kind of seat, the occurrence has begun or
@@ -365,7 +376,9 @@ public static class EnrollmentDomainService
         Enrollment enrollment,
         TrainingOccurrenceId trainingOccurrenceId,
         DeliveryChoice seat,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        IReadOnlyList<MemberAppointment>? appointments = null,
+        string? travelAcknowledgment = null)
     {
         ArgumentNullException.ThrowIfNull(trainingSession);
         ArgumentNullException.ThrowIfNull(enrollment);
@@ -381,7 +394,11 @@ public static class EnrollmentDomainService
         return trainingSession.EnsureNotFinal()
             .Bind(() => enrollment.Status != EnrollmentStatus.Confirmed
                 ? Enrollment.NotActive()
-                : trainingSession.MoveSeat(trainingOccurrenceId, enrollment.SeatOn(trainingOccurrenceId), seat, now))
+                : trainingSession.MoveSeat(trainingOccurrenceId, enrollment.SeatOn(trainingOccurrenceId), seat, now,
+                    schedule => MemberCommitments.CheckAttendance([schedule], trainingSession.Delivery?.Location,
+                        appointments ?? [], travelAcknowledgment,
+                        trainingSession.Occurrences.Where(day => day.Id != trainingOccurrenceId && day.PostponedAt is null)
+                            .Select(day => day.Schedule), trainingSession.RowVersion)))
             .Bind(() => enrollment.ChangeSeat(trainingOccurrenceId, seat, now));
     }
 
