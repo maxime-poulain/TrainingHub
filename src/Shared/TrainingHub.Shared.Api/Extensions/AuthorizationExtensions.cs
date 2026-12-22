@@ -59,8 +59,8 @@ public static class AuthorizationExtensions
                 policy.RequireAuthenticatedUser()
                     .RequireAssertion(context => !context.User.IsInRole(IdentityRoles.Administrator)));
 
-            // Every signed-in account's own credential, the administrator's included: the one door
-            // an administrator shares with the members (ADR 0160).
+            // Every signed-in account's own password and language, the administrator's included: the
+            // two doors an administrator shares with the members (ADR 0160, ADR 0206).
             options.AddPolicy(AccountPolicy.Name, policy => policy.RequireAuthenticatedUser());
 
             options.AddPolicy(AdministratorPolicy.Name, policy =>

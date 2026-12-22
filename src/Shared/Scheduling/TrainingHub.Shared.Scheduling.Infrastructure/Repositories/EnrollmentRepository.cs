@@ -88,12 +88,7 @@ public sealed class EnrollmentRepository(SchedulingDbContext schedulingDbContext
     public async Task<IReadOnlyList<Enrollment>> GetParticipantsBySessionAsync(
         TrainingSessionId trainingSessionId,
         CancellationToken cancellationToken = default)
-        => await schedulingDbContext.Enrollments
-            .Where(enrollment => enrollment.TrainingSessionId == trainingSessionId
-                                 && (enrollment.Status == EnrollmentStatus.Confirmed
-                                     || enrollment.Status == EnrollmentStatus.Left
-                                     || enrollment.Status == EnrollmentStatus.Canceled
-                                     || enrollment.Status == EnrollmentStatus.Excluded))
+        => await schedulingDbContext.ParticipantsOf(trainingSessionId)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

@@ -93,9 +93,9 @@ builder.Services.AddHttpClient<IAuthClient, AuthClient>(BffEndpoints.ApiClientNa
 builder.Services.AddSingleton<TurnstileTokenAccessor>();
 
 // This host is the backend for frontend. It terminates authentication, keeps the API's access
-// token in a cookie the browser cannot read, and forwards everything under /api to the API with
-// that token attached. The WebAssembly application therefore talks only to its own origin and
-// never holds a credential.
+// token in a cookie the browser cannot read, and forwards /api to the API with that token attached,
+// all but the account actions it answers itself (BFF-05). The WebAssembly application therefore
+// talks only to its own origin and never holds a credential.
 //
 // It used to authenticate nobody: the browser kept a JWT in localStorage and called the API
 // cross-origin, which put a portable credential within reach of any script running in the page.

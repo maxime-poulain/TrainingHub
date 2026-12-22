@@ -1,5 +1,8 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Catalog.Domain.Tests.Helpers;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Search;
 using Xunit;
 
@@ -190,6 +193,7 @@ public sealed class TrainingSearchIndexerTests : SearchIndexTest
         var training = await GivenTrainingAsync(trainer, "Withdrawn Soon");
 
         await Indexer.IndexAsync(training.Id.Value, trainer.Id.Value);
+        await UnpublishAsync(training);
         await Indexer.RemoveAsync(training.Id.Value);
 
         Context.ChangeTracker.Clear();
@@ -235,6 +239,7 @@ public sealed class TrainingSearchIndexerTests : SearchIndexTest
         await Indexer.IndexAsync(offered.Id.Value, trainer.Id.Value);
         await Indexer.IndexAsync(withdrawn.Id.Value, trainer.Id.Value);
 
+        await SuspendAsync(trainer);
         await Indexer.HideTrainerCatalogAsync(trainer.Id.Value);
 
         (await EntryOfAsync(offered.Id.Value))!.IsTrainerHidden.Should().BeTrue();
@@ -260,7 +265,9 @@ public sealed class TrainingSearchIndexerTests : SearchIndexTest
         await Indexer.IndexAsync(offered.Id.Value, trainer.Id.Value);
         await Indexer.IndexAsync(withdrawn.Id.Value, trainer.Id.Value);
 
+        await SuspendAsync(trainer);
         await Indexer.HideTrainerCatalogAsync(trainer.Id.Value);
+        await ReinstateAsync(trainer);
         await Indexer.ShowTrainerCatalogAsync(trainer.Id.Value);
 
         (await EntryOfAsync(offered.Id.Value))!.IsTrainerHidden.Should().BeFalse();
@@ -302,5 +309,203 @@ public sealed class TrainingSearchIndexerTests : SearchIndexTest
         await indexing.Should().NotThrowAsync();
 
         (await EntryOfAsync(training.Id.Value)).Should().BeNull();
+    }
+
+    /// <summary>
+    /// Remove async, a training published again since, keeps it in the catalog.
+    /// </summary>
+    /// <remarks>
+    /// Delivery is at least once and in no promised order (ADR 0025), so the removal of an earlier
+    /// withdrawal can arrive after the publication that undid it. The training is on offer now, and
+    /// that is what the index says.
+    /// </remarks>
+    [Fact]
+    public async Task RemoveAsync_ATrainingPublishedAgainSince_KeepsItInTheCatalog()
+    {
+        var trainer = await GivenTrainerAsync();
+        var training = await GivenTrainingAsync(trainer, "Published Again");
+
+        await UnpublishAsync(training);
+        await PublishAsync(training);
+        await Indexer.IndexAsync(training.Id.Value, trainer.Id.Value);
+        await Indexer.RemoveAsync(training.Id.Value);
+
+        (await EntryOfAsync(training.Id.Value)).Should().NotBeNull("the training is published now");
+    }
+
+    /// <summary>
+    /// Remove async, a withholding delivered after the release and the publication, keeps the training.
+    /// </summary>
+    [Fact]
+    public async Task RemoveAsync_AWithholdingReleasedAndPublishedSince_KeepsItInTheCatalog()
+    {
+        var trainer = await GivenTrainerAsync();
+        var training = await GivenTrainingAsync(trainer, "Released Since");
+        var reason = WithholdingReason.Create("Under review.").ShouldBeSuccess();
+
+        await ChangeAsync(training, stored => Task.FromResult(stored.Withhold(reason)));
+        await ChangeAsync(training, stored => Task.FromResult(stored.Release()));
+        await PublishAsync(training);
+        await Indexer.IndexAsync(training.Id.Value, trainer.Id.Value);
+        await Indexer.RemoveAsync(training.Id.Value);
+
+        (await EntryOfAsync(training.Id.Value)).Should().NotBeNull("the training is published now");
+    }
+
+    /// <summary>
+    /// Hide trainer catalog async, a trainer reinstated since, keeps the catalog in public view.
+    /// </summary>
+    [Fact]
+    public async Task HideTrainerCatalogAsync_ATrainerReinstatedSince_KeepsTheCatalogInPublicView()
+    {
+        var trainer = await GivenTrainerAsync();
+        var training = await GivenTrainingAsync(trainer, "Back In Standing");
+
+        await Indexer.IndexAsync(training.Id.Value, trainer.Id.Value);
+        await SuspendAsync(trainer);
+        await ReinstateAsync(trainer);
+        await Indexer.ShowTrainerCatalogAsync(trainer.Id.Value);
+        await Indexer.HideTrainerCatalogAsync(trainer.Id.Value);
+
+        (await EntryOfAsync(training.Id.Value))!.IsTrainerHidden.Should().BeFalse("the trainer is active now");
+    }
+
+    /// <summary>
+    /// Show trainer catalog async, a trainer suspended again since, keeps the catalog hidden.
+    /// </summary>
+    [Fact]
+    public async Task ShowTrainerCatalogAsync_ATrainerSuspendedAgainSince_KeepsTheCatalogHidden()
+    {
+        var trainer = await GivenTrainerAsync();
+        var training = await GivenTrainingAsync(trainer, "Suspended Again");
+
+        await Indexer.IndexAsync(training.Id.Value, trainer.Id.Value);
+        await SuspendAsync(trainer);
+        await Indexer.HideTrainerCatalogAsync(trainer.Id.Value);
+        await Indexer.ShowTrainerCatalogAsync(trainer.Id.Value);
+
+        (await EntryOfAsync(training.Id.Value))!.IsTrainerHidden.Should().BeTrue("the trainer is suspended now");
+    }
+
+    /// <summary>
+    /// Show trainer catalog async, a trainer erased since, shows nothing.
+    /// </summary>
+    /// <remarks>
+    /// An erased account leaves no trainer row. Nobody is in good standing there, so an entry that
+    /// has not been removed yet stays out of public view (ADR 0085).
+    /// </remarks>
+    [Fact]
+    public async Task ShowTrainerCatalogAsync_ATrainerErasedSince_ShowsNothing()
+    {
+        var trainer = await GivenTrainerAsync();
+        var training = await GivenTrainingAsync(trainer, "Erased Since");
+
+        await Indexer.IndexAsync(training.Id.Value, trainer.Id.Value);
+        await Context.Trainings.Where(candidate => candidate.Id == training.Id).ExecuteDeleteAsync();
+        await Context.Trainers.Where(candidate => candidate.Id == trainer.Id).ExecuteDeleteAsync();
+        await Indexer.ShowTrainerCatalogAsync(trainer.Id.Value);
+
+        (await EntryOfAsync(training.Id.Value))!.IsTrainerHidden.Should().BeTrue("the trainer no longer exists");
+    }
+
+    /// <summary>
+    /// Index async, a fact naming a former owner, files the training under its current one.
+    /// </summary>
+    /// <remarks>
+    /// An edit announced before a transfer can be delivered after it. The recipient is suspended
+    /// here, so filing the entry under the former owner would also put it back in public view.
+    /// </remarks>
+    [Fact]
+    public async Task IndexAsync_AFactNamingAFormerOwner_FilesTheTrainingUnderItsCurrentOne()
+    {
+        var former = await GivenTrainerAsync();
+        var current = await GivenTrainerAsync();
+        var training = await GivenTrainingAsync(former, "Handed Over");
+        var ports = new TrainingBuilder();
+
+        await ChangeAsync(training, stored => TrainingTransferDomainService.TransferAsync(
+            stored,
+            current.Id,
+            ports.CreateTrainingCounterMock().Object,
+            ports.CreateTitleCheckerMock().Object,
+            ports.CreateTrainerStandingMock().Object,
+            ports.CreateTrainerVerificationMock().Object));
+        await SuspendAsync(current);
+
+        await Indexer.IndexAsync(training.Id.Value, former.Id.Value);
+
+        var entry = await EntryOfAsync(training.Id.Value);
+
+        entry.Should().NotBeNull();
+        entry.TrainerId.Should().Be(current.Id.Value);
+        entry.IsTrainerHidden.Should().BeTrue("the current owner is suspended");
+    }
+
+    /// <summary>
+    /// A suspension and a withholding together, are undone one at a time.
+    /// </summary>
+    [Fact]
+    public async Task ASuspensionAndAWithholding_AreUndoneOneAtATime()
+    {
+        var trainer = await GivenTrainerAsync();
+        var withheld = await GivenTrainingAsync(trainer, "Withheld Meanwhile");
+        var kept = await GivenTrainingAsync(trainer, "Kept Meanwhile");
+        var reason = WithholdingReason.Create("Under review.").ShouldBeSuccess();
+
+        await Indexer.IndexAsync(withheld.Id.Value, trainer.Id.Value);
+        await Indexer.IndexAsync(kept.Id.Value, trainer.Id.Value);
+        await SuspendAsync(trainer);
+        await ChangeAsync(withheld, stored => Task.FromResult(stored.Withhold(reason)));
+        await ReinstateAsync(trainer);
+
+        // The withholding overtakes the two sanctions about the trainer.
+        await Indexer.RemoveAsync(withheld.Id.Value);
+        await Indexer.ShowTrainerCatalogAsync(trainer.Id.Value);
+        await Indexer.HideTrainerCatalogAsync(trainer.Id.Value);
+
+        (await EntryOfAsync(withheld.Id.Value)).Should().BeNull("the training is withheld");
+        (await EntryOfAsync(kept.Id.Value))!.IsTrainerHidden.Should().BeFalse("the trainer is active");
+    }
+
+    /// <summary>
+    /// Index async, after a removal in the same session, writes the training again.
+    /// </summary>
+    /// <remarks>
+    /// The worker delivers a batch through one session, so a creation, a withdrawal and a
+    /// publication can reach the index with nothing cleared between them.
+    /// </remarks>
+    [Fact]
+    public async Task IndexAsync_AfterARemovalInTheSameSession_WritesTheTrainingAgain()
+    {
+        var trainer = await GivenTrainerAsync();
+        var training = await GivenTrainingAsync(trainer, "One Batch");
+
+        await Indexer.IndexAsync(training.Id.Value, trainer.Id.Value);
+        await UnpublishAsync(training);
+        await Indexer.RemoveAsync(training.Id.Value);
+        await PublishAsync(training);
+        await Indexer.IndexAsync(training.Id.Value, trainer.Id.Value);
+
+        var entry = await EntryOfAsync(training.Id.Value);
+
+        entry.Should().NotBeNull();
+        entry.IsPublished.Should().BeTrue();
+        entry.Terms.Select(term => term.Term).Should().BeEquivalentTo("ONE", "BATCH");
+    }
+
+    /// <summary>
+    /// The removal, the hiding and the showing, of an empty identifier, are not errors.
+    /// </summary>
+    [Fact]
+    public async Task RemovingHidingOrShowing_AnEmptyIdentifier_IsNotAnError()
+    {
+        var operating = async () =>
+        {
+            await Indexer.RemoveAsync(Guid.Empty);
+            await Indexer.HideTrainerCatalogAsync(Guid.Empty);
+            await Indexer.ShowTrainerCatalogAsync(Guid.Empty);
+        };
+
+        await operating.Should().NotThrowAsync();
     }
 }

@@ -15,7 +15,8 @@ using Microsoft.Extensions.Options;
 namespace TrainingHub.Blazor.Bff;
 
 /// <summary>
-/// The endpoints the front end talks to directly. Everything else is forwarded.
+/// The endpoints the front end talks to directly. The rest of the API is forwarded, except the
+/// account actions nobody decided to forward.
 /// </summary>
 /// <remarks>
 /// Sign-in cannot be forwarded like the rest: the API answers <c>/Auth/login</c> with the token
@@ -123,6 +124,15 @@ public static class BffEndpoints
                 ContactTrainerAsync)
             .AllowAnonymous()
             .RequireRateLimiting(BffExtensions.ContactWindowPolicy);
+
+        // The closed door under the account's segment: the proxy forwards the actions it names, and
+        // everything else there is answered here and never reaches the API (BFF-05). The order is
+        // written out because it stands between two of the proxy's routes.
+        endpoints.Map(
+                $"{BffExtensions.ApiPrefix}/{BffExtensions.AccountSegment}/{{**rest}}",
+                () => Results.NotFound())
+            .RequireAuthorization()
+            .WithOrder(BffExtensions.ClosedAccountDoorOrder);
 
         return endpoints;
     }

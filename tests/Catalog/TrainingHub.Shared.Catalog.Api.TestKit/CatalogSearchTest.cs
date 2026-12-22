@@ -1,8 +1,20 @@
+using System.Data.Common;
 using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainers;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Catalog.Infrastructure.Search;
+using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Search;
 using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Common.Results;
 using Xunit;
 
 namespace TrainingHub.Shared.Catalog.Api.TestKit;
@@ -459,6 +471,236 @@ public abstract class CatalogSearchTest<TFactory>(TFactory factory) : Integratio
 
         body.GetProperty("page").GetInt32().Should().Be(1);
         body.GetProperty("pageSize").GetInt32().Should().Be(PageRequest.DefaultPageSize);
+    }
+
+    /// <summary>
+    /// A withdrawal delivered while an earlier fact is being indexed, still leaves the catalog.
+    /// </summary>
+    /// <remarks>
+    /// Two workers, one per host, and the only order that hurts: the first reads the training on
+    /// offer, the withdrawal commits and is delivered, then the first writes what it had read. The
+    /// first is held at its save by an event, so the order is this test's and not the machine's.
+    /// </remarks>
+    [Fact]
+    public async Task AWithdrawalDeliveredDuringAnIndexing_StillLeavesTheCatalog()
+    {
+        var (trainingId, trainerId) = await GivenATrainingOutOfTheIndexAsync("Overtaken Withdrawal");
+
+        await WhileAnIndexingIsHeldAsync(trainingId, trainerId, async () =>
+        {
+            await using var competing = OpenContext();
+            var training = await competing.Trainings.SingleAsync(
+                candidate => candidate.Id == TrainingId.Create(trainingId));
+
+            Succeed(training.Unpublish());
+            await competing.SaveChangesAsync();
+        },
+        indexer => indexer.RemoveAsync(trainingId));
+
+        (await EntryOfAsync(trainingId)).Should().BeNull("the training is withdrawn");
+    }
+
+    /// <summary>
+    /// A suspension delivered while an earlier fact is being indexed, still hides the catalog.
+    /// </summary>
+    /// <remarks>The same order as the withdrawal's, about the trainer instead of the training.</remarks>
+    [Fact]
+    public async Task ASuspensionDeliveredDuringAnIndexing_StillHidesTheCatalog()
+    {
+        var (trainingId, trainerId) = await GivenATrainingOutOfTheIndexAsync("Overtaken Suspension");
+
+        await WhileAnIndexingIsHeldAsync(trainingId, trainerId, async () =>
+        {
+            await using var competing = OpenContext();
+            var trainer = await competing.Trainers.SingleAsync(
+                candidate => candidate.Id == TrainerId.Create(trainerId));
+
+            Succeed(SuspensionReason.Create("Repeated breaches of the content policy.")
+                .Match(trainer.Suspend, Result.Failure));
+            await competing.SaveChangesAsync();
+        },
+        indexer => indexer.HideTrainerCatalogAsync(trainerId));
+
+        (await EntryOfAsync(trainingId))!.IsTrainerHidden.Should().BeTrue("the trainer is suspended");
+    }
+
+    /// <summary>
+    /// An indexing in progress, makes the next one wait and keeps no visitor waiting.
+    /// </summary>
+    /// <remarks>
+    /// The index holds nothing while the first operation runs, which is the case a lock on rows
+    /// would miss. The contender asks for its turn without waiting, so the refusal is immediate.
+    /// </remarks>
+    [Fact]
+    public async Task AnIndexingInProgress_MakesTheNextOneWait_AndKeepsNoVisitorWaiting()
+    {
+        var (trainingId, trainerId) = await GivenATrainingOutOfTheIndexAsync("Turn Taking");
+
+        await WhileAnIndexingIsHeldAsync(trainingId, trainerId, async () =>
+        {
+            await using var contender = OpenContext();
+            await contender.Database.OpenConnectionAsync();
+            await contender.Database.ExecuteSqlRawAsync("SET LOCK_TIMEOUT 0");
+
+            try
+            {
+                var competing = async () => await new TrainingSearchIndexer(contender).RemoveAsync(trainingId);
+
+                (await competing.Should().ThrowAsync<SqlException>()).Which.Number.Should().Be(1222);
+            }
+            finally
+            {
+                // The connection returns to the pool, and its next user must wait like any other.
+                await contender.Database.ExecuteSqlRawAsync("SET LOCK_TIMEOUT -1");
+                await contender.Database.CloseConnectionAsync();
+            }
+
+            (await IdentifiersOfAsync(Factory.CreateClient(), "/Catalog/trainings?term=taking&page=1&pageSize=50"))
+                .Should().BeEmpty("a visitor reads what was committed before the indexing");
+        });
+
+        (await EntryOfAsync(trainingId)).Should().NotBeNull("the first indexing committed once released");
+    }
+
+    /// <summary>
+    /// Creates a published training, lets the host settle its fact, then empties its entry as an
+    /// earlier withdrawal would have.
+    /// </summary>
+    private async Task<(Guid TrainingId, Guid TrainerId)> GivenATrainingOutOfTheIndexAsync(string title)
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var trainerId = (await trainer.GetFromJsonAsync<TrainerHttpResponse>("/Trainer/me"))!.Id;
+        var trainingId = await CreatedAsync(trainer, title);
+
+        (await WaitForCatalogAsync(title.Split(' ')[0], holds: trainingId)).Should().Contain(trainingId);
+
+        await using var context = OpenContext();
+        await context.Set<TrainingSearchEntry>()
+            .Where(entry => entry.TrainingId == trainingId)
+            .ExecuteDeleteAsync();
+
+        return (trainingId, trainerId);
+    }
+
+    /// <summary>
+    /// Holds an indexing between its read and its write while something else happens, then lets it go.
+    /// </summary>
+    /// <param name="trainingId">The training being indexed.</param>
+    /// <param name="trainerId">Its trainer.</param>
+    /// <param name="meanwhile">What happens in between, awaited to its end.</param>
+    /// <param name="deliver">
+    /// A second operation started in between. It is released from the wait as soon as it has either
+    /// finished or asked for its turn, so neither a missing lock nor a present one can hang the test.
+    /// </param>
+    private async Task WhileAnIndexingIsHeldAsync(
+        Guid trainingId,
+        Guid trainerId,
+        Func<Task> meanwhile,
+        Func<TrainingSearchIndexer, Task>? deliver = null)
+    {
+        var gate = new HeldSave();
+        var turn = new TurnAsked();
+
+        await using var first = OpenContext(gate);
+        await using var second = OpenContext(turn);
+
+        var indexing = new TrainingSearchIndexer(first).IndexAsync(trainingId, trainerId);
+        var delivery = Task.CompletedTask;
+
+        try
+        {
+            // An indexing that failed before its save would never reach the gate.
+            await await Task.WhenAny(gate.Reached, indexing);
+            await meanwhile();
+
+            if (deliver is not null)
+            {
+                delivery = deliver(new TrainingSearchIndexer(second));
+                await await Task.WhenAny(turn.Asked, delivery);
+            }
+        }
+        finally
+        {
+            gate.Release();
+            await Task.WhenAll(indexing, delivery);
+        }
+    }
+
+    /// <summary>Reads one entry of the index through a session of its own.</summary>
+    private async Task<TrainingSearchEntry?> EntryOfAsync(Guid trainingId)
+    {
+        await using var context = OpenContext();
+
+        return await context.Set<TrainingSearchEntry>()
+            .AsNoTracking()
+            .SingleOrDefaultAsync(entry => entry.TrainingId == trainingId);
+    }
+
+    /// <summary>
+    /// Opens a session on the host's database that stages no fact, so the host's own worker has
+    /// nothing to deliver and cannot settle what these facts are about.
+    /// </summary>
+    private TrainingContext OpenContext(params IInterceptor[] interceptors)
+    {
+        using var scope = Factory.CreateScope();
+        var connectionString = scope.ServiceProvider.GetRequiredService<TrainingContext>()
+            .Database.GetConnectionString();
+
+        return new TrainingContext(new DbContextOptionsBuilder<TrainingContext>()
+            .UseSqlServer(connectionString)
+            .AddInterceptors(interceptors)
+            .Options);
+    }
+
+    /// <summary>Fails the test on a refusal this suite never means to provoke.</summary>
+    private static void Succeed(Result result) => result.Switch(
+        () => { },
+        errors => throw new InvalidOperationException(string.Join(", ", errors)));
+
+    /// <summary>Stops a save before it writes, and says when it got there.</summary>
+    private sealed class HeldSave : SaveChangesInterceptor
+    {
+        private readonly TaskCompletionSource _reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Reached => _reached.Task;
+
+        public void Release() => _released.TrySetResult();
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            _reached.TrySetResult();
+            await _released.Task.WaitAsync(cancellationToken);
+
+            return result;
+        }
+    }
+
+    /// <summary>Says when a session asks for its turn on the index.</summary>
+    private sealed class TurnAsked : DbCommandInterceptor
+    {
+        private readonly TaskCompletionSource _asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Asked => _asked.Task;
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(command);
+
+            if (command.CommandText.Contains("TABLOCKX", StringComparison.Ordinal))
+            {
+                _asked.TrySetResult();
+            }
+
+            return ValueTask.FromResult(result);
+        }
     }
 
     /// <summary>Creates one published training and answers its identifier.</summary>

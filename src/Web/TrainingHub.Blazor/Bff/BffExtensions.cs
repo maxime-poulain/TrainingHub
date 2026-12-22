@@ -67,6 +67,17 @@ public static class BffExtensions
     private const string OfferedSessionRouteId = "offered-sessions";
 
     /// <summary>
+    /// The segment of the account's own conversations, forwarded action by action (BFF-05).
+    /// </summary>
+    internal const string AccountSegment = "Auth";
+
+    /// <summary>
+    /// Where the closed account door stands: after the account actions this host forwards, before
+    /// the general route.
+    /// </summary>
+    internal const int ClosedAccountDoorOrder = 2;
+
+    /// <summary>
     /// The rate-limiter policy bounding how many messages one visitor can send (ADR 0082).
     /// </summary>
     /// <remarks>
@@ -298,6 +309,7 @@ public static class BffExtensions
         // endpoints below — more so, since they are the ones that write — and a request that should
         // not have been made is worth refusing before any work is done on it. The proxy has no
         // endpoint filter to hang this on, so it is ordinary middleware, scoped to the prefix.
+        // Routing reads a path without regard to case, so the guard does too (BFF-06).
         //
         // Two ways to be admitted, and the second is not a weakening (ADR 0063). A request either
         // carries the header this application sets, or is a safe read the browser itself says came
@@ -305,7 +317,7 @@ public static class BffExtensions
         // below gives as the control's strength and which is just as true of our own portraits —
         // every one of them was refused 403 before reaching the API.
         app.UseWhen(
-            context => context.Request.Path.StartsWithSegments(ApiPrefix, StringComparison.Ordinal),
+            context => context.Request.Path.StartsWithSegments(ApiPrefix, StringComparison.OrdinalIgnoreCase),
             branch => branch.Use(async (context, next) =>
             {
                 if (!IsFromThisApplication(context.Request) && !IsSafeSameOriginRead(context.Request))
@@ -414,11 +426,20 @@ public static class BffExtensions
         }
         .WithTransformPathRemovePrefix(ApiPrefix),
 
+        // The account actions the front end calls through the proxy, each named with its method.
+        // Whatever else sits under the segment stops at the closed door BffEndpoints maps, so a new
+        // account action waits here until somebody decides it (BFF-05). The names are the API's: a
+        // forwarded action renamed there must be renamed here, or it answers 404.
+        AccountRoute(HttpMethods.Get, "me"),
+        AccountRoute(HttpMethods.Put, "language"),
+        AccountRoute(HttpMethods.Post, "change-password"),
+        AccountRoute(HttpMethods.Post, "resend-verification"),
+
         new RouteConfig
         {
             RouteId = RouteAndClusterId,
             ClusterId = RouteAndClusterId,
-            Order = 2,
+            Order = 3,
             // Authorization is required here rather than left to the API: for everything but the
             // two open families above, an anonymous call would be forwarded without a token and answered 401
             // anyway, one network hop later.
@@ -427,6 +448,21 @@ public static class BffExtensions
         }
         .WithTransformPathRemovePrefix(ApiPrefix)
     ];
+
+    private static RouteConfig AccountRoute(string method, string action) =>
+        new RouteConfig
+        {
+            RouteId = $"account-{action}",
+            ClusterId = RouteAndClusterId,
+            Order = 1,
+            AuthorizationPolicy = DefaultPolicy,
+            Match = new RouteMatch
+            {
+                Path = $"{ApiPrefix}/{AccountSegment}/{action}",
+                Methods = [method]
+            }
+        }
+        .WithTransformPathRemovePrefix(ApiPrefix);
 
     private static IReadOnlyList<ClusterConfig> BuildClusters(string apiBaseAddress) =>
     [

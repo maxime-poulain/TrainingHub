@@ -40,9 +40,8 @@ public sealed class BffSessionClient(IHttpClientFactory httpClientFactory) : IBf
     /// Creates an account through the BFF, whose endpoint is the one a visitor can reach.
     /// </summary>
     /// <remarks>
-    /// The generated client points at <c>/api/Auth/register</c>, which the proxy's catch-all route
-    /// answers with a 401 for anyone without a session — and a visitor creating an account never
-    /// has one. The BFF forwards the call itself and passes the API's problem document through,
+    /// The generated client points at <c>/api/Auth/register</c>, which the proxy never forwards
+    /// (BFF-05). The BFF makes the call itself and passes the API's problem document through,
     /// because the per-field messages inside it are what the form renders.
     /// </remarks>
     public async Task<ProblemDetails?> RegisterAsync(

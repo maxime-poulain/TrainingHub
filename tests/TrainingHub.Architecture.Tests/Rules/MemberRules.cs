@@ -28,7 +28,7 @@ public sealed class MemberRules
     /// </summary>
     /// <remarks>
     /// Four halves: every guarded action of the account controller asks for
-    /// <see cref="MemberPolicy"/> and never for <see cref="TrainerPolicy"/>; the browser declares the
+    /// <see cref="MemberPolicy"/>, or for <see cref="AccountPolicy"/> where a rule of its own allows it, and never for <see cref="TrainerPolicy"/>; the browser declares the
     /// API's own policy name; every routed page of the account's folder carries it; and a trainer is
     /// created by becoming one and by nothing else — read off the compiled bodies
     /// (<see cref="CompiledCalls"/>), so a registration that made one again would fail here.
@@ -47,8 +47,8 @@ public sealed class MemberRules
             .Selected("guarded account action")
             .ToArray();
 
-        // The account policy is the one door an administrator shares with the members, held to the
-        // one action it opens by TheAccountsOwnPassword_IsTheOneDoorAnAdministratorShares (ADR 0160).
+        // The account policy opens the doors an administrator shares with the members, held to the
+        // two actions it opens by AnAdministrator_SharesTwoDoorsOfAnAccount_AndNoOther (ADR 0160, ADR 0206).
         var notTheMembers = actions
             .Where(entry => entry.policies.Any(policy => policy is not (MemberPolicy.Name or AccountPolicy.Name)))
             .Select(entry =>
@@ -90,21 +90,29 @@ public sealed class MemberRules
     }
 
     /// <summary>
-    /// One's own password, is the one door of an account an administrator shares with the members.
+    /// An administrator, shares two doors of an account with the members, and no other.
     /// </summary>
     /// <remarks>
     /// <see cref="AccountPolicy"/> asks only whether somebody is signed in, which is what ADR 0078
-    /// warned a bare <c>[Authorize]</c> does. It is fine for a password and wrong for anything else
-    /// a member does, so the rule holds it to exactly one action of the API, the password's, and one
-    /// page of the browser, which declares the policy under the API's own name.
+    /// warned a bare <c>[Authorize]</c> does. It is fine for a password and for the language an
+    /// account is written to in, and wrong for anything else a member does, so the rule holds it to
+    /// exactly those two actions of the API, and to one page of the browser, the password's, which
+    /// declares the policy under the API's own name. The language has no page: its selector is
+    /// offered to visitors too.
     /// </remarks>
     [Fact]
     [ArchitectureRule("0160",
-        "every signed-in account changes its own password, an administrator's included, and that is " +
-        "the one door of an account an administrator shares with the members")]
-    public void TheAccountsOwnPassword_IsTheOneDoorAnAdministratorShares()
+        "every signed-in account changes its own password, an administrator's included")]
+    [ArchitectureRule("0206",
+        "every signed-in account chooses the language it is written to in, an administrator's included: " +
+        "the language and the password are the two doors of an account an administrator shares with the members")]
+    public void AnAdministrator_SharesTwoDoorsOfAnAccount_AndNoOther()
     {
-        var expectedAction = $"{nameof(AuthControllerBase)}.{nameof(AuthControllerBase.ChangePassword)}";
+        string[] expectedActions =
+        [
+            $"{nameof(AuthControllerBase)}.{nameof(AuthControllerBase.ChangePassword)}",
+            $"{nameof(AuthControllerBase)}.{nameof(AuthControllerBase.SetLanguage)}"
+        ];
         var actions = Solution.Hosts
             .SelectMany(assembly => assembly.GetTypes())
             .Where(type => typeof(Microsoft.AspNetCore.Mvc.ControllerBase).IsAssignableFrom(type) && !type.IsAbstract)
@@ -127,13 +135,13 @@ public sealed class MemberRules
             ? []
             : [$"'{SessionPoliciesFile}' does not declare '{AccountPolicy.Name}', the policy the API guards one's own password with (ADR 0160)"];
 
-        actions.Where(action => action != expectedAction)
+        actions.Except(expectedActions)
             .Select(action =>
                 $"{action} asks only for a signed-in caller. That door opens a member's action to an administrator, " +
-                $"and is the password's alone: {expectedAction} (ADR 0160)")
-            .Concat(actions.Contains(expectedAction)
-                ? []
-                : [$"{expectedAction} no longer asks for {AccountPolicy.Name}, so an administrator cannot change their password (ADR 0160)"])
+                $"and is held to {string.Join(" and ", expectedActions)} (ADR 0160, ADR 0206)")
+            .Concat(expectedActions.Except(actions).Select(action =>
+                $"{action} no longer asks for {AccountPolicy.Name}, so an administrator is refused a choice " +
+                "every account makes about itself (ADR 0160, ADR 0206)"))
             .Concat(pages.Where(page => page != expectedPage).Select(page =>
                 $"'{page}' asks only for a signed-in caller; in the browser, that door is the password page's alone (ADR 0160)"))
             .Concat(pages.Contains(expectedPage)

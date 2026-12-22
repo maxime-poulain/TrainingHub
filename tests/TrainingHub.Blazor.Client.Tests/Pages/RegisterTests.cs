@@ -17,11 +17,10 @@ namespace TrainingHub.Blazor.Client.Tests.Pages;
 /// </summary>
 /// <remarks>
 /// The page registers through the BFF's own endpoint rather than the generated client: the
-/// generated one points at <c>/api/Auth/register</c>, which the proxy answers with a 401 for
-/// anyone without a session — and creating an account is the one thing a visitor with a session
-/// never does. What the endpoint passes through is a problem document (ADR 0004) whose per-field
-/// map carries the messages a user needs — "Email 'x' is already taken." — inside the
-/// <c>errors</c> extension rather than in the title above it. NSwag models neither extension, so
+/// generated one points at <c>/api/Auth/register</c>, which the proxy never forwards (BFF-05). What
+/// the endpoint passes through is a problem document (ADR 0004) whose per-field map carries the
+/// messages a user needs — "Email 'x' is already taken." — inside the <c>errors</c> extension
+/// rather than in the title above it. NSwag models neither extension, so
 /// both arrive as <see cref="JsonElement"/> and the reading is hand-written. That is the part
 /// worth holding.
 /// </remarks>

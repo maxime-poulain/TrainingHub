@@ -8,19 +8,30 @@ namespace TrainingHub.Shared.Catalog.Application.Search;
 /// <remarks>
 /// The port speaks primitives, like every port of this shared kernel: the search
 /// engine sitting behind it knows nothing about the domain's typed identifiers.
+/// <para>
+/// Each operation is a fact's request to look again, and the entry follows the present state of the
+/// training and of its trainer. A committed fact may be delivered twice, or after a later one, so
+/// an operation the present state contradicts changes nothing a visitor would see: a removal keeps
+/// a training that is published again, and a hiding keeps the catalog of a trainer who is active
+/// again.
+/// </para>
 /// </remarks>
 public interface ITrainingSearchIndexer
 {
     /// <summary>
     /// Creates or refreshes the search index entry of the given training.
     /// </summary>
+    /// <remarks>
+    /// The entry is filed under the training's current owner. The fact names the owner of its own
+    /// moment, whom a transfer may have replaced before the fact was delivered.
+    /// </remarks>
     /// <param name="trainingId">The identifier of the training to (re)index.</param>
-    /// <param name="trainerId">The identifier of the trainer owning the training.</param>
+    /// <param name="trainerId">The identifier of the trainer who owned the training when the fact was committed.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     Task IndexAsync(Guid trainingId, Guid trainerId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Removes the given training from the search index, if it is there.
+    /// Removes the given training from the search index, unless it is published now.
     /// </summary>
     /// <remarks>
     /// The operation this port went without, and whose absence meant a training that had been
@@ -39,7 +50,8 @@ public interface ITrainingSearchIndexer
     Task RemoveAsync(Guid trainingId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Takes everything a trainer offers out of public view, without forgetting it.
+    /// Takes everything a trainer offers out of public view, without forgetting it, unless the
+    /// trainer is active now.
     /// </summary>
     /// <remarks>
     /// The index composes public visibility the way the domain does — a training is offered when it
@@ -58,7 +70,7 @@ public interface ITrainingSearchIndexer
     Task HideTrainerCatalogAsync(Guid trainerId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Puts a trainer's catalog back in public view, exactly as it was.
+    /// Puts a trainer's catalog back in public view, exactly as it was, if the trainer is active now.
     /// </summary>
     /// <remarks>
     /// The counterpart of <see cref="HideTrainerCatalogAsync"/>, and the reason that one hides
