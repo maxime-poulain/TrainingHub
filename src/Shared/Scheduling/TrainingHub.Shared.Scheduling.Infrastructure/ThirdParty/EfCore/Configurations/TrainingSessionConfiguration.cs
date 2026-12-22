@@ -87,12 +87,13 @@ public sealed class TrainingSessionConfiguration : AggregateRootTypeConfiguratio
                 .HasPrecision(7);
         });
 
-        // One number, so one converted column (ADR 0032): a null where the trainer set no
-        // threshold.
-        builder.Property(session => session.MinimumParticipants)
-            .HasConversion(
-                minimum => minimum!.Count,
-                value => StoredValue.Read(MinimumParticipants.Create(value), "MinimumParticipants"));
+        builder.ComplexProperty(session => session.MinimumParticipants, minimum =>
+        {
+            minimum.IsRequired(false);
+            minimum.Property(value => value.Count).HasColumnName("MinimumParticipants")
+                .HasConversion(count => count,
+                    count => StoredValue.Read(MinimumParticipants.Create(count), "MinimumParticipants").Count);
+        });
 
         // Two scalars, so a complex property over two columns (ADR 0032), and optional as a pair:
         // a draft that has not said what a seat costs has a null in both (ADR 0124).

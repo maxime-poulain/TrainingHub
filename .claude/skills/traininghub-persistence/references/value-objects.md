@@ -23,12 +23,14 @@ Go down the table and stop at the first row that fits. Paths are under `src/Shar
 |---|---|---|
 | A typed identifier | One converted column | `AggregateRootTypeConfiguration` for the key; `TrainingSessionConfiguration` for `TrainingId` and `TrainerId` |
 | A value of a closed set (a status, a mode) | One column holding the word, never an ordinal | `Status` in `TrainingConfiguration` |
-| One scalar | One converted column, rebuilt through the factory | `Description` in `TrainingConfiguration`, `MinimumParticipants` in `TrainingSessionConfiguration` |
+| Scheduling flat business value (ADR 0193) | Complex property with validated scalar | `MinimumParticipants`, `AgreedTitle` |
+| Scheduling history with scalar members and complete constructor guards (ADR 0193) | JSON complex collection preserving existing keys | `SeatChanges`, `Unavailabilities` |
+| One scalar | One converted column, rebuilt through the factory | `Description` in `TrainingConfiguration` |
 | One scalar a query must look inside | A complex property of one member | `Title` in `TrainingConfiguration` |
 | Several scalars | A complex property, one column per member | `Name`, `Bio`, `Photo` in `TrainerConfiguration`; `EnrollmentPeriod`, `Price` in `TrainingSessionConfiguration`; `Schedule` in `AttendanceSheetConfiguration` |
 | A collection of flat values | A JSON complex collection on the owner's row | `Topics` in `TrainingConfiguration` |
 | A value object made of value objects | One JSON document in one converted column | `Delivery` with `DeliveryDocument`, `Cancellation` with `CancellationDocument`, the nullable `Outcome` with `OccurrenceOutcomeDocument` |
-| A collection of values made of value objects | One JSON document on the aggregate's field | `Commitments` with `CommitmentsDocument`, `SeatChanges` with `SeatChangesDocument`, `Entries` with `AttendanceEntriesDocument` (the field `_entries`, compared with `ValueList.Comparer`); `Reschedules` with `ReschedulesDocument` sits on the entity `TrainingOccurrence`'s field |
+| A collection of values made of value objects | One JSON document on the aggregate's field | `Commitments` with `CommitmentsDocument`, `Entries` with `AttendanceEntriesDocument` (the field `_entries`, compared with `ValueList.Comparer`); `Reschedules` with `ReschedulesDocument` sits on the entity `TrainingOccurrence`'s field |
 | An entity inside an aggregate | A table of its own, reached only through its root | `TrainingOccurrenceConfiguration` |
 
 Where things live: an aggregate's configuration derives `AggregateRootTypeConfiguration` and sits
@@ -65,11 +67,11 @@ builder.Property(training => training.Description)
   refuse is read through a refusing factory within `StoredValue.Read`, so that a bad name fails the
   read and names its column: the marks of `AttendanceEntriesDocument` are read through
   `AttendanceEntry.Create`, which calls `AttendanceMark.Parse`.
-- **The one exception** is a column a search has to look inside. A converted column can only be
+- **For Scheduling, apply ADR 0193 first.** In Catalog the exception is a column a search has to look inside. A converted column can only be
   compared for equality: `Title.Value.Contains(term)` does not translate on a conversion and does
   on a complex property of one member (ADR 0060). EF Core 11 can index a scalar nested in a complex
   type, so the unique `(TrainerId, Title)` index is declared by the model through it (ADR 0099,
-  `TheUniqueTitle_IsDeclaredByTheModel_ThroughTheComplexTitle`). Use this shape only for that reason
+  `TheUniqueTitle_IsDeclaredByTheModel_ThroughTheComplexTitle`). In Catalog use this shape only for that reason
   and say so in a comment.
 
 ## 3. Several scalars

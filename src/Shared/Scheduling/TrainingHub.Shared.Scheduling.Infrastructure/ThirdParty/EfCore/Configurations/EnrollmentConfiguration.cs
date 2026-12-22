@@ -76,18 +76,17 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
                 json => AbsenceReportsDocument.Read(json), ValueList.Comparer<AbsenceReport>())
             .IsRequired();
 
-        // A collection of values made of value objects: one JSON document on the enrollment's own
-        // row, rebuilt through the domain's factory (ADR 0107, ADR 0115). Mapped on the field,
-        // because the aggregate exposes a read-only view of it. It is both the history of the
-        // changes and what the seat held for an occurrence is read from (ADR 0142).
+        // Preserve the order and seat names used to determine the effective seat (ADR 0142).
         builder.Ignore(enrollment => enrollment.SeatChanges);
-        builder.Property<List<OccurrenceSeatChange>>(SeatChangesField)
-            .HasColumnName("SeatChanges")
-            .HasConversion(
-                changes => SeatChangesDocument.Write(changes),
-                json => SeatChangesDocument.Read(json),
-                ValueList.Comparer<OccurrenceSeatChange>())
-            .IsRequired();
+        builder.ComplexCollection<List<OccurrenceSeatChange>, OccurrenceSeatChange>(SeatChangesField, changes =>
+        {
+            changes.ToJson("SeatChanges");
+            changes.Property(change => change.TrainingOccurrenceId)
+                .HasConversion(id => id.Value, id => TrainingOccurrenceId.Create(id));
+            changes.Property(change => change.PreviousSeat).HasConversion(seat => seat.Name, name => DeliveryChoice.FromName(name));
+            changes.Property(change => change.NewSeat).HasConversion(seat => seat.Name, name => DeliveryChoice.FromName(name));
+            changes.Property(change => change.ChangedAt).Metadata.SetPrecision(7);
+        });
 
         builder.Property(enrollment => enrollment.Status)
             .HasConversion(status => status.Name, value => EnrollmentStatus.FromName(value))
@@ -167,14 +166,15 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
                 .HasColumnName("AgreedVatRate");
         });
 
-        // One text, so one converted column (ADR 0032), read back through the factory: a null on an
-        // enrollment taken before titles were kept, or whose training the Catalog could not name
-        // (ADR 0185). Nothing searches it, so it needs no complex property (ADR 0060).
-        builder.Property(enrollment => enrollment.AgreedTitle)
-            .HasConversion(
-                title => title!.Value,
-                value => StoredValue.Read(AgreedTitle.Create(value), "AgreedTitle"))
-            .HasMaxLength(AgreedTitle.MaximumLength);
+        builder.ComplexProperty(enrollment => enrollment.AgreedTitle, title =>
+        {
+            title.IsRequired(false);
+            title.Property(value => value.Value).HasColumnName("AgreedTitle")
+                .HasMaxLength(AgreedTitle.MaximumLength)
+                .HasConversion(text => text,
+                    text => StoredValue.Read(AgreedTitle.Create(text), "AgreedTitle").Value)
+                .IsRequired();
+        });
 
         // One seat per member and session among the enrollments that hold one. The use case asks
         // first; this is what settles two requests racing past the question (ADR 0127).

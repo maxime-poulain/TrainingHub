@@ -1,6 +1,6 @@
 # 0060 — Look inside the column a search has to read
 
-- **Status:** Accepted — amended by [0099](0099-let-the-model-declare-the-unique-title-again.md): EF Core 11 indexes through a complex property, so the unique `(TrainerId, Title)` index is declared by the model again
+- **Status:** Accepted — amended by [0099](0099-let-the-model-declare-the-unique-title-again.md): EF Core 11 indexes through a complex property, so the unique `(TrainerId, Title)` index is declared by the model again — amended by [0193](0193-map-scheduling-values-as-complex-types-when-their-rules-survive.md) for Scheduling values with scalar members
 - **Amends:** [0032](0032-flatten-a-value-object-as-a-complex-property-not-an-owned-entity.md)
 - **Date:** 2026-08-09
 

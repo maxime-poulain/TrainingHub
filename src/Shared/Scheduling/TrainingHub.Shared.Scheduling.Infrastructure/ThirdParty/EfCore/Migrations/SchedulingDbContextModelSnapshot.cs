@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222075306_ReconfirmTheFirstClassSchedule";
+    public override string LastMigrationId => "20261222100734_MapSchedulingValues";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -190,10 +190,6 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
-                b.Property<string>("AgreedTitle")
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)");
-
                 b.Property<DateTimeOffset?>("CanceledAt")
                     .HasPrecision(7)
                     .HasColumnType("datetimeoffset(7)");
@@ -281,11 +277,6 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(max)")
                     .HasColumnName("Reprimands");
 
-                b.Property<string>("_seatChanges")
-                    .IsRequired()
-                    .HasColumnType("nvarchar(max)")
-                    .HasColumnName("SeatChanges");
-
                 b.ComplexProperty(typeof(Dictionary<string, object>), "AgreedPrice", "TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Enrollment.AgreedPrice#Price", b1 =>
                     {
                         b1.IsRequired();
@@ -298,6 +289,15 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                         b1.Property<int>("VatRate")
                             .HasColumnType("int")
                             .HasColumnName("AgreedVatRate");
+                    });
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "AgreedTitle", "TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Enrollment.AgreedTitle#AgreedTitle", b1 =>
+                    {
+                        b1.Property<string>("Value")
+                            .IsRequired()
+                            .HasMaxLength(100)
+                            .HasColumnType("nvarchar(100)")
+                            .HasColumnName("AgreedTitle");
                     });
 
                 b.ComplexProperty(typeof(Dictionary<string, object>), "ExclusionMotive", "TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Enrollment.ExclusionMotive#ExclusionMotive", b1 =>
@@ -325,6 +325,25 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                             .HasMaxLength(32)
                             .HasColumnType("nvarchar(32)")
                             .HasColumnName("RefusalMotive");
+                    });
+
+                b.ComplexCollection(typeof(List<Dictionary<string, object>>), "_seatChanges", "TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Enrollment._seatChanges#OccurrenceSeatChange", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<DateTimeOffset>("ChangedAt");
+
+                        b1.Property<string>("NewSeat")
+                            .IsRequired();
+
+                        b1.Property<string>("PreviousSeat")
+                            .IsRequired();
+
+                        b1.Property<Guid>("TrainingOccurrenceId");
+
+                        b1
+                            .ToJson("SeatChanges")
+                            .HasColumnType("nvarchar(max)");
                     });
 
                 b.HasKey("Id");
@@ -365,10 +384,20 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(max)")
                     .HasColumnName("Commitments");
 
-                b.Property<string>("_unavailabilities")
-                    .IsRequired()
-                    .HasColumnType("nvarchar(max)")
-                    .HasColumnName("Unavailabilities");
+                b.ComplexCollection(typeof(List<Dictionary<string, object>>), "_unavailabilities", "TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate.TrainerCalendar._unavailabilities#Unavailability", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<DateTimeOffset>("EndsAt");
+
+                        b1.Property<Guid>("Id");
+
+                        b1.Property<DateTimeOffset>("StartsAt");
+
+                        b1
+                            .ToJson("Unavailabilities")
+                            .HasColumnType("nvarchar(max)");
+                    });
 
                 b.HasKey("Id");
 
@@ -591,9 +620,6 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.Property<long>("LastWaitingPosition")
                     .HasColumnType("bigint");
 
-                b.Property<int?>("MinimumParticipants")
-                    .HasColumnType("int");
-
                 b.Property<DateTime?>("ModifiedOn")
                     .HasPrecision(7)
                     .HasColumnType("datetime2(7)");
@@ -632,6 +658,13 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                             .HasPrecision(7)
                             .HasColumnType("datetimeoffset(7)")
                             .HasColumnName("EnrollmentOpensAt");
+                    });
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "MinimumParticipants", "TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingSession.MinimumParticipants#MinimumParticipants", b1 =>
+                    {
+                        b1.Property<int>("Count")
+                            .HasColumnType("int")
+                            .HasColumnName("MinimumParticipants");
                     });
 
                 b.ComplexProperty(typeof(Dictionary<string, object>), "Occupancy", "TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingSession.Occupancy#SeatOccupancy", b1 =>

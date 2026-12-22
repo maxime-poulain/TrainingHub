@@ -60,6 +60,11 @@ internal sealed class SchedulingModelOnSqlite(ModelCustomizerDependencies depend
 
         foreach (var complexProperty in complexProperties)
         {
+            if (complexProperty.IsCollection)
+            {
+                continue;
+            }
+
             ConvertInstants(complexProperty.ComplexType.GetProperties(), complexProperty.ComplexType.GetComplexProperties());
         }
     }

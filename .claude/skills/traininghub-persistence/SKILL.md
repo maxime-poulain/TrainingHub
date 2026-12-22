@@ -18,7 +18,9 @@ rule, so find the decision and follow the neighbor instead of choosing again.
 2. **Map by shape, never by bending the domain.** No `OwnsOne`, no `OwnsMany`, no constructor added
    for EF Core, no `= null!` on a value object and no converter answering `null!` (ADR 0032, ADR 0107,
    ADR 0115).
-3. **Every stored value comes back through its domain factory** with `StoredValue.Read`, naming its
+3. **Check Scheduling against ADR 0193 first.** Use complex types for flat values and JSON
+   complex collections for flat histories with constructor guards. Store closed choices by name.
+   **Every converted value comes back through its domain factory** with `StoredValue.Read`, naming its
    column, so a row the domain refuses fails the read loudly.
 4. **The write side goes through repositories and a unit of work.** Only CQRS query handlers take a
    `DbContext`, and they project straight to DTOs (`NoCommandHandler_TakesADbContext`,

@@ -33,18 +33,15 @@ public sealed class TrainerCalendarConfiguration : AggregateRootTypeConfiguratio
         builder.Property(calendar => calendar.Id)
             .HasColumnName("TrainerId");
 
-        // A collection of values made of value objects: one JSON document on the calendar's own
-        // row, rebuilt through the domain's factories (ADR 0107, ADR 0115). On the row, so that
-        // every reservation rewrites it and the row version settles two of them racing for one
-        // slot. Mapped on the field, because the aggregate exposes a read-only view of it.
+        // Both collections stay on the versioned calendar row. Only commitments need nested documents.
         builder.Ignore(calendar => calendar.Unavailabilities);
-        builder.Property<List<Unavailability>>(UnavailabilitiesField)
-            .HasColumnName("Unavailabilities")
-            .HasConversion(
-                intervals => UnavailabilitiesDocument.Write(intervals),
-                json => UnavailabilitiesDocument.Read(json),
-                ValueList.Comparer<Unavailability>())
-            .IsRequired();
+        builder.ComplexCollection<List<Unavailability>, Unavailability>(UnavailabilitiesField, periods =>
+        {
+            periods.ToJson("Unavailabilities");
+            periods.Property(period => period.Id).HasConversion(id => id.Value, id => UnavailabilityId.Create(id));
+            periods.Property(period => period.StartsAt).Metadata.SetPrecision(7);
+            periods.Property(period => period.EndsAt).Metadata.SetPrecision(7);
+        });
 
         builder.Ignore(calendar => calendar.Commitments);
         builder.Property<List<CalendarCommitment>>(CommitmentsField)

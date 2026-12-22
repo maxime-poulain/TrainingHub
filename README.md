@@ -1516,14 +1516,18 @@ EF Core maps the model without letting persistence concerns leak into it:
   collection in a JSON column (`Topics` on `Training`), never an owned entity — an owned row has an
   identity, and the shared `Topic` instances collided on it until topics silently went missing
   (ADR 0107).
-- **A value object made of value objects is one JSON document, rebuilt through its factories**
+- **Scheduling uses complex properties and JSON complex collections when validation survives**
+  ([ADR 0193](docs/adr/0193-map-scheduling-values-as-complex-types-when-their-rules-survive.md)).
+  Agreed titles and minimum participant counts retain their columns. Seat changes and calendar
+  intervals retain their JSON arrays. Closed choices keep their domain names.
+- **Nested values that need their factories keep their JSON documents**
   ([ADR 0115](docs/adr/0115-store-a-value-object-made-of-value-objects-as-a-document.md)). EF Core
   builds a complex type from scalars, and a `DeliveryConfiguration` is built from a place, its
   capacity and a remote room. So its column holds a document written from a storage shape the mapping
   declares — never the domain type itself — and reading it goes back through every factory: a
   stored delivery the domain refuses fails the read and names its column. The history of an
   occurrence's reschedules, the commitments of a trainer's calendar, a session's cancellation,
-  an enrollment's changes of seat, and an attendance sheet's entries and its outcome are
+  and an attendance sheet's entries and its outcome are
   stored the same way; what is flat stays columns — an occurrence's start and end, and the occurrence's on
   its sheet, an enrollment period, the seats taken in the session and on each
   occurrence.
