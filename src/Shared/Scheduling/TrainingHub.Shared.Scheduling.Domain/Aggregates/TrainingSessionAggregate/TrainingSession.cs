@@ -682,6 +682,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
                 .Match(
                     reschedule => commitTheTrainer().Tap(() =>
                     {
+                        var first = FirstSchedule;
                         if (occurrence.PostponedAt is not null)
                         {
                             EndInvitationsFor(occurrenceId, now);
@@ -689,6 +690,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
                         }
 
                         occurrence.Reschedule(reschedule);
+                        RenewIfFirstScheduleChanged(first);
                         AddDomainEvent(new TrainingOccurrenceRescheduledDomainEvent(
                             Id,
                             TrainingId,
@@ -916,7 +918,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
         }
 
         EnrollmentSettled = true;
-        _waitingEntries.Clear();
+        AdvanceWaitingList(now);
 
         return !MeetsMinimum && !HasBegun(now)
             ? Cancel(SessionCancellation.ByTheSystem(CancellationCause.BelowMinimum, now)).Bind(freeTheTrainer)
@@ -1016,12 +1018,11 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
             .Bind(EnsurePublished)
             .Tap(() =>
             {
-                // After the close the count can only fall. Preserve a reached minimum before
-                // the first departure. Only the worker may cancel and free the calendar (ADR 0161).
+                // Preserve a reached minimum before the first departure. Only the worker may
+                // cancel and free the calendar (ADR 0161).
                 if (!EnrollmentSettled && EnrollmentPeriod!.HasClosedAt(now) && MeetsMinimum)
                 {
                     EnrollmentSettled = true;
-                    _waitingEntries.Clear();
                 }
 
                 Occupancy = Occupancy.WithOneFewer(choice);
@@ -1414,4 +1415,21 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     private static Result EnrollmentAlreadyClosed()
         => Result.Failure(TrainingSessionErrorCodes.EnrollmentAlreadyClosed,
             "Enrollment for this session has already closed: nobody could join it.");
+
+    /// <summary>The revision participants can reconfirm for this session.</summary>
+    public FirstScheduleId FirstScheduleId { get; private set; } = FirstScheduleId.Generate();
+
+    private OccurrenceSchedule? FirstSchedule => _occurrences
+        .Where(day => !day.AwaitsNewDate)
+        .MinBy(day => day.Schedule.StartsAt)?.Schedule;
+
+    // Only a change to the first dated class invalidates an answer, even when moving
+    // a later class ahead of it. Returning to an old slot creates a fresh revision.
+    private void RenewIfFirstScheduleChanged(OccurrenceSchedule? previous)
+    {
+        if (previous != FirstSchedule)
+        {
+            FirstScheduleId = FirstScheduleId.Generate();
+        }
+    }
 }

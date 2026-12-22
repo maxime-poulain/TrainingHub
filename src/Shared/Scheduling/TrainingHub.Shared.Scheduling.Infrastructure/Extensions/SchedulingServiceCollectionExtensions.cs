@@ -130,6 +130,11 @@ public static class SchedulingServiceCollectionExtensions
             // runs on a timer to call it (ADR 0140).
             .AddScoped<IOccurrenceReminderLedger, OccurrenceReminderLedger>()
             .AddScoped<OccurrenceReminders>()
+            .AddScoped<ReconfirmationInvitations>()
+            .AddScoped<IReconfirmationInvitations, ReconfirmationQuery>()
+            .AddScoped<IReconfirmationQuery, ReconfirmationQuery>()
+            .AddScoped<IIntegrationEventHandler<EnrollmentReconfirmationDueIntegrationEvent>,
+                InviteParticipantWhenEnrollmentReconfirmationDueIntegrationEventHandler>()
             .AddHostedService<OccurrenceReminderWorker>()
             // Scheduling's own outbox, in its own schema: the publisher its handlers ask for by
             // naming this context's unit of work stages a fact in the session that unit of work

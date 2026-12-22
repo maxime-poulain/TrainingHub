@@ -20,6 +20,13 @@ namespace TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
 /// </summary>
 public interface IAttendanceApplicationService
 {
+    /// <summary>Decide a pending challenge.</summary>
+    Task<Result> DecideAttendanceReviewAsync(Guid enrollmentId, Guid trainingOccurrenceId,
+        AttendanceDecisionRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Read unresolved attendance challenges and escalations.</summary>
+    Task<PagedResult<PendingReviewDto>> GetPendingReviewsAsync(PageRequest paging, CancellationToken cancellationToken = default);
+
     /// <summary>Read pending requests as an administrator.</summary>
     Task<PagedResult<AbsenceReportDto>> GetPendingAbsencesAsync(PageRequest paging, CancellationToken cancellationToken = default);
 
@@ -105,6 +112,10 @@ public interface IAttendanceApplicationService
     /// <summary>Declare how many minutes of an interrupted occurrence were taught.</summary>
     Task<Result> DeclareTaughtMinutesAsync(Guid trainingSessionId, Guid trainingOccurrenceId,
         DeclareTaughtMinutesRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Record times for one participant.</summary>
+    Task<Result> RecordTimeAsync(Guid trainingSessionId, Guid trainingOccurrenceId, Guid enrollmentId,
+        AttendanceTimeRequest request, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
@@ -313,4 +324,27 @@ public sealed class AttendanceApplicationService(
                 .PendingAsync(paging, accountNames, cancellationToken)
             : Task.FromResult(new PagedResult<AbsenceReportDto>([], paging.Page, paging.PageSize, 0));
     }
+
+    /// <inheritdoc />
+    public Task<PagedResult<PendingReviewDto>> GetPendingReviewsAsync(PageRequest paging, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(paging);
+        return currentUserService.CanActForCenter
+            ? absenceLookup.GetPendingReviewsAsync(timeProvider.GetUtcNow(), cancellationToken)
+                .PendingReviewsAsync(paging, accountNames, cancellationToken)
+            : Task.FromResult(new PagedResult<PendingReviewDto>([], paging.Page, paging.PageSize, 0));
+    }
+
+    /// <inheritdoc />
+    public Task<Result> DecideAttendanceReviewAsync(Guid enrollmentId, Guid trainingOccurrenceId,
+        AttendanceDecisionRequest request, CancellationToken cancellationToken = default)
+        => AdministrativeAttendanceChange.DecideAsync(sheetRepository, unitOfWork, enrollmentId,
+            trainingOccurrenceId, currentUserService, request, timeProvider.GetUtcNow(), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> RecordTimeAsync(Guid trainingSessionId, Guid trainingOccurrenceId, Guid enrollmentId,
+        AttendanceTimeRequest request, CancellationToken cancellationToken = default)
+        => AttendanceChange.RecordTimeAsync(trainingSessionRepository, sheetRepository, unitOfWork,
+            TrainerId.Create(currentUserService.TrainerId), trainingSessionId, trainingOccurrenceId, enrollmentId,
+            UserId.Create(currentUserService.UserId), request, timeProvider.GetUtcNow(), cancellationToken);
 }

@@ -463,7 +463,12 @@ Adapting a module while preserving the learning objectives, logistics and financ
 commitments requires no Scheduling command. The choice produces no email or SMS
 (NOT-33).
 
-One fact has no domain event behind it. `TrainingOccurrenceReminderDueIntegrationEvent` is staged
+The worker also stages `EnrollmentReconfirmationDueIntegrationEvent` with the enrollment's invitation
+revision (NOT-34). A participant can reconfirm in My enrollments. The session owns the revision of
+the first dated class. A changed schedule invalidates earlier answers without rewriting the roster.
+The trainer reads private totals. Silence changes neither occupancy nor the minimum (ENR-59).
+
+The occurrence reminder also depends on the clock. `TrainingOccurrenceReminderDueIntegrationEvent` is staged
 because time passed, not because an aggregate changed: a worker finds each confirmed enrollment whose
 session has an occurrence a day away, records it in a ledger and stages the fact in the same save,
 and a consumer reminds the participant (ADR 0140). A reminder is waived, recorded and never
@@ -644,7 +649,7 @@ the reschedule notice. The reason for the absence stays private.
 | Reschedule an occurrence | `AttendanceSheet` | — | `TrainingOccurrenceRescheduledDomainEvent` | Move the occurrence's sheet, if it was opened, to the new schedule, in the same save; its marks stay | `RescheduleTheSheetWhenTrainingOccurrenceRescheduledDomainEventHandler` |
 | Enroll in a session | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | Not the session's own trainer; an address proved; no seat held in it already; the session published, open to newcomers and to enrollment; a seat it offers, and a room not full on any occurrence. The enrollment keeps the title its training carries then, which refuses nothing (ENR-49) | `ParticipantEnrolledDomainEvent` | Commit `ParticipantEnrolledIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantEnrolledDomainEventHandler` |
 | Change seat for one occurrence | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | The session neither canceled nor completed, which answers first; a confirmed enrollment in a published session; a seat the session offers; the occurrence more than 48 hours away; a seat left in the room for that occurrence. The seat already held changes nothing | `ParticipantChangedSeatDomainEvent` | Commit `ParticipantChangedSeatIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantChangedSeatDomainEventHandler` |
-| Offer a whole-session seat | `TrainingSession` | All occurrences have room before close and a member is waiting | `SeatOfferedDomainEvent` | Skip ineligible members and stage the invitation in the same commit | `PublishIntegrationEventWhenSeatOfferedDomainEventHandler` |
+| Offer a whole-session seat | `TrainingSession` | An onsite seat opens before close or the trainer authorizes a late invitation | `SeatOfferedDomainEvent` | Skip ineligible members and stage the invitation in the same commit | `PublishIntegrationEventWhenSeatOfferedDomainEventHandler` |
 | Refuse an enrollment | `TrainingSession` and `Enrollment` through `EnrollmentDomainService` | The active trainer owns the session, the enrollment is confirmed, the motive is valid and the first occurrence has yet to start | `EnrollmentRefusedDomainEvent` | Give back the seats, preserve the minimum decision and stage the participant notice without the motive | `PublishIntegrationEventWhenEnrollmentRefusedDomainEventHandler` |
 | Withdraw from a session | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | The session neither canceled nor completed, which answers first; a confirmed enrollment; the first occurrence has not started, and one postponed without a new date never did (ENR-10) | `ParticipantWithdrewDomainEvent` | Commit `ParticipantWithdrewIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantWithdrewDomainEventHandler` |
 | Transfer an enrollment | Both sessions and enrollments, decided by `EnrollmentDomainService` | The participant confirms a current offer for the same training and price while both groups are open and before teaching starts. Admission ignores only the commitment being replaced (ENR-62) | `ParticipantWithdrewDomainEvent` and `ParticipantEnrolledDomainEvent` | Release the former seat under WAI-05 and publish both facts in one commit. A retry produces neither fact | `PublishIntegrationEventWhenParticipantWithdrewDomainEventHandler`, `PublishIntegrationEventWhenParticipantEnrolledDomainEventHandler` |
@@ -655,11 +660,13 @@ the reschedule notice. The reason for the absence stays private.
 | Give back an erased account's seats *(Identity's fact)* | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | A confirmed enrollment in a published session that has not begun | *(none, deliberately: the member chose nothing)* | — | — |
 | Review retained enrollments nightly (RET-05) | `Enrollment` | At or beyond the 24-month operational cutoff, count each retained enrollment once, including sessions on hold. Among them, count those 31 days past it that still name their participant: due for unlinking outside held sessions, and held apart. Count enrollments with no known end apart. Preserve financial evidence. | *(none)* | Log the totals without identifiers. | `ParticipantRetentionWorker` |
 | Clean expired participant data nightly *(retention worker)* (RET-04) | `AttendanceSheet` and `Enrollment` | Only once a deployment turns `ReportOnly` off, and never in a held session. At 12 months remove evaluations, revisions, observations and outcome text, and a refusal's motive and explanation. At 24 months remove attendance entries, corrections and linked occurrence reminders. 31 days after the end of the 24 months that follow the enrollment's end, unlink its participant and clear its discipline details (ADR 0184), while RET-01 hides it from 24 months. Keep the outcome, every enrollment, its agreed price, seat changes and refund evidence | *(none)* | Log counts without identifiers. Retry a failed batch row by row; only a row that fails again waits for the next pass | `ParticipantRetentionWorker`, `ParticipantRetentionBatch` |
+| Record or correct attendance times | `AttendanceSheet` | Record visits at minute precision. Reject overlapping visits and subtract only overlapping portions of known breaks. Apply the trainer or administrative window and retain corrections privately (ATT-32) | *(none)* | — | — |
 | Open an attendance sheet | `AttendanceSheet` | The session trainer can open a sheet for a started occurrence. After cancellation, only an existing sheet can be reopened. Repeated requests leave it unchanged. Another trainer’s session or an unknown occurrence returns 404 (ATT-15 to ATT-17, ATT-22) | *(none)* | — | — |
 | Print a statement (ENR-51) | `Enrollment` and `AttendanceSheet` | Read current Present and Late marks on retained days confirmed given. Corrections change the revision on the next issue | *(none)* | — | — |
 | Evaluate an attendee | `AttendanceSheet` | Owner, present or late, before the seven-day deadline. Keep each revision. Scores below 6 and Other require a comment (EVA-01 to EVA-04). | *(none)* | Recompute the mean on read from recorded scores (EVA-05) | — |
 | Add a private observation (ATT-27) | `AttendanceSheet` | A marked entry within the recording window. Keep observations on the sheet only, independently of grades | *(none)* | — | — |
 | Correct a recorded mark as administrator (ATT-13, ADM-07) | `AttendanceSheet` | Before attendance expires, verify the reviewed mark, keep the confidential reason and lock further trainer changes to the mark. No event. |
+| Request, appeal or decide an attendance review (ATT-31) | `AttendanceSheet` | Verify enrollment ownership on submission and administrator rights on decision. Preserve earlier decisions, escalate a missing mark and correct only the reviewed mark. No event. |
 | Take or correct a mark from Planning (ATT-05, ATT-24, ATT-26) | `AttendanceSheet` | Within the occurrence window, keep both marks, author and instant for each replacement. A correction to absent removes the grade from all calculations | *(none)* | — | — |
 | Read the private support prompt (ATT-28) | `AttendanceSheet` | Recount the current marks for this trainer and enrollment on days confirmed given. A correction changes the next read | *(none)* | — | — |
 | Close the sheet (ATT-25) | `AttendanceSheet` | The occurrence has ended and the occurrence has no outcome; the occurrence is `Given` | *(none)* | — | — |
@@ -669,6 +676,8 @@ the reschedule notice. The reason for the absence stays private.
 | Cancel a session | `AttendanceSheet` | An occurrence that has begun keeps its sheet | `TrainingSessionCanceledDomainEvent` | In the cancellation transaction, open missing sheets for all started occurrences and record `Interrupted` on any occurrence cut short (ATT-15, ATT-23). Preserve marks and leave earlier occurrences to the trainer or worker | `OpenSheetsForBegunOccurrencesWhenTrainingSessionCanceledDomainEventHandler` |
 | Presume the occurrences nobody attested *(attendance worker)* | `AttendanceSheet` | An occurrence that ended seven days ago and has no outcome: an open sheet whatever its session's status, and an occurrence nobody opened only in a published session; its marks stay as they were | *(none)* | — | — |
 | Complete a session *(attendance worker)* | `TrainingSession` | Published, and every occurrence has an outcome; from then on it refuses every change, as a canceled session does | `TrainingSessionCompletedDomainEvent` | Log completion and stage the fact for the participant thank-you email | `AuditWhenTrainingSessionCompletedDomainEventHandler`, `PublishIntegrationEventWhenTrainingSessionCompletedDomainEventHandler` |
+| Reconfirm attendance *(participant)* | `Enrollment` | The current holder and revision in the week before the first class (ENR-59) | — | — | — |
+| Stage an invitation *(reminder worker)* | `Enrollment` | An unanswered current revision within the window (NOT-34) | `EnrollmentReconfirmationDueIntegrationEvent` | — | — |
 | Stage the reminders owed *(reminder worker)* | *(no aggregate: a ledger)* | A confirmed enrollment with an occurrence a day away, recorded once; waived when the confirmation already announced that start | *(none: `TrainingOccurrenceReminderDueIntegrationEvent` is staged directly)* | — | — |
 
 Scheduling's eleven domain events are answered by sixteen handlers. Five act inside the transaction: a
@@ -692,7 +701,7 @@ fact or on a timer, and named for what it does:
 | `TrainerSuspendedIntegrationEvent` | `WithdrawSessionsWhenTrainerSuspendedIntegrationEventHandler` | `TrainingSessionPlanningDomainService`, for now |
 | `AccountErasedIntegrationEvent` | `WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler` | `EnrollmentDomainService` |
 | A timer, every minute unless configured otherwise | `EnrollmentSettlementWorker`, through `EnrollmentSettlement` | `TrainingSessionPlanningDomainService` |
-| A timer, every minute unless configured otherwise | `OccurrenceReminderWorker`, through `OccurrenceReminders` | `IOccurrenceReminderLedger` |
+| A timer, every minute unless configured otherwise | `OccurrenceReminderWorker`, through `OccurrenceReminders` and `ReconfirmationInvitations` | `IOccurrenceReminderLedger` and `IReconfirmationInvitations` |
 | A timer, every minute unless configured otherwise | `AttendanceSettlementWorker`, through `AttendanceSettlement` | `AttendanceSheet.OpenToPresume` and `PresumeGiven`, and `TrainingSession.Complete` |
 | A timer, once a day at `ParticipantRetention:HourUtc`, 02:00 UTC unless configured otherwise | `ParticipantRetentionWorker`, through `ParticipantRetentionBatch` | `AttendanceSheet.RemoveExpiredData`, `Enrollment.RemoveExpiredRefusalMotive` and `Enrollment.UnlinkExpiredParticipant`, only when `ReportOnly` is off |
 
@@ -713,6 +722,7 @@ And the notices are written by consumers of Scheduling's own facts, after the co
 | `ParticipantWithdrewIntegrationEvent` | `NotifyParticipantWhenParticipantWithdrewIntegrationEventHandler`, `NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler` |
 | `ParticipantLeftIntegrationEvent` | `NotifyTrainerWhenParticipantLeftIntegrationEventHandler` |
 | `ParticipantChangedSeatIntegrationEvent` | `NotifyParticipantWhenParticipantChangedSeatIntegrationEventHandler`, `NotifyTrainerWhenParticipantChangedSeatIntegrationEventHandler` |
+| `EnrollmentReconfirmationDueIntegrationEvent` | `InviteParticipantWhenEnrollmentReconfirmationDueIntegrationEventHandler` |
 | `TrainingOccurrenceReminderDueIntegrationEvent` | `RemindParticipantWhenTrainingOccurrenceReminderDueIntegrationEventHandler` |
 
 ### Checking participation
@@ -720,7 +730,8 @@ And the notices are written by consumers of Scheduling's own facts, after the co
 The owner opens one enrollment. Scheduling reads the current marks for that enrollment,
 omits private observations and counts each eligible occurrence once (ENR-57).
 A correction changes the next read. An interruption can accompany a mark and adds
-no extra class. TrainingHub records no verified minutes per participant.
+no extra class. Only complete observations for retained Given classes contribute to the verified
+minutes shown on the statement and in the participation summary (ATT-32).
 
 ### Participant history
 
@@ -786,7 +797,8 @@ The invitation is dispatched from the Scheduling outbox after commit (ADR 0172).
 | A withdrawal, refusal, capacity increase or seat change frees room | Check capacity across every occurrence, accounting for live offers. Reserve each complete seat for the next eligible member. | Only that member receives the invitation for that offer. |
 | The member accepts in time | Recheck eligibility and exchange the reservation for a confirmed enrollment in one operation. | The ordinary enrollment notices follow. |
 | The member declines or the offer expires | Release the reservation and consider the next member while enrollment remains open. | An old invitation cannot claim the seat. |
-| Enrollment closes | End pending requests and offers before settling the minimum on confirmed enrollments. | An invitation never extends the enrollment period. |
+| Enrollment closes | End ordinary offers. Keep former positions for onsite priority. Settle the minimum on confirmed enrollments. | No old link works after closing. |
+| The owner invites a member after a successful close | Check priority and room, record approval and issue a new personal offer (ENR-61). | Until the earlier of 24 hours and the first start, the member can accept or decline. |
 
 ## What the boards show that the code does not
 

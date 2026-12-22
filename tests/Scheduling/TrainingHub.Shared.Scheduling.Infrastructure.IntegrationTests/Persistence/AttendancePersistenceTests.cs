@@ -230,4 +230,34 @@ public sealed class AttendancePersistenceTests(SchedulingDatabase database) : IC
     {
         public override DateTimeOffset GetUtcNow() => now;
     }
+
+    /// <summary>A decision racing with a trainer change cannot overwrite it or close the request.</summary>
+    [Fact]
+    public async Task AttendanceReview_LosingTheSheetRacePreservesThePendingRequest()
+    {
+        var (session, enrollment) = AnEnrolledSession();
+        var day = session.OnlyOccurrenceId();
+        var sheet = AttendanceSheet.Open(session, day, [enrollment], TheDayStarts).ShouldBeSuccess();
+        var now = sheet.Schedule.EndsAt;
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, UserId.Generate(), TheDayStarts).ShouldBeSuccess();
+        sheet.RequestAttendanceReview(enrollment, enrollment.Participant, AttendanceMark.Present, false, now)
+            .ShouldBeSuccess();
+        await AddAsync(sheet);
+
+        await using var first = database.OpenScope();
+        await using var second = database.OpenScope();
+        var register = (await first.ServiceProvider.GetRequiredService<IAttendanceSheetRepository>().GetByOccurrenceAsync(day))!;
+        var review = (await second.ServiceProvider.GetRequiredService<IAttendanceSheetRepository>().GetByOccurrenceAsync(day))!;
+        var reason = AttendanceCorrectionReason.Create("Signed register").ShouldBeSuccess();
+        review.DecideAttendanceReview(enrollment.Id, AttendanceMark.Absent, now, false, true, reason,
+            UserId.Generate(), now).ShouldBeSuccess();
+        register.RecordMark(enrollment.Id, AttendanceMark.Late, UserId.Generate(), now).ShouldBeSuccess();
+        await CommitAsync(first, register);
+        var save = () => CommitAsync(second, review);
+        await save.Should().ThrowAsync<ConcurrencyConflictException>();
+
+        var persisted = (await ReadSheetAsync(day))!;
+        persisted.Entries.Single().Mark.Should().Be(AttendanceMark.Late);
+        persisted.Reviews.Single().Accepted.Should().BeNull();
+    }
 }

@@ -499,4 +499,33 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
 
     private static Result InvalidAbsence()
         => Result.Failure(EnrollmentErrorCodes.InvalidAbsence, "The absence report or its review cannot be changed.");
+
+    /// <summary>The last first-class schedule for which an invitation was staged.</summary>
+    public FirstScheduleId? InvitedScheduleId { get; private set; }
+
+    /// <summary>The first-class schedule the participant last accepted.</summary>
+    public FirstScheduleId? ReconfirmedScheduleId { get; private set; }
+
+    /// <summary>Records the invitation in the same commit as its outbox fact.</summary>
+    public Result InviteToReconfirm(FirstScheduleId scheduleId)
+    {
+        ArgumentNullException.ThrowIfNull(scheduleId);
+        if (Status != EnrollmentStatus.Confirmed || InvitedScheduleId == scheduleId || ReconfirmedScheduleId == scheduleId)
+        {
+            return ReconfirmationUnavailable();
+        }
+
+        InvitedScheduleId = scheduleId;
+        return Result.Success();
+    }
+
+    internal Result Reconfirm(FirstScheduleId scheduleId)
+    {
+        ReconfirmedScheduleId = scheduleId;
+        return Result.Success();
+    }
+
+    internal static Result ReconfirmationUnavailable() =>
+        Result.Failure(EnrollmentErrorCodes.ReconfirmationUnavailable,
+            "You can no longer reconfirm this schedule. Review your enrollment.");
 }

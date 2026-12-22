@@ -120,6 +120,13 @@
                                 @L["OfferSupport"]
                             </MudAlert>
                         }
+                        @if (entry.Mark is "Present" or "Late" || entry.Times is { Count: > 0 })
+                        {
+                            <AttendanceTimes @key="entry" StartsAt="sheet.StartsAt" Times="entry.Times"
+                                             Minutes="entry.AttendedMinutes" Busy="_busy"
+                                             CanEdit="@(mayRecord && !entry.IsMarkLocked && entry.Mark is ("Present" or "Late"))"
+                                             OnSave="@(request => SaveTimesAsync(entry, request))" />
+                        }
                         <AttendanceHistory Entry="entry" Participant="@NameOf(entry)"
                                            CanRecord="mayRecord" Busy="_busy" OnSave="@(text => ObserveAsync(entry, text))" />
                     </div>
@@ -198,6 +205,9 @@
     private Task MarkAsync(AttendanceEntryHttpResponse entry, string mark) =>
         entry.Mark == mark ? Task.CompletedTask : RunAsync(() => Attendance.RecordAttendanceMarkAsync(
             SessionId, OccurrenceId, entry.EnrollmentId, new RecordAttendanceMarkHttpRequest { Mark = mark }));
+
+    private Task SaveTimesAsync(AttendanceEntryHttpResponse entry, CorrectAttendanceTimeHttpRequest request)
+        => RunAsync(() => Attendance.RecordAttendanceTimeAsync(SessionId, OccurrenceId, entry.EnrollmentId, request.Time));
 
     private Task ObserveAsync(AttendanceEntryHttpResponse entry, string text) =>
         RunAsync(() => Attendance.RecordAttendanceObservationAsync(

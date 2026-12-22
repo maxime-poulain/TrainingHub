@@ -131,6 +131,43 @@
             <MudAlert Severity="Severity.Info" Class="my-3 th-session-frozen">@L["FirstEnrollmentNotice"]</MudAlert>
         }
 
+        @if (CanInvite)
+        {
+            <MudPaper Outlined="true" Class="pa-4 my-3 th-late-invitation">
+                <MudStack Spacing="2">
+                    <MudText Typo="Typo.h6">@L["LateInvitation"]</MudText>
+                    <MudText Typo="Typo.body2">@L["LateInvitationHelp"]</MudText>
+                    @if (HasRoom)
+                    {
+                        <div>
+                            <MudButton Color="Color.Primary" Variant="Variant.Outlined" Class="th-invite-next"
+                                       Disabled="@_isBusy" OnClick="@(() => InviteAsync(null, false))">
+                                @L["InviteNext"]
+                            </MudButton>
+                        </div>
+                    }
+                    <MudTextField T="string" Label="@L["MemberReference"]" @bind-Value="_memberReference"
+                                  Immediate="true" Disabled="@_isBusy" Class="th-invite-reference" />
+                    <MudStack Row="true" Wrap="Wrap.Wrap">
+                        @if (HasRoom)
+                        {
+                            <MudButton Color="Color.Primary" Variant="Variant.Filled" Class="th-invite-onsite"
+                                       Disabled="@(_isBusy || MemberId is null)" OnClick="@(() => InviteAsync(MemberId, false))">
+                                @L["InviteOnsite"]
+                            </MudButton>
+                        }
+                        @if (_session.Delivery?.RemoteRoom is not null)
+                        {
+                            <MudButton Color="Color.Primary" Variant="Variant.Filled" Class="th-invite-remote"
+                                       Disabled="@(_isBusy || MemberId is null)" OnClick="@(() => InviteAsync(MemberId, true))">
+                                @L["InviteRemote"]
+                            </MudButton>
+                        }
+                    </MudStack>
+                </MudStack>
+            </MudPaper>
+        }
+
         @if (_publishNeeds.Count > 0)
         {
             @* What publication still asks for, every rule at once (ADR 0119), where the trainer can
@@ -157,6 +194,12 @@
             {
                 @* A draft was offered to nobody, so it has nobody to list. *@
                 <MudTabPanel Text="@L["TabParticipants"]" Icon="@Icons.Material.Filled.Groups" Class="th-session-participants-tab">
+                    @if (IsPublished && _session.ReconfirmedCount is { } replies && _session.PendingCount is { } pending)
+                    {
+                        <MudText Typo="Typo.body1" Class="th-reconfirmation-counts mt-4" role="status">
+                            @L["ReconfirmationCounts", replies, pending]
+                        </MudText>
+                    }
                     @* A trainer claim alone does not let an administrator refuse an enrollment. *@
                     <AuthorizeView Policy="@SessionPolicies.Member">
                         <Authorized>
@@ -198,6 +241,20 @@
     [Parameter]
     public Guid TrainingSessionId { get; set; }
 
+    private string? _memberReference;
+
+    private Guid? MemberId => Guid.TryParse(_memberReference, out var id) && id != Guid.Empty ? id : null;
+
+    private bool HasRoom => _session?.Delivery?.OnsiteCapacity is { } seats
+        && _session.Occurrences.All(day => day.OnsiteSeatsTaken < seats);
+
+    private bool CanInvite => _session is { KeptForItsParticipants: false } && IsPublished && !_standing.IsSuspended
+        && _session.EnrollmentClosesAt <= DateTimeOffset.UtcNow
+        && (_session.EnrollmentSettled || _session.OnsiteSeatsTaken + _session.RemoteSeatsTaken >= _session.MinimumParticipants)
+        && _session.Occurrences.Any(day => !day.Postponed)
+        && _session.Occurrences.All(day => day.Postponed || day.StartsAt > DateTimeOffset.UtcNow)
+        && (HasRoom || _session.Delivery?.RemoteRoom is not null);
+
     private bool IsDraft => _session?.Status == Draft;
 
     private bool IsPublished => _session?.Status == Published;
@@ -232,6 +289,7 @@
         _isLoading = true;
         _session = null;
         _title = null;
+        _memberReference = null;
         _publishNeeds = [];
         return ReloadAsync();
     }
@@ -318,6 +376,32 @@
         {
             Console.Error.WriteLine(exception);
             Snackbar.Add(L["ChangeFailed"], Severity.Error);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+
+        await ReloadAsync();
+    }
+
+    private async Task InviteAsync(Guid? memberId, bool remote)
+    {
+        if (_isBusy || !CanInvite)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        try
+        {
+            if (await SessionChanges.TryAsync(
+                    () => SessionClient.InviteAfterCloseAsync(TrainingSessionId,
+                        new LateInvitationHttpRequest { MemberId = memberId, Remote = remote }),
+                    Snackbar, L, L["InvitationRecorded"]))
+            {
+                _memberReference = null;
+            }
         }
         finally
         {

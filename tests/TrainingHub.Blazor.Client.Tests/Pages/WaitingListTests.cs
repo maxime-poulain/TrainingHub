@@ -47,6 +47,21 @@ public sealed class WaitingListTests : ComponentTest
         page.FindAll(".th-accept-offer, .th-leave-list, .th-join-list").Should().BeEmpty();
     }
 
+    /// <summary>A late invitation names the remote seat before asking for consent.</summary>
+    [Fact]
+    public void RemoteInvitation_ExplainsTheSeatBeforeAcceptance()
+    {
+        _entry.Remote = true;
+        _entry.LateInvitation = true;
+        var page = Render<WaitingList>(parameters => parameters
+            .Add(component => component.TrainingSessionId, _session)
+            .Add(component => component.WaitingEntryId, _entry.Id));
+
+        page.Markup.Should().Contain("Invitation after enrollment closed");
+        page.Find(".th-accept-offer").TextContent.Should().Contain("remotely");
+        _client.Verify(client => client.AcceptSeatOfferAsync(_session, _entry.Id, null), Times.Never);
+    }
+
     /// <summary>Waiting without a reservation never offers acceptance.</summary>
     [Fact]
     public void Waiting_CanLeaveButCannotAccept()

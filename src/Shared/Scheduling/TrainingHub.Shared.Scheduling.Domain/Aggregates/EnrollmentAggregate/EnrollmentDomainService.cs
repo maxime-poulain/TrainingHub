@@ -40,7 +40,7 @@ public static class EnrollmentDomainService
     /// <param name="enrollments">Whether the member holds a seat or was refused in this session.</param>
     /// <param name="now">The present instant.</param>
     /// <param name="cancellationToken">A token to cancel the reads.</param>
-    /// <param name="offerId">The private invitation when accepting an onsite seat.</param>
+    /// <param name="offerId">The private invitation, which determines the seat on acceptance.</param>
     /// <param name="transferFrom">The session and enrollment the participant agrees to replace.</param>
     /// <param name="commitments">The member's other confirmed attendance and assigned teaching.</param>
     /// <param name="appointments">The effective seat or teaching venue on each other date.</param>
@@ -78,15 +78,16 @@ public static class EnrollmentDomainService
         ArgumentNullException.ThrowIfNull(verification);
         ArgumentNullException.ThrowIfNull(enrollments);
 
-        if (offerId is not null && seat != DeliveryChoice.Onsite)
+        if (offerId is not null)
         {
-            return Result<Enrollment>.Failure(TrainingSessionErrorCodes.SeatNotOffered, "An invitation is for an onsite seat.");
+            seat = trainingSession.LateApprovals.SingleOrDefault(approval => approval.OfferId == offerId)?.Seat
+                ?? DeliveryChoice.Onsite;
         }
 
         var eligibilityResult = await CheckEligibilityAsync(
             trainingSession, participant, participantAsTrainer, verification, enrollments, cancellationToken);
 
-        if (offerId is null && seat == DeliveryChoice.Onsite &&
+        if (offerId is null && seat == DeliveryChoice.Onsite && trainingSession.EnrollmentPeriod?.HasClosedAt(now) == false &&
             trainingSession.WaitingEntries.Any(entry => entry.Member == participant && entry.ExpiresAt > now))
         {
             return Result<Enrollment>.Failure(TrainingSessionErrorCodes.SeatsExhausted, "Accept the reserved seat instead.");
@@ -107,7 +108,7 @@ public static class EnrollmentDomainService
 
         var seatResult = admissionResult.Bind(() => offerId is null
             ? CheckAvailability().Bind(() => trainingSession.ReserveSeat(seat, now))
-            : trainingSession.TakeOfferedSeat(participant, offerId, now, CheckAvailability));
+            : trainingSession.TakeOfferedSeat(participant, offerId, enrollmentId, now, CheckAvailability));
 
         return seatResult
             .Bind(() => offerId is null && trainingSession.WaitingEntries.Count > 0
@@ -466,5 +467,23 @@ public static class EnrollmentDomainService
         }
 
         return enrollment.CancelWithItsSession(cancellation.CanceledAt);
+    }
+
+    /// <summary>How far ahead of the first class a participant may reply.</summary>
+    public static readonly TimeSpan ReconfirmationLeadTime = TimeSpan.FromDays(7);
+
+    /// <summary>Records a reply to the schedule the participant saw, without changing their seat.</summary>
+    public static Result Reconfirm(TrainingSession session, Enrollment enrollment, FirstScheduleId scheduleId, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(enrollment);
+        ArgumentNullException.ThrowIfNull(scheduleId);
+
+        return enrollment.TrainingSessionId == session.Id && session.FirstScheduleId == scheduleId
+            && enrollment.Status == EnrollmentStatus.Confirmed && session.Status == TrainingSessionStatus.Published
+            && !session.HasBegun(now) && session.FirstScheduledStart is { } start
+            && start > now && start <= now + ReconfirmationLeadTime
+            ? enrollment.Reconfirm(scheduleId)
+            : Enrollment.ReconfirmationUnavailable();
     }
 }

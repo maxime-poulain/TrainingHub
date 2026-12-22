@@ -365,7 +365,7 @@ public sealed class OccurrenceRemindersTests : IAsyncLifetime
                 .ShouldBeSuccess();
         }
 
-        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(12), Moments.Now).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(
                 EnrollmentPeriod.Create(Moments.Now.AddDays(-7), starts.Min()).ShouldBeSuccess(), Moments.Now)
             .ShouldBeSuccess();
@@ -464,11 +464,20 @@ public sealed class OccurrenceRemindersTests : IAsyncLifetime
 
     private sealed class StagedFacts : IIntegrationEventPublisher<ISchedulingUnitOfWork>
     {
+        public List<EnrollmentReconfirmationDueIntegrationEvent> Invitations { get; } = [];
+
         public List<TrainingOccurrenceReminderDueIntegrationEvent> Facts { get; } = [];
 
         public Task PublishAsync(IntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
         {
-            Facts.Add((TrainingOccurrenceReminderDueIntegrationEvent)integrationEvent);
+            if (integrationEvent is EnrollmentReconfirmationDueIntegrationEvent invitation)
+            {
+                Invitations.Add(invitation);
+            }
+            else
+            {
+                Facts.Add((TrainingOccurrenceReminderDueIntegrationEvent)integrationEvent);
+            }
 
             return Task.CompletedTask;
         }
@@ -477,5 +486,98 @@ public sealed class OccurrenceRemindersTests : IAsyncLifetime
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    /// <summary>Both hosts can poll in the last week. Only a new first schedule warrants another invitation.</summary>
+    [Fact]
+    public async Task Reconfirmation_InvitesOncePerRevisionAndSuppressesObsoleteDelivery()
+    {
+        var (session, calendar) = Planned(30);
+        var enrollment = Enroll(session, Moments.Now);
+        await StoreAsync(calendar, session, enrollment);
+        var now = FirstDay.AddDays(-7);
+        var facts = new StagedFacts();
+
+        (await InviteAsync(now.AddTicks(-1), facts)).Should().Be(0);
+        (await InviteAsync(now, facts)).Should().Be(1);
+        (await InviteAsync(now.AddDays(1), facts)).Should().Be(0);
+        var first = facts.Invitations.Should().ContainSingle().Which;
+        first.FirstScheduleId.Should().Be(session.FirstScheduleId.Value);
+        first.EnrollmentId.Should().Be(enrollment.Id.Value);
+
+        await using var read = _store.OpenSession();
+        var query = new ReconfirmationQuery(read);
+        (await query.FindAsync(first.EnrollmentId, first.FirstScheduleId, now, CancellationToken.None))!
+            .ParticipantId.Should().Be(enrollment.Participant.Value);
+
+        await ChangeAsync(session.Id, (stored, itsCalendar) => Move(stored, itsCalendar, 32, now));
+        (await query.FindAsync(first.EnrollmentId, first.FirstScheduleId, now, CancellationToken.None)).Should().BeNull();
+        (await InviteAsync(now, facts)).Should().Be(0);
+        (await InviteAsync(now.AddDays(2), facts)).Should().Be(1);
+        var second = facts.Invitations.Last();
+        second.FirstScheduleId.Should().NotBe(first.FirstScheduleId);
+        await ChangeAsync(session.Id, (stored, itsCalendar) => TrainingSessionPlanningDomainService.Cancel(
+            stored, itsCalendar, Cancellations.ByTheTrainer(now.AddDays(3))).ShouldBeSuccess());
+        (await query.FindAsync(second.EnrollmentId, second.FirstScheduleId, now.AddDays(3), CancellationToken.None))
+            .Should().BeNull();
+    }
+
+    /// <summary>Confirmed participants are counted over the entire roster even when only some reply.</summary>
+    [Fact]
+    public async Task Reconfirmation_TenRepliesKeepTwelveSeats()
+    {
+        var (session, calendar) = Planned(30);
+        var now = FirstDay.AddDays(-6);
+        var holders = Enumerable.Range(0, 12).Select(_ => Enroll(session, now)).ToArray();
+        foreach (var holder in holders.Take(10))
+        {
+            EnrollmentDomainService.Reconfirm(session, holder, session.FirstScheduleId, now).ShouldBeSuccess();
+        }
+
+        await StoreAsync(calendar, session, holders);
+        var facts = new StagedFacts();
+        (await InviteAsync(now, facts)).Should().Be(2);
+        (await InviteAsync(FirstDay, facts)).Should().Be(0);
+        await using var read = _store.OpenSession();
+        var counts = await new EnrollmentRepository(read).CountRepliesAsync(session.Id, session.FirstScheduleId, CancellationToken.None);
+        counts.Should().Be((10, 2));
+        (await new TrainingSessionRepository(read).GetByIdAsync(session.Id))!.Occupancy.Total.Should().Be(12);
+    }
+
+    private async Task<int> InviteAsync(DateTimeOffset now, StagedFacts facts)
+    {
+        await using var context = _store.OpenSession();
+        return await new ReconfirmationInvitations(new ReconfirmationQuery(context), facts,
+            new SchedulingUnitOfWork(context), new FixedClock(now)).StageDueAsync(100, CancellationToken.None);
+    }
+
+    /// <summary>A reply while delivery is pending suppresses the invitation. Withdrawn holders get none.</summary>
+    [Fact]
+    public async Task Reconfirmation_OnlyOutstandingHoldersCanReceiveAnInvitation()
+    {
+        var (session, calendar) = Planned(30, 32);
+        var holder = Enroll(session, Moments.Now);
+        var withdrawn = Enroll(session, Moments.Now);
+        EnrollmentDomainService.Withdraw(session, withdrawn, Moments.Now.AddDays(1)).ShouldBeSuccess();
+        await StoreAsync(calendar, session, holder, withdrawn);
+
+        var facts = new StagedFacts();
+        var now = FirstDay.AddDays(-4);
+        (await InviteAsync(now, facts)).Should().Be(1);
+        facts.Invitations.Single().EnrollmentId.Should().Be(holder.Id.Value);
+
+        await using (var write = _store.OpenSession())
+        {
+            var enrollment = (await new EnrollmentRepository(write).GetByIdAsync(holder.Id))!;
+            enrollment.InviteToReconfirm(session.FirstScheduleId)
+                .ShouldContainError(EnrollmentErrorCodes.ReconfirmationUnavailable);
+            EnrollmentDomainService.Reconfirm(session, enrollment, session.FirstScheduleId, now).ShouldBeSuccess();
+            await new SchedulingUnitOfWork(write).SaveChangesAsync();
+        }
+
+        await using var read = _store.OpenSession();
+        (await new ReconfirmationQuery(read).FindAsync(
+            holder.Id.Value, session.FirstScheduleId.Value, now, CancellationToken.None)).Should().BeNull();
+        (await InviteAsync(now.AddDays(1), facts)).Should().Be(0);
     }
 }

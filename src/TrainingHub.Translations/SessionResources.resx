@@ -669,4 +669,28 @@
   <data name="ManagerLine" xml:space="preserve">
     <value>Name and signature of the person in charge ________________________</value>
   </data>
+  <data name="LateInvitation" xml:space="preserve">
+    <value>Invite after enrollment closes</value>
+  </data>
+  <data name="LateInvitationHelp" xml:space="preserve">
+    <value>Waiting members have priority onsite. To invite someone directly, ask for the reference on their account page. They can accept within 24 hours, before the first class.</value>
+  </data>
+  <data name="InviteNext" xml:space="preserve">
+    <value>Invite next on waiting list</value>
+  </data>
+  <data name="MemberReference" xml:space="preserve">
+    <value>Member reference</value>
+  </data>
+  <data name="InviteOnsite" xml:space="preserve">
+    <value>Invite onsite</value>
+  </data>
+  <data name="InviteRemote" xml:space="preserve">
+    <value>Invite remotely</value>
+  </data>
+  <data name="InvitationRecorded" xml:space="preserve">
+    <value>Invitation recorded. Only eligible members receive an email.</value>
+  </data>
+  <data name="ReconfirmationCounts" xml:space="preserve">
+    <value>Attendance reconfirmed by {0}. Awaiting a reply from {1}.</value>
+  </data>
 </root>

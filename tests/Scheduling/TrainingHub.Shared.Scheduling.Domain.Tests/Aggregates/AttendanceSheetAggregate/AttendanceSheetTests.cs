@@ -905,4 +905,180 @@ public sealed class AttendanceSheetTests
             new ParticipantVerifications(),
             new EnrollmentQuestions(),
             Moments.Now)).ShouldBeSuccess();
+
+    /// <summary>A pending request and a refusal preserve the evidence. Only a timely appeal may follow.</summary>
+    [Fact]
+    public async Task AttendanceReview_OneAppealAfterRefusalPreservesTheAuditTrail()
+    {
+        var (sheet, enrollment) = await OpenAsync();
+        var id = enrollment.Id;
+        var owner = enrollment.Participant;
+        var administrator = UserId.Generate();
+        var submitted = FirstDayEnd.AddDays(30).AddTicks(-1);
+        var refused = submitted.AddDays(1);
+        var appealed = refused.AddDays(7).AddTicks(-1);
+        sheet.RecordMark(id, AttendanceMark.Absent, Author, FirstDayStart).ShouldBeSuccess();
+        var original = sheet.Entries.Single();
+
+        sheet.RequestAttendanceReview(enrollment, owner, AttendanceMark.Present, false, submitted).ShouldBeSuccess();
+        sheet.RequestAttendanceReview(enrollment, owner, AttendanceMark.Present, false, submitted)
+            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        sheet.Reviews.Should().ContainSingle().Which.Accepted.Should().BeNull();
+        sheet.DecideAttendanceReview(id, AttendanceMark.Absent, submitted, false, false, null, administrator, refused)
+            .ShouldBeSuccess();
+        sheet.Entries.Single().Should().BeSameAs(original);
+        sheet.RequestAttendanceReview(enrollment, owner, AttendanceMark.Present, false, refused)
+            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        sheet.RequestAttendanceReview(enrollment, owner, AttendanceMark.Present, true, refused.AddDays(7))
+            .ShouldContainError(AttendanceSheetErrorCodes.ReviewClosed);
+        sheet.RequestAttendanceReview(enrollment, owner, AttendanceMark.Present, true, appealed).ShouldBeSuccess();
+        sheet.DecideAttendanceReview(id, AttendanceMark.Absent, submitted, false, true, Reason, administrator, appealed)
+            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        sheet.DecideAttendanceReview(id, AttendanceMark.Absent, appealed, true, true, null, administrator, appealed)
+            .ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrectionReason);
+        sheet.Entries.Single().Should().BeSameAs(original);
+        sheet.DecideAttendanceReview(id, AttendanceMark.Absent, appealed, true, true, Reason, administrator, appealed)
+            .ShouldBeSuccess();
+        sheet.Reviews.Select(review => review.Accepted).Should().Equal(false, true);
+        sheet.Reviews[^1].ReviewedBy.Should().Be(administrator);
+        var entry = sheet.Entries.Single();
+        entry.Mark.Should().Be(AttendanceMark.Present);
+        entry.IsMarkLocked.Should().BeTrue();
+        entry.Corrections.Single().Reason.Should().Be(Reason);
+        sheet.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>Refuse a foreign owner and enforce the exclusive deadline without changing the sheet.</summary>
+    [Fact]
+    public async Task AttendanceReview_OnlyTheOwnerWithinThirtyDays()
+    {
+        var (sheet, enrollment) = await OpenAsync();
+        var owner = enrollment.Participant;
+        var original = sheet.Entries.Single();
+        sheet.RequestAttendanceReview(enrollment, UserId.Generate(), AttendanceMark.Present, false, FirstDayEnd)
+            .ShouldContainError(ErrorCodes.NotFound);
+        foreach (var now in new[] { FirstDayEnd.AddTicks(-1), FirstDayEnd.AddDays(30), FirstDayEnd.AddDays(30).AddTicks(1) })
+        {
+            sheet.RequestAttendanceReview(enrollment, owner, AttendanceMark.Present, false, now)
+                .ShouldContainError(AttendanceSheetErrorCodes.ReviewClosed);
+        }
+
+        sheet.RequestAttendanceReview(enrollment, owner, AttendanceMark.NotRecorded, false, FirstDayEnd)
+            .ShouldContainError(AttendanceSheetErrorCodes.InvalidReview);
+        sheet.Entries.Single().Should().BeSameAs(original);
+        sheet.Reviews.Should().BeEmpty();
+        sheet.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>Escalation never lets the administration supply the first mark or overwrite a concurrent change.</summary>
+    [Fact]
+    public async Task AttendanceReview_MissingMarkRequiresTrainerAndFreshDecision()
+    {
+        var (sheet, enrollment) = await OpenAsync();
+        var administrator = UserId.Generate();
+        var id = enrollment.Id;
+        sheet.RequestAttendanceReview(enrollment, enrollment.Participant, AttendanceMark.Late, false, FirstDayEnd)
+            .ShouldBeSuccess();
+        sheet.DecideAttendanceReview(id, AttendanceMark.NotRecorded, FirstDayEnd, false, true, Reason, administrator, FirstDayEnd)
+            .ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrection);
+        sheet.Entries.Single().Mark.Should().Be(AttendanceMark.NotRecorded);
+        sheet.RecordMark(id, AttendanceMark.Late, Author, FirstDayEnd).ShouldBeSuccess();
+        sheet.DecideAttendanceReview(id, AttendanceMark.NotRecorded, FirstDayEnd, false, true, Reason, administrator, FirstDayEnd)
+            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        sheet.Reviews.Single().Accepted.Should().BeNull();
+        sheet.DecideAttendanceReview(id, AttendanceMark.Late, FirstDayEnd, false, true, null, administrator, FirstDayEnd)
+            .ShouldBeSuccess();
+        sheet.Entries.Single().Corrections.Should().BeEmpty();
+        var expires = FirstDayEnd.AddMonths(24);
+        sheet.DecideAttendanceReview(id, AttendanceMark.Late, FirstDayEnd, false, false, null, administrator, expires)
+            .ShouldContainError(ErrorCodes.NotFound);
+        sheet.RemoveExpiredData(expires).ShouldBeSuccess();
+        sheet.Reviews.Should().BeEmpty();
+        sheet.DomainEvents.Should().BeEmpty();
+    }
+
+    private static AttendanceInterval Visit(int? from, int? until)
+        => AttendanceInterval.Create(from.HasValue ? FirstDayStart.AddMinutes(from.Value) : null,
+            until.HasValue ? FirstDayStart.AddMinutes(until.Value) : null).ShouldBeSuccess();
+
+    /// <summary>Missing observations are distinct from a visit entirely within a break.</summary>
+    [Fact]
+    public async Task AttendanceTime_CountsOnlyObservedMinutesOutsideBreaks()
+    {
+        var (sheet, _) = await OpenAsync();
+        int? Minutes(AttendanceInterval[] visits, AttendanceInterval[]? breaks, DateTimeOffset? end)
+            => AttendanceTime.Create(sheet.Schedule, visits, breaks, end, Author, FirstDayEnd).ShouldBeSuccess().Minutes;
+
+        Minutes([Visit(20, 150)], [Visit(60, 75)], FirstDayEnd).Should().Be(115);
+        Minutes([Visit(20, 65), Visit(70, 150)], [Visit(60, 75)], FirstDayEnd).Should().Be(115);
+        Minutes([Visit(20, 60), Visit(90, 150)], [Visit(60, 75)], FirstDayEnd).Should().Be(100);
+        Minutes([Visit(60, 75)], [Visit(60, 75)], FirstDayEnd).Should().Be(0);
+        Minutes([Visit(0, 180)], [], FirstDayEnd).Should().Be(180);
+        Minutes([Visit(null, 60)], [], FirstDayEnd).Should().BeNull();
+        Minutes([Visit(20, null)], [], FirstDayEnd).Should().BeNull();
+        Minutes([Visit(20, 60)], null, FirstDayEnd).Should().BeNull();
+        Minutes([Visit(20, 60)], [], null).Should().BeNull();
+    }
+
+    /// <summary>Reject impossible observations rather than clipping or rounding them.</summary>
+    [Fact]
+    public async Task AttendanceTime_RefusesInvalidIntervals()
+    {
+        var (sheet, _) = await OpenAsync();
+        foreach (var intervals in new AttendanceInterval[][]
+                 {
+                     [Visit(-1, 50)], [Visit(10, 181)], [Visit(0, 70), Visit(69, 90)],
+                     [Visit(0, null), Visit(90, 100)], [Visit(0, 40), Visit(null, 90)]
+                 })
+        {
+            AttendanceTime.Create(sheet.Schedule, intervals, [], FirstDayEnd, Author, FirstDayEnd)
+                .ShouldContainError(AttendanceSheetErrorCodes.InvalidAttendanceTime);
+            AttendanceTime.Create(sheet.Schedule, [], intervals, FirstDayEnd, Author, FirstDayEnd)
+                .ShouldContainError(AttendanceSheetErrorCodes.InvalidAttendanceTime);
+        }
+
+        AttendanceInterval.Create(null, null).ShouldBeFailure();
+        AttendanceInterval.Create(FirstDayEnd, FirstDayStart).ShouldBeFailure();
+        AttendanceInterval.Create(FirstDayStart.AddTicks(1), FirstDayEnd).ShouldBeFailure();
+        AttendanceTime.Create(sheet.Schedule, [Visit(0, 60)], [], FirstDayStart.AddMinutes(59), Author, FirstDayEnd)
+            .ShouldBeFailure();
+        AttendanceTime.Create(sheet.Schedule, [Visit(0, 60)], [], null, Author, FirstDayStart.AddMinutes(59))
+            .ShouldBeFailure();
+    }
+
+    /// <summary>A reviewed correction is attributable, survives private note cleanup and expires with attendance.</summary>
+    [Fact]
+    public async Task RecordTime_CorrectionsRespectTheMarkAndRetention()
+    {
+        var (sheet, enrollment) = await OpenAsync();
+        var id = enrollment.Id;
+        var observed = AttendanceTime.Create(sheet.Schedule, [Visit(0, 150)], [], FirstDayEnd, Author, FirstDayEnd)
+            .ShouldBeSuccess();
+        sheet.RecordTime(id, observed, 0, FirstDayEnd).ShouldContainError(AttendanceSheetErrorCodes.AttendanceRequired);
+        sheet.RecordMark(id, AttendanceMark.Present, Author, FirstDayStart).ShouldBeSuccess();
+        sheet.RecordTime(id, observed, 0, FirstDayEnd).ShouldBeSuccess();
+        sheet.RecordTime(id, observed, 1, FirstDayEnd).ShouldBeSuccess();
+        sheet.RecordTime(id, observed, 0, FirstDayEnd).ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        sheet.Entries.Single().Times.Should().Equal(observed);
+        sheet.RecordMark(id, AttendanceMark.Absent, Author, FirstDayEnd).ShouldBeSuccess();
+        sheet.Entries.Single().AttendedMinutes(sheet.Schedule, null).Should().BeNull();
+        sheet.RecordMark(id, AttendanceMark.Late, Author, FirstDayEnd).ShouldBeSuccess();
+        sheet.Close(FirstDayEnd).ShouldBeSuccess();
+        var admin = UserId.Generate();
+        var correction = AttendanceTime.Create(sheet.Schedule, [Visit(20, 150)], [Visit(60, 75)],
+            FirstDayEnd, admin, FirstDayEnd, Reason).ShouldBeSuccess();
+        sheet.RecordTime(id, correction, 1, FirstDayEnd).ShouldBeSuccess();
+        sheet.RecordTime(id, observed, 2, FirstDayEnd).ShouldContainError(AttendanceSheetErrorCodes.MarkLocked);
+        sheet.RemoveExpiredData(FirstDayEnd.AddMonths(12)).ShouldBeSuccess();
+        var entry = sheet.Entries.Single();
+        entry.Times.Should().Equal(observed, correction);
+        entry.Times[^1].Author.Should().Be(admin);
+        entry.Times[^1].Reason.Should().Be(Reason);
+        entry.AttendedMinutes(sheet.Schedule, sheet.Outcome).Should().Be(115);
+        entry.AttendedMinutes(sheet.Schedule, OccurrenceOutcome.Interrupted(FirstDayEnd)).Should().BeNull();
+        entry.AttendedMinutes(OccurrenceSchedule.Create(FirstDayEnd, FirstDayEnd.AddHours(1)).ShouldBeSuccess(), null)
+            .Should().BeNull();
+        sheet.RemoveExpiredData(FirstDayEnd.AddMonths(24)).ShouldBeSuccess();
+        sheet.Entries.Should().BeEmpty();
+    }
 }

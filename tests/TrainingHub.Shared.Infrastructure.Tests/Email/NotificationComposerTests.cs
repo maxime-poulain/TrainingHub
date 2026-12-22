@@ -1137,17 +1137,31 @@ public sealed class NotificationComposerTests
     [InlineData("en", "An onsite seat is reserved for you", "Brussels time")]
     [InlineData("fr", "Une place en présentiel vous est réservée", "heure de Bruxelles")]
     [InlineData("ru", "Для вас зарезервировано очное место", "брюссельское время")]
-    public void SeatOfferedNamesTheDeadlineAndLinksOnlyTheRequest(string language, string subject, string zone)
+    [InlineData("en", "An invitation to attend remotely", "Brussels time", true)]
+    [InlineData("fr", "Une invitation à participer à distance", "heure de Bruxelles", true)]
+    [InlineData("ru", "Приглашение на дистанционное обучение", "брюссельское время", true)]
+    public void SeatOfferedNamesTheDeadlineAndLinksOnlyTheRequest(string language, string subject, string zone, bool remote = false)
     {
         var session = Guid.CreateVersion7();
         var request = Guid.CreateVersion7();
         var deadline = new DateTimeOffset(2027, 4, 1, 8, 15, 30, TimeSpan.Zero);
 
         var notice = _sut.SeatOffered(language, Recipient, "C# basics",
-            new SeatOfferDetails(session, request, deadline.AddDays(1), 129.5m, deadline));
+            new SeatOfferDetails(session, request, deadline.AddDays(1), 129.5m, deadline) { Remote = remote });
 
         notice.Subject.Should().Be(subject);
         notice.Body.Should().Contain(Recipient).And.Contain("C# basics").And.Contain("129")
             .And.Contain("10:15:30").And.Contain(zone).And.Contain($"/waiting-list/{session}/{request}");
+    }
+
+    /// <summary>The participant reads how to reply and what silence means.</summary>
+    [Theory]
+    [InlineData("en", "My enrollments", "keep your seat")]
+    [InlineData("fr", "Mes inscriptions", "gardez votre place")]
+    [InlineData("ru", "Мои записи", "Место сохранится")]
+    public void Reconfirmation_ExplainsHowToReplyInTheRecipientsLanguage(string language, string action, string silence)
+    {
+        var message = _sut.ReconfirmationInvitation(language, Recipient, "Advanced C#", DateTimeOffset.UnixEpoch);
+        message.Body.Should().Contain("Advanced C#").And.Contain(action).And.Contain(silence);
     }
 }

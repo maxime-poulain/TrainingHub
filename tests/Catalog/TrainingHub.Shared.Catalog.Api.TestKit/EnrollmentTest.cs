@@ -89,6 +89,43 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         }
     }
 
+    /// <summary>Both hosts keep enrollment closed and the exception private until consent.</summary>
+    [Fact]
+    public async Task AfterClose_OnlyTheOwnerInvitesAndOnlyTheMemberAccepts()
+    {
+        var morning = PlanningDay.ToDateTime(new TimeOnly(8, 0));
+        using var trip = Factory.Clock.TravelTo(new DateTimeOffset(
+            morning, TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels").GetUtcOffset(morning)));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var other = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var session = await APublishedSessionOfAsync(trainer, "Late invitation", new SessionPlan(
+            Day: PlanningDay, StartsAt: "08:10:00", EndsAt: "08:20:00",
+            OpensOn: PlanningDay.AddDays(-1), OpensAt: "09:00:00",
+            ClosesOn: PlanningDay, ClosesAt: "08:05:00", MinimumParticipants: 1));
+        var member = await AMemberCalledAsync("Ada", verified: true);
+        var seated = await AMemberCalledAsync("Alan", verified: true);
+        (await EnrollAsync(seated, session, "Remote")).StatusCode.Should().Be(HttpStatusCode.Created);
+        var memberId = (await member.GetFromJsonAsync<JsonElement>("/Auth/me")).GetProperty("id").GetGuid();
+        var invitation = new { memberId, remote = true };
+        var route = $"/TrainingSession/{session}/late-invitations";
+        await AdvancePastCloseAsync(trainer, session, TimeSpan.FromMinutes(6));
+
+        (await other.PostAsJsonAsync(route, invitation)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await member.PostAsJsonAsync(route, invitation)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await trainer.PostAsJsonAsync(route, invitation)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedWithAsync(await EnrollAsync(member, session, "Remote"),
+            HttpStatusCode.BadRequest, "TrainingSession.EnrollmentClosed");
+        var path = $"/Enrollment/waiting/{session}";
+        var offer = await member.GetFromJsonAsync<JsonElement>(path);
+        offer.GetProperty("remote").GetBoolean().Should().BeTrue();
+        offer.GetProperty("lateInvitation").GetBoolean().Should().BeTrue();
+        (await other.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var accept = $"{path}/{offer.GetProperty("id").GetGuid()}/accept";
+        (await other.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await member.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await member.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
     /// <summary>The participant alone can leave a class under way. A stale second request is refused.</summary>
     [Fact]
     public async Task OnlyTheParticipantCanLeaveAnOngoingSession()
@@ -108,7 +145,7 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         await ShouldBeRefusedWithAsync(await member.PostAsync(leave, null), HttpStatusCode.BadRequest,
             "Enrollment.SessionNotStarted");
 
-        Factory.Clock.Advance(TimeSpan.FromMinutes(12));
+        await AdvancePastCloseAsync(trainer, session, TimeSpan.FromMinutes(12));
         (await trainer.PostAsync(leave, null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await member.GetFromJsonAsync<JsonElement>(url)).GetProperty("canLeave").GetBoolean().Should().BeTrue();
         (await member.PostAsync(leave, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -138,16 +175,7 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         var day = detail.GetProperty("session").GetProperty("occurrences")[0].GetProperty("id").GetGuid();
         var sheet = $"/Attendance/{session}/occurrences/{day}";
 
-        Factory.Clock.Advance(TimeSpan.FromMinutes(25));
-        var settled = false;
-        for (var attempt = 0; attempt < 40 && !settled; attempt++)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(250));
-            settled = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{session}"))
-                .GetProperty("enrollmentSettled").GetBoolean();
-        }
-
-        settled.Should().BeTrue();
+        await AdvancePastCloseAsync(trainer, session, TimeSpan.FromMinutes(25));
         (await trainer.PutAsync(sheet, content: null)).EnsureSuccessStatusCode();
         (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollment}", new { mark = "Present" })).EnsureSuccessStatusCode();
         (await trainer.PostAsync($"{sheet}/close", content: null)).EnsureSuccessStatusCode();
@@ -159,7 +187,8 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         var summary = updated.GetProperty("participation");
         summary.GetProperty("present").GetInt32().Should().Be(1);
         summary.EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo(
-            "present", "late", "absent", "unknown", "undelivered", "pending", "interrupted");
+            "present", "late", "absent", "unknown", "undelivered", "pending", "interrupted", "attendedMinutes");
+        summary.GetProperty("attendedMinutes").ValueKind.Should().Be(JsonValueKind.Null);
         var statement = updated.GetProperty("statement");
         statement.GetProperty("participantName").GetString().Should().StartWith("Ada ");
         statement.GetProperty("trainingTitle").GetString().Should().Be("Practical DDD");
@@ -167,7 +196,8 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         statement.GetProperty("issuedAt").GetDateTimeOffset().Should().BeOnOrAfter(requestedAt).And.BeOnOrBefore(Factory.Clock.GetUtcNow());
         var attested = statement.GetProperty("occurrences").EnumerateArray().Should().ContainSingle().Subject;
         attested.GetProperty("mark").GetString().Should().Be("Present");
-        attested.EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo("startsAt", "mark");
+        attested.EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo("startsAt", "mark", "attendedMinutes");
+        attested.GetProperty("attendedMinutes").ValueKind.Should().Be(JsonValueKind.Null);
         var listed = (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine")).GetProperty("items")[0];
         (listed.TryGetProperty("participation", out var counts) && counts.ValueKind != JsonValueKind.Null).Should().BeFalse();
         (listed.TryGetProperty("statement", out var copy) && copy.ValueKind != JsonValueKind.Null).Should().BeFalse();
@@ -840,5 +870,54 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         (await trainer.GetFromJsonAsync<JsonElement>(reports)).GetProperty("items")[0].GetProperty("absenceStatus").GetString().Should().Be("Reported");
         (await member.DeleteAsync(declaration)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await trainer.GetFromJsonAsync<JsonElement>(reports)).GetProperty("items").GetArrayLength().Should().Be(0);
+    }
+
+    // The clock jumps, but settlement polls on a real timer. Wait for its row version
+    // change before inviting a participant or leaving the session.
+    private async Task AdvancePastCloseAsync(HttpClient trainer, Guid session, TimeSpan duration)
+    {
+        Factory.Clock.Advance(duration);
+        var settled = false;
+        for (var attempt = 0; attempt < 40 && !settled; attempt++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+            settled = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{session}"))
+                .GetProperty("enrollmentSettled").GetBoolean();
+        }
+
+        settled.Should().BeTrue("the settlement worker must finish its write before the next request");
+    }
+
+    /// <summary>Only the holder may reply and only the trainer reads the totals.</summary>
+    [Fact]
+    public async Task Reconfirmation_ProtectsTheReplyAndTheCounts()
+    {
+        var morning = PlanningDay.ToDateTime(new TimeOnly(8, 0));
+        using var trip = Factory.Clock.TravelTo(new DateTimeOffset(
+            morning, TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels").GetUtcOffset(morning)));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var session = await APublishedSessionOfAsync(trainer, "Practical DDD", new SessionPlan(
+            Day: PlanningDay, StartsAt: "08:10:00", EndsAt: "08:20:00",
+            OpensOn: PlanningDay.AddDays(-1), OpensAt: "09:00:00",
+            ClosesOn: PlanningDay, ClosesAt: "08:05:00", MinimumParticipants: 1));
+        var member = await AMemberCalledAsync("Ada", verified: true);
+        var enrollment = await (await EnrollAsync(member, session, "Remote")).Content.ReadFromJsonAsync<Guid>();
+        var url = $"/Enrollment/{enrollment}";
+        var detail = await member.GetFromJsonAsync<JsonElement>(url);
+        detail.TryGetProperty("reconfirmedCount", out _).Should().BeFalse();
+        var revision = detail.GetProperty("reconfirmationScheduleId").GetGuid();
+        var reply = $"{url}/reconfirm?firstScheduleId={revision}";
+        (await member.PostAsync($"{url}/reconfirm", null)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await trainer.PostAsync(reply, null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        await ShouldBeRefusedWithAsync(await member.PostAsync($"{url}/reconfirm?firstScheduleId={Guid.NewGuid()}", null),
+            HttpStatusCode.Conflict, "Enrollment.ReconfirmationUnavailable");
+        var roster = $"/TrainingSession/{session}";
+        (await trainer.GetFromJsonAsync<JsonElement>(roster)).GetProperty("pendingCount").GetInt32().Should().Be(1);
+        (await member.PostAsync(reply, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await member.PostAsync(reply, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var counts = await trainer.GetFromJsonAsync<JsonElement>(roster);
+        counts.GetProperty("reconfirmedCount").GetInt32().Should().Be(1);
+        counts.GetProperty("pendingCount").GetInt32().Should().Be(0);
+        (await member.GetFromJsonAsync<JsonElement>(url)).GetProperty("status").GetString().Should().Be("Confirmed");
     }
 }

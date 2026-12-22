@@ -17,6 +17,9 @@ public interface IAttendanceCorrectionApplicationService
     /// <summary>Correct the teaching time for a disputed occurrence.</summary>
     Task<Result> CorrectTaughtMinutesAsync(Guid trainingOccurrenceId,
         CorrectTaughtMinutesRequest request, CancellationToken cancellationToken = default);
+    /// <summary>Correct attendance times for one participant.</summary>
+    Task<Result> CorrectTimeAsync(Guid trainingOccurrenceId, Guid enrollmentId,
+        CorrectAttendanceTimeRequest request, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Apply a correction with the administrator's account and the server instant.</summary>
@@ -45,4 +48,10 @@ public sealed class AttendanceCorrectionApplicationService(
             trainingOccurrenceId, request.ExpectedMinutes, request.Minutes, request.Reason,
             timeProvider.GetUtcNow(), cancellationToken);
     }
+
+    /// <inheritdoc />
+    public Task<Result> CorrectTimeAsync(Guid trainingOccurrenceId, Guid enrollmentId,
+        CorrectAttendanceTimeRequest request, CancellationToken cancellationToken = default)
+        => AdministrativeAttendanceChange.CorrectTimeAsync(sheets, unitOfWork, UserId.Create(currentUser.UserId),
+            trainingOccurrenceId, enrollmentId, request, timeProvider.GetUtcNow(), cancellationToken);
 }

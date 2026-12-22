@@ -76,6 +76,8 @@ public static class AttendanceSheetProjections
                         Seat = entry.Seat.Name,
                         IsMarkLocked = entry.IsMarkLocked,
                         OfferSupport = confirmed.Contains(entry.EnrollmentId) && prompts.Contains(entry.EnrollmentId),
+                        Times = ToTimes(entry.Times),
+                        AttendedMinutes = entry.AttendedMinutes(sheet.Schedule, sheet.Outcome),
                         Mark = entry.Mark.Name,
                         Corrections = [.. entry.Corrections.Select(change => new AttendanceCorrectionDto
                         {
@@ -104,4 +106,18 @@ public static class AttendanceSheetProjections
                 }
         };
     }
+
+    internal static List<AttendanceTimeDto> ToTimes(IReadOnlyList<AttendanceTime> times)
+        => [.. times.Select(time => new AttendanceTimeDto
+        {
+            Visits = [.. time.Visits.Select(ToInterval)],
+            Breaks = time.Breaks?.Select(ToInterval).ToList(),
+            ActualEnd = time.ActualEnd,
+            RecordedAt = time.RecordedAt,
+            ScheduledStart = time.Schedule.StartsAt,
+            IsAdministrative = time.Reason is not null
+        })];
+
+    private static AttendanceIntervalDto ToInterval(AttendanceInterval interval)
+        => new() { From = interval.From, Until = interval.Until };
 }

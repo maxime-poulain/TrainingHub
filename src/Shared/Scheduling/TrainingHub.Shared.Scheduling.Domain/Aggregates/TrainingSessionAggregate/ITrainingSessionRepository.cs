@@ -221,7 +221,7 @@ public interface ITrainingSessionRepository
     /// <param name="trainingSession">The session.</param>
     void Delete(TrainingSession trainingSession);
 
-    /// <summary>Finds expired offers while enrollment is still open.</summary>
+    /// <summary>Finds expired offers and sessions whose former waiting priority has ended.</summary>
     Task<IReadOnlyList<TrainingSession>> GetWithExpiredOffersAsync(
         DateTimeOffset now, int count, CancellationToken cancellationToken = default);
 

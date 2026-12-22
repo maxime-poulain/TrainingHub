@@ -276,6 +276,9 @@ public interface INotificationComposer
     /// <param name="access">How to get in from the participant's seat, or <see langword="null"/> when the session says nothing of it.</param>
     Notification OccurrenceReminder(string? language, string recipient, OccurrenceReminderNotice reminder, AccessNotice? access);
 
+    /// <summary>Invites the holder to reconfirm the first class in My enrollments.</summary>
+    Notification ReconfirmationInvitation(string? language, string recipient, string? title, DateTimeOffset startsAt);
+
     /// <summary>Gives the participant a way to contact the trainer following a refusal.</summary>
     Notification EnrollmentRefused(string? language, string recipient, string? title, Guid trainerId);
 

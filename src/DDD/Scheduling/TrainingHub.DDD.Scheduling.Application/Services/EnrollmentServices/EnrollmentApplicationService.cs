@@ -21,6 +21,10 @@ namespace TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 /// </summary>
 public interface IEnrollmentApplicationService
 {
+    /// <summary>Request review of a mark on the caller’s enrollment.</summary>
+    Task<Result> RequestAttendanceReviewAsync(Guid enrollmentId, Guid trainingOccurrenceId,
+        AttendanceReviewRequest request, CancellationToken cancellationToken = default);
+
     /// <summary>Declare an absence before the occurrence starts.</summary>
     Task<Result> ReportAbsenceAsync(Guid enrollmentId, Guid trainingOccurrenceId, ReportAbsenceRequest request,
         CancellationToken cancellationToken = default);
@@ -32,7 +36,7 @@ public interface IEnrollmentApplicationService
     /// <summary>Gets the caller’s active request and deadline.</summary>
     Task<WaitingEntryDto?> GetWaitingEntryAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
 
-    /// <summary>Accepts a specific invitation and enrolls onsite.</summary>
+    /// <summary>Accepts a specific invitation for the seat it offers.</summary>
     Task<Result<Guid>> EnrollFromOfferAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default, string? travelAcknowledgment = null);
 
     /// <summary>Removes the caller’s request, declining any offer.</summary>
@@ -51,6 +55,9 @@ public interface IEnrollmentApplicationService
 
     /// <summary>Permanently leaves an ongoing session.</summary>
     Task<Result> LeaveAsync(Guid enrollmentId, CancellationToken cancellationToken = default);
+
+    /// <summary>Reconfirms the first class schedule for the caller's enrollment.</summary>
+    Task<Result> ReconfirmAsync(Guid enrollmentId, Guid firstScheduleId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Withdraws the caller from a session they enrolled in, before it begins.
@@ -167,6 +174,18 @@ public sealed class EnrollmentApplicationService(
             enrollmentRepository,
             unitOfWork,
             enrollmentId,
+            UserId.Create(currentUserService.UserId),
+            timeProvider.GetUtcNow(),
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> ReconfirmAsync(Guid enrollmentId, Guid firstScheduleId, CancellationToken cancellationToken = default)
+        => EnrollmentChange.ReconfirmAsync(
+            trainingSessionRepository,
+            enrollmentRepository,
+            unitOfWork,
+            enrollmentId,
+            firstScheduleId,
             UserId.Create(currentUserService.UserId),
             timeProvider.GetUtcNow(),
             cancellationToken);
@@ -339,4 +358,10 @@ public sealed class EnrollmentApplicationService(
         CancellationToken cancellationToken = default)
         => AbsenceChange.ChangeAsync(trainingSessionRepository, enrollmentRepository, unitOfWork, enrollmentId,
             trainingOccurrenceId, UserId.Create(currentUserService.UserId), null, timeProvider.GetUtcNow(), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> RequestAttendanceReviewAsync(Guid enrollmentId, Guid trainingOccurrenceId,
+        AttendanceReviewRequest request, CancellationToken cancellationToken = default)
+        => AttendanceReviewChange.RequestAsync(enrollmentRepository, sheets, unitOfWork, enrollmentId,
+            trainingOccurrenceId, UserId.Create(currentUserService.UserId), request, timeProvider.GetUtcNow(), cancellationToken);
 }

@@ -50,6 +50,8 @@ public static class AttendanceStatementProjections
                     Occurrence = sheet.TrainingOccurrenceId.Value,
                     StartsAt = sheet.Schedule.StartsAt.ToUniversalTime(),
                     Mark = entry.Mark.Name,
+                    AttendedMinutes = entry.AttendedMinutes(sheet.Schedule, sheet.Outcome),
+                    TimeRevision = entry.Times.Count,
                     Changes = entry.Corrections.Count
                 }))
             .ToArray();
@@ -74,7 +76,12 @@ public static class AttendanceStatementProjections
             IssuedAt = now,
             Occurrences =
             [
-                .. evidence.Select(day => new AttestedOccurrenceDto { StartsAt = day.StartsAt, Mark = day.Mark })
+                .. evidence.Select(day => new AttestedOccurrenceDto
+                {
+                    StartsAt = day.StartsAt,
+                    Mark = day.Mark,
+                    AttendedMinutes = day.AttendedMinutes
+                })
             ]
         };
         return enrollment with { Statement = statement };

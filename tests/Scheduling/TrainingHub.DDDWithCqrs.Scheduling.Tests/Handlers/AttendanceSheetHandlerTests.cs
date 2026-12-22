@@ -1,3 +1,4 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Reviews;
 using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectMark;
@@ -7,10 +8,13 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.D
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.EvaluateParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordTime;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectTime;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordObservation;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
@@ -447,5 +451,107 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
             TrainingOccurrenceId = day,
             Minutes = 20
         }, saveFails: new InvalidOperationException())).ShouldContainError(ErrorCodes.NotFound);
+    }
+
+    /// <summary>Refusing a stale or duplicate request saves neither a mark nor a decision.</summary>
+    [Fact]
+    public async Task Review_RejectsStaleEvidenceAndAllowsAppeal()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync();
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var enrollment = (await _fixture.GetAttendanceSheetAsync(session, day))!.Entries.Single().EnrollmentId;
+        _fixture.Now = DuringTheDay.AddDays(1);
+        var challenge = new RequestAttendanceReviewCommand
+        {
+            TrainingOccurrenceId = day,
+            EnrollmentId = enrollment,
+            RequestedMark = "Present",
+            Appeal = false
+        };
+        (await _fixture.SendAsync(challenge)).ShouldBeSuccess();
+        (await _fixture.SendAsync(challenge, saveFails: new InvalidOperationException()))
+            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await _fixture.GetPendingReviewsAsync()).Items.Should().BeEmpty();
+        _fixture.ActingForCenter = true;
+        var pending = (await _fixture.GetPendingReviewsAsync()).Items.Single();
+        pending.CanApprove.Should().BeFalse();
+        _fixture.ActingForCenter = false;
+        (await MarkAsync(session, day, enrollment, "Late")).ShouldBeSuccess();
+
+        DecideAttendanceReviewCommand Reject(string expected) => new()
+        {
+            TrainingOccurrenceId = day,
+            EnrollmentId = enrollment,
+            ExpectedMark = expected,
+            RequestedAt = pending.RequestedAt,
+            Appeal = false,
+            Accepted = false
+        };
+
+        (await _fixture.SendAsync(Reject("Late"))).ShouldContainError(ErrorCodes.NotFound);
+        _fixture.ActingForCenter = true;
+        (await _fixture.SendAsync(Reject(pending.CurrentMark))).ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await _fixture.SendAsync(Reject("Late"))).ShouldBeSuccess();
+        (await _fixture.GetPendingReviewsAsync()).Items.Should().BeEmpty();
+        _fixture.ActingForCenter = false;
+        var receipt = (await _fixture.GetEnrollmentAsync(enrollment))!.AttendanceReviews.Single();
+        receipt.Accepted.Should().BeFalse();
+        receipt.CurrentMark.Should().Be("Late");
+        receipt.CanRequest.Should().BeTrue();
+    }
+
+    /// <summary>Both surfaces read the revised total and stale evidence never reaches the save.</summary>
+    [Fact]
+    public async Task RecordTime_RecalculatesAfterAnAdministrativeCorrection()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync();
+        _fixture.Now = AfterTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var sheet = (await _fixture.GetAttendanceSheetAsync(session, day))!;
+        var enrollment = sheet.Entries.Single().EnrollmentId;
+        (await MarkAsync(session, day, enrollment, "Late")).ShouldBeSuccess();
+        var request = new AttendanceTimeRequest
+        {
+            ExpectedRevision = 0,
+            Visits = [new() { From = sheet.StartsAt.AddMinutes(20), Until = sheet.EndsAt.AddMinutes(-30) }],
+            ActualEnd = sheet.EndsAt
+        };
+
+        (await _fixture.SendAsync(new RecordAttendanceTimeCommand
+        {
+            TrainingSessionId = session,
+            TrainingOccurrenceId = day,
+            EnrollmentId = enrollment,
+            Time = request
+        })).ShouldBeSuccess();
+        (await _fixture.GetAttendanceSheetAsync(session, day))!.Entries.Single().AttendedMinutes.Should().BeNull();
+        _fixture.Now = sheet.RecordingClosesAt;
+        var correction = new CorrectAttendanceTimeRequest
+        {
+            Reason = "Verified the break",
+            Time = new AttendanceTimeRequest
+            {
+                ExpectedRevision = 1,
+                Visits = request.Visits,
+                Breaks = [new() { From = sheet.StartsAt.AddMinutes(60), Until = sheet.StartsAt.AddMinutes(75) }],
+                ActualEnd = sheet.EndsAt
+            }
+        };
+        (await _fixture.SendAsync(new CorrectAttendanceTimeCommand
+        {
+            TrainingOccurrenceId = day,
+            EnrollmentId = enrollment,
+            Time = correction
+        })).ShouldBeSuccess();
+        (await _fixture.SendAsync(new CorrectAttendanceTimeCommand
+        {
+            TrainingOccurrenceId = day,
+            EnrollmentId = enrollment,
+            Time = correction
+        }, saveFails: new InvalidOperationException())).ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        var revised = (await _fixture.GetAttendanceSheetAsync(session, day))!.Entries.Single();
+        revised.AttendedMinutes.Should().Be(115);
+        revised.Times.Select(time => time.IsAdministrative).Should().Equal(false, true);
     }
 }

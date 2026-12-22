@@ -189,7 +189,7 @@ simpler from the outside.
 | [0158](0158-speak-to-each-account-in-its-language-and-its-words.md) | Speak to each account in its language and its words | Accepted |
 | [0159](0159-change-a-password-while-signed-in-against-the-current-one.md) | Change a password while signed in, against the current one | Accepted — amended by [0160](0160-let-every-signed-in-account-change-its-own-password.md): the change is every signed-in account's, an administrator's included, behind `AccountPolicy`, at `/password` |
 | [0160](0160-let-every-signed-in-account-change-its-own-password.md) | Let every signed-in account change its own password | Accepted |
-| [0161](0161-preserve-the-enrollment-verdict-at-the-close.md) | Preserve the enrollment verdict at the close | Accepted — amended by [0165](0165-preserve-a-session-after-its-first-enrollment.md) |
+| [0161](0161-preserve-the-enrollment-verdict-at-the-close.md) | Preserve the enrollment verdict at the close | Accepted — amended by [0165](0165-preserve-a-session-after-its-first-enrollment.md) and [0192](0192-authorize-late-admission-through-a-private-invitation.md) |
 | [0162](0162-remember-a-sitting-that-began-before-a-move-or-cancellation.md) | Remember a sitting that began before a move or cancellation | Accepted |
 | [0163](0163-serialize-catalog-growth-per-trainer.md) | Serialize catalog growth per trainer | Accepted |
 | [0164](0164-distinguish-a-lost-write-from-a-failed-precondition.md) | Distinguish a lost write from a failed precondition | Accepted |
@@ -215,3 +215,4 @@ simpler from the outside.
 | [0185](0185-keep-on-each-enrollment-the-title-its-training-carried-when-the-seat-was-taken.md) | Keep on each enrollment the title its training carried when the seat was taken | Accepted — amended by [0187](0187-tell-a-participant-that-their-training-is-withheld-never-why.md): a participant now reads that the administration withholds their training, in a notice and in a word on the page this record left silent |
 | [0186](0186-treat-the-former-slot-of-a-postponed-occurrence-as-no-appointment.md) | Treat the former slot of a postponed occurrence as no appointment | Accepted |
 | [0187](0187-tell-a-participant-that-their-training-is-withheld-never-why.md) | Tell a participant that their training is withheld, never why | Accepted |
+| [0192](0192-authorize-late-admission-through-a-private-invitation.md) | Authorize late admission through a private invitation | Accepted |

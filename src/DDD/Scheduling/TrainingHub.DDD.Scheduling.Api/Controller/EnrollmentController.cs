@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using TrainingHub.DDD.Scheduling.Api.Mappings;
@@ -182,6 +183,28 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
                     : this.Problem(StatusCodes.Status400BadRequest, errors));
     }
 
+    /// <summary>Reconfirms attendance for the first class schedule the participant saw.</summary>
+    [HttpPost("{enrollmentId:guid}/reconfirm")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> ReconfirmEnrollmentAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromQuery, Required, NotEmptyIdentifier] Guid firstScheduleId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await enrollmentApplicationService.ReconfirmAsync(enrollmentId, firstScheduleId, cancellationToken);
+
+        return result.Match<ActionResult>(
+            NoContent,
+            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
+                : errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.ReconfirmationUnavailable
+                                      || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                    ? this.Problem(StatusCodes.Status409Conflict, errors)
+                    : this.Problem(StatusCodes.Status400BadRequest, errors));
+    }
+
     /// <summary>
     /// Withdraws the caller from a session, before its first occurrence starts.
     /// </summary>
@@ -253,7 +276,7 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
             EnrollmentFailure);
     }
 
-    /// <summary>Accepts a specific invitation and enrolls onsite.</summary>
+    /// <summary>Accepts a specific invitation for the seat it offers.</summary>
     [HttpPost("waiting/{trainingSessionId:guid}/{waitingEntryId:guid}/accept")]
     [ProducesResponseType(typeof(Guid), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -328,6 +351,23 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
     {
         var result = await enrollmentApplicationService.RetractAbsenceAsync(
             enrollmentId, trainingOccurrenceId, cancellationToken);
+        return result.Match<ActionResult>(NoContent, EnrollmentFailure);
+    }
+
+    /// <summary>Request review of a mark on the caller’s enrollment.</summary>
+    [HttpPost("{enrollmentId:guid}/occurrences/{trainingOccurrenceId:guid}/review")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> RequestAttendanceReviewAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [FromBody] RequestAttendanceReviewHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await enrollmentApplicationService.RequestAttendanceReviewAsync(
+            enrollmentId, trainingOccurrenceId, request.ToApplicationRequest(), cancellationToken);
         return result.Match<ActionResult>(NoContent, EnrollmentFailure);
     }
 }

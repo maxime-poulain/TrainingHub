@@ -1,3 +1,5 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Reviews;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.Reviews;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.History;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.History;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ExcludeEnrollment;
@@ -22,6 +24,8 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.G
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetSessionEvaluations;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordTime;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectTime;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordObservation;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.GetByOccurrence;
@@ -31,10 +35,12 @@ using TrainingHub.Shared.Common.Results;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.ChangeSeat;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Leave;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Reconfirm;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.OfferedSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
@@ -51,9 +57,11 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.P
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RemoveOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RescheduleOccurrence;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.InviteAfterClose;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetById;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.OfferedSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetParticipants;
@@ -296,6 +304,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             RescheduleTrainingOccurrenceCommand reschedule => await new RescheduleTrainingOccurrenceCommandHandler(
                 sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Moments.Now), unitOfWork)
                 .Handle(reschedule, CancellationToken.None),
+            InviteAfterCloseCommand invite => await new InviteAfterCloseCommandHandler(
+                sessions, caller, new FixedClock(Now), unitOfWork)
+                .Handle(invite, CancellationToken.None),
             UnpublishTrainingSessionCommand unpublish => await new UnpublishTrainingSessionCommandHandler(
                 sessions, caller, new FixedClock(Moments.Now), unitOfWork)
                 .Handle(unpublish, CancellationToken.None),
@@ -307,8 +318,14 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 .Handle(reinstate, CancellationToken.None),
             EnrollInTrainingSessionCommand enroll => await new EnrollInTrainingSessionCommandHandler(
                 sessions, new EnrollmentRepository(context), new Verification(MemberIsVerified),
-                new TrainingTitles(_trainingTitles), member, new FixedClock(Moments.Now), unitOfWork)
+                new TrainingTitles(_trainingTitles), member, new FixedClock(Now), unitOfWork)
                 .Handle(enroll, CancellationToken.None),
+            RequestAttendanceReviewCommand challenge => await new RequestAttendanceReviewCommandHandler(
+                new EnrollmentRepository(context), new AttendanceSheetRepository(context), unitOfWork, member, new FixedClock(Now))
+                .Handle(challenge, CancellationToken.None),
+            DecideAttendanceReviewCommand decision => await new DecideAttendanceReviewCommandHandler(
+                new AttendanceSheetRepository(context), unitOfWork, caller, new FixedClock(Now))
+                .Handle(decision, CancellationToken.None),
             ReportAbsenceCommand report => await new ReportAbsenceCommandHandler(
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(report, CancellationToken.None),
@@ -328,6 +345,12 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             EvaluateParticipantCommand evaluation => await new EvaluateParticipantCommandHandler(
                 sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(evaluation, CancellationToken.None),
+            RecordAttendanceTimeCommand time => await new RecordAttendanceTimeCommandHandler(
+                sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
+                .Handle(time, CancellationToken.None),
+            CorrectAttendanceTimeCommand revision => await new CorrectAttendanceTimeCommandHandler(
+                new AttendanceSheetRepository(context), unitOfWork, new SignedInMember(UserId.Generate(), null), new FixedClock(Now))
+                .Handle(revision, CancellationToken.None),
             RecordAttendanceObservationCommand observation => await new RecordAttendanceObservationCommandHandler(
                 sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(observation, CancellationToken.None),
@@ -349,6 +372,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             DeclareOccurrenceNotGivenCommand notGiven => await new DeclareOccurrenceNotGivenCommandHandler(
                 sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(notGiven, CancellationToken.None),
+            ReconfirmEnrollmentCommand reconfirm => await new ReconfirmEnrollmentCommandHandler(
+                sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
+                .Handle(reconfirm, CancellationToken.None),
             LeaveEnrollmentCommand leave => await new LeaveEnrollmentCommandHandler(
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(leave, CancellationToken.None),
@@ -652,5 +678,22 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         return await new GetPendingAbsencesByCurrentAdministratorQueryHandler(context, _accounts, new FixedClock(Now),
                 ActingForCenter ? new SignedInMember(Administrator, null, true) : new SignedInUser(Caller, CallerAccount))
             .Handle(new GetPendingAbsencesByCurrentAdministratorQuery(), CancellationToken.None);
+    }
+
+    /// <summary>Read the queue as a trainer or the administration.</summary>
+    public async Task<PagedResult<PendingReviewDto>> GetPendingReviewsAsync()
+    {
+        await using var context = _store.OpenSession();
+        return await new GetPendingReviewsByCurrentAdministratorQueryHandler(context, _accounts, new FixedClock(Now),
+                ActingForCenter ? new SignedInMember(Administrator, null, true) : new SignedInUser(Caller, CallerAccount))
+            .Handle(new GetPendingReviewsByCurrentAdministratorQuery(), CancellationToken.None);
+    }
+
+    /// <summary>Reads the trainer's private detail through its query handler.</summary>
+    public async Task<TrainingSessionDto?> SessionDetailAsync(Guid id)
+    {
+        await using var context = _store.OpenSession();
+        return await new GetTrainingSessionByIdQueryHandler(context, new SignedInUser(Caller, CallerAccount))
+            .Handle(new GetTrainingSessionByIdQuery(id), CancellationToken.None);
     }
 }

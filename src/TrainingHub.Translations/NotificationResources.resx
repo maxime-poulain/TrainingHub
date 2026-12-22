@@ -594,4 +594,22 @@
   <data name="OccurrenceRescheduledTravel" xml:space="preserve">
     <value>Check your travel time between classes. Available time / recommended time in minutes, Brussels time — {0}. Both commitments remain in place.</value>
   </data>
+  <data name="RemoteSeatOfferedSubject" xml:space="preserve">
+    <value>An invitation to attend remotely</value>
+  </data>
+  <data name="RemoteSeatOfferedBody" xml:space="preserve">
+    <value>{0} starts on {1} at {2}. The full session costs €{3} including VAT. Accept before {4} (Brussels time) to enroll remotely.</value>
+  </data>
+  <data name="ReconfirmationSubject" xml:space="preserve">
+    <value>Will you attend your upcoming session?</value>
+  </data>
+  <data name="ReconfirmationClass" xml:space="preserve">
+    <value>{0} starts on {1} at {2} (Brussels time).</value>
+  </data>
+  <data name="ReconfirmationUntitled" xml:space="preserve">
+    <value>Your session</value>
+  </data>
+  <data name="ReconfirmationAction" xml:space="preserve">
+    <value>In My enrollments, choose Reconfirm attendance to help your trainer prepare. You keep your seat even without a reply. To give it up, withdraw from the session.</value>
+  </data>
 </root>

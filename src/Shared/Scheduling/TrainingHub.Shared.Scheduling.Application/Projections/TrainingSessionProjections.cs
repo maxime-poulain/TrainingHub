@@ -22,6 +22,7 @@ public static class TrainingSessionProjections
         session => new TrainingSessionDto
         {
             Id = session.Id.Value,
+            FirstScheduleId = session.FirstScheduleId.Value,
             TrainingId = session.TrainingId.Value,
             Status = session.Status.Name,
             Occurrences = session.Occurrences

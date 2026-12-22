@@ -280,7 +280,7 @@
     <value>The evaluation window is closed for this occurrence.</value>
   </data>
   <data name="AttendanceSheet.AttendanceRequired" xml:space="preserve">
-    <value>Only participants marked present or late can be evaluated.</value>
+    <value>Mark the participant present or late before recording attendance times or an evaluation.</value>
   </data>
   <data name="Enrollment.InvalidMotive" xml:space="preserve">
     <value>Choose a listed reason for the decision.</value>
@@ -348,5 +348,24 @@
   </data>
   <data name="TrainingSession.TravelWarning" xml:space="preserve">
     <value>You may have too little time to travel. Available time / recommended time in minutes, Brussels time — {0}.</value>
+  </data>
+  <data name="TrainingSession.LateAdmissionUnavailable" xml:space="preserve">
+    <value>The minimum must have been reached at closing and the first class must still be ahead.</value>
+  </data>
+  <data name="TrainingSession.WaitingPriority" xml:space="preserve">
+    <value>Invite the next member on the waiting list first.</value>
+  </data>
+  <data name="TrainingSession.NobodyWaiting" xml:space="preserve">
+    <value>No one is waiting. Enter a member reference.</value>
+  </data>
+  <data name="AttendanceSheet.ReviewClosed" xml:space="preserve">
+    <value>The attendance review window is closed.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidReview" xml:space="preserve">
+    <value>Request a different attendance mark and check the review details.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidAttendanceTime" xml:space="preserve"><value>Check that visits and breaks are in order, within the class and in whole minutes. Enter only times already observed.</value></data>
+  <data name="Enrollment.ReconfirmationUnavailable" xml:space="preserve">
+    <value>You can no longer reconfirm this schedule. Review your enrollment.</value>
   </data>
 </root>

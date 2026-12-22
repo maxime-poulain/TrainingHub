@@ -55,6 +55,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
             "scheduling.OccurrenceReminder",
             "scheduling.AttendanceSheet",
             "scheduling.WaitingEntry",
+            "scheduling.LateApproval",
             "scheduling.TrainerReplacement",
             "scheduling.__EFMigrationsHistory");
     }

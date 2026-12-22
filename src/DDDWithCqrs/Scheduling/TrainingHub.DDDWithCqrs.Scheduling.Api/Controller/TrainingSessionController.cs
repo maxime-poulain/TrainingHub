@@ -481,6 +481,22 @@ public sealed class TrainingSessionController(
                 HttpToApplicationMappings.ToUnpublishTrainingSessionCommand(trainingSessionId), cancellationToken),
             TrainingSessionErrorCodes.NotPublished);
 
+    /// <summary>Invite a member after closing. Only the recipient can accept.</summary>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPost("{trainingSessionId:guid}/late-invitations")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> InviteAfterCloseAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [FromBody] LateInvitationHttpRequest request,
+        CancellationToken cancellationToken = default)
+        => Acted(
+            await commandDispatcher.DispatchAsync(
+                HttpToApplicationMappings.ToInviteAfterCloseCommand(trainingSessionId, request), cancellationToken),
+            TrainingSessionErrorCodes.NotPublished);
+
     /// <summary>
     /// Discards one of the caller's drafts, and gives its hours back to the trainer's calendar.
     /// </summary>

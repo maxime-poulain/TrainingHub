@@ -669,4 +669,28 @@
   <data name="ManagerLine" xml:space="preserve">
     <value>Имя и подпись ответственного лица ________________________</value>
   </data>
+  <data name="LateInvitation" xml:space="preserve">
+    <value>Пригласить после закрытия записи</value>
+  </data>
+  <data name="LateInvitationHelp" xml:space="preserve">
+    <value>На очные места приоритет у участников из списка ожидания. Для личного приглашения попросите код со страницы учётной записи участника. Принять приглашение можно в течение 24 часов до начала первого занятия.</value>
+  </data>
+  <data name="InviteNext" xml:space="preserve">
+    <value>Пригласить следующего из списка ожидания</value>
+  </data>
+  <data name="MemberReference" xml:space="preserve">
+    <value>Код участника</value>
+  </data>
+  <data name="InviteOnsite" xml:space="preserve">
+    <value>Пригласить очно</value>
+  </data>
+  <data name="InviteRemote" xml:space="preserve">
+    <value>Пригласить дистанционно</value>
+  </data>
+  <data name="InvitationRecorded" xml:space="preserve">
+    <value>Приглашение зарегистрировано. Письмо получат только участники, соответствующие условиям.</value>
+  </data>
+  <data name="ReconfirmationCounts" xml:space="preserve">
+    <value>Участие подтвердили повторно: {0}. Пока не ответили: {1}.</value>
+  </data>
 </root>

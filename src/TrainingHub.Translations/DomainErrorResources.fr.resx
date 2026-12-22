@@ -280,7 +280,7 @@
     <value>La période d’évaluation est fermée pour cette séance.</value>
   </data>
   <data name="AttendanceSheet.AttendanceRequired" xml:space="preserve">
-    <value>Seuls les participants présents ou en retard peuvent être évalués.</value>
+    <value>Indiquez que la personne est présente ou en retard avant de saisir ses horaires de présence ou son évaluation.</value>
   </data>
   <data name="Enrollment.InvalidMotive" xml:space="preserve">
     <value>Choisissez un motif dans la liste.</value>
@@ -348,5 +348,24 @@
   </data>
   <data name="TrainingSession.TravelWarning" xml:space="preserve">
     <value>Le temps de trajet risque d’être trop court. Temps disponible / temps conseillé en minutes, heure de Bruxelles — {0}.</value>
+  </data>
+  <data name="TrainingSession.LateAdmissionUnavailable" xml:space="preserve">
+    <value>Le minimum doit avoir été atteint à la clôture et le premier cours doit être à venir.</value>
+  </data>
+  <data name="TrainingSession.WaitingPriority" xml:space="preserve">
+    <value>Invitez d’abord la prochaine personne sur la liste d’attente.</value>
+  </data>
+  <data name="TrainingSession.NobodyWaiting" xml:space="preserve">
+    <value>Personne n’attend. Saisissez une référence de membre.</value>
+  </data>
+  <data name="AttendanceSheet.ReviewClosed" xml:space="preserve">
+    <value>Le délai de contestation de la présence est dépassé.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidReview" xml:space="preserve">
+    <value>Choisissez une autre présence et vérifiez les données de la demande.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidAttendanceTime" xml:space="preserve"><value>Vérifiez l’ordre des présences et des pauses pendant le cours, à la minute près. Saisissez seulement les heures déjà observées.</value></data>
+  <data name="Enrollment.ReconfirmationUnavailable" xml:space="preserve">
+    <value>Cet horaire ne peut plus être reconfirmé. Consultez votre inscription.</value>
   </data>
 </root>

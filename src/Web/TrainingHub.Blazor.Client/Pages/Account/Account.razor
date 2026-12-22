@@ -38,6 +38,9 @@
                     @(_account.EmailVerified ? L["AddressVerified"] : L["AddressNotVerified"])
                 </MudText>
 
+                <MudText Typo="Typo.subtitle2">@L["InvitationReference"]</MudText>
+                <MudText Typo="Typo.body1" Class="th-invitation-reference">@_account.Id</MudText>
+
                 @if (_account.IsTrainer)
                 {
                     <MudLink Href="/profile" Class="th-account-profile">@L["OpenTrainerProfile"]</MudLink>
