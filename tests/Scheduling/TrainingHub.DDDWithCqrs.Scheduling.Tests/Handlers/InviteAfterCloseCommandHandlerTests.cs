@@ -3,6 +3,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.InviteAfterClose;
 using TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
 using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using Xunit;
@@ -40,6 +41,7 @@ public sealed class InviteAfterCloseCommandHandlerTests
         fixture.Now = (await fixture.ReadSessionAsync(id))!.EnrollmentPeriod!.ClosesAt;
         var request = new InviteAfterCloseCommand { TrainingSessionId = id, MemberId = fixture.Member.Value, Remote = true };
         (await fixture.SendAsync(request)).ShouldBeSuccess();
+        (await fixture.SendAsync(request)).ShouldContainError(TrainingSessionErrorCodes.AlreadyInvited);
         var invited = (await fixture.ReadSessionAsync(id))!;
         invited.Occupancy.Total.Should().Be(4);
         var offer = invited.LateApprovals.Should().ContainSingle().Which;

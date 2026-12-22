@@ -32,6 +32,7 @@ public sealed partial class TrainingSession
             .Bind(EnsureItTakesNewParticipants)
             .Bind(() => EnsureLateAdmission(now))
             .Bind(() => EnsureTheSeatIsOffered(choice))
+            .Bind(() => EnsureNotAlreadyInvited(member, now))
             .Bind(() => EnsureRoomForEveryOccurrence(choice, now))
             .Bind(() => InviteNext(member, choice, now));
     }
@@ -42,6 +43,13 @@ public sealed partial class TrainingSession
             ? Result.Success()
             : Result.Failure(TrainingSessionErrorCodes.LateAdmissionUnavailable,
                 "Late admission requires a successful close and a future start.");
+
+    // Asked before the room, because the member's own invitation may hold its last seat. The next
+    // waiting request never holds one, so an invitation naming nobody has nothing to check.
+    private Result EnsureNotAlreadyInvited(UserId? member, DateTimeOffset now)
+        => member is not null && _waitingEntries.Exists(entry => entry.Member == member && entry.ExpiresAt > now)
+            ? Result.Failure(TrainingSessionErrorCodes.AlreadyInvited, "This member already holds an invitation.")
+            : Result.Success();
 
     private Result InviteNext(UserId? member, DeliveryChoice choice, DateTimeOffset now)
     {
@@ -59,11 +67,6 @@ public sealed partial class TrainingSession
         if (recipient is null)
         {
             return Result.Failure(TrainingSessionErrorCodes.NobodyWaiting, "Nobody is waiting.");
-        }
-
-        if (_waitingEntries.Exists(entry => entry.Member == recipient && entry.ExpiresAt > now))
-        {
-            return Result.Failure(TrainingSessionErrorCodes.SeatsExhausted, "This member already has a reservation.");
         }
 
         var start = FirstScheduledStart!.Value;

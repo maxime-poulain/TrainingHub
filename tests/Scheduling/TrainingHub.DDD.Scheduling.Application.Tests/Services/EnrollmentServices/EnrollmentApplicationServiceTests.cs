@@ -1262,7 +1262,7 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
             saveFails: new InvalidOperationException())).ShouldContainError(EnrollmentErrorCodes.ReconfirmationUnavailable);
         (await _fixture.RunAsMemberAsync(service => service.ReconfirmAsync(enrollment.Id, revision),
             saveFails: new ConcurrencyConflictException("Session changed.", new InvalidOperationException())))
-            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+            .ShouldContainError(EnrollmentErrorCodes.ReconfirmationOutdated);
         (await _fixture.ReadBackAsync(session.Id)).PendingCount.Should().Be(1);
 
         (await _fixture.RunAsMemberAsync(service => service.ReconfirmAsync(enrollment.Id, revision))).ShouldBeSuccess();

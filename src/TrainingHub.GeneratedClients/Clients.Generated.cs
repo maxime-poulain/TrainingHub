@@ -25234,6 +25234,13 @@ namespace TrainingHub.GeneratedClients
         [System.Text.Json.Serialization.JsonPropertyName("overlaps")]
         public bool Overlaps { get; set; } = default!;
 
+        /// <summary>
+        /// Less than an hour separates this class from the commitment before or after it, held at another
+        /// <br/>address. Neither address is named.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("shortTrip")]
+        public bool ShortTrip { get; set; } = default!;
+
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
         [System.Text.Json.Serialization.JsonExtensionData]

@@ -13,7 +13,7 @@ using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 
-/// <summary>Merge attendance and teaching before paging so overlaps survive page boundaries.</summary>
+/// <summary>Merge attendance and teaching before paging so overlaps and short trips survive page boundaries.</summary>
 public sealed class PersonalCalendarQuery(
     SchedulingDbContext context, ITrainingTitleQuery titles, TimeProvider clock)
     : IPersonalCalendarQuery
@@ -53,6 +53,7 @@ public sealed class PersonalCalendarQuery(
 
         var entries = slots.SelectMany(slot => slot.For(enrollments.GetValueOrDefault(slot.Session), trainer))
             .OrderBy(item => item.StartsAt ?? DateTimeOffset.MaxValue)
+            .ThenBy(item => item.EndsAt)
             .ThenBy(item => item.TrainingOccurrenceId)
             .ThenBy(item => item.EnrollmentId)
             .ToList();
@@ -64,6 +65,7 @@ public sealed class PersonalCalendarQuery(
         }
 
         MarkOverlaps(entries);
+        MarkShortTrips(entries, slots.ToDictionary(slot => slot.Occurrence.Id.Value));
         var page = entries.Skip((int)offset).Take(paging.PageSize).ToList();
         var trainings = slots.DistinctBy(slot => slot.Session).ToDictionary(slot => slot.Session.Value, slot => slot.Training.Value);
         var names = await titles.FindTitlesAsync([.. page.Select(item => trainings[item.TrainingSessionId]).Distinct()], cancellationToken);
@@ -93,11 +95,33 @@ public sealed class PersonalCalendarQuery(
         }
     }
 
+    // The enrollment warning's own rule, over the same order (ENR-60, USR-17).
+    private static void MarkShortTrips(List<PersonalCalendarEntryDto> entries, Dictionary<Guid, Slot> slots)
+    {
+        for (var index = 1; index < entries.Count && entries[index].StartsAt.HasValue; index++)
+        {
+            if (MemberCommitments.IsShortTrip(Held(entries[index - 1]), Held(entries[index])))
+            {
+                entries[index - 1] = entries[index - 1] with { ShortTrip = true };
+                entries[index] = entries[index] with { ShortTrip = true };
+            }
+        }
+
+        (OccurrenceSchedule Schedule, TrainingLocation? Location) Held(PersonalCalendarEntryDto entry)
+        {
+            var slot = slots[entry.TrainingOccurrenceId];
+            return (slot.Occurrence.Schedule, entry.Seat == DeliveryChoice.Remote.Name ? null : slot.Location);
+        }
+    }
+
     private sealed record Slot(
         TrainingSessionId Session, TrainingId Training, TrainerId Responsible, DeliveryConfiguration? Delivery,
         SessionCancellation? Cancellation, TrainingOccurrence Occurrence,
         bool Pending, DateTimeOffset Start, DateTimeOffset End)
     {
+        // An occurrence held elsewhere takes its members and its trainer there (ADR 0195).
+        public TrainingLocation? Location => Delivery?.At(Occurrence.ReplacementVenue).Location;
+
         public IEnumerable<PersonalCalendarEntryDto> For(Enrollment? enrollment, TrainerId? trainer)
         {
             if (Cancellation is not null && (Pending || Start >= Cancellation.CanceledAt))
@@ -130,11 +154,12 @@ public sealed class PersonalCalendarQuery(
                 Role: enrollment is null ? "Trainer" : "Participant",
                 Seat: seat?.Name,
                 Mode: Delivery?.Mode.Name,
-                City: seat == DeliveryChoice.Remote ? null : Delivery?.At(Occurrence.ReplacementVenue).Location?.Address.City,
+                City: seat == DeliveryChoice.Remote ? null : Location?.Address.City,
                 IsReplacement: Occurrence.ReplacementTrainerId is not null,
                 StartsAt: Pending ? null : Start,
                 EndsAt: Pending ? null : End,
-                Overlaps: false);
+                Overlaps: false,
+                ShortTrip: false);
         }
     }
 }

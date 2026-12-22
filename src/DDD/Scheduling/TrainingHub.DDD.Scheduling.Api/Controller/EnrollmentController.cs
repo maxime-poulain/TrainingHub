@@ -233,7 +233,7 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
             NoContent,
             errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
                 : errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.ReconfirmationUnavailable
-                                      || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                                      || error.ErrorCode == EnrollmentErrorCodes.ReconfirmationOutdated)
                     ? this.Problem(StatusCodes.Status409Conflict, errors)
                     : this.Problem(StatusCodes.Status400BadRequest, errors));
     }
@@ -330,6 +330,11 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
     }
 
     /// <summary>Gets the caller’s active request and deadline.</summary>
+    /// <returns>
+    /// 200 OK with the request, including one that keeps its priority after enrollment closed.
+    /// 404 Not Found when the caller has none, naming <c>TrainingSession.EnrollmentClosed</c> once no
+    /// request can be made.
+    /// </returns>
     [HttpGet("waiting/{trainingSessionId:guid}")]
     [ProducesResponseType(typeof(WaitingEntryHttpResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -338,8 +343,16 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
         [NotEmptyIdentifier] Guid trainingSessionId,
         CancellationToken cancellationToken = default)
     {
-        var entry = await enrollmentApplicationService.GetWaitingEntryAsync(trainingSessionId, cancellationToken);
-        return entry is null ? NotFound() : Ok(entry.ToHttp());
+        var waitingList = await enrollmentApplicationService.GetWaitingEntryAsync(trainingSessionId, cancellationToken);
+        if (waitingList.Entry is { } entry)
+        {
+            return Ok(entry.ToHttp());
+        }
+
+        return waitingList.EnrollmentClosed
+            ? this.Problem(StatusCodes.Status404NotFound,
+                [new Error(TrainingSessionErrorCodes.EnrollmentClosed, "Enrollment has closed.")])
+            : NotFound();
     }
 
     private ActionResult EnrollmentFailure(IReadOnlyErrorCollection errors)

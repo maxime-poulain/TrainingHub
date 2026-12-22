@@ -141,6 +141,9 @@
   <data name="Overlap" xml:space="preserve">
     <value>Ce cours chevauche un autre engagement.</value>
   </data>
+  <data name="ShortTrip" xml:space="preserve">
+    <value>Moins de 60 minutes de trajet entre ce cours et le précédent ou le suivant.</value>
+  </data>
   <data name="InvalidRange" xml:space="preserve">
     <value>Choisissez une date de fin égale ou postérieure à la date de début.</value>
   </data>

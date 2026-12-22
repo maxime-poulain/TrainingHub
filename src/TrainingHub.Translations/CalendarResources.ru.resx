@@ -141,6 +141,9 @@
   <data name="Overlap" xml:space="preserve">
     <value>Это занятие совпадает по времени с другим.</value>
   </data>
+  <data name="ShortTrip" xml:space="preserve">
+    <value>Меньше 60 минут на дорогу между этим занятием и предыдущим или следующим.</value>
+  </data>
   <data name="InvalidRange" xml:space="preserve">
     <value>Дата окончания не может быть раньше даты начала.</value>
   </data>

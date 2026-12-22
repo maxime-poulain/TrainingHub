@@ -89,4 +89,7 @@ public static class EnrollmentErrorCodes
 
     /// <summary>No current schedule can receive this reply.</summary>
     public static readonly ErrorCode ReconfirmationUnavailable = new("Enrollment.ReconfirmationUnavailable");
+
+    /// <summary>The session or the enrollment changed while the participant was reconfirming.</summary>
+    public static readonly ErrorCode ReconfirmationOutdated = new("Enrollment.ReconfirmationOutdated");
 }

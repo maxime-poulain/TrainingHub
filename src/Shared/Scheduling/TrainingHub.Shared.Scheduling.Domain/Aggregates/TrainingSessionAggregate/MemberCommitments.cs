@@ -32,6 +32,17 @@ public static class MemberCommitments
     /// <summary>The time to allow between different physical addresses.</summary>
     public const int TravelMinutes = 60;
 
+    /// <summary>
+    /// Whether too little time separates two consecutive commitments held at different addresses. An
+    /// overlap is not a trip, and a remote class is held nowhere.
+    /// </summary>
+    public static bool IsShortTrip(
+        (OccurrenceSchedule Schedule, TrainingLocation? Location) earlier,
+        (OccurrenceSchedule Schedule, TrainingLocation? Location) later)
+        => earlier.Location is not null && later.Location is not null
+            && earlier.Location.Address != later.Location.Address
+            && (later.Schedule.StartsAt - earlier.Schedule.EndsAt).TotalMinutes is >= 0 and < TravelMinutes;
+
     /// <summary>Check all overlaps first. Only the exact set of short trips shown can be accepted.</summary>
     public static Result CheckAttendance(
         IEnumerable<(OccurrenceSchedule Schedule, TrainingLocation? Location)> requested,
@@ -67,17 +78,12 @@ public static class MemberCommitments
         {
             var (earlier, from, addedEarlier) = itinerary[index - 1];
             var (later, to, addedLater) = itinerary[index];
-            if (addedEarlier == addedLater || from is null
-                || to is null || from.Address == to.Address)
+            if (addedEarlier != addedLater && from is not null && to is not null
+                && IsShortTrip((earlier, from), (later, to)))
             {
-                continue;
-            }
-
-            var end = earlier.EndsAt;
-            var start = later.StartsAt;
-            var minutes = (start - end).TotalMinutes;
-            if (minutes is >= 0 and < TravelMinutes)
-            {
+                var end = earlier.EndsAt;
+                var start = later.StartsAt;
+                var minutes = (start - end).TotalMinutes;
                 trips.Add(FormattableString.Invariant(
                     $"{Place(from)} {BrusselsTime.Local(end):yyyy-MM-dd HH:mm:ss.FFFFFFF zzz} → {Place(to)} {BrusselsTime.Local(start):yyyy-MM-dd HH:mm:ss.FFFFFFF zzz} · {minutes:0.##}/{TravelMinutes} min"));
             }

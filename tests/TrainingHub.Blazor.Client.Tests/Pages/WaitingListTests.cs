@@ -87,6 +87,65 @@ public sealed class WaitingListTests : ComponentTest
         page.WaitForAssertion(() => _client.Verify(client => client.AcceptSeatOfferAsync(_session, _entry.Id, null, "second"), Times.Once));
     }
 
+    /// <summary>Once enrollment is closed there is nothing to join, whether or not a request was left.</summary>
+    [Fact]
+    public void ClosedEnrollment_NeverOffersToJoin()
+    {
+        _client.Setup(client => client.GetWaitingEntryAsync(_session)).ThrowsAsync(ApiExceptions.EnrollmentClosed());
+
+        var page = Render<WaitingList>(parameters => parameters.Add(component => component.TrainingSessionId, _session));
+
+        page.Find(".th-waiting-notice").TextContent.Should().Contain("Enrollment has closed.");
+        page.FindAll(".th-join-list, .th-leave-list, .th-accept-offer").Should().BeEmpty();
+    }
+
+    /// <summary>Without a request, joining is offered while enrollment is open.</summary>
+    [Fact]
+    public void OpenEnrollment_OffersToJoin()
+    {
+        _client.Setup(client => client.GetWaitingEntryAsync(_session)).ThrowsAsync(ApiExceptions.NotFound());
+
+        var page = Render<WaitingList>(parameters => parameters.Add(component => component.TrainingSessionId, _session));
+
+        page.FindAll(".th-join-list").Should().ContainSingle();
+        page.FindAll(".th-waiting-notice").Should().BeEmpty();
+    }
+
+    /// <summary>Declining a late invitation, or leaving a request kept at the close, leads to no new request.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void LeavingAfterTheClose_DoesNotOfferToJoinAgain(bool invited)
+    {
+        _entry.LateInvitation = invited;
+        _entry.ExpiresAt = invited ? _entry.ExpiresAt : null;
+        _client.SetupSequence(client => client.GetWaitingEntryAsync(_session))
+            .ReturnsAsync(_entry).ThrowsAsync(ApiExceptions.EnrollmentClosed());
+        var page = Render<WaitingList>(parameters => parameters.Add(component => component.TrainingSessionId, _session));
+
+        page.Find(".th-leave-list").Click();
+
+        page.WaitForAssertion(() => page.FindAll(".th-leave-list").Should().BeEmpty());
+        page.FindAll(".th-join-list").Should().BeEmpty();
+        _client.Verify(client => client.LeaveWaitingListAsync(_session, _entry.Id), Times.Once);
+    }
+
+    /// <summary>A reload that fails says nothing about the invitation, which may still stand.</summary>
+    [Fact]
+    public void RefusedAcceptance_ThenAFailedReload_ReportsTheFailure()
+    {
+        _client.SetupSequence(client => client.GetWaitingEntryAsync(_session))
+            .ReturnsAsync(_entry).ThrowsAsync(ApiExceptions.Unreachable());
+        _client.Setup(client => client.AcceptSeatOfferAsync(_session, _entry.Id, null, null))
+            .ThrowsAsync(ApiExceptions.Unreachable());
+        var page = Render<WaitingList>(parameters => parameters.Add(component => component.TrainingSessionId, _session));
+
+        page.Find(".th-accept-offer").Click();
+
+        page.WaitForAssertion(() => page.Find(".th-waiting-notice").TextContent.Should().Contain("Unable to update the waiting list."));
+        page.FindAll(".th-join-list, .th-accept-offer").Should().BeEmpty();
+    }
+
     /// <summary>Waiting without a reservation never offers acceptance.</summary>
     [Fact]
     public void Waiting_CanLeaveButCannotAccept()

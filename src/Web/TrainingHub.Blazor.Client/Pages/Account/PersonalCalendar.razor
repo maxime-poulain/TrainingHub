@@ -94,6 +94,10 @@
                             {
                                 <MudAlert Severity="Severity.Warning" Class="mt-3 th-commitment-overlap">@L["Overlap"]</MudAlert>
                             }
+                            @if (entry.ShortTrip)
+                            {
+                                <MudAlert Severity="Severity.Warning" Class="mt-3 th-commitment-travel">@L["ShortTrip"]</MudAlert>
+                            }
                         </MudPaper>
                     }
                 }

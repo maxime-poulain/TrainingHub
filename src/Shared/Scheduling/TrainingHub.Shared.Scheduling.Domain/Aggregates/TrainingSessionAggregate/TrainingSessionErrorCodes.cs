@@ -216,6 +216,9 @@ public static class TrainingSessionErrorCodes
     /// <summary>Former waiting members must be invited in order before a named member.</summary>
     public static readonly ErrorCode WaitingPriority = new("TrainingSession.WaitingPriority");
 
+    /// <summary>The member already holds a live invitation to this session.</summary>
+    public static readonly ErrorCode AlreadyInvited = new("TrainingSession.AlreadyInvited");
+
     /// <summary>There are no more members waiting for an invitation.</summary>
     public static readonly ErrorCode NobodyWaiting = new("TrainingSession.NobodyWaiting");
 

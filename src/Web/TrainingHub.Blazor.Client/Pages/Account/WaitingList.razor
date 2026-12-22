@@ -47,7 +47,7 @@
                 @(entry.ExpiresAt.HasValue ? L["DeclineOffer"] : L["LeaveWaitingList"])
             </MudButton>
         }
-        else if (WaitingEntryId is null && !_failed)
+        else if (WaitingEntryId is null && !_failed && !_closed)
         {
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="JoinAsync" Class="th-join-list">
                 @L["JoinWaitingList"]
@@ -76,6 +76,7 @@
     private WaitingEntryHttpResponse? _entry;
     private bool _busy;
     private bool _failed;
+    private bool _closed;
     private string? _notice;
 
     /// <inheritdoc />
@@ -97,10 +98,17 @@
         _busy = true;
         _entry = null;
         _failed = false;
+        _closed = false;
         _notice = null;
         try
         {
             _entry = await EnrollmentClient.GetWaitingEntryAsync(TrainingSessionId);
+        }
+        catch (ApiException<ProblemDetails> exception) when (ProblemDetailsMessages.Names(exception.Result, "TrainingSession.EnrollmentClosed"))
+        {
+            // No current request, and none can be made anymore.
+            _closed = true;
+            _notice = ProblemDetailsMessages.Read(exception.Result, L["WaitingFailed"]).First();
         }
         catch (ApiException exception) when (exception.StatusCode == 404)
         {
@@ -156,6 +164,12 @@
         catch (ApiException exception)
         {
             await ReadAsync();
+            if (accepting && _failed)
+            {
+                // The invitation may still stand: say only that the page could not check it.
+                return;
+            }
+
             if (accepting && (_entry?.ExpiresAt is null || WaitingEntryId.HasValue && _entry.Id != WaitingEntryId))
             {
                 _notice = L["OfferExpired"];

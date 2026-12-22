@@ -1,6 +1,6 @@
 # 0169 — Correct recorded attendance from administration
 
-- **Status:** Accepted — amended by [0170](0170-expire-participant-data-by-purpose.md) for participant retention
+- **Status:** Accepted — amended by [0170](0170-expire-participant-data-by-purpose.md) for participant retention; amended by [0198](0198-let-an-accepted-review-supply-the-mark-nobody-recorded.md): an accepted review supplies a missing mark once the trainer's window has closed
 - **Amends:** [0146](0146-let-only-the-trainer-take-the-attendance-sheet.md), [0168](0168-keep-attendance-corrections-for-each-occurrence.md)
 - **Date:** 2026-12-20
 

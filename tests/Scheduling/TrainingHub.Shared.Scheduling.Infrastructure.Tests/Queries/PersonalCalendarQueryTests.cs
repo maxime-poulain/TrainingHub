@@ -11,6 +11,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Queries;
@@ -76,6 +77,67 @@ public class PersonalCalendarQueryTests
         pending.StartsAt.Should().BeNull();
         pending.EndsAt.Should().BeNull();
         read.ChangeTracker.Entries().Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// The journeys of a day follow the place of each class, not that of its session, and only the
+    /// two classes a short one separates are flagged, whichever page they fall on.
+    /// </summary>
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(59, true)]
+    [InlineData(60, false)]
+    public async Task AShortTrip_IsFlaggedApartFromOverlaps_FromTheReplacementVenue(int gap, bool shortTrip)
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var member = UserId.Generate();
+        var (attended, first) = Sessions.PublishedOverTwoDays();
+        var (taught, second) = Sessions.ReadyDraft(schedule: StartingAfter(Moments.ScheduleIn(30), gap));
+        taught.PublishOnOffer(second, Moments.Now).ShouldBeSuccess();
+        var enrollment = PublishedSessions.Enroll(attended, member);
+        var day = attended.Occurrences.MinBy(item => item.Schedule.StartsAt)!;
+
+        await using var write = store.OpenSession();
+        write.TrainerCalendars.AddRange(first, second);
+        write.TrainingSessions.AddRange(attended, taught);
+        write.Enrollments.Add(enrollment);
+        await write.SaveChangesAsync();
+        await using var read = store.OpenSession();
+        var (query, user) = CalendarOf(read, member, taught.TrainerId);
+
+        (await ReadAsync(query, user, new())).Items.Should().OnlyContain(item => !item.ShortTrip, "both classes share an address");
+
+        TrainingSessionPlanningDomainService.ChangeVenue(attended, first, day.Id, Deliveries.Elsewhere(),
+            Deliveries.BurstPipe(), Cancellations.Trainer, Moments.Now).ShouldBeSuccess();
+        await write.SaveChangesAsync();
+
+        var page = await ReadAsync(query, user, new());
+        page.Items.Select(item => item.ShortTrip).Should().Equal(shortTrip, shortTrip, false);
+        page.Items.Should().OnlyContain(item => !item.Overlaps);
+        (await ReadAsync(query, user, new() { Page = 2, PageSize = 1 })).Items.Single().Should().Be(page.Items[1]);
+
+        EnrollmentDomainService.ChangeSeat(attended, enrollment, day.Id, DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
+        await write.SaveChangesAsync();
+        (await ReadAsync(query, user, new())).Items.Should().OnlyContain(item => !item.ShortTrip, "nobody travels to a remote class");
+    }
+
+    private static OccurrenceSchedule StartingAfter(OccurrenceSchedule previous, int minutes)
+    {
+        var start = previous.EndsAt.AddMinutes(minutes);
+        return OccurrenceSchedule.Create(start, start.AddHours(2)).ShouldBeSuccess();
+    }
+
+    private static (PersonalCalendarQuery Query, ICurrentUserService User) CalendarOf(
+        SchedulingDbContext read, UserId member, TrainerId trainer)
+    {
+        var user = new Mock<ICurrentUserService>();
+        user.SetupGet(item => item.UserId).Returns(member.Value);
+        user.SetupGet(item => item.IsTrainer).Returns(true);
+        user.SetupGet(item => item.TrainerId).Returns(trainer.Value);
+        var titles = new Mock<ITrainingTitleQuery>();
+        titles.Setup(item => item.FindTitlesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, string>());
+        return (new PersonalCalendarQuery(read, titles.Object, new ManualClock(Moments.Now)), user.Object);
     }
 
     /// <summary>An invitation changes neither calendar until the candidate accepts.</summary>

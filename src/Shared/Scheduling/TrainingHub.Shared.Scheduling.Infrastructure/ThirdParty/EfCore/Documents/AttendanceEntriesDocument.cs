@@ -50,7 +50,7 @@ internal static class AttendanceEntriesDocument
 
     private static AttendanceCorrection ReadCorrection(StoredCorrection change)
         => StoredValue.Read(AttendanceCorrection.Restore(
-            StoredValue.Read(AttendanceMark.Take(change.PreviousMark), Column),
+            StoredValue.Read(AttendanceMark.Parse(change.PreviousMark), Column),
             StoredValue.Read(AttendanceMark.Take(change.NewMark), Column),
             UserId.Create(change.Author),
             change.CorrectedAt, change.IsAdministrative,

@@ -26,6 +26,13 @@ public static class ProblemDetailsMessages
     public static IEnumerable<string> Read(ProblemDetails problem, string fallback) =>
         ReadByItem(problem, fallback).Select(error => error.Message);
 
+    // A page branches on the stable code of a refusal, never on its translated sentence.
+    internal static bool Names(ProblemDetails problem, string errorCode) =>
+        problem.AdditionalProperties.TryGetValue("domainErrors", out var extension)
+        && extension is JsonElement { ValueKind: JsonValueKind.Array } errors
+        && errors.EnumerateArray().Any(error => error.ValueKind == JsonValueKind.Object
+            && error.TryGetProperty("errorCode", out var code) && code.ValueEquals(errorCode));
+
     // Batch operations keep the request order so an indexed refusal can stay beside its input.
     // A session-wide error is still shown even when a particular date was also refused.
     internal static IEnumerable<(int? ItemIndex, string Message)> ReadByItem(ProblemDetails problem, string fallback)

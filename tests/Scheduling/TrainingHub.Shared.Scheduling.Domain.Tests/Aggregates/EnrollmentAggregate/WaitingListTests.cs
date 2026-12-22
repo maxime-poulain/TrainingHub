@@ -320,6 +320,31 @@ public sealed class WaitingListTests
         session.WaitingEntries.Single().ExpiresAt.Should().NotBeNull();
     }
 
+    /// <summary>A second invitation says so, whether or not the first one holds the last seat.</summary>
+    [Theory]
+    [InlineData("Onsite")]
+    [InlineData("Remote")]
+    public async Task InviteAfterClose_AMemberAlreadyInvited_IsNamedAsSuch(string seat)
+    {
+        var (session, participant, _) = await FullSessionAsync();
+        var now = session.EnrollmentPeriod!.ClosesAt;
+        EnrollmentDomainService.Withdraw(session, participant, now).ShouldBeSuccess();
+        session.InviteAfterClose(null, DeliveryChoice.Onsite, now).ShouldBeSuccess();
+        var member = NewMember();
+        session.InviteAfterClose(member, DeliveryChoice.Remote, now).ShouldBeSuccess();
+        session.ClearDomainEvents();
+
+        foreach (var invited in new[] { First, member })
+        {
+            session.InviteAfterClose(invited, DeliveryChoice.Create(seat).ShouldBeSuccess(), now)
+                .ShouldContainError(TrainingSessionErrorCodes.AlreadyInvited);
+        }
+
+        session.LateApprovals.Should().HaveCount(2);
+        session.DomainEvents.Should().BeEmpty();
+        session.InviteAfterClose(member, DeliveryChoice.Remote, now.AddHours(24)).ShouldBeSuccess();
+    }
+
     /// <summary>The minimum is never reached through invitations. Cancellation is final.</summary>
     [Fact]
     public void InviteAfterClose_BelowMinimumRefusesBeforeAndAfterSettlement()
