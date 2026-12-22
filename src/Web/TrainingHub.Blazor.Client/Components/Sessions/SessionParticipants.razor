@@ -56,6 +56,10 @@
                         {
                             <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-participant-day-seat">@occurrenceSeat</MudText>
                         }
+                        @foreach (var declined in DeclinedBy(context))
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-participant-day-declined">@declined</MudText>
+                        }
                     </div>
                 </MudTd>
                 <MudTd DataLabel="@L["EnrolledOnHeader"]" Class="th-participant-enrolled">@SessionTimes.Day(context.EnrolledAt)</MudTd>
@@ -322,4 +326,10 @@
         select changed.Seat == Remote
             ? L["SeatRemoteOn", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt)].Value
             : L["SeatOnsiteOn", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt)].Value;
+
+    // The moved classes this participant declined: nobody expects them there (ADR 0196).
+    private IEnumerable<string> DeclinedBy(SessionParticipantHttpResponse participant) =>
+        from occurrence in Occurrences.OrderBy(occurrence => occurrence.StartsAt)
+        where participant.DeclinedOccurrences.Contains(occurrence.Id)
+        select L["DeclinedOn", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt)].Value;
 }

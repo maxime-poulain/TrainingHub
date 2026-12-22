@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Application.Notifications;
@@ -60,11 +61,13 @@ public sealed class ParticipantNoticeTests
     {
         var member = Guid.CreateVersion7();
         var other = Guid.CreateVersion7();
-        Holding(
-            new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr") { AccountId = member },
-            new ParticipantAccountDto("grace@example.org", null, null, null) { AccountId = other },
-            new ParticipantAccountDto("gone@example.org", null, null, "ru") { CanceledEnrollmentId = Guid.CreateVersion7() });
         var move = Rescheduled(1);
+        _accounts.Setup(query => query.GetForRescheduleAsync(_sessionId, move.TrainingOccurrenceId, CancellationToken.None))
+            .ReturnsAsync(
+            [
+                new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr") { AccountId = member },
+                new ParticipantAccountDto("grace@example.org", null, null, null) { AccountId = other }
+            ]);
         _composer.Setup(composer => composer.RescheduleText("fr", move.PreviousStartsAt, move.NewStartsAt))
             .Returns("notice fr");
         _composer.Setup(composer => composer.RescheduleText(null, move.PreviousStartsAt, move.NewStartsAt))
@@ -174,6 +177,105 @@ public sealed class ParticipantNoticeTests
 
         _sender.VerifyNoOtherCalls();
         sms.VerifyNoOtherCalls();
+    }
+
+    /// <summary>
+    /// NOT-36. A class called off reaches its participants by email and by text, then both trainers
+    /// it concerns. Nobody left to tell, on either side, is no failure.
+    /// </summary>
+    [Fact]
+    public async Task ACanceledClass_IsToldToItsParticipantsAndToBothTrainers()
+    {
+        var member = Guid.CreateVersion7();
+        var fact = new TrainingOccurrenceCanceledIntegrationEvent(_sessionId, Guid.CreateVersion7(), Guid.CreateVersion7(),
+            Guid.CreateVersion7(), Guid.CreateVersion7(), "VenueUnavailable", DateTimeOffset.UnixEpoch);
+        var titles = new Mock<ITrainingTitleQuery>();
+        titles.Setup(query => query.FindTitlesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), CancellationToken.None))
+            .ReturnsAsync(new Dictionary<Guid, string> { [fact.TrainingId] = "C#" });
+        var trainers = new Mock<ITrainerAccountQuery>();
+        trainers.Setup(query => query.GetByTrainerIdAsync(fact.AssignedTrainerId, CancellationToken.None))
+            .ReturnsAsync(new TrainerAccountDto("grace@example.org", "Grace", "Hopper", "ru"));
+        _composer.Setup(composer => composer.OccurrenceCanceled("fr", "Ada Lovelace", "C#", fact.StartsAt, fact.Cause))
+            .Returns(new Notification("subject", "body"));
+        _composer.Setup(composer => composer.OccurrenceCanceledText("fr", "C#", fact.StartsAt)).Returns("notice");
+        _composer.Setup(composer => composer.OccurrenceCanceledForItsTrainer("ru", "Grace Hopper", "C#", fact.StartsAt, fact.Cause))
+            .Returns(new Notification("trainer", "freed"));
+        var sms = new Mock<ISmsSender>();
+        var read = _accounts.SetupSequence(query => query.GetForOccurrenceCancellationAsync(
+            _sessionId, fact.TrainingOccurrenceId, CancellationToken.None));
+        foreach (var _ in new[] { "email", "text" })
+        {
+            read = read.ReturnsAsync([new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr") { AccountId = member }]);
+        }
+
+        read.ReturnsAsync([]).ReturnsAsync([]);
+
+        for (var delivery = 0; delivery < 2; delivery++)
+        {
+            await new NotifyParticipantsWhenTrainingOccurrenceCanceledIntegrationEventHandler(
+                _accounts.Object, titles.Object, _composer.Object, _sender.Object).HandleAsync(fact, CancellationToken.None);
+            await new TextParticipantsWhenTrainingOccurrenceCanceledIntegrationEventHandler(
+                _accounts.Object, titles.Object, _composer.Object, sms.Object).HandleAsync(fact, CancellationToken.None);
+        }
+
+        await new NotifyTrainersWhenTrainingOccurrenceCanceledIntegrationEventHandler(trainers.Object, titles.Object,
+                _composer.Object, _sender.Object, NullLogger<NotifyTrainersWhenTrainingOccurrenceCanceledIntegrationEventHandler>.Instance)
+            .HandleAsync(fact, CancellationToken.None);
+
+        _sender.Verify(sender => sender.SendAsync(new EmailMessage("ada@example.org", "subject", "body"), CancellationToken.None), Times.Once);
+        _sender.Verify(sender => sender.SendAsync(new EmailMessage("grace@example.org", "trainer", "freed"), CancellationToken.None), Times.Once);
+        _sender.VerifyNoOtherCalls();
+        sms.Verify(sender => sender.SendAsync(member, "notice", CancellationToken.None), Times.Once);
+        sms.VerifyNoOtherCalls();
+        trainers.Verify(query => query.GetByTrainerIdAsync(fact.TrainerId, CancellationToken.None), Times.Once);
+    }
+
+    /// <summary>
+    /// NOT-30. A move reaches each participant expected in the room, with their own journey, and both
+    /// trainers; once a later move replaced it, or the class started, nobody is written to.
+    /// </summary>
+    [Fact]
+    public async Task AMovedClass_IsToldToItsOnsiteParticipantsAndToBothTrainers()
+    {
+        var member = Guid.CreateVersion7();
+        var fact = new TrainingOccurrenceVenueChangedIntegrationEvent(_sessionId, Guid.CreateVersion7(), Guid.CreateVersion7(),
+            Guid.CreateVersion7(), Guid.CreateVersion7(), DateTimeOffset.UnixEpoch);
+        var moved = new MovedClassNotice(new NoticeSchedule(DateTimeOffset.UnixEpoch.AddDays(1), DateTimeOffset.UnixEpoch.AddDays(1).AddHours(2)),
+            new AccessNotice("Annex", "Rue Haute 3", "1000", "Brussels", null, null, null));
+        var titles = new Mock<ITrainingTitleQuery>();
+        titles.Setup(query => query.FindTitlesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), CancellationToken.None))
+            .ReturnsAsync(new Dictionary<Guid, string> { [fact.TrainingId] = "C#" });
+        var trainers = new Mock<ITrainerAccountQuery>();
+        trainers.Setup(query => query.GetByTrainerIdAsync(fact.AssignedTrainerId, CancellationToken.None))
+            .ReturnsAsync(new TrainerAccountDto("grace@example.org", "Grace", "Hopper", "ru"));
+        _accounts.SetupSequence(query => query.GetForVenueChangeAsync(
+                _sessionId, fact.TrainingOccurrenceId, fact.ChangedAt, CancellationToken.None))
+            .ReturnsAsync(new VenueChangeRecipientsDto(moved, true,
+                [new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr") { AccountId = member }]))
+            .ReturnsAsync(new VenueChangeRecipientsDto(moved, true, []))
+            .ReturnsAsync((VenueChangeRecipientsDto?)null)
+            .ReturnsAsync((VenueChangeRecipientsDto?)null);
+        _accounts.Setup(query => query.GetOverlappingCommitmentsAsync(_sessionId, fact.TrainingOccurrenceId,
+                moved.Schedule.StartsAt, moved.Schedule.EndsAt, CancellationToken.None))
+            .ReturnsAsync(new OverlappingCommitmentsDto([], []) { Travel = new Dictionary<Guid, string> { [member] = "15 min" } });
+        _composer.Setup(composer => composer.OccurrenceVenueChanged("fr", "Ada Lovelace", "C#", moved, true, "15 min"))
+            .Returns(new Notification("subject", "body"));
+        _composer.Setup(composer => composer.OccurrenceVenueChangedForItsTrainer("ru", "Grace Hopper", "C#", moved))
+            .Returns(new Notification("trainer", "elsewhere"));
+
+        for (var delivery = 0; delivery < 2; delivery++)
+        {
+            await new NotifyParticipantsWhenTrainingOccurrenceVenueChangedIntegrationEventHandler(
+                _accounts.Object, titles.Object, _composer.Object, _sender.Object).HandleAsync(fact, CancellationToken.None);
+            await new NotifyTrainersWhenTrainingOccurrenceVenueChangedIntegrationEventHandler(_accounts.Object, trainers.Object, titles.Object,
+                    _composer.Object, _sender.Object, NullLogger<NotifyTrainersWhenTrainingOccurrenceVenueChangedIntegrationEventHandler>.Instance)
+                .HandleAsync(fact, CancellationToken.None);
+        }
+
+        _sender.Verify(sender => sender.SendAsync(new EmailMessage("ada@example.org", "subject", "body"), CancellationToken.None), Times.Once);
+        _sender.Verify(sender => sender.SendAsync(new EmailMessage("grace@example.org", "trainer", "elsewhere"), CancellationToken.None), Times.Once);
+        _sender.VerifyNoOtherCalls();
+        trainers.Verify(query => query.GetByTrainerIdAsync(fact.TrainerId, CancellationToken.None), Times.Once);
     }
 
     private TrainingOccurrencePostponedIntegrationEvent Postponed() =>

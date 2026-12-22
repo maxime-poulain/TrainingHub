@@ -109,6 +109,20 @@ public sealed class DeliveryConfiguration : ValueObject
     public bool CanSeat(int participants)
         => RemoteAccess is not null || participants <= (OnsiteCapacity?.Seats ?? 0);
 
+    /// <summary>
+    /// The same delivery, for an occurrence held in another place (ADR 0195).
+    /// </summary>
+    /// <remarks>
+    /// Only the place and the seats of its room differ. A remote delivery has neither, and stays as
+    /// it is.
+    /// </remarks>
+    /// <param name="venue">Where the occurrence is held, or <see langword="null"/> for the usual place.</param>
+    /// <returns>How that occurrence is delivered.</returns>
+    public DeliveryConfiguration At(OccurrenceVenue? venue)
+        => venue is null || Mode == DeliveryMode.Remote
+            ? this
+            : new DeliveryConfiguration(Mode, venue.Location, venue.Capacity, RemoteAccess);
+
     private static void Check(object? part, bool needed, string name, DeliveryMode mode, ErrorCollection errors)
     {
         if (needed && part is null)

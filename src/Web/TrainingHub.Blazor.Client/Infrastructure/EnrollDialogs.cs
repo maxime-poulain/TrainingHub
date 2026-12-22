@@ -45,6 +45,24 @@ public static class EnrollDialogs
         return await ConfirmedAsync(dialog);
     }
 
+    /// <summary>Shows what declining one moved class changes, and asks whether to give that seat back.</summary>
+    internal static async Task<bool> ConfirmDeclineAsync(
+        IDialogService dialogService,
+        string title,
+        EnrollmentOccurrenceHttpResponse day,
+        IReadOnlyList<EnrollmentOccurrenceHttpResponse> remaining,
+        bool isFree)
+    {
+        var parameters = new DialogParameters<DeclineOccurrenceDialog>
+        {
+            { dialog => dialog.Day, day },
+            { dialog => dialog.Remaining, remaining },
+            { dialog => dialog.IsFree, isFree }
+        };
+        var dialog = await dialogService.ShowAsync<DeclineOccurrenceDialog>(title, parameters, Options);
+        return await ConfirmedAsync(dialog);
+    }
+
     private static DialogOptions Options { get; } = new()
     {
         CloseButton = true,

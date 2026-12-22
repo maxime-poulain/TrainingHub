@@ -10,22 +10,38 @@ namespace TrainingHub.Shared.Scheduling.Application.Projections;
 /// </summary>
 /// <remarks>
 /// The rule is the domain's, <see cref="OccurrenceSeatChange.SeatOn"/>: the seat of the last change
-/// made for the occurrence, or the seat enrolled in. An aggregate hands no data back, so the reads ask
+/// made for the occurrence, or the seat enrolled in, and none once the participant declined it
+/// (ADR 0196). An aggregate hands no data back, so the reads ask
 /// here, from what the enrollment exposes.
 /// </remarks>
 public static class HeldSeats
 {
     /// <summary>
+    /// Whether an enrollment's participant declined an occurrence, which gave their seat for it back.
+    /// </summary>
+    /// <param name="enrollment">The enrollment.</param>
+    /// <param name="trainingOccurrenceId">The occurrence asked about.</param>
+    /// <returns><see langword="true"/> once declined, for good (ADR 0196).</returns>
+    public static bool HasDeclined(this Enrollment enrollment, TrainingOccurrenceId trainingOccurrenceId)
+    {
+        ArgumentNullException.ThrowIfNull(enrollment);
+
+        return enrollment.DeclinedOccurrences.Any(declined => declined.TrainingOccurrenceId == trainingOccurrenceId);
+    }
+
+    /// <summary>
     /// The seat an enrollment holds for one occurrence.
     /// </summary>
     /// <param name="enrollment">The enrollment.</param>
     /// <param name="trainingOccurrenceId">The occurrence.</param>
-    /// <returns>The seat held for that occurrence.</returns>
-    public static DeliveryChoice SeatHeldOn(this Enrollment enrollment, TrainingOccurrenceId trainingOccurrenceId)
+    /// <returns>The seat held for that occurrence, or <see langword="null"/> once it was declined.</returns>
+    public static DeliveryChoice? SeatHeldOn(this Enrollment enrollment, TrainingOccurrenceId trainingOccurrenceId)
     {
         ArgumentNullException.ThrowIfNull(enrollment);
 
-        return OccurrenceSeatChange.SeatOn(enrollment.SeatChanges, trainingOccurrenceId, enrollment.Seat);
+        return enrollment.HasDeclined(trainingOccurrenceId)
+            ? null
+            : OccurrenceSeatChange.SeatOn(enrollment.SeatChanges, trainingOccurrenceId, enrollment.Seat);
     }
 
     /// <summary>
@@ -41,6 +57,6 @@ public static class HeldSeats
     {
         ArgumentNullException.ThrowIfNull(trainingOccurrenceIds);
 
-        return [.. trainingOccurrenceIds.Select(occurrence => enrollment.SeatHeldOn(occurrence).Name).Distinct()];
+        return [.. trainingOccurrenceIds.Select(occurrence => enrollment.SeatHeldOn(occurrence)?.Name).OfType<string>().Distinct()];
     }
 }

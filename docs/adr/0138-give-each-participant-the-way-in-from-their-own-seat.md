@@ -1,6 +1,6 @@
 # 0138 — Give each participant the way in from their own seat
 
-- **Status:** Accepted — amended by [0142](0142-let-a-participant-change-seat-for-one-occurrence.md): the way in follows the seats held over the days, so a participant who follows some days in the room and others remotely reads both halves — amended by [0166](0166-separate-enrollment-activity-from-attendance.md); amended by [0186](0186-treat-the-former-slot-of-a-postponed-occurrence-as-no-appointment.md): the seat held for an occurrence that awaits a new date gives no way in
+- **Status:** Accepted — amended by [0142](0142-let-a-participant-change-seat-for-one-occurrence.md): the way in follows the seats held over the days, so a participant who follows some days in the room and others remotely reads both halves — amended by [0166](0166-separate-enrollment-activity-from-attendance.md); amended by [0186](0186-treat-the-former-slot-of-a-postponed-occurrence-as-no-appointment.md): the seat held for an occurrence that awaits a new date gives no way in; amended by [0195](0195-hold-one-occurrence-elsewhere-when-its-room-is-lost.md): an occurrence held elsewhere gives the way in to its own place
 - **Amends:** [0128](0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md), [0136](0136-tell-the-trainer-and-the-member-of-every-seat-taken-or-given-back.md)
 - **Date:** 2026-12-17
 

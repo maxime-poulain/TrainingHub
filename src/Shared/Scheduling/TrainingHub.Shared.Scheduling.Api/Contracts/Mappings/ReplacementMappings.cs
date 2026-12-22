@@ -15,6 +15,7 @@ public static class ReplacementMappings
             TrainingSessionId = session.TrainingSessionId,
             Title = session.Title,
             CanReviewParticipants = session.CanReviewParticipants,
+            CanceledOccurrences = session.CanceledOccurrences.ToHttp(),
             Slots = session.Slots.ConvertAll(slot => new ReplacementSlotHttpResponse
             {
                 OccurrenceId = slot.OccurrenceId,
@@ -26,6 +27,11 @@ public static class ReplacementMappings
                 PostponedAt = slot.PostponedAt,
                 CanPropose = slot.CanPropose,
                 CanPostpone = slot.CanPostpone,
+                CanCancel = slot.CanCancel,
+                CanChangeVenue = slot.CanChangeVenue,
+                Venue = slot.Venue?.ToHttp(),
+                OnsiteSeatsTaken = slot.OnsiteSeatsTaken,
+                VenueChanges = slot.VenueChanges.ToHttp(),
                 CanViewAbsences = slot.CanViewAbsences,
                 CanTakeAttendance = slot.CanTakeAttendance,
                 InvitationId = slot.InvitationId,

@@ -24,6 +24,7 @@ public static class EnrollmentProjections
         Seat = enrollment.Seat.Name,
         SeatChanges = SeatChangesOf(enrollment),
         AbsenceStatuses = AbsencesOf(enrollment),
+        DeclinedOccurrences = DeclinedBy(enrollment),
         AgreedPrice = enrollment.AgreedPrice.ToPriceDto()!,
         AgreedTitle = AgreedTitleOf(enrollment),
         IncomingTransferId = enrollment.IncomingTransferId == null ? null : enrollment.IncomingTransferId.Value,
@@ -71,6 +72,9 @@ public static class EnrollmentProjections
                 ChangedAt = change.ChangedAt
             })
         ];
+
+    private static Dictionary<Guid, DateTimeOffset> DeclinedBy(Enrollment enrollment)
+        => enrollment.DeclinedOccurrences.ToDictionary(declined => declined.TrainingOccurrenceId.Value, declined => declined.DeclinedAt);
 
     private static Dictionary<Guid, string> AbsencesOf(Enrollment enrollment)
         => enrollment.AbsenceReports.ToDictionary(report => report.TrainingOccurrenceId.Value, report => report.Status);

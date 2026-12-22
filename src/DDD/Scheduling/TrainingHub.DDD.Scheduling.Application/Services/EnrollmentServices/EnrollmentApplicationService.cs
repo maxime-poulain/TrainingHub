@@ -54,6 +54,15 @@ public interface IEnrollmentApplicationService
     /// <returns>The identifier of the enrollment, or why it was refused.</returns>
     Task<Result<Guid>> EnrollAsync(EnrollmentRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>Declines one occurrence moved since the caller enrolled, keeping the others (ADR 0196).</summary>
+    /// <param name="enrollmentId">The caller's enrollment.</param>
+    /// <param name="trainingOccurrenceId">The occurrence declined.</param>
+    /// <param name="expectedStart">The new start the caller was shown.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>Success, or why it was refused; somebody else's enrollment is not found.</returns>
+    Task<Result> DeclineOccurrenceAsync(Guid enrollmentId, Guid trainingOccurrenceId, DateTimeOffset expectedStart,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Permanently leaves an ongoing session.</summary>
     Task<Result> LeaveAsync(Guid enrollmentId, CancellationToken cancellationToken = default);
 
@@ -167,6 +176,20 @@ public sealed class EnrollmentApplicationService(
 
         return enrollmentResult.Match(enrollment => Result<Guid>.Success(enrollment.Id.Value), Result<Guid>.Failure);
     }
+
+    /// <inheritdoc />
+    public Task<Result> DeclineOccurrenceAsync(Guid enrollmentId, Guid trainingOccurrenceId, DateTimeOffset expectedStart,
+        CancellationToken cancellationToken = default)
+        => EnrollmentChange.DeclineOccurrenceAsync(
+            trainingSessionRepository,
+            enrollmentRepository,
+            unitOfWork,
+            enrollmentId,
+            trainingOccurrenceId,
+            expectedStart,
+            UserId.Create(currentUserService.UserId),
+            timeProvider.GetUtcNow(),
+            cancellationToken);
 
     /// <inheritdoc />
     public Task<Result> LeaveAsync(Guid enrollmentId, CancellationToken cancellationToken = default)

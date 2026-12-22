@@ -101,6 +101,24 @@ public sealed class OccurrenceReschedule : ValueObject
     }
 
     /// <summary>
+    /// The slot in force at an instant, once the occurrence moved away from it: what a participant
+    /// agreed to when they enrolled, and lost (ADR 0196).
+    /// </summary>
+    /// <param name="agreedAt">The instant asked about.</param>
+    /// <param name="moves">The occurrence's reschedules, oldest first.</param>
+    /// <param name="current">When the occurrence takes place now.</param>
+    /// <returns>That former slot, or <see langword="null"/> while the occurrence is held then.</returns>
+    public static OccurrenceSchedule? SlotLeftSince(
+        DateTimeOffset agreedAt, IEnumerable<OccurrenceReschedule> moves, OccurrenceSchedule current)
+    {
+        ArgumentNullException.ThrowIfNull(moves);
+        ArgumentNullException.ThrowIfNull(current);
+
+        var agreed = moves.FirstOrDefault(move => move.RescheduledAt > agreedAt)?.PreviousSchedule;
+        return agreed == current ? null : agreed;
+    }
+
+    /// <summary>
     /// Yields the parts this value is compared by.
     /// </summary>
     protected override IEnumerable<object?> GetEqualityComponents()

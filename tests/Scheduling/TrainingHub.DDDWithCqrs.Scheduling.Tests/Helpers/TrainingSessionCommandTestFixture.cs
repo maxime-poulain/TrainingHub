@@ -39,6 +39,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.G
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.ChangeSeat;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.DeclineOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Leave;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Reconfirm;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
@@ -378,6 +379,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             LeaveEnrollmentCommand leave => await new LeaveEnrollmentCommandHandler(
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(leave, CancellationToken.None),
+            DeclineOccurrenceCommand decline => await new DeclineOccurrenceCommandHandler(
+                sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
+                .Handle(decline, CancellationToken.None),
             WithdrawEnrollmentCommand withdraw => await new WithdrawEnrollmentCommandHandler(
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(withdraw, CancellationToken.None),

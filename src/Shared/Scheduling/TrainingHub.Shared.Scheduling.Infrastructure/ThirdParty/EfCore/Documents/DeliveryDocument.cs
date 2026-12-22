@@ -32,15 +32,7 @@ internal static class DeliveryDocument
     public static string Write(DeliveryConfiguration delivery)
         => StoredDocument.Write(new StoredDelivery(
             delivery.Mode.Name,
-            delivery.Location is { } location
-                ? new StoredLocation(
-                    location.Address.Street,
-                    location.Address.PostalCode,
-                    location.Address.City,
-                    location.VenueName?.Value,
-                    location.Instructions?.Value,
-                    location.RoomCode?.Value)
-                : null,
+            delivery.Location is { } location ? StoredLocation.From(location) : null,
             delivery.OnsiteCapacity?.Seats,
             delivery.RemoteAccess is { } remoteAccess
                 ? new StoredRemoteAccess(remoteAccess.Url.OriginalString, remoteAccess.Instructions?.Value)
@@ -55,17 +47,10 @@ internal static class DeliveryDocument
 
         return Rebuilt(DeliveryConfiguration.Create(
             DeliveryMode.FromName(stored.Mode),
-            stored.Location is { } location ? Location(location) : null,
+            stored.Location?.ToLocation(Column),
             stored.OnsiteCapacity is { } onsiteSeats ? Rebuilt(Capacity.Create(onsiteSeats)) : null,
             stored.RemoteAccess is { } remoteAccess ? RemoteRoom(remoteAccess) : null));
     }
-
-    private static TrainingLocation Location(StoredLocation stored)
-        => Rebuilt(TrainingLocation.Create(
-            Rebuilt(PostalAddress.Create(stored.Street, stored.PostalCode, stored.City)),
-            stored.VenueName is { } venueName ? Rebuilt(VenueName.Create(venueName)) : null,
-            Instructions(stored.Instructions),
-            stored.RoomCode is { } code ? Rebuilt(RoomCode.Create(code)) : null));
 
     private static RemoteAccess RemoteRoom(StoredRemoteAccess stored)
         => Rebuilt(RemoteAccess.Create(stored.Url, Instructions(stored.Instructions)));
@@ -80,14 +65,6 @@ internal static class DeliveryDocument
         StoredLocation? Location,
         int? OnsiteCapacity,
         StoredRemoteAccess? RemoteAccess);
-
-    private sealed record StoredLocation(
-        string Street,
-        string PostalCode,
-        string City,
-        string? VenueName,
-        string? Instructions,
-        string? RoomCode = null);
 
     private sealed record StoredRemoteAccess(string Url, string? Instructions);
 }

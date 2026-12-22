@@ -1,0 +1,27 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<SessionResources> L
+
+@* The classes a session called off while it went on, as its organizers read them: the slot struck
+   through like a corrected ledger line, then why, when and what was noted (ADR 0194). *@
+@foreach (var occurrence in Occurrences ?? [])
+{
+    <div class="th-canceled-occurrence" @key="occurrence.Id">
+        <MudText Typo="Typo.body2" Class="th-reschedule-previous">
+            @L["CanceledOccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
+        </MudText>
+        <MudText Typo="Typo.caption" Class="d-block th-canceled-occurrence-why">
+            @L["OccurrenceCanceledOn", SessionTimes.Day(occurrence.CanceledAt), SessionCauses.Name(occurrence.Cause, L)]
+        </MudText>
+        @if (occurrence.Note is { } note)
+        {
+            <MudText Typo="Typo.caption" Class="d-block th-canceled-occurrence-note">@L["OrganizerNote", note]</MudText>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>The classes called off, the earliest first. Nothing is written when there is none.</summary>
+    [Parameter, EditorRequired]
+    public IEnumerable<CanceledOccurrenceHttpResponse>? Occurrences { get; set; }
+}

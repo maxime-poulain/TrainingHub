@@ -38,6 +38,32 @@ public interface INotificationComposer
     /// <summary>Summarizes the undated postponement for a simulated text, without the recipient's name.</summary>
     string OccurrencePostponedText(string? language, string? title, DateTimeOffset startsAt);
 
+    /// <summary>
+    /// Tells a participant that one class is canceled, why, what becomes of its share of the price
+    /// and that the other classes go on.
+    /// </summary>
+    Notification OccurrenceCanceled(string? language, string recipient, string? title, DateTimeOffset startsAt, string cause);
+
+    /// <summary>Summarizes the canceled class for a simulated text, without the recipient's name.</summary>
+    string OccurrenceCanceledText(string? language, string? title, DateTimeOffset startsAt);
+
+    /// <summary>Tells a trainer that a class they were to teach, or are responsible for, is canceled.</summary>
+    Notification OccurrenceCanceledForItsTrainer(
+        string? language, string recipient, string? title, DateTimeOffset startsAt, string cause);
+
+    /// <summary>Tells a participant expected in the room that one class is held in another place.</summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The participant's name, as the greeting should say it.</param>
+    /// <param name="title">The training's title, when it is known.</param>
+    /// <param name="moved">The class and where it is held now.</param>
+    /// <param name="mayFollowRemotely">Whether they may follow it remotely instead.</param>
+    /// <param name="travel">The short journeys the new place leaves them, or <see langword="null"/>.</param>
+    Notification OccurrenceVenueChanged(
+        string? language, string recipient, string? title, MovedClassNotice moved, bool mayFollowRemotely, string? travel);
+
+    /// <summary>Tells a trainer that a class they teach, or are responsible for, is held in another place.</summary>
+    Notification OccurrenceVenueChangedForItsTrainer(string? language, string recipient, string? title, MovedClassNotice moved);
+
     /// <summary>Reassures a confirmed participant whose session continues after a training leaves the catalog.</summary>
     Notification SessionMaintained(string? language, string recipient, string? title, DateTimeOffset startsAt);
 
@@ -200,6 +226,7 @@ public interface INotificationComposer
     /// <param name="reason">The name of the reschedule reason, <c>Planned</c> or <c>Unforeseen</c>.</param>
     /// <param name="overlaps">The new time conflicts with another commitment of this recipient.</param>
     /// <param name="travel">The short trips for this recipient alone.</param>
+    /// <param name="mayDecline">This recipient may decline the new time until it starts (ADR 0196).</param>
     Notification OccurrenceRescheduled(
         string? language,
         string recipient,
@@ -208,7 +235,8 @@ public interface INotificationComposer
         NoticeSchedule moved,
         string reason,
         bool overlaps = false,
-        string? travel = null);
+        string? travel = null,
+        bool mayDecline = false);
 
     /// <summary>Tells a trainer that a member took a seat in one of their sessions.</summary>
     /// <remarks>
@@ -233,6 +261,39 @@ public interface INotificationComposer
     Notification ParticipantLeftForTheTrainer(
         string? language, string recipient, string participant, string? title, DateTimeOffset leftAt);
 
+    /// <summary>Reminds a trainer that a class they postponed still has no new date (ADR 0197).</summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The trainer's name, as the greeting should say it.</param>
+    /// <param name="title">The training's title, or <see langword="null"/> when none was found.</param>
+    /// <param name="startsAt">When the class was to start.</param>
+    /// <param name="postponedAt">When it was postponed.</param>
+    /// <param name="trainingSessionId">The session, whose page sets the new date.</param>
+    Notification NewDateReminder(
+        string? language, string recipient, string? title, DateTimeOffset startsAt, DateTimeOffset postponedAt, Guid trainingSessionId);
+
+    /// <summary>Tells the administration that a class still has no new date after its trainer was reminded (ADR 0197).</summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="title">The training's title, or <see langword="null"/> when none was found.</param>
+    /// <param name="startsAt">When the class was to start.</param>
+    /// <param name="postponedAt">When it was postponed.</param>
+    Notification NewDateEscalation(string? language, string? title, DateTimeOffset startsAt, DateTimeOffset postponedAt);
+
+    /// <summary>Tells a trainer that a participant declined one class moved since they enrolled (ADR 0196).</summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The trainer's name, as the greeting should say it.</param>
+    /// <param name="participant">The participant's name, or their address when the account states none.</param>
+    /// <param name="title">The training's title, or <see langword="null"/> when none was found.</param>
+    /// <param name="declined">The class as it was to take place when they declined it.</param>
+    Notification OccurrenceDeclinedForTheTrainer(
+        string? language, string recipient, string participant, string? title, NoticeSchedule declined);
+
+    /// <summary>Confirms to a participant that they declined one class and keep the others (ADR 0196).</summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The participant's name, as the greeting should say it.</param>
+    /// <param name="title">The training's title, or <see langword="null"/> when none was found.</param>
+    /// <param name="declined">The class as it was to take place when they declined it.</param>
+    Notification OccurrenceDeclineConfirmed(string? language, string recipient, string? title, NoticeSchedule declined);
+
     /// <summary>Tells a trainer that a participant gave their seat in one of their sessions back.</summary>
     /// <remarks>
     /// Only for a participant's own choice: a seat given back for an erased account is not announced
@@ -252,7 +313,9 @@ public interface INotificationComposer
     /// How to get in from that seat, or <see langword="null"/> when there is nothing to say: the
     /// place, or the remote room (ADR 0138).
     /// </param>
-    Notification EnrollmentConfirmed(string? language, string recipient, SeatNotice seat, AccessNotice? access);
+    /// <param name="moved">The classes held elsewhere than the usual place, when the seat is in the room (ADR 0195).</param>
+    Notification EnrollmentConfirmed(
+        string? language, string recipient, SeatNotice seat, AccessNotice? access, IReadOnlyList<MovedClassNotice> moved);
 
     /// <summary>Tells a participant in the remote room that the room changed, and how to join it now.</summary>
     /// <remarks>
@@ -317,8 +380,15 @@ public interface INotificationComposer
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="recipient">The participant's name, as the greeting should say it.</param>
     /// <param name="change">The day and the seat held on it now.</param>
-    /// <param name="changesUntil">Until when the seat of that day may still change.</param>
-    Notification SeatChangeConfirmed(string? language, string recipient, SeatChangeNotice change, DateTimeOffset changesUntil);
+    /// <param name="changesUntil">
+    /// Until when the seat of that day may still change, or <see langword="null"/> when it no longer may.
+    /// </param>
+    /// <param name="movedTo">
+    /// Where the class is held, for a seat in the room of a class moved to another place, or
+    /// <see langword="null"/> otherwise (ADR 0195).
+    /// </param>
+    Notification SeatChangeConfirmed(
+        string? language, string recipient, SeatChangeNotice change, DateTimeOffset? changesUntil, AccessNotice? movedTo);
 }
 
 /// <summary>
@@ -389,3 +459,10 @@ public sealed record AccessNotice(
     string? OnsiteInstructions,
     string? RemoteUrl,
     string? RemoteInstructions);
+
+/// <summary>
+/// A class held elsewhere than its session's usual place (ADR 0195).
+/// </summary>
+/// <param name="Schedule">When it takes place.</param>
+/// <param name="Access">Where it is held, and how to get in.</param>
+public sealed record MovedClassNotice(NoticeSchedule Schedule, AccessNotice Access);

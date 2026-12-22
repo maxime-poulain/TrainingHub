@@ -496,4 +496,67 @@
   <data name="ReconfirmationFailed" xml:space="preserve">
     <value>Не удалось отправить ответ. Попробуйте ещё раз.</value>
   </data>
+  <data name="OccurrenceCanceled" xml:space="preserve">
+    <value>Занятие отменено, замены не будет: {0}</value>
+  </data>
+  <data name="OccurrenceShareOwed" xml:space="preserve">
+    <value>Вам полагается возврат стоимости этого занятия. Сумма будет определена по окончании сессии.</value>
+  </data>
+  <data name="OccurrenceHeldElsewhere" xml:space="preserve">
+    <value>Другое место, только для этого занятия:</value>
+  </data>
+  <data name="OccurrenceHeldIn" xml:space="preserve">
+    <value>Это занятие пройдёт в другом месте: {0}</value>
+  </data>
+  <data name="FollowRemotelyMovedExplanation" xml:space="preserve">
+    <value>Ваше место в зале на занятии {0} в {1} освободится. Отказаться от него можно до начала занятия, а снова занять место в зале — не позднее чем за 48 часов, пока есть свободные.</value>
+  </data>
+  <data name="OccurrenceMovedFrom" xml:space="preserve">
+    <value>Перенесено после вашей записи. Ранее:</value>
+  </data>
+  <data name="DeclineUntil" xml:space="preserve">
+    <value>Если новая дата вам не подходит, откажитесь от этого занятия до {0} {1} по брюссельскому времени. Без ответа место останется за вами.</value>
+  </data>
+  <data name="DeclineOccurrence" xml:space="preserve">
+    <value>Отказаться от занятия</value>
+  </data>
+  <data name="DeclineTitle" xml:space="preserve">
+    <value>Отказаться от перенесённого занятия «{0}»?</value>
+  </data>
+  <data name="DeclineAgreedSlot" xml:space="preserve">
+    <value>Дата, с которой вы согласились</value>
+  </data>
+  <data name="DeclineNewSlot" xml:space="preserve">
+    <value>Новая дата</value>
+  </data>
+  <data name="DeclineDeadline" xml:space="preserve">
+    <value>Ответить можно до начала занятия: {0}, {1} по брюссельскому времени. Без ответа место останется за вами.</value>
+  </data>
+  <data name="DeclineConsequences" xml:space="preserve">
+    <value>Ваше место на этом занятии освободится окончательно, даже если его снова перенесут. Вы остаётесь в сессии, а прошлая посещаемость сохраняется.</value>
+  </data>
+  <data name="DeclineShare" xml:space="preserve">
+    <value>Вам будет полагаться возврат стоимости этого занятия по его длительности. Сумма определяется по окончании сессии; сейчас ничего не выплачивается.</value>
+  </data>
+  <data name="DeclineRemaining" xml:space="preserve">
+    <value>Занятия, на которые вы по-прежнему записаны</value>
+  </data>
+  <data name="DeclineNoneRemaining" xml:space="preserve">
+    <value>Других занятий с датой пока нет.</value>
+  </data>
+  <data name="KeepMySeat" xml:space="preserve">
+    <value>Оставить место</value>
+  </data>
+  <data name="OccurrenceDeclined" xml:space="preserve">
+    <value>Вы отказались от занятия. Запись на сессию сохранена.</value>
+  </data>
+  <data name="OccurrenceDeclinedOn" xml:space="preserve">
+    <value>Вы отказались от этого занятия {0}.</value>
+  </data>
+  <data name="DeclineNotAccepted" xml:space="preserve">
+    <value>Отказаться от занятия не удалось. Проверьте его последнюю дату ниже.</value>
+  </data>
+  <data name="DeclineFailed" xml:space="preserve">
+    <value>Возможно, ваш ответ не дошёл. Проверьте занятие ниже, прежде чем повторить.</value>
+  </data>
 </root>

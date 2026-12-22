@@ -13,6 +13,7 @@ namespace TrainingHub.Shared.Scheduling.Application.Reminders;
 /// <param name="StartsAt">When the occurrence starts.</param>
 /// <param name="EnrolledAt">When the seat was taken.</param>
 /// <param name="MovedAt">When the occurrence was last rescheduled, when it ever was.</param>
+/// <param name="Declined">Whether the participant declined the occurrence, and is not expected there.</param>
 public sealed record DueOccurrenceReminder(
     Guid EnrollmentId,
     Guid TrainingSessionId,
@@ -22,4 +23,5 @@ public sealed record DueOccurrenceReminder(
     Guid ParticipantId,
     DateTimeOffset StartsAt,
     DateTimeOffset EnrolledAt,
-    DateTimeOffset? MovedAt);
+    DateTimeOffset? MovedAt,
+    bool Declined = false);

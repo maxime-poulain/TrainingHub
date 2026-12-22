@@ -280,6 +280,68 @@ public sealed class SessionPlanningTests : ComponentTest
     }
 
     /// <summary>
+    /// SES-29. A class held elsewhere shows where it is held, and each place it left with the reason,
+    /// the moment and the author, the latest first.
+    /// </summary>
+    [Fact]
+    public void AMovedDay_KeepsItsFormerPlacesBesideIt()
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7(), seatsTaken: 1);
+        var moment = new DateTimeOffset(2027, 3, 7, 18, 0, 0, TimeSpan.Zero);
+        session.Occurrences[0].VenueChanges =
+        [
+            Moved(Held("Residence Palace", "Rue de la Loi 155", null, 12), Held(null, "Rue Haute 5", null, 14), "Burst pipe.", null),
+            Moved(Held(null, "Rue Haute 5", null, 14), Held("The Annex", "Quai 1", "ANNEX-1", 20), "Too small.", "Grace Hopper")
+        ];
+
+        var planning = Render<SessionPlanning>(parameters => parameters.Add(view => view.Session, session));
+
+        planning.Find(".th-venue-now").TextContent.Trim().Should().Be("Held at The Annex, Quai 1, 1000 Brussels (room ANNEX-1). Seats: 20.");
+        planning.FindAll(".th-venue-change").Select(change => change.TextContent).Should().SatisfyRespectively(
+            latest => latest.Should().Contain("Rue Haute 5, 1000 Brussels").And.Contain("by Grace Hopper").And.Contain("Note: Too small."),
+            first => first.Should().Contain("Residence Palace, Rue de la Loi 155, 1000 Brussels").And.Contain("Note: Burst pipe.").And.NotContain(" by "));
+
+        VenueChangeHttpResponse Moved(OccurrenceVenueHttpResponse from, OccurrenceVenueHttpResponse to, string reason, string? author) => new()
+        {
+            PreviousVenue = from,
+            NewVenue = to,
+            Reason = reason,
+            ChangedAt = moment,
+            ChangedBy = author
+        };
+
+        static OccurrenceVenueHttpResponse Held(string? name, string street, string? room, int seats) => new()
+        {
+            Place = new TrainingSessionPlaceHttpResponse { VenueName = name, Street = street, PostalCode = "1000", City = "Brussels", RoomCode = room },
+            OnsiteCapacity = seats
+        };
+    }
+
+    /// <summary>
+    /// CAN-09. A class called off leaves the planning and stays below it, with its cause and the
+    /// organizers' note, apart from the classes still to come.
+    /// </summary>
+    [Fact]
+    public void ACanceledDay_StaysBelowThePlanningWithItsCause()
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7(), seatsTaken: 1);
+        session.CanceledOccurrences =
+        [
+            new CanceledOccurrenceHttpResponse
+            {
+                Id = Guid.CreateVersion7(), StartsAt = TrainingSessionSamples.StartsAt.AddDays(7),
+                EndsAt = TrainingSessionSamples.StartsAt.AddDays(7).AddHours(3), Cause = "VenueUnavailable",
+                CanceledAt = TrainingSessionSamples.StartsAt.AddDays(-3), Note = "Strike"
+            }
+        ];
+
+        var planning = Render<SessionPlanning>(parameters => parameters.Add(view => view.Session, session));
+
+        planning.FindAll(".th-canceled-occurrence").Should().ContainSingle();
+        planning.Find(".th-canceled-occurrence").TextContent.Should().Contain("Venue unavailable").And.Contain("Note: Strike");
+    }
+
+    /// <summary>
     /// A published session says, day by day, how full the room is and how many follow remotely:
     /// a seat may change for one day, so the days need not agree (ADR 0142).
     /// </summary>

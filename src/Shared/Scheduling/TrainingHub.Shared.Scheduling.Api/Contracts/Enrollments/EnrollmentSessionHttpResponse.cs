@@ -56,6 +56,12 @@ public sealed class EnrollmentSessionHttpResponse
     public required IReadOnlyList<EnrollmentOccurrenceHttpResponse> Occurrences { get; init; }
 
     /// <summary>
+    /// The occurrences called off since the participant enrolled, the earliest first. The others go
+    /// on, and the share of the price of these is owed when the session ends (ADR 0194).
+    /// </summary>
+    public required IReadOnlyList<EnrollmentCanceledOccurrenceHttpResponse> CanceledOccurrences { get; init; }
+
+    /// <summary>
     /// How the enrollment's holder gets in from the seats they hold — the place, the remote room,
     /// or both when they hold one on some days and the other on others — or <see langword="null"/>
     /// when they no longer take part (ADR 0138).

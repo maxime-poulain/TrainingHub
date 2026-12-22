@@ -47,11 +47,18 @@ internal sealed record SeatChange(Guid TrainingId, Guid TrainerId, int SeatsTake
                       ?? throw new InvalidOperationException(
                           $"A seat changed in session {trainingSessionId.Value}, which is not published.");
 
+        // The occurrence with the fewest seats left, each counted in the room it is held in (ADR 0195).
+        var (taken, seats) = session.Occurrences
+            .Select(occurrence => (Taken: occurrence.Occupancy.TakenFor(seat),
+                Seats: seat == DeliveryChoice.Onsite ? session.Delivery?.At(occurrence.ReplacementVenue).OnsiteCapacity?.Seats : null))
+            .OrderByDescending(room => room.Taken - (room.Seats ?? 0))
+            .First();
+
         return new SeatChange(
             session.TrainingId.Value,
             session.TrainerId.Value,
-            session.Occurrences.Max(occurrence => occurrence.Occupancy.TakenFor(seat)),
-            seat == DeliveryChoice.Onsite ? session.Delivery?.OnsiteCapacity?.Seats : null,
+            taken,
+            seats,
             session.FirstScheduledStart);
     }
 

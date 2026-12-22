@@ -19,6 +19,7 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 public sealed class NotifyParticipantWhenParticipantChangedSeatIntegrationEventHandler(
     IParticipantAccountQuery participantQuery,
     ITrainingTitleQuery titleQuery,
+    IEnrollmentAccessQuery accessQuery,
     INotificationComposer composer,
     IEmailSender emailSender)
     : IIntegrationEventHandler<ParticipantChangedSeatIntegrationEvent>
@@ -40,11 +41,20 @@ public sealed class NotifyParticipantWhenParticipantChangedSeatIntegrationEventH
             return;
         }
 
+        // Whoever takes a seat in the room of a class that moved may go back to the remote room until
+        // it starts. Whoever just left it has no such delay to return (ADR 0195).
+        var movedTo = (await accessQuery.GetMovedClassesAsync(integrationEvent.EnrollmentId, cancellationToken))
+            .FirstOrDefault(item => item.TrainingOccurrenceId == integrationEvent.TrainingOccurrenceId)?.Notice.Access;
+        var changesUntil = movedTo is null
+            ? integrationEvent.StartsAt - TrainingSession.SeatChangeNotice
+            : integrationEvent.StartsAt;
+
         var notification = composer.SeatChangeConfirmed(
             member.Language,
             member.Addressee,
             await SeatNoticeReading.ChangeOfAsync(integrationEvent, titleQuery, cancellationToken),
-            integrationEvent.StartsAt - TrainingSession.SeatChangeNotice);
+            changesUntil > integrationEvent.ChangedAt ? changesUntil : null,
+            movedTo);
 
         await emailSender.SendAsync(
             new EmailMessage(member.EmailAddress, notification.Subject, notification.Body),

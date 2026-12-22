@@ -16,4 +16,10 @@ public sealed class SessionOccurrenceHttpResponse
     /// <c>endsAt</c> then read its former slot, an appointment no longer.
     /// </summary>
     public bool Postponed { get; init; }
+
+    /// <summary>The city it is held in when that is not the session's usual place, otherwise null.</summary>
+    public string? MovedToCity { get; init; }
+
+    /// <summary>What the other place is called, when the occurrence moved to one that has a name.</summary>
+    public string? MovedToVenue { get; init; }
 }

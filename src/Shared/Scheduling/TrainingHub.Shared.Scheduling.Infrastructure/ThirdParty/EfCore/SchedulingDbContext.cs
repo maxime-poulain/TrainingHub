@@ -52,6 +52,11 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
     public DbSet<OccurrenceReminder> OccurrenceReminders { get; set; } = null!;
 
     /// <summary>
+    /// The follow-up ledger: who was asked for a new date, once per postponement (ADR 0197).
+    /// </summary>
+    public DbSet<PendingDateFollowUp> PendingDateFollowUps { get; set; } = null!;
+
+    /// <summary>
     /// Places the model in its schema, applies every configuration this assembly declares, and
     /// maps the context's own outbox.
     /// </summary>
@@ -70,5 +75,13 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
                 ? "CASE WHEN ISJSON([Delivery]) = 1 THEN CONVERT(nvarchar(40), JSON_VALUE([Delivery], '$.Location.RoomCode')) END"
                 : "CASE WHEN json_valid(Delivery) THEN json_extract(Delivery, '$.Location.RoomCode') END");
         sessions.HasIndex("RoomCode", nameof(TrainingSession.Status));
+
+        // The room of an occurrence held elsewhere: null while it is held in its session's own room,
+        // and empty when the place it moved to is no managed room (ADR 0195).
+        modelBuilder.Entity<TrainingOccurrence>().Property<string>("RoomCode")
+            .HasMaxLength(40)
+            .HasComputedColumnSql(Database.IsSqlServer()
+                ? "CASE WHEN ISJSON([VenueChanges]) = 1 AND [VenueChanges] <> N'[]' THEN COALESCE(CONVERT(nvarchar(40), JSON_VALUE([VenueChanges], '$[0].NewVenue.Location.RoomCode')), N'') END"
+                : "CASE WHEN json_valid(VenueChanges) AND json_array_length(VenueChanges) > 0 THEN COALESCE(json_extract(VenueChanges, '$[0].NewVenue.Location.RoomCode'), '') END");
     }
 }

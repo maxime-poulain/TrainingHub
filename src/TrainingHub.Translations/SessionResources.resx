@@ -693,4 +693,79 @@
   <data name="ReconfirmationCounts" xml:space="preserve">
     <value>Attendance reconfirmed by {0}. Awaiting a reply from {1}.</value>
   </data>
+  <data name="CancelOccurrence" xml:space="preserve">
+    <value>Cancel this class</value>
+  </data>
+  <data name="CancelOccurrenceTitle" xml:space="preserve">
+    <value>Cancel this class for good?</value>
+  </data>
+  <data name="CancelOccurrenceExplanation" xml:space="preserve">
+    <value>The class on {0} at {1} will not take place and will not be replaced. The other classes go on. Participants are told now, and this class’s share of the price is owed to them when the session ends. To look for another date, postpone the class instead.</value>
+  </data>
+  <data name="KeepOccurrence" xml:space="preserve">
+    <value>Keep the class</value>
+  </data>
+  <data name="OrganizerNoteHelper" xml:space="preserve">
+    <value>Only the trainer responsible for the session and the administration read this note.</value>
+  </data>
+  <data name="OrganizerNote" xml:space="preserve">
+    <value>Note: {0}</value>
+  </data>
+  <data name="OccurrenceCanceledMessage" xml:space="preserve">
+    <value>Class canceled. Participants are being told.</value>
+  </data>
+  <data name="CanceledOccurrenceLine" xml:space="preserve">
+    <value>{0}, {1} – {2}</value>
+  </data>
+  <data name="OccurrenceCanceledOn" xml:space="preserve">
+    <value>Class canceled on {0}. {1}.</value>
+  </data>
+  <data name="ChangeVenue" xml:space="preserve">
+    <value>Change the place</value>
+  </data>
+  <data name="ChangeVenueTitle" xml:space="preserve">
+    <value>Hold this class in another place</value>
+  </data>
+  <data name="ChangeVenueExplanation" xml:space="preserve">
+    <value>Only the class on {0} at {1} moves. The other classes, the price and the enrollments stay as they are. Participants expected in the room are told by email as soon as you confirm.</value>
+  </data>
+  <data name="CurrentVenue" xml:space="preserve">
+    <value>Current place: {0}. Seats: {1}.</value>
+  </data>
+  <data name="VenueSeatsTaken" xml:space="preserve">
+    <value>Seats taken in the room for this class: {0}. The new room needs at least as many.</value>
+  </data>
+  <data name="VenueChangeReasonLabel" xml:space="preserve">
+    <value>Reason for the change</value>
+  </data>
+  <data name="ConfirmVenueChange" xml:space="preserve">
+    <value>Confirm the new place</value>
+  </data>
+  <data name="VenueChangedMessage" xml:space="preserve">
+    <value>Place changed for this class.</value>
+  </data>
+  <data name="VenueChangeFailed" xml:space="preserve">
+    <value>The place could not be changed. The class is still held where it was. Try again in a moment.</value>
+  </data>
+  <data name="VenueNow" xml:space="preserve">
+    <value>Held at {0}. Seats: {1}.</value>
+  </data>
+  <data name="VenueChangedOn" xml:space="preserve">
+    <value>Moved on {0} at {1}</value>
+  </data>
+  <data name="VenueChangedOnBy" xml:space="preserve">
+    <value>Moved on {0} at {1} by {2}</value>
+  </data>
+  <data name="PlaceLine" xml:space="preserve">
+    <value>{0}, {1}, {2} {3}</value>
+  </data>
+  <data name="PlaceLineUnnamed" xml:space="preserve">
+    <value>{0}, {1} {2}</value>
+  </data>
+  <data name="PlaceLineWithRoom" xml:space="preserve">
+    <value>{0} (room {1})</value>
+  </data>
+  <data name="DeclinedOn" xml:space="preserve">
+    <value>Declined the class of {0} at {1}</value>
+  </data>
 </root>

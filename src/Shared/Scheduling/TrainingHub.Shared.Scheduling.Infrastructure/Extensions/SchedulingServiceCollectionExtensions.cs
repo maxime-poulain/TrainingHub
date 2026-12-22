@@ -103,6 +103,8 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<ISchedulingUnitOfWork, SchedulingUnitOfWork>()
             .AddScoped<ITrainingSessionRepository, TrainingSessionRepository>()
             .AddScoped<TrainerReplacementChange>()
+            .AddScoped<OccurrenceCancellationChange>()
+            .AddScoped<OccurrenceVenueChange>()
             .AddScoped<IPersonalCalendarQuery, PersonalCalendarQuery>()
             .AddScoped<IReplacementScheduleQuery, ReplacementScheduleQuery>()
             .AddScoped<ITrainerCalendarRepository, TrainerCalendarRepository>()
@@ -135,6 +137,15 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<IReconfirmationQuery, ReconfirmationQuery>()
             .AddScoped<IIntegrationEventHandler<EnrollmentReconfirmationDueIntegrationEvent>,
                 InviteParticipantWhenEnrollmentReconfirmationDueIntegrationEventHandler>()
+            // The classes postponed without a new date: their trainer is reminded, then the
+            // administration is told (ADR 0197).
+            .AddScoped<IPendingDateLedger, PendingDateLedger>()
+            .AddScoped<IPendingDateQuery, PendingDateLedger>()
+            .AddScoped<PendingDates>()
+            .AddScoped<IIntegrationEventHandler<NewDateReminderDueIntegrationEvent>,
+                RemindTrainerWhenNewDateReminderDueIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<NewDateEscalationDueIntegrationEvent>,
+                AlertAdministrationWhenNewDateEscalationDueIntegrationEventHandler>()
             .AddHostedService<OccurrenceReminderWorker>()
             // Scheduling's own outbox, in its own schema: the publisher its handlers ask for by
             // naming this context's unit of work stages a fact in the session that unit of work
@@ -177,6 +188,20 @@ public static class SchedulingServiceCollectionExtensions
                 NotifyParticipantsWhenTrainingSessionCanceledIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>,
                 NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler>()
+            // One class called off while the session goes on: its participants by email and by text,
+            // and the trainers it concerns (ADR 0194).
+            .AddScoped<IIntegrationEventHandler<TrainingOccurrenceCanceledIntegrationEvent>,
+                NotifyParticipantsWhenTrainingOccurrenceCanceledIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<TrainingOccurrenceCanceledIntegrationEvent>,
+                TextParticipantsWhenTrainingOccurrenceCanceledIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<TrainingOccurrenceCanceledIntegrationEvent>,
+                NotifyTrainersWhenTrainingOccurrenceCanceledIntegrationEventHandler>()
+            // One class held in another place: whoever was expected in the room, and its trainers
+            // (ADR 0195).
+            .AddScoped<IIntegrationEventHandler<TrainingOccurrenceVenueChangedIntegrationEvent>,
+                NotifyParticipantsWhenTrainingOccurrenceVenueChangedIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<TrainingOccurrenceVenueChangedIntegrationEvent>,
+                NotifyTrainersWhenTrainingOccurrenceVenueChangedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingOccurrencePostponedIntegrationEvent>,
                 TextParticipantsWhenTrainingOccurrencePostponedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingOccurrencePostponedIntegrationEvent>,
@@ -201,6 +226,10 @@ public static class SchedulingServiceCollectionExtensions
                 NotifyParticipantWhenEnrollmentRefusedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<SeatOfferedIntegrationEvent>,
                 InviteMemberWhenSeatOfferedIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<ParticipantDeclinedOccurrenceIntegrationEvent>,
+                NotifyTrainerWhenParticipantDeclinedOccurrenceIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<ParticipantDeclinedOccurrenceIntegrationEvent>,
+                NotifyParticipantWhenParticipantDeclinedOccurrenceIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantLeftIntegrationEvent>,
                 NotifyTrainerWhenParticipantLeftIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>,

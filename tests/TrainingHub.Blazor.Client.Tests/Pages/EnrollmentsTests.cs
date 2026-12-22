@@ -820,6 +820,45 @@ public sealed class EnrollmentsTests : ComponentTest
         page.Find(".th-enrollment-seat").TextContent.Trim().Should().Be("Remote");
     }
 
+    /// <summary>
+    /// ENR-63. A class held elsewhere gives its own address on its own line, and its participant may
+    /// switch to remote until it starts, told that the way back closes earlier.
+    /// </summary>
+    /// <param name="venue">What the other place is called, or none.</param>
+    /// <param name="address">How its address reads.</param>
+    [Theory]
+    [InlineData("The Annex", "The Annex — Rue Haute 5, 1000 Brussels")]
+    [InlineData(null, "Rue Haute 5, 1000 Brussels")]
+    public async Task AMovedClass_GivesItsOwnPlace_AndLetsItsParticipantFollowRemotely(string? venue, string address)
+    {
+        var usual = ADay(DateTimeOffset.UtcNow.AddDays(20), "Onsite");
+        var moved = ADay(DateTimeOffset.UtcNow.AddHours(5), "Onsite");
+        moved.SeatChangesUntil = moved.StartsAt;
+        moved.VenueChanged = true;
+        moved.Access = new SessionAccessHttpResponse
+        {
+            VenueName = venue,
+            Street = "Rue Haute 5",
+            PostalCode = "1000",
+            City = "Brussels",
+            OnsiteInstructions = "Ring twice."
+        };
+        var enrollment = AHybridEnrollment(moved, usual);
+        Listing(enrollment);
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day-place").Should().ContainSingle());
+        page.Find(".th-enrollment-day-place").TextContent.Should().Contain(address).And.Contain("Ring twice.");
+
+        await page.InvokeAsync(() => page.FindAll(".th-enrollment-day-change")[0].Click());
+        dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain("until the class starts").And.Contain("48 hours"));
+        await dialogs.InvokeAsync(() => dialogs.FindAll("button").Last(button => button.TextContent.Trim() == "Follow remotely").Click());
+
+        page.WaitForAssertion(() => _enrollments.Verify(client => client.ChangeEnrollmentSeatAsync(enrollment.Id, moved.Id,
+            It.Is<ChangeEnrollmentSeatHttpRequest>(request => request.Seat == "Remote")), Times.Once));
+    }
+
     /// <summary>Canceling the travel warning leaves the remote seat intact.</summary>
     [Fact]
     public async Task TravelWarning_BackingOutKeepsTheRemoteSeat()
@@ -918,6 +957,36 @@ public sealed class EnrollmentsTests : ComponentTest
 
         page.WaitForAssertion(() => page.FindAll(".th-enrollment-day").Should().HaveCount(2));
         page.FindAll(".th-enrollment-withdraw").Should().HaveCount(offered ? 1 : 0);
+    }
+
+    /// <summary>
+    /// CAN-09. A class called off reads apart from a postponed one: it is canceled with its cause,
+    /// and while the enrollment goes on it says what is owed.
+    /// </summary>
+    [Theory]
+    [InlineData("Confirmed", true)]
+    [InlineData("Withdrawn", false)]
+    public void ACanceledClass_IsListedApartWithItsCause(string status, bool owed)
+    {
+        var enrollment = AnEnrollmentOver(ADay(DateTimeOffset.UtcNow.AddDays(2), "Onsite"));
+        enrollment.Status = status;
+        enrollment.Session!.CanceledOccurrences =
+        [
+            new EnrollmentCanceledOccurrenceHttpResponse
+            {
+                Id = Guid.CreateVersion7(), StartsAt = DateTimeOffset.UtcNow.AddDays(3), EndsAt = DateTimeOffset.UtcNow.AddDays(3).AddHours(2),
+                Cause = "VenueUnavailable", CanceledAt = DateTimeOffset.UtcNow
+            }
+        ];
+        Listing(enrollment);
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day-canceled").Should().ContainSingle());
+        page.Find(".th-enrollment-day-canceled").TextContent.Should().Contain("Class canceled, with no replacement: ")
+            .And.NotContain("new date pending");
+        page.FindAll(".th-enrollment-day").Should().ContainSingle();
+        page.FindAll(".th-enrollment-day-share").Should().HaveCount(owed ? 1 : 0);
     }
 
     /// <summary>
@@ -1693,6 +1762,159 @@ public sealed class EnrollmentsTests : ComponentTest
 
         page.FindAll(".th-enrollment-day").Should().HaveCount(2);
         page.FindAll(".th-absence-change").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// AC-ENR-58. Before declining a moved class, the member reads both slots, the deadline, what is
+    /// owed and the classes they keep. The answer names the start they were shown.
+    /// </summary>
+    /// <param name="culture">The language of the screen.</param>
+    /// <param name="action">The button.</param>
+    /// <param name="free">Whether the seat cost nothing.</param>
+    /// <param name="share">What the dialog says of the price.</param>
+    [Theory]
+    [InlineData("en", "Decline this class", false, "nothing is paid now")]
+    [InlineData("en", "Decline this class", true, "free")]
+    [InlineData("fr", "Refuser cette séance", false, "rien n’est versé maintenant")]
+    [InlineData("ru", "Отказаться от занятия", false, "сейчас ничего не выплачивается")]
+    public async Task DecliningAMovedClass_ShowsWhatItChanges_ThenSendsTheStartShown(string culture, string action, bool free, string share)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var moved = AMovedDay();
+            var kept = ADay(DateTimeOffset.UtcNow.AddDays(30), "Onsite");
+            var enrollment = AnEnrollmentOver(
+                ADay(DateTimeOffset.UtcNow.AddDays(-3), "Onsite"), moved, APostponedDay(DateTimeOffset.UtcNow.AddDays(5)), kept);
+            enrollment.AgreedPrice.AmountIncludingVat = free ? 0 : 121;
+            Listing(enrollment);
+
+            var (page, dialogs) = await OpenDeclineAsync();
+
+            page.Find(".th-enrollment-day-agreed").TextContent.Should().Contain(SessionTimes.Day(moved.AgreedStart!.Value));
+            page.Find(".th-enrollment-day-answer-by").TextContent.Should().Contain(SessionTimes.Day(moved.StartsAt));
+            dialogs.Find(".th-decline-agreed").TextContent.Should().Contain(SessionTimes.Day(moved.AgreedStart!.Value));
+            dialogs.Find(".th-decline-new").TextContent.Should().Contain(SessionTimes.Day(moved.StartsAt));
+            dialogs.Find(".th-decline-deadline").TextContent.Should().Contain(SessionTimes.Time(moved.StartsAt));
+            dialogs.Find(".th-decline-share").TextContent.Should().ContainEquivalentOf(share);
+            dialogs.FindAll(".th-decline-remaining").Should().ContainSingle()
+                .Which.TextContent.Should().Contain(SessionTimes.Day(kept.StartsAt));
+            dialogs.Find(".th-decline-confirm").TextContent.Trim().Should().Be(action);
+            dialogs.Find(".th-decline-confirm").Click();
+
+            page.WaitForAssertion(() => _enrollments.Verify(client => client.DeclineOccurrenceAsync(enrollment.Id, moved.Id,
+                It.Is<DeclineOccurrenceHttpRequest>(request => request.ExpectedStart == moved.StartsAt)), Times.Once));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>ENR-64. Keeping the seat answers nothing, and the dialog says when no other class has a date.</summary>
+    [Fact]
+    public async Task KeepingTheSeatOfAMovedClass_SendsNothing()
+    {
+        Listing(AnEnrollmentOver(AMovedDay()));
+
+        var (page, dialogs) = await OpenDeclineAsync();
+        dialogs.FindAll(".th-decline-none").Should().ContainSingle();
+        dialogs.Find(".th-decline-keep").Click();
+
+        dialogs.WaitForAssertion(() => dialogs.FindAll(".th-decline-confirm").Should().BeEmpty());
+        page.FindAll(".th-enrollment-day-decline").Should().ContainSingle();
+        _enrollments.Verify(client => client.DeclineOccurrenceAsync(
+            It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<DeclineOccurrenceHttpRequest>()), Times.Never);
+    }
+
+    /// <summary>ENR-64. An answer to an obsolete slot is refused, and the page then shows the latest one.</summary>
+    [Fact]
+    public async Task DecliningAClassMovedAgain_SaysSo_AndShowsItsLatestSlot()
+    {
+        var shown = AMovedDay();
+        var latest = AMovedDay();
+        latest.Id = shown.Id;
+        latest.StartsAt = shown.StartsAt.AddDays(9);
+        latest.EndsAt = shown.EndsAt.AddDays(9);
+        var enrollment = AnEnrollmentOver(shown);
+        _enrollments.SetupSequence(client => client.GetMineAsync(1, null))
+            .ReturnsAsync(APageOf(enrollment)).ReturnsAsync(APageOf(AnEnrollmentOver(latest)));
+        _enrollments.Setup(client => client.DeclineOccurrenceAsync(enrollment.Id, shown.Id, It.IsAny<DeclineOccurrenceHttpRequest>()))
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(409, "This class moved again."));
+
+        var (page, dialogs) = await OpenDeclineAsync();
+        dialogs.Find(".th-decline-confirm").Click();
+
+        page.WaitForAssertion(() => Shown().Should().Contain(message => message.Message == "This class moved again."));
+        page.WaitForAssertion(() => page.Find(".th-enrollment-day-time").TextContent.Should().Contain(SessionTimes.Day(latest.StartsAt)));
+    }
+
+    /// <summary>
+    /// ENR-65. A declined class is read apart, with the share owed while the session goes on. It
+    /// offers nothing and says nothing of the seat held for the other classes.
+    /// </summary>
+    /// <param name="sessionStatus">Where the session stands.</param>
+    /// <param name="price">The price agreed to.</param>
+    /// <param name="owed">Whether the page announces the share.</param>
+    [Theory]
+    [InlineData("Published", 121, true)]
+    [InlineData("Published", 0, false)]
+    [InlineData("Canceled", 121, false)]
+    public void ADeclinedClass_IsListedApart(string sessionStatus, double price, bool owed)
+    {
+        var declined = AMovedDay();
+        declined.Seat = "Remote";
+        declined.CanDecline = false;
+        declined.DeclinedAt = DateTimeOffset.UtcNow.AddDays(-1);
+        var enrollment = AHybridEnrollment(declined, ADay(DateTimeOffset.UtcNow.AddDays(20), "Onsite"));
+        enrollment.Session!.Status = sessionStatus;
+        enrollment.AgreedPrice.AmountIncludingVat = price;
+        Listing(enrollment);
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day-declined").Should().ContainSingle()
+            .Which.TextContent.Should().Contain($"You declined this class on {SessionTimes.Day(declined.DeclinedAt.Value)}."));
+        page.FindAll(".th-enrollment-day").Should().ContainSingle();
+        page.FindAll(".th-enrollment-day-share").Should().HaveCount(owed ? 1 : 0);
+        page.FindAll(".th-enrollment-day-decline").Should().BeEmpty();
+        page.Find(".th-enrollment-seat").TextContent.Trim().Should().Be("On site");
+    }
+
+    /// <summary>ENR-64. A page left open past the new start offers no answer that could only be refused.</summary>
+    [Fact]
+    public void AMovedClassAlreadyStarted_OffersNoAnswer()
+    {
+        var started = AMovedDay();
+        started.StartsAt = DateTimeOffset.UtcNow.AddMinutes(-1);
+        Listing(AnEnrollmentOver(started));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day-agreed").Should().ContainSingle());
+        page.FindAll(".th-enrollment-day-decline, .th-enrollment-day-answer-by").Should().BeEmpty();
+    }
+
+    private async Task<(IRenderedComponent<Enrollments> Page, IRenderedComponent<MudDialogProvider> Dialogs)> OpenDeclineAsync()
+    {
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Enrollments>();
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day-decline").Should().ContainSingle());
+
+        await page.InvokeAsync(() => page.Find(".th-enrollment-day-decline").Click());
+        dialogs.WaitForAssertion(() => dialogs.FindAll(".th-decline-confirm").Should().ContainSingle());
+        return (page, dialogs);
+    }
+
+    // A class moved a week later since the member enrolled, which they may still decline.
+    private static EnrollmentOccurrenceHttpResponse AMovedDay()
+    {
+        var day = ADay(DateTimeOffset.UtcNow.AddDays(12), "Onsite");
+        day.AgreedStart = day.StartsAt.AddDays(-7);
+        day.AgreedEnd = day.EndsAt.AddDays(-7);
+        day.CanDecline = true;
+        return day;
     }
 
     private async Task<IRenderedComponent<Enrollments>> ChangeAbsenceAsync(string action)

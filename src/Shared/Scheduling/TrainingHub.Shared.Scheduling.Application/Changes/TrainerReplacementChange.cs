@@ -146,15 +146,19 @@ public sealed class TrainerReplacementChange(
         if (eligible && proposal.Outcome == TrainerReplacement.Pending && now < proposal.ExpiresAt)
         {
             var commitments = await sessions.GetCommitmentsAsync(account, proposal.CandidateId, session.Id, cancellationToken);
-            var requested = session.Occurrences.Where(item => proposal.Selection.Contains(item.Id))
-                .Select(item => proposal.ProposedSchedule ?? item.Schedule);
-            availabilityResult = MemberCommitments.Check(requested, commitments);
-            if (session.Delivery?.Location?.RoomCode is { } room)
+            var selected = session.Occurrences.Where(item => proposal.Selection.Contains(item.Id)).ToList();
+            availabilityResult = MemberCommitments.Check(selected.Select(item => proposal.ProposedSchedule ?? item.Schedule), commitments);
+
+            // Each occurrence is held in its own room, and rooms are always locked in one order.
+            foreach (var booking in selected.GroupBy(item => RoomReservation.RoomOf(session, item))
+                         .Where(booking => booking.Key is not null).OrderBy(booking => booking.Key!.Value, StringComparer.Ordinal))
             {
+                var room = booking.Key!;
                 // The enclosing account transaction owns both locks until the answer is saved.
                 await using var roomLock = await sessions.LockRoomAsync(room, cancellationToken);
                 availabilityResult = await availabilityResult.MatchAsync(
-                    async () => await RoomReservation.CheckAsync(sessions, session, room, requested, cancellationToken),
+                    async () => await RoomReservation.CheckAsync(sessions, session, room,
+                        booking.Select(item => proposal.ProposedSchedule ?? item.Schedule), cancellationToken),
                     Result.FailureAsync);
             }
         }

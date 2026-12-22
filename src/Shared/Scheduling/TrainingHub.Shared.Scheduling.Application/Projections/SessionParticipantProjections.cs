@@ -74,6 +74,7 @@ public static class SessionParticipantProjections
                 Lastname = name?.Lastname,
                 Seat = enrollment.Seat.Name,
                 ChangedSeats = ChangedSeatsOf(enrollment),
+                DeclinedOccurrences = [.. enrollment.DeclinedOccurrences.Select(declined => declined.TrainingOccurrenceId.Value)],
                 EnrolledAt = enrollment.EnrolledAt
             };
         });
@@ -87,11 +88,12 @@ public static class SessionParticipantProjections
             .. enrollment.SeatChanges
                 .Select(change => change.TrainingOccurrenceId)
                 .Distinct()
-                .Where(occurrence => enrollment.SeatHeldOn(occurrence) != enrollment.Seat)
-                .Select(occurrence => new ParticipantSeatDto
+                .Select(occurrence => (Occurrence: occurrence, Seat: enrollment.SeatHeldOn(occurrence)))
+                .Where(held => held.Seat is not null && held.Seat != enrollment.Seat)
+                .Select(held => new ParticipantSeatDto
                 {
-                    TrainingOccurrenceId = occurrence.Value,
-                    Seat = enrollment.SeatHeldOn(occurrence).Name
+                    TrainingOccurrenceId = held.Occurrence.Value,
+                    Seat = held.Seat!.Name
                 })
         ];
 }

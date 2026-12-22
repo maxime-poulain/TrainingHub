@@ -278,7 +278,7 @@ public static class OwnTrainingSessionChange
         return ConfirmTeachingAsync(sessions, calendars, unitOfWork, trainer, sessionId,
             account, _ => [reschedule.NewSchedule],
             (session, calendar) => Task.FromResult(reschedule.ApplyTo(session, calendar, occurrenceId, account, now)),
-            RoomReservation.ForDate(reschedule.NewSchedule), cancellationToken);
+            RoomReservation.ForDate(reschedule.NewSchedule, occurrenceId), cancellationToken);
     }
 
     private static async Task<Result> ConfirmTeachingAsync(

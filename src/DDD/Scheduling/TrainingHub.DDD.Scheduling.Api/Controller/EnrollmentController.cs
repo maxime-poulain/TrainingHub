@@ -161,6 +161,39 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
                     : this.Problem(StatusCodes.Status400BadRequest, errors));
     }
 
+    /// <summary>Declines one class moved since the caller enrolled, keeping the enrollment and its other classes.</summary>
+    /// <returns>
+    /// 204 once the seat for that class is given back, 400 when there is nothing to decline or the class
+    /// has started, 404 for another member's enrollment or an unknown class, 409 when its date changed
+    /// since it was read or it was already declined.
+    /// </returns>
+    [HttpPost("{enrollmentId:guid}/occurrences/{trainingOccurrenceId:guid}/decline")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> DeclineOccurrenceAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [FromBody] DeclineOccurrenceHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await enrollmentApplicationService.DeclineOccurrenceAsync(
+            enrollmentId, trainingOccurrenceId, request.ExpectedStart, cancellationToken);
+
+        return result.Match<ActionResult>(
+            NoContent,
+            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound
+                                          || error.ErrorCode == TrainingSessionErrorCodes.UnknownOccurrence)
+                ? NotFound()
+                : errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.NotActive
+                                      || error.ErrorCode == EnrollmentErrorCodes.OccurrenceDeclined
+                                      || error.ErrorCode == EnrollmentErrorCodes.ProposalChanged
+                                      || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                    ? this.Problem(StatusCodes.Status409Conflict, errors)
+                    : this.Problem(StatusCodes.Status400BadRequest, errors));
+    }
+
     /// <summary>Permanently leaves an ongoing session as the enrolled participant.</summary>
     /// <returns>204 on departure, 400 outside teaching, 404 for another member, 409 on a stale enrollment.</returns>
     [HttpPost("{enrollmentId:guid}/leave")]

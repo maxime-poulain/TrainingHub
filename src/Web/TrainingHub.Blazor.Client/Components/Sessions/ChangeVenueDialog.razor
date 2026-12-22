@@ -1,0 +1,127 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<SessionResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+@* Holding one class in another place, beside the place it leaves and the seats the new room must
+   have. A refusal is read here, where another room can still be named (ADR 0195). *@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudText Typo="Typo.body2">@L["ChangeVenueExplanation", SessionTimes.Day(Slot.StartsAt), SessionTimes.Time(Slot.StartsAt)]</MudText>
+            @if (Slot.Venue is { } current)
+            {
+                <MudText Typo="Typo.body2" Class="th-venue-current">@L["CurrentVenue", SessionPlaces.Line(current.Place, L), current.OnsiteCapacity]</MudText>
+            }
+            <MudText Typo="Typo.body2" Class="th-venue-taken">@L["VenueSeatsTaken", Slot.OnsiteSeatsTaken]</MudText>
+            <MudTextField @bind-Value="_venueName" Label="@L["VenueNameLabel"]" Variant="Variant.Outlined" Class="th-venue-name" />
+            <MudTextField @bind-Value="_roomCode" Label="@L["RoomCodeLabel"]" HelperText="@L["RoomCodeHelper"]" Variant="Variant.Outlined" Class="th-venue-room-code" />
+            <MudTextField @bind-Value="_street" Label="@L["StreetLabel"]" Required="true" RequiredError="@L["RequiredField"]" Immediate="true"
+                          Variant="Variant.Outlined" Class="th-venue-street" />
+            <MudStack Row="true" Spacing="2">
+                <MudTextField @bind-Value="_postalCode" Label="@L["PostalCodeLabel"]" Required="true" RequiredError="@L["RequiredField"]" Immediate="true"
+                              Variant="Variant.Outlined" Class="th-venue-postal-code" />
+                <MudTextField @bind-Value="_city" Label="@L["CityLabel"]" Required="true" RequiredError="@L["RequiredField"]" Immediate="true"
+                              Variant="Variant.Outlined" Class="th-venue-city" />
+            </MudStack>
+            <MudTextField @bind-Value="_accessInstructions" Label="@L["AccessInstructionsLabel"]" Lines="2" Variant="Variant.Outlined" Class="th-venue-access" />
+            <MudNumericField @bind-Value="_capacity" Label="@L["OnsiteCapacityLabel"]" Min="1" Variant="Variant.Outlined" Class="th-venue-capacity" />
+            <MudTextField @bind-Value="_reason" Label="@L["VenueChangeReasonLabel"]" HelperText="@L["OrganizerNoteHelper"]" Required="true"
+                          RequiredError="@L["RequiredField"]" Immediate="true" Lines="2" Counter="ReasonMaxLength" MaxLength="ReasonMaxLength"
+                          Variant="Variant.Outlined" Class="th-venue-reason" />
+            @foreach (var error in _errors)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="th-venue-error">@error</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Variant="Variant.Text" Class="th-venue-cancel">@Common["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CanConfirm)" OnClick="ConfirmAsync" Class="th-venue-confirm">
+            @L["ConfirmVenueChange"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    // The bound VenueChangeReason publishes, and nothing tighter.
+    private const int ReasonMaxLength = 500;
+
+    private string? _venueName;
+    private string? _roomCode;
+    private string? _street;
+    private string? _postalCode;
+    private string? _city;
+    private string? _accessInstructions;
+    private int? _capacity;
+    private string? _reason;
+    private bool _isSending;
+    private IReadOnlyList<string> _errors = [];
+
+    /// <summary>The class, as the page read it.</summary>
+    [Parameter, EditorRequired]
+    public ReplacementSlotHttpResponse Slot { get; set; } = null!;
+
+    /// <summary>Sends the move for whoever asks: the trainer or the administration.</summary>
+    [Parameter, EditorRequired]
+    public Func<VenueChoice, Task> Send { get; set; } = null!;
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    private bool CanConfirm => !_isSending && _capacity is not null
+        && !string.IsNullOrWhiteSpace(_street) && !string.IsNullOrWhiteSpace(_postalCode)
+        && !string.IsNullOrWhiteSpace(_city) && !string.IsNullOrWhiteSpace(_reason);
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => _capacity = Slot.Venue?.OnsiteCapacity;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task ConfirmAsync()
+    {
+        if (!CanConfirm)
+        {
+            return;
+        }
+
+        _isSending = true;
+        _errors = [];
+        try
+        {
+            await Send(new VenueChoice(
+                new TrainingSessionPlaceHttpRequest
+                {
+                    VenueName = Trimmed(_venueName),
+                    RoomCode = Trimmed(_roomCode),
+                    Street = _street!.Trim(),
+                    PostalCode = _postalCode!.Trim(),
+                    City = _city!.Trim(),
+                    AccessInstructions = Trimmed(_accessInstructions)
+                },
+                _capacity!.Value,
+                _reason!.Trim()));
+            MudDialog.Close(DialogResult.Ok(VenueChangeOutcome.Moved));
+        }
+        catch (ApiException exception) when (exception.StatusCode is 404 or 409)
+        {
+            // The class shown here is no longer the one on record: the page reads it again.
+            MudDialog.Close(DialogResult.Ok(VenueChangeOutcome.ChangedElsewhere));
+        }
+        catch (ApiException<ProblemDetails> exception)
+        {
+            _errors = [.. ProblemDetailsMessages.Read(exception.Result, L["VenueChangeFailed"])];
+        }
+        catch (Exception exception) when (exception is HttpRequestException or ApiException)
+        {
+            Console.Error.WriteLine(exception);
+            _errors = [L["VenueChangeFailed"]];
+        }
+        finally
+        {
+            _isSending = false;
+        }
+    }
+
+    private static string? Trimmed(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}

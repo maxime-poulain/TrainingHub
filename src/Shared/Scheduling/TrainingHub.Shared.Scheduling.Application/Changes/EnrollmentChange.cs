@@ -225,6 +225,34 @@ public static class EnrollmentChange
             "The session or enrollment changed while you were leaving. Try again.", cancellationToken);
 
     /// <summary>
+    /// Declines one occurrence moved since the caller enrolled, keeping the others (ADR 0196).
+    /// </summary>
+    /// <param name="trainingSessionRepository">Where sessions are found and staged.</param>
+    /// <param name="enrollmentRepository">Where enrollments are found and staged.</param>
+    /// <param name="unitOfWork">Scheduling's unit of work.</param>
+    /// <param name="enrollmentId">The caller's enrollment, which goes on.</param>
+    /// <param name="trainingOccurrenceId">The occurrence declined.</param>
+    /// <param name="expectedStart">The start the caller was shown when they answered.</param>
+    /// <param name="participant">The caller's account.</param>
+    /// <param name="now">The present instant, read once by the use case.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>Success, or why the answer was refused.</returns>
+    public static Task<Result> DeclineOccurrenceAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        IEnrollmentRepository enrollmentRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        Guid enrollmentId,
+        Guid trainingOccurrenceId,
+        DateTimeOffset expectedStart,
+        UserId participant,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
+        => ChangeOwnAsync(trainingSessionRepository, enrollmentRepository, unitOfWork, enrollmentId, participant,
+            (session, enrollment) => Task.FromResult(EnrollmentDomainService.DeclineOccurrence(
+                session, enrollment, TrainingOccurrenceId.Create(trainingOccurrenceId), expectedStart, now)),
+            "The session or enrollment changed while you were answering. Review the latest date and try again.", cancellationToken);
+
+    /// <summary>
     /// Withdraws the caller from a session they enrolled in.
     /// </summary>
     /// <param name="trainingSessionRepository">Where sessions are found and staged.</param>
@@ -349,12 +377,14 @@ public static class EnrollmentChange
         var previousStatus = enrollment.Status;
         var previousReply = enrollment.ReconfirmedScheduleId;
         var previousChangeCount = enrollment.SeatChanges.Count;
+        var previousDeclineCount = enrollment.DeclinedOccurrences.Count;
 
         var decisionResult = await decide(trainingSession, enrollment);
         return await decisionResult.MatchAsync(
             async () =>
             {
                 if (enrollment.Status == previousStatus && enrollment.SeatChanges.Count == previousChangeCount
+                    && enrollment.DeclinedOccurrences.Count == previousDeclineCount
                     && enrollment.ReconfirmedScheduleId == previousReply)
                 {
                     return Result.Success();

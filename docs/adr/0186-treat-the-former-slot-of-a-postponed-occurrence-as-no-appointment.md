@@ -1,6 +1,6 @@
 # 0186 — Treat the former slot of a postponed occurrence as no appointment
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0197](0197-follow-up-on-a-postponed-occurrence-until-it-has-a-date.md): a wait is followed up on after fourteen days, then seven
 - **Amends:** [0136](0136-tell-the-trainer-and-the-member-of-every-seat-taken-or-given-back.md), [0138](0138-give-each-participant-the-way-in-from-their-own-seat.md), [0139](0139-announce-a-changed-remote-room-to-the-participants-who-join-it.md), [0142](0142-let-a-participant-change-seat-for-one-occurrence.md), [0166](0166-separate-enrollment-activity-from-attendance.md)
 - **Date:** 2026-12-21
 

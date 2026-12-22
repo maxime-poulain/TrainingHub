@@ -26,12 +26,16 @@ public sealed class RoomReservation
         return new RoomReservation(
             session => session.Status == TrainingSessionStatus.Published
                 ? deliveryResult.Match(delivery => delivery.Location?.RoomCode, _ => null)
-                : null, Dated);
+                : null, AtTheUsualPlace);
     }
 
-    /// <summary>One new date on a published session.</summary>
-    public static RoomReservation ForDate(OccurrenceSchedule schedule)
-        => new(PublishedRoom, _ => [schedule]);
+    /// <summary>One new date on a published session, in the room that occurrence is held in.</summary>
+    /// <param name="schedule">The date to book.</param>
+    /// <param name="occurrenceId">The occurrence it is for, or <see langword="null"/> for one yet to be planned.</param>
+    public static RoomReservation ForDate(OccurrenceSchedule schedule, TrainingOccurrenceId? occurrenceId = null)
+        => new(session => session.Status == TrainingSessionStatus.Published
+            ? RoomOf(session, session.Occurrences.FirstOrDefault(day => day.Id == occurrenceId))
+            : null, _ => [schedule]);
 
     /// <summary>Check all valid dates together before the trainer confirms a selection.</summary>
     public static RoomReservation ForSelection(IReadOnlyList<Result<OccurrenceSchedule>> schedules)
@@ -46,6 +50,14 @@ public sealed class RoomReservation
 
     private static IEnumerable<OccurrenceSchedule> Dated(TrainingSession session)
         => session.Occurrences.Where(day => day.PostponedAt is null).Select(day => day.Schedule);
+
+    // An occurrence moved elsewhere keeps the room it moved to (ADR 0195).
+    private static IEnumerable<OccurrenceSchedule> AtTheUsualPlace(TrainingSession session)
+        => session.Occurrences.Where(day => day.PostponedAt is null && day.ReplacementVenue is null).Select(day => day.Schedule);
+
+    /// <summary>The managed room one occurrence is held in, if any.</summary>
+    internal static RoomCode? RoomOf(TrainingSession session, TrainingOccurrence? occurrence)
+        => session.Delivery?.At(occurrence?.ReplacementVenue).Location?.RoomCode;
 
     // All reads of competing bookings take place after the room lock is acquired. The lock
     // remains held through the same save that makes these dates visible to the next caller.

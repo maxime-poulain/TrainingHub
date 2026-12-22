@@ -51,6 +51,25 @@ public sealed class OfferedSessionsTests : ComponentTest
         list.FindAll(".th-offered-enroll").Should().BeEmpty();
     }
 
+    /// <summary>SES-29. A class held elsewhere says in which city, and at which venue when it has a name.</summary>
+    /// <param name="venue">What the other place is called, or none.</param>
+    /// <param name="place">How the place reads.</param>
+    [Theory]
+    [InlineData("The Annex", "This class is held elsewhere: The Annex, Ghent")]
+    [InlineData(null, "This class is held elsewhere: Ghent")]
+    public void AMovedClass_SaysWhereItIsHeld(string? venue, string place)
+    {
+        AddAuthorization();
+        var session = OfferedSessionSamples.Offered("Onsite", onsiteLeft: 3);
+        session.Occurrences[0].MovedToCity = "Ghent";
+        session.Occurrences[0].MovedToVenue = venue;
+        Offering(session);
+
+        var list = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
+
+        list.WaitForAssertion(() => list.Find(".th-offered-moved").TextContent.Trim().Should().Be(place));
+    }
+
     /// <summary>A member is offered to enroll once enrollment has opened.</summary>
     [Fact]
     public void AMember_IsOfferedToEnroll()

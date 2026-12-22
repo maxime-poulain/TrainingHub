@@ -16,6 +16,14 @@ public sealed class TrainerReplacementApplicationServiceTests : TrainerReplaceme
         => Service(context).PostponeAsync(request, administration, CancellationToken.None);
 
     /// <inheritdoc />
+    protected override Task<Result> CancelAsync(SchedulingDbContext context, CancelOccurrenceRequest request, bool administration)
+        => Service(context).CancelOccurrenceAsync(request, administration, CancellationToken.None);
+
+    /// <inheritdoc />
+    protected override Task<Result> MoveAsync(SchedulingDbContext context, ChangeOccurrenceVenueRequest request, bool administration)
+        => Service(context).ChangeOccurrenceVenueAsync(request, administration, CancellationToken.None);
+
+    /// <inheritdoc />
     protected override Task<Result> ProposeAsync(SchedulingDbContext context, ReplacementProposalRequest request, bool administration)
         => Service(context).ProposeAsync(request, administration, CancellationToken.None);
 
@@ -27,5 +35,5 @@ public sealed class TrainerReplacementApplicationServiceTests : TrainerReplaceme
     protected override Task<PagedResult<ReplacementSessionDto>> ReadAsync(SchedulingDbContext context, bool administration)
         => Service(context).GetAsync(administration, new PageRequest(), CancellationToken.None);
 
-    private TrainerReplacementApplicationService Service(SchedulingDbContext context) => new(Change(context), Read(context));
+    private TrainerReplacementApplicationService Service(SchedulingDbContext context) => new(Change(context), Cancellation(context), Venue(context), Read(context));
 }

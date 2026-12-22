@@ -108,6 +108,43 @@ public sealed class EnrollmentNoticeConsumerTests
             new EmailMessage("trainer@account.example.org", "Departure", "Details"));
     }
 
+    /// <summary>
+    /// NOT-37. The trainer learns who will not attend the class they moved, and the participant reads
+    /// a confirmation, each in their language.
+    /// </summary>
+    [Fact]
+    public async Task ADeclinedClass_IsToldToTheTrainerAndConfirmedToTheParticipant()
+    {
+        TrainerHasAnAccount();
+        ParticipantHasAnAccount();
+        var member = (await _participants.Object.GetByParticipantIdAsync(ParticipantId, CancellationToken.None))!;
+        var fact = new ParticipantDeclinedOccurrenceIntegrationEvent(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), TrainingId, TrainerId, ParticipantId,
+            StartsAt, StartsAt.AddHours(3));
+        var declined = new NoticeSchedule(StartsAt, StartsAt.AddHours(3));
+        _composer.Setup(composer => composer.OccurrenceDeclinedForTheTrainer(
+                "fr", "Alan Turing", "Ada Lovelace", "Advanced C#", declined))
+            .Returns(new Notification("Declined", "Details"));
+        _composer.Setup(composer => composer.OccurrenceDeclineConfirmed(member.Language, "Ada Lovelace", "Advanced C#", declined))
+            .Returns(new Notification("Confirmed", "Share"));
+
+        await new NotifyTrainerWhenParticipantDeclinedOccurrenceIntegrationEventHandler(
+                _trainer.Object, _participants.Object, _titles.Object, _composer.Object, _emailSender.Object,
+                NullLogger<NotifyTrainerWhenParticipantDeclinedOccurrenceIntegrationEventHandler>.Instance)
+            .HandleAsync(fact, CancellationToken.None);
+        await Confirmation().HandleAsync(fact, CancellationToken.None);
+        await Confirmation().HandleAsync(fact with { ParticipantId = Guid.CreateVersion7() }, CancellationToken.None);
+
+        _sent.Should().Equal(
+        [
+            new EmailMessage("trainer@account.example.org", "Declined", "Details"),
+            new EmailMessage(member.EmailAddress, "Confirmed", "Share")
+        ], "an account gone since has nobody left to tell");
+
+        NotifyParticipantWhenParticipantDeclinedOccurrenceIntegrationEventHandler Confirmation() =>
+            new(_participants.Object, _titles.Object, _composer.Object, _emailSender.Object);
+    }
+
     /// <summary>The separate alert names the participant and counts entries in the trainer's language.</summary>
     [Fact]
     public async Task ANegativeRecordWarnsOnlyTheTrainerInAdditionToTheUsualNotice()
@@ -222,9 +259,11 @@ public sealed class EnrollmentNoticeConsumerTests
         access
             .Setup(query => query.GetByEnrollmentIdAsync(enrolled.EnrollmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new SessionAccessDto { RemoteUrl = "https://meet.example.org/room" });
+        Moved(access, enrolled.EnrollmentId, Guid.CreateVersion7());
         _composer
             .Setup(composer => composer.EnrollmentConfirmed(
-                "en", "Ada Lovelace", Seat, new AccessNotice(null, null, null, null, null, "https://meet.example.org/room", null)))
+                "en", "Ada Lovelace", Seat, new AccessNotice(null, null, null, null, null, "https://meet.example.org/room", null),
+                new[] { MovedClass }))
             .Returns(new Notification("subject", "body"));
 
         await new NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler(
@@ -276,14 +315,14 @@ public sealed class EnrollmentNoticeConsumerTests
             .Returns(new Notification("enrolled", "for the trainer"));
         _composer.Setup(composer => composer.ParticipantWithdrewForTheTrainer("fr", "Alan Turing", "Ada Lovelace", pending))
             .Returns(new Notification("withdrew", "for the trainer"));
-        _composer.Setup(composer => composer.EnrollmentConfirmed("en", "Ada Lovelace", pending, null))
+        _composer.Setup(composer => composer.EnrollmentConfirmed("en", "Ada Lovelace", pending, null, Array.Empty<MovedClassNotice>()))
             .Returns(new Notification("enrolled", "for the member"));
         _composer.Setup(composer => composer.WithdrawalConfirmed("en", "Ada Lovelace", pending))
             .Returns(new Notification("withdrew", "for the member"));
 
         await TrainerOfAnEnrollment().HandleAsync(enrolled, CancellationToken.None);
         await new NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler(
-                _participants.Object, new Mock<IEnrollmentAccessQuery>().Object, _titles.Object, _composer.Object, _emailSender.Object)
+                _participants.Object, NothingMoved(), _titles.Object, _composer.Object, _emailSender.Object)
             .HandleAsync(enrolled, CancellationToken.None);
         await new NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler(
                 _trainer.Object, _participants.Object, _titles.Object, _composer.Object, _emailSender.Object,
@@ -348,16 +387,60 @@ public sealed class EnrollmentNoticeConsumerTests
         }
 
         _composer
-            .Setup(composer => composer.SeatChangeConfirmed("en", "Ada Lovelace", Change, StartsAt.AddHours(-48)))
+            .Setup(composer => composer.SeatChangeConfirmed("en", "Ada Lovelace", Change, StartsAt.AddHours(-48), null))
             .Returns(new Notification("subject", "body"));
 
         await new NotifyParticipantWhenParticipantChangedSeatIntegrationEventHandler(
-                _participants.Object, _titles.Object, _composer.Object, _emailSender.Object)
+                _participants.Object, _titles.Object, NothingMoved(), _composer.Object, _emailSender.Object)
             .HandleAsync(ChangedSeat(), CancellationToken.None);
 
         _sent.Should().BeEquivalentTo(accountLeft
             ? [new EmailMessage("ada@example.org", "subject", "body")]
             : Array.Empty<EmailMessage>());
+    }
+
+    /// <summary>
+    /// ENR-63. A seat taken in the room of a class held elsewhere is confirmed with that place, and
+    /// may be given up until the class starts. A seat given up inside the last forty-eight hours can
+    /// no longer be taken back, so the confirmation promises nothing.
+    /// </summary>
+    [Fact]
+    public async Task AChangeOfSeat_OnAClassHeldElsewhere_NamesItsPlaceAndItsOwnDeadline()
+    {
+        ParticipantHasAnAccount();
+        var backToTheRoom = ChangedSeat();
+        var late = ChangedSeat() with { ChangedAt = StartsAt.AddHours(-3) };
+        var access = new Mock<IEnrollmentAccessQuery>();
+        Moved(access, backToTheRoom.EnrollmentId, backToTheRoom.TrainingOccurrenceId);
+        access.Setup(query => query.GetMovedClassesAsync(late.EnrollmentId, It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        _composer.Setup(composer => composer.SeatChangeConfirmed("en", "Ada Lovelace", Change, StartsAt, MovedClass.Access))
+            .Returns(new Notification("moved", "until it starts"));
+        _composer.Setup(composer => composer.SeatChangeConfirmed("en", "Ada Lovelace", Change, null, null))
+            .Returns(new Notification("late", "no way back"));
+        var consumer = new NotifyParticipantWhenParticipantChangedSeatIntegrationEventHandler(
+            _participants.Object, _titles.Object, access.Object, _composer.Object, _emailSender.Object);
+
+        await consumer.HandleAsync(backToTheRoom, CancellationToken.None);
+        await consumer.HandleAsync(late, CancellationToken.None);
+
+        _sent.Should().Equal(
+            new EmailMessage("ada@example.org", "moved", "until it starts"),
+            new EmailMessage("ada@example.org", "late", "no way back"));
+    }
+
+    private static readonly MovedClassNotice MovedClass = new(
+        new NoticeSchedule(StartsAt, StartsAt.AddHours(8)),
+        new AccessNotice("Annex", "Rue Haute 3", "1000", "Brussels", null, null, null));
+
+    private static void Moved(Mock<IEnrollmentAccessQuery> access, Guid enrollmentId, Guid occurrenceId) =>
+        access.Setup(query => query.GetMovedClassesAsync(enrollmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new MovedClassDto(occurrenceId, MovedClass)]);
+
+    private static IEnrollmentAccessQuery NothingMoved()
+    {
+        var access = new Mock<IEnrollmentAccessQuery>();
+        access.Setup(query => query.GetMovedClassesAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        return access.Object;
     }
 
     private static ParticipantChangedSeatIntegrationEvent ChangedSeat() =>

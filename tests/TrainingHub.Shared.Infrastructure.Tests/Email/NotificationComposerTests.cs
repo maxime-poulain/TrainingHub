@@ -91,6 +91,68 @@ public sealed class NotificationComposerTests
         text.Should().Contain("Your class scheduled for").And.Contain("9:00").And.Contain("New date pending.");
     }
 
+    /// <summary>
+    /// NOT-36. A class called off reads apart from a postponed one: it is not replaced, the other
+    /// classes go on and its share of the price is owed.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "One class of your training session is canceled", "will not be replaced", "Your enrollment and your other classes are unchanged.", "is owed to you")]
+    [InlineData("fr", "Une séance de votre session de formation est annulée", "ne sera pas remplacée", "Votre inscription et vos autres séances restent inchangées.", "vous est due")]
+    [InlineData("ru", "Одно занятие вашей учебной сессии отменено", "Замены не будет", "Ваша запись и остальные занятия остаются в силе.", "Вам полагается возврат")]
+    public void ACanceledClass_SaysWhatGoesOnAndWhatIsOwed(
+        string language, string subject, string final, string enrollment, string refund)
+    {
+        var startsAt = new DateTimeOffset(2027, 3, 29, 8, 0, 0, TimeSpan.Zero);
+        var day = new DateTime(2027, 3, 29, 10, 0, 0, DateTimeKind.Unspecified).ToString("D", CultureInfo.GetCultureInfo(language));
+
+        var notice = _sut.OccurrenceCanceled(language, Recipient, "Introduction to .NET", startsAt, "VenueUnavailable");
+        var text = _sut.OccurrenceCanceledText(language, null, startsAt);
+        var trainer = _sut.OccurrenceCanceledForItsTrainer(language, Recipient, null, startsAt, "Other");
+
+        notice.Subject.Should().Be(subject);
+        notice.Body.Should().Contain(Recipient).And.Contain("Introduction to .NET").And.Contain(day)
+            .And.Contain(final).And.Contain(enrollment).And.Contain(refund);
+        text.Should().Contain(day).And.Contain(final).And.NotContain(Recipient);
+        trainer.Body.Should().Contain(Recipient).And.Contain(day).And.NotContain(refund);
+        new[] { "TrainerUnavailable", "VenueUnavailable", "InsufficientDemand", "Other" }
+            .Select(cause => _sut.OccurrenceCanceled(language, Recipient, null, startsAt, cause).Body)
+            .Should().OnlyHaveUniqueItems("each cause has its own sentence");
+    }
+
+    /// <summary>
+    /// NOT-30. A move gives the day, both hours and the whole new address, says what stays, and offers
+    /// the remote room only where there is one.
+    /// </summary>
+    [Theory]
+    [InlineData("en")]
+    [InlineData("fr")]
+    [InlineData("ru")]
+    public void AMovedClass_GivesItsNewAddress(string language)
+    {
+        var culture = CultureInfo.GetCultureInfo(language);
+        var startsAt = new DateTimeOffset(2027, 3, 29, 8, 0, 0, TimeSpan.Zero);
+        var brussels = new DateTime(2027, 3, 29, 10, 0, 0, DateTimeKind.Unspecified);
+        var moved = new MovedClassNotice(new NoticeSchedule(startsAt, startsAt.AddHours(3)),
+            new AccessNotice("Annex", "Rue Haute 3", "1000", "Brussels", "Ring twice.", null, null));
+
+        var hybrid = _sut.OccurrenceVenueChanged(language, Recipient, "Introduction to .NET", moved, true, "15 min");
+        var onsite = _sut.OccurrenceVenueChanged(language, Recipient, null, moved, false, null);
+        var trainer = _sut.OccurrenceVenueChangedForItsTrainer(language, Recipient, "Introduction to .NET", moved);
+        var enrolled = _sut.EnrollmentConfirmed(language, Recipient, new SeatNotice("C#", startsAt, "Onsite", 3, 12), null, [moved]);
+
+        foreach (var notice in new[] { hybrid, onsite, trainer })
+        {
+            notice.Subject.Should().Contain(brussels.ToString("D", culture));
+            notice.Body.Should().Contain(Recipient).And.Contain(brussels.ToString("t", culture))
+                .And.Contain(brussels.AddHours(3).ToString("t", culture)).And.Contain("Annex").And.Contain("Rue Haute 3")
+                .And.Contain("1000").And.Contain("Ring twice.");
+        }
+
+        hybrid.Body.Should().Contain("15 min").And.Contain("Introduction to .NET");
+        onsite.Body.Length.Should().BeLessThan(hybrid.Body.Length);
+        enrolled.Body.Should().Contain("Rue Haute 3").And.Contain(brussels.ToString("D", culture));
+    }
+
     /// <summary>Catalog withdrawal leaves enrollment and the session schedule intact.</summary>
     [Theory]
     [InlineData("en", "Your TrainingHub session remains on schedule",
@@ -605,7 +667,7 @@ public sealed class NotificationComposerTests
             "en",
             Recipient,
             new SeatNotice("Advanced C#", SessionStart, "Remote", 1, null),
-            new AccessNotice(null, null, null, null, null, "https://meet.example.org/room", "Use the code shared by the trainer"));
+            new AccessNotice(null, null, null, null, null, "https://meet.example.org/room", "Use the code shared by the trainer"), []);
 
         notification.Subject.Should().StartWith("Your enrollment in “Advanced C#” on ").And.EndWith(" is confirmed");
         notification.Body.Should().Contain("Your seat is in the remote room.");
@@ -625,10 +687,10 @@ public sealed class NotificationComposerTests
         var seat = new SeatNotice(null, SessionStart, "Onsite", 1, 12);
 
         var named = _sut.EnrollmentConfirmed(
-            "fr", Recipient, seat, new AccessNotice("Salle Ada", "Rue Royale 12", "1000", "Bruxelles", "3e étage", null, null));
+            "fr", Recipient, seat, new AccessNotice("Salle Ada", "Rue Royale 12", "1000", "Bruxelles", "3e étage", null, null), []);
         var unnamed = _sut.EnrollmentConfirmed(
-            "en", Recipient, seat, new AccessNotice(null, "Rue Royale 12", "1000", "Brussels", null, null, null));
-        var silent = _sut.EnrollmentConfirmed("en", Recipient, seat, null);
+            "en", Recipient, seat, new AccessNotice(null, "Rue Royale 12", "1000", "Brussels", null, null, null), []);
+        var silent = _sut.EnrollmentConfirmed("en", Recipient, seat, null, []);
 
         named.Body.Should().Contain("Où : Salle Ada, Rue Royale 12, 1000 Bruxelles.").And.Contain("Pour entrer : 3e étage");
         unnamed.Body.Should().Contain("Where: Rue Royale 12, 1000 Brussels.").And.NotContain("Getting in");
@@ -725,7 +787,7 @@ public sealed class NotificationComposerTests
         var seat = new SeatNotice("Advanced C#", null, "Remote", 1, null);
         var room = new AccessNotice(null, null, null, null, null, "https://meet.example.org/room", "Use the code shared by the trainer");
 
-        var enrollment = _sut.EnrollmentConfirmed(language, Recipient, seat, room);
+        var enrollment = _sut.EnrollmentConfirmed(language, Recipient, seat, room, []);
         var givenBack = _sut.WithdrawalConfirmed(language, Recipient, seat);
 
         enrollment.Subject.Should().Be(confirmedSubject);
@@ -773,7 +835,7 @@ public sealed class NotificationComposerTests
         [
             _sut.ParticipantEnrolledForTheTrainer(language, "Alan Turing", "Ada Lovelace", seat),
             _sut.ParticipantWithdrewForTheTrainer(language, "Alan Turing", "Ada Lovelace", seat),
-            _sut.EnrollmentConfirmed(language, Recipient, seat, null),
+            _sut.EnrollmentConfirmed(language, Recipient, seat, null, []),
             _sut.WithdrawalConfirmed(language, Recipient, seat)
         ];
 
@@ -869,7 +931,7 @@ public sealed class NotificationComposerTests
     {
         var change = new SeatChangeNotice("Advanced C#", new NoticeSchedule(SessionStart, SessionStart.AddHours(3)), "Remote", 6, 12);
 
-        var notification = _sut.SeatChangeConfirmed("en", Recipient, change, SessionStart.AddHours(-48));
+        var notification = _sut.SeatChangeConfirmed("en", Recipient, change, SessionStart.AddHours(-48), null);
 
         var nine = InBrussels(new DateTime(2027, 3, 29, 9, 0, 0), "t", "en");
         notification.Subject.Should().Be("Your seat for “Advanced C#” on Wednesday, March 31, 2027 has changed");
@@ -895,7 +957,7 @@ public sealed class NotificationComposerTests
     {
         var change = new SeatChangeNotice(null, new NoticeSchedule(SessionStart, SessionStart.AddHours(3)), "Onsite", 7, 12);
 
-        var notification = _sut.SeatChangeConfirmed(language, Recipient, change, SessionStart.AddHours(-48));
+        var notification = _sut.SeatChangeConfirmed(language, Recipient, change, SessionStart.AddHours(-48), null);
 
         notification.Subject.Should().Be(string.Format(
             CultureInfo.InvariantCulture, subject, InBrussels(new DateTime(2027, 3, 31), "D", language)));
@@ -1082,6 +1144,65 @@ public sealed class NotificationComposerTests
         else
         {
             notification.Body.Should().Contain($"An occurrence of “{title}” has been rescheduled.");
+        }
+    }
+
+    /// <summary>
+    /// ENR-64, NOT-37. A move that may be declined says so, until when and at what consequence. Each
+    /// side of a declined class then reads its own notice, with or without a title.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "you can decline this class", "Their seat for this class is free again", "even if this class moves again")]
+    [InlineData("fr", "vous pouvez refuser cette séance", "Sa place", "définitif")]
+    [InlineData("ru", "отказаться", "Место", "окончательн")]
+    public void ADeclinableMove_SaysSo_AndBothSidesReadTheAnswer(string language, string choice, string trainerLine, string final)
+    {
+        var previous = new NoticeSchedule(SessionStart, SessionStart.AddHours(3));
+        var moved = new NoticeSchedule(SessionStart.AddDays(7), SessionStart.AddDays(7).AddHours(3));
+        var day = InBrussels(new DateTime(2027, 4, 7), "D", language);
+
+        _sut.OccurrenceRescheduled(language, Recipient, null, previous, moved, "Planned", mayDecline: true)
+            .Body.Should().ContainEquivalentOf(choice);
+        _sut.OccurrenceRescheduled(language, Recipient, null, previous, moved, "Planned")
+            .Body.Should().NotContainEquivalentOf(choice);
+        foreach (var title in new[] { "Advanced C#", null })
+        {
+            var trainer = _sut.OccurrenceDeclinedForTheTrainer(language, Recipient, "Ada Lovelace", title, moved);
+            var member = _sut.OccurrenceDeclineConfirmed(language, Recipient, title, moved);
+            trainer.Subject.Should().Contain(day);
+            trainer.Body.Should().Contain("Ada Lovelace").And.Contain(day).And.ContainEquivalentOf(trainerLine);
+            member.Subject.Should().Contain(day);
+            member.Body.Should().Contain(Recipient).And.Contain(day).And.ContainEquivalentOf(final);
+            (trainer.Body + member.Body).Contains("Advanced C#", StringComparison.Ordinal).Should().Be(title is not null);
+        }
+    }
+
+    /// <summary>
+    /// NOT-38. Both messages name the class and both days, link to where the date is set, and say that
+    /// nothing is canceled automatically.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "Nothing is canceled automatically")]
+    [InlineData("fr", "rien n’est annulé automatiquement")]
+    [InlineData("ru", "автоматически ничего не отменяется")]
+    public void APendingDate_IsAskedOfTheTrainer_ThenToldToTheAdministration(string language, string promise)
+    {
+        var session = Guid.CreateVersion7();
+        var postponed = SessionStart.AddDays(-14);
+        foreach (var title in new[] { "Advanced C#", null })
+        {
+            var reminder = _sut.NewDateReminder(language, Recipient, title, SessionStart, postponed, session);
+            var escalation = _sut.NewDateEscalation(language, title, SessionStart, postponed);
+
+            reminder.Body.Should().Contain(Recipient).And.Contain($"/sessions/{session}");
+            escalation.Body.Should().Contain("/administration/replacements");
+            escalation.Subject.Should().NotBe(reminder.Subject);
+            foreach (var notice in new[] { reminder, escalation })
+            {
+                notice.Body.Should().Contain(InBrussels(new DateTime(2027, 3, 31), "D", language))
+                    .And.Contain(InBrussels(new DateTime(2027, 3, 17), "D", language)).And.ContainEquivalentOf(promise);
+                notice.Body.Contains("Advanced C#", StringComparison.Ordinal).Should().Be(title is not null);
+            }
         }
     }
 

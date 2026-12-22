@@ -42,6 +42,10 @@ public sealed class IntegrationEventSerializerTests
         new TrainingSessionCompletedIntegrationEvent(Guid.NewGuid()),
         new TrainingSessionCanceledIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "TrainerUnavailable", false, new DateTimeOffset(2027, 3, 1, 9, 0, 0, TimeSpan.FromHours(1))),
+        new TrainingOccurrenceVenueChangedIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UnixEpoch),
+        new TrainingOccurrenceCanceledIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "VenueUnavailable", DateTimeOffset.UnixEpoch),
         new TrainingOccurrencePostponedIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UnixEpoch),
         new TrainingOccurrenceRescheduledIntegrationEvent(
@@ -61,6 +65,13 @@ public sealed class IntegrationEventSerializerTests
             "Accepted", DateTimeOffset.UnixEpoch),
         new EnrollmentRefusedIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
+        new ParticipantDeclinedOccurrenceIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddHours(3)),
+        new NewDateReminderDueIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(1)),
+        new NewDateEscalationDueIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(1)),
         new ParticipantLeftIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UnixEpoch),
         new ParticipantWithdrewIntegrationEvent(

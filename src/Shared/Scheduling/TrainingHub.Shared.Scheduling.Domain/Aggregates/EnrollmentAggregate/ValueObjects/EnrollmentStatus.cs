@@ -114,14 +114,16 @@ public sealed class EnrollmentStatus : ValueObject
     /// <param name="sessionStatus">The session's status.</param>
     /// <param name="cancellation">The session's cancellation, if recorded.</param>
     /// <param name="occurrences">Every occurrence and its recorded outcome, if any.</param>
+    /// <param name="lost">What this participant lost apart from those outcomes, if anything.</param>
     /// <returns>The agreed price, or null when a full refund cannot be established.</returns>
     public Result<Price?> FullRefundDueOnCancellation(
         Price agreedPrice,
         DateTimeOffset? canceledAt,
         TrainingSessionStatus sessionStatus,
         SessionCancellation? cancellation,
-        IReadOnlyCollection<(TrainingOccurrence Occurrence, OccurrenceOutcome? Outcome)> occurrences)
-        => RefundDue(agreedPrice, canceledAt, sessionStatus, cancellation, occurrences)
+        IReadOnlyCollection<(TrainingOccurrence Occurrence, OccurrenceOutcome? Outcome)> occurrences,
+        LostTeaching? lost = null)
+        => RefundDue(agreedPrice, canceledAt, sessionStatus, cancellation, occurrences, lost)
             .Bind(refund => Result<Price?>.Success<Price?>(
                 this == Canceled && refund.IsFull ? agreedPrice : null));
 
@@ -134,21 +136,25 @@ public sealed class EnrollmentStatus : ValueObject
     /// <param name="sessionStatus">The session's status.</param>
     /// <param name="cancellation">The session's cancellation, if recorded.</param>
     /// <param name="occurrences">Every occurrence and its recorded outcome, if any.</param>
+    /// <param name="lost">What this participant lost apart from those outcomes, if anything.</param>
     /// <returns>The entitlement, including whether evidence is still missing.</returns>
     public Result<RefundEntitlement> RefundDue(
         Price agreedPrice,
         DateTimeOffset? canceledAt,
         TrainingSessionStatus sessionStatus,
         SessionCancellation? cancellation,
-        IReadOnlyCollection<(TrainingOccurrence Occurrence, OccurrenceOutcome? Outcome)> occurrences)
-        => RefundEntitlement.Create(this, agreedPrice, canceledAt, sessionStatus, cancellation, occurrences);
+        IReadOnlyCollection<(TrainingOccurrence Occurrence, OccurrenceOutcome? Outcome)> occurrences,
+        LostTeaching? lost = null)
+        => RefundEntitlement.Create(this, agreedPrice, canceledAt, sessionStatus, cancellation, occurrences, lost);
 
     /// <summary>
     /// Apply FIN-24 to the agreed amount including VAT. An unknown duration leaves the entitlement
     /// pending. Attendance, the exclusion reason and intervals between occurrences never enter the calculation.
+    /// What the participant had lost before counts in the price and is never consumed.
     /// </summary>
     public Result<decimal?> RefundDueOnExclusion(Price agreedPrice, DateTimeOffset? excludedAt,
-        IReadOnlyCollection<(TrainingOccurrence Occurrence, OccurrenceOutcome? Outcome)> occurrences)
+        IReadOnlyCollection<(TrainingOccurrence Occurrence, OccurrenceOutcome? Outcome)> occurrences,
+        LostTeaching? lost = null)
     {
         ArgumentNullException.ThrowIfNull(agreedPrice);
         ArgumentNullException.ThrowIfNull(occurrences);
@@ -158,11 +164,17 @@ public sealed class EnrollmentStatus : ValueObject
             return Result<decimal?>.Success<decimal?>(null);
         }
 
-        decimal total = 0;
+        var missed = lost ?? LostTeaching.None;
+        decimal total = missed.Canceled.Ticks;
         decimal consumed = 0;
         foreach (var (occurrence, outcome) in occurrences)
         {
             total += occurrence.Schedule.Duration.Ticks;
+            if (missed.Declined(occurrence.Id))
+            {
+                continue;
+            }
+
             if (DeliveredTicks(occurrence, outcome, decision) is not { } ticks)
             {
                 return Result<decimal?>.Success<decimal?>(null);

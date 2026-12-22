@@ -97,10 +97,10 @@ public static class EnrollmentDomainService
 
         Result CheckAvailability()
         {
-            var days = trainingSession.Occurrences.Where(day => day.PostponedAt is null).Select(day => day.Schedule).ToArray();
-            return MemberCommitments.Check(days, commitments ?? [])
+            var days = trainingSession.Occurrences.Where(day => day.PostponedAt is null)
+                .Select(day => (day.Schedule, PlaceOf(trainingSession, day, seat))).ToArray();
+            return MemberCommitments.Check(days.Select(day => day.Schedule), commitments ?? [])
                 .Bind(() => MemberCommitments.CheckAttendance(days,
-                    seat == DeliveryChoice.Onsite ? trainingSession.Delivery?.Location : null,
                     appointments ?? [], travelAcknowledgment, sessionVersion: trainingSession.RowVersion));
         }
 
@@ -130,6 +130,11 @@ public static class EnrollmentDomainService
                 : Result<Enrollment>.Success(replacement));
     }
 
+    // Where a seat takes its holder for one occurrence: nowhere when they follow it remotely, and
+    // the replacement venue when the occurrence was moved (ADR 0195).
+    private static TrainingLocation? PlaceOf(TrainingSession session, TrainingOccurrence occurrence, DeliveryChoice seat)
+        => seat == DeliveryChoice.Onsite ? session.Delivery?.At(occurrence.ReplacementVenue).Location : null;
+
     // Preflight every condition of the withdrawal before reserving anything in the other session.
     private static Result CheckTransfer(
         TrainingSession source, Enrollment original, TrainingSession destination, UserId participant, DateTimeOffset now)
@@ -149,7 +154,7 @@ public static class EnrollmentDomainService
         }
 
         return source.CheckOpenEnrollment(now)
-            .Bind(() => source.CheckSeatHeld(original.Seat, original.SeatOn));
+            .Bind(() => source.CheckSeatHeld(original.Seat, original.SeatStillHeldOn));
     }
 
     /// <summary>Checks a member before admitting them to the session's waiting list.</summary>
@@ -317,7 +322,7 @@ public static class EnrollmentDomainService
         return session.EnsureNotFinal()
             .Bind(() => enrollment.Status.CheckDeparture(session.Status, session.HasBegun(now),
                 session.Occurrences.Any(day => day.NeedsReplacement || day.Schedule.EndsAt > now)))
-            .Bind(() => session.ReleaseRemainingSeats(enrollment.Seat, enrollment.SeatOn, now))
+            .Bind(() => session.ReleaseRemainingSeats(enrollment.Seat, enrollment.SeatStillHeldOn, now))
             .Bind(() => enrollment.Leave(now));
     }
 
@@ -389,7 +394,8 @@ public static class EnrollmentDomainService
                     .Where(occurrenceId => enrollment.SeatOn(occurrenceId) != enrollment.Seat)
             ];
 
-            return trainingSession.ReleaseSeat(enrollment.Seat, occurrencesInTheOtherSeat, now)
+            return trainingSession.ReleaseSeat(enrollment.Seat, occurrencesInTheOtherSeat, now,
+                    [.. enrollment.DeclinedOccurrences.Select(declined => declined.TrainingOccurrenceId)])
                 .Bind(endEnrollment);
         }
     }
@@ -439,14 +445,82 @@ public static class EnrollmentDomainService
 
         // As for a withdrawal, a session canceled or completed answers first (ADR 0145).
         return trainingSession.EnsureNotFinal()
-            .Bind(() => enrollment.Status != EnrollmentStatus.Confirmed
-                ? Enrollment.NotActive()
-                : trainingSession.MoveSeat(trainingOccurrenceId, enrollment.SeatOn(trainingOccurrenceId), seat, now,
-                    schedule => MemberCommitments.CheckAttendance([schedule], trainingSession.Delivery?.Location,
-                        appointments ?? [], travelAcknowledgment,
-                        trainingSession.Occurrences.Where(day => day.Id != trainingOccurrenceId && day.PostponedAt is null)
-                            .Select(day => day.Schedule), trainingSession.RowVersion)))
+            .Bind(() => enrollment.EnsureTheOccurrenceIsHeld(trainingOccurrenceId))
+            .Bind(() => trainingSession.MoveSeat(trainingOccurrenceId, enrollment.SeatOn(trainingOccurrenceId), seat, now,
+                day => MemberCommitments.CheckAttendance([(day.Schedule, PlaceOf(trainingSession, day, seat))],
+                    appointments ?? [], travelAcknowledgment,
+                    trainingSession.Occurrences.Where(other => other.Id != trainingOccurrenceId && other.PostponedAt is null
+                            && !enrollment.HasDeclined(other.Id))
+                        .Select(other => (other.Schedule, PlaceOf(trainingSession, other, enrollment.SeatOn(other.Id)))),
+                    trainingSession.RowVersion)))
             .Bind(() => enrollment.ChangeSeat(trainingOccurrenceId, seat, now));
+    }
+
+    /// <summary>
+    /// Gives back the seat held for one occurrence moved since the participant enrolled, and records
+    /// that they declined it. The enrollment goes on for every other occurrence (ADR 0196).
+    /// </summary>
+    /// <remarks>
+    /// The participant answers the start they were shown. One moved again since asks for a new
+    /// answer, and one that awaits a date asks for none. An occurrence that began before it moved
+    /// was attended in part, and stays with the enrollment.
+    /// </remarks>
+    /// <param name="trainingSession">The session the enrollment is for.</param>
+    /// <param name="enrollment">The enrollment, which keeps its other seats.</param>
+    /// <param name="trainingOccurrenceId">The occurrence declined.</param>
+    /// <param name="shownStart">The start the participant was shown when they answered.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>
+    /// Success, or a refusal: the session is over, the enrollment holds no seat for the occurrence,
+    /// its date changed since, it is held when the participant agreed to, or it has started.
+    /// </returns>
+    /// <exception cref="ArgumentException">The enrollment is for another session: a defect of the caller.</exception>
+    public static Result DeclineOccurrence(
+        TrainingSession trainingSession,
+        Enrollment enrollment,
+        TrainingOccurrenceId trainingOccurrenceId,
+        DateTimeOffset shownStart,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(trainingSession);
+        ArgumentNullException.ThrowIfNull(enrollment);
+        ArgumentNullException.ThrowIfNull(trainingOccurrenceId);
+
+        if (enrollment.TrainingSessionId != trainingSession.Id)
+        {
+            throw new ArgumentException("The enrollment is for another session.", nameof(enrollment));
+        }
+
+        return trainingSession.EnsureNotFinal()
+            .Bind(() => enrollment.EnsureTheOccurrenceIsHeld(trainingOccurrenceId))
+            .Bind(() => EnsureItMoved(trainingSession, trainingOccurrenceId, enrollment.EnrolledAt, shownStart))
+            .Bind(() => DeclinedOccurrence.Create(trainingOccurrenceId, shownStart, now).Match(
+                declined => trainingSession.ReleaseOccurrenceSeat(trainingOccurrenceId, enrollment.SeatOn(trainingOccurrenceId), now)
+                    .Bind(() => enrollment.DeclineOccurrence(declined)),
+                Result.Failure));
+    }
+
+    // Refuses an answer to a start the occurrence no longer has, or to one the participant agreed to.
+    private static Result EnsureItMoved(
+        TrainingSession session, TrainingOccurrenceId occurrenceId, DateTimeOffset enrolledAt, DateTimeOffset shownStart)
+    {
+        var occurrence = session.Occurrences.SingleOrDefault(day => day.Id == occurrenceId);
+        if (occurrence is null)
+        {
+            return TrainingSession.UnknownOccurrence();
+        }
+
+        if (occurrence.AwaitsNewDate || occurrence.Schedule.StartsAt != shownStart)
+        {
+            return Result.Failure(EnrollmentErrorCodes.ProposalChanged,
+                "The date of this class changed since you read it. Review the latest one before answering.");
+        }
+
+        return occurrence.InterruptedStart is null
+            && OccurrenceReschedule.SlotLeftSince(enrolledAt, occurrence.Reschedules, occurrence.Schedule) is not null
+                ? Result.Success()
+                : Result.Failure(EnrollmentErrorCodes.NothingToDecline,
+                    "Only a class moved since you enrolled, before it began, can be declined.");
     }
 
     /// <summary>

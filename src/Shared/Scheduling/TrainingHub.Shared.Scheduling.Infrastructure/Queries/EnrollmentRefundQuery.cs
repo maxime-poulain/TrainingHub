@@ -4,6 +4,7 @@ using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Configurations;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 
@@ -37,7 +38,9 @@ public sealed class EnrollmentRefundQuery(SchedulingDbContext schedulingDbContex
                 enrollment.TrainingSessionId,
                 enrollment.Status,
                 enrollment.CanceledAt,
-                enrollment.AgreedPrice
+                enrollment.AgreedPrice,
+                enrollment.EnrolledAt,
+                Declined = EF.Property<List<DeclinedOccurrence>>(enrollment, EnrollmentConfiguration.DeclinedOccurrencesField)
             })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -51,6 +54,7 @@ public sealed class EnrollmentRefundQuery(SchedulingDbContext schedulingDbContex
                 session.Id,
                 session.Status,
                 session.Cancellation,
+                session.CanceledOccurrences,
                 Occurrences = session.Occurrences.Select(occurrence => new
                 {
                     Occurrence = occurrence,
@@ -64,6 +68,7 @@ public sealed class EnrollmentRefundQuery(SchedulingDbContext schedulingDbContex
             {
                 session.Status,
                 session.Cancellation,
+                session.CanceledOccurrences,
                 Occurrences = session.Occurrences.ConvertAll(item => (item.Occurrence, item.Outcome))
             }, cancellationToken)
             .ConfigureAwait(false);
@@ -73,7 +78,8 @@ public sealed class EnrollmentRefundQuery(SchedulingDbContext schedulingDbContex
             if (sessions.TryGetValue(enrollment.TrainingSessionId, out var session))
             {
                 var refundResult = enrollment.Status.RefundDue(
-                    enrollment.AgreedPrice, enrollment.CanceledAt, session.Status, session.Cancellation, session.Occurrences);
+                    enrollment.AgreedPrice, enrollment.CanceledAt, session.Status, session.Cancellation, session.Occurrences,
+                    LostTeaching.Since(enrollment.EnrolledAt, session.CanceledOccurrences, enrollment.Declined));
                 amounts[enrollment.Id.Value] = refundResult.Match(
                     decision => new EnrollmentRefundDto(
                         decision.IsFull ? decision.AmountDue : null,

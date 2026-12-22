@@ -779,7 +779,8 @@ public sealed partial class HttpBoundaryRules
     /// <para>
     /// A reschedule's <c>Reason</c> is not a state's: it is the category the trainer chose when they
     /// moved the occurrence, <c>Planned</c> or <c>Unforeseen</c>, an event in a history only that
-    /// trainer reads.
+    /// trainer reads. A change of venue's is the sentence its organizer wrote when they moved one
+    /// occurrence, in a history only organizers read (ADR 0195).
     /// </para>
     /// <para>
     /// An enrollment is confirmed because its participant enrolled and withdrawn because they
@@ -800,6 +801,7 @@ public sealed partial class HttpBoundaryRules
     [
         "TrainingSessionHttpResponse",
         "OccurrenceRescheduleHttpResponse",
+        "VenueChangeHttpResponse",
         "EnrollmentHttpResponse",
         "EnrollmentSessionHttpResponse"
     ];

@@ -612,4 +612,115 @@
   <data name="ReconfirmationAction" xml:space="preserve">
     <value>In My enrollments, choose Reconfirm attendance to help your trainer prepare. You keep your seat even without a reply. To give it up, withdraw from the session.</value>
   </data>
+  <data name="OccurrenceCanceledSubject" xml:space="preserve">
+    <value>One class of your training session is canceled</value>
+  </data>
+  <data name="OccurrenceCanceledBody" xml:space="preserve">
+    <value>The “{0}” class planned for {1} at {2}, Brussels time, is canceled and will not be replaced.</value>
+  </data>
+  <data name="OccurrenceCanceledBodyUntitled" xml:space="preserve">
+    <value>Your class planned for {0} at {1}, Brussels time, is canceled and will not be replaced.</value>
+  </data>
+  <data name="OccurrenceCanceledBecauseTrainerUnavailable" xml:space="preserve">
+    <value>Unfortunately, the trainer is unable to teach this class.</value>
+  </data>
+  <data name="OccurrenceCanceledBecauseVenueUnavailable" xml:space="preserve">
+    <value>The venue or the video-conferencing tool planned for this class is not available.</value>
+  </data>
+  <data name="OccurrenceCanceledBecauseTooFewParticipants" xml:space="preserve">
+    <value>Too few participants were expected at this class.</value>
+  </data>
+  <data name="OccurrenceCanceledEnrollment" xml:space="preserve">
+    <value>Your enrollment and your other classes are unchanged. You can see the remaining dates in My enrollments.</value>
+  </data>
+  <data name="OccurrenceCanceledRefund" xml:space="preserve">
+    <value>Its share of the price you agreed to is owed to you. The amount is established when the session ends.</value>
+  </data>
+  <data name="OccurrenceCanceledText" xml:space="preserve">
+    <value>TrainingHub — {0} Do not travel or connect. Your other classes go on.</value>
+  </data>
+  <data name="OccurrenceCanceledForItsTrainerSubject" xml:space="preserve">
+    <value>One of your classes is canceled</value>
+  </data>
+  <data name="OccurrenceCanceledForItsTrainerCalendar" xml:space="preserve">
+    <value>Its participants are told as well. This time slot is free again, and the other classes of the session go on.</value>
+  </data>
+  <data name="OccurrenceVenueChangedSubject" xml:space="preserve">
+    <value>Your class on {0} is held in another place</value>
+  </data>
+  <data name="OccurrenceVenueChangedBody" xml:space="preserve">
+    <value>The class of “{0}” on {1}, from {2} to {3}, Brussels time, is held in another place. The date and time stay the same.</value>
+  </data>
+  <data name="OccurrenceVenueChangedBodyUntitled" xml:space="preserve">
+    <value>The class on {0}, from {1} to {2}, Brussels time, is held in another place. The date and time stay the same.</value>
+  </data>
+  <data name="OccurrenceVenueChangedRemote" xml:space="preserve">
+    <value>If you cannot get there, you can follow this class remotely: change your seat in My enrollments before it starts.</value>
+  </data>
+  <data name="OccurrenceVenueChangedEnrollment" xml:space="preserve">
+    <value>Your enrollment, your seat and your other classes stay as they are.</value>
+  </data>
+  <data name="OccurrenceVenueChangedForItsTrainerCalendar" xml:space="preserve">
+    <value>The participants expected in the room have been told. Your other classes stay where they are.</value>
+  </data>
+  <data name="EnrollmentConfirmedMovedClass" xml:space="preserve">
+    <value>The class on {0} at {1}, Brussels time, is held in another place.</value>
+  </data>
+  <data name="SeatChangeConfirmedMoved" xml:space="preserve">
+    <value>This class is not held in the usual place.</value>
+  </data>
+  <data name="OccurrenceRescheduledDecline" xml:space="preserve">
+    <value>If this time does not suit you, you can decline this class in My enrollments until it starts, and keep the others. Its share of the price is then due to you. Without an answer, you stay enrolled in it.</value>
+  </data>
+  <data name="OccurrenceDeclinedForTheTrainerSubject" xml:space="preserve">
+    <value>A participant declined your class of {0}</value>
+  </data>
+  <data name="OccurrenceDeclinedForTheTrainerBody" xml:space="preserve">
+    <value>{0} declined your “{1}” class moved to {2}, from {3} to {4}, Brussels time.</value>
+  </data>
+  <data name="OccurrenceDeclinedForTheTrainerBodyUntitled" xml:space="preserve">
+    <value>{0} declined your class moved to {1}, from {2} to {3}, Brussels time.</value>
+  </data>
+  <data name="OccurrenceDeclinedForTheTrainerOthers" xml:space="preserve">
+    <value>Their seat for this class is free again. They stay enrolled in the others and will not appear on this attendance sheet.</value>
+  </data>
+  <data name="OccurrenceDeclineConfirmedSubject" xml:space="preserve">
+    <value>You declined the class of {0}</value>
+  </data>
+  <data name="OccurrenceDeclineConfirmedBody" xml:space="preserve">
+    <value>You declined the “{0}” class moved to {1}, from {2} to {3}, Brussels time.</value>
+  </data>
+  <data name="OccurrenceDeclineConfirmedBodyUntitled" xml:space="preserve">
+    <value>You declined the class moved to {0}, from {1} to {2}, Brussels time.</value>
+  </data>
+  <data name="OccurrenceDeclineConfirmedOthers" xml:space="preserve">
+    <value>You stay enrolled in your other classes. This choice is final, even if this class moves again.</value>
+  </data>
+  <data name="OccurrenceDeclineConfirmedRefund" xml:space="preserve">
+    <value>Its share of the price you agreed to is due to you. The amount is established when the session ends.</value>
+  </data>
+  <data name="NewDatePending" xml:space="preserve">
+    <value>The “{0}” class planned on {1} at {2}, Brussels time, was postponed on {3}. It still has no new date.</value>
+  </data>
+  <data name="NewDatePendingUntitled" xml:space="preserve">
+    <value>A class planned on {0} at {1}, Brussels time, was postponed on {2}. It still has no new date.</value>
+  </data>
+  <data name="NewDateReminderSubject" xml:space="preserve">
+    <value>A postponed class still needs a new date</value>
+  </data>
+  <data name="NewDateReminderAction" xml:space="preserve">
+    <value>Your participants are waiting. Set a new date or cancel the class: {0}</value>
+  </data>
+  <data name="NewDateReminderNext" xml:space="preserve">
+    <value>Without a new date within a week, the administration will be told. Nothing is canceled automatically.</value>
+  </data>
+  <data name="NewDateEscalationSubject" xml:space="preserve">
+    <value>A postponed class is still without a date</value>
+  </data>
+  <data name="NewDateEscalationReminded" xml:space="preserve">
+    <value>Its trainer was reminded a week ago. The participants keep their seats, and nothing is canceled automatically.</value>
+  </data>
+  <data name="NewDateEscalationAction" xml:space="preserve">
+    <value>Review the class and decide with its trainer whether to set a date or cancel it: {0}</value>
+  </data>
 </root>

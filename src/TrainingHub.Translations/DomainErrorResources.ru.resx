@@ -368,4 +368,25 @@
   <data name="Enrollment.ReconfirmationUnavailable" xml:space="preserve">
     <value>Повторное подтверждение для этого расписания недоступно. Проверьте свою запись.</value>
   </data>
+  <data name="TrainingSession.OccurrenceBegun" xml:space="preserve">
+    <value>Это занятие уже началось, отменить его больше нельзя.</value>
+  </data>
+  <data name="TrainingSession.LastOccurrence" xml:space="preserve">
+    <value>Других проведённых или предстоящих занятий нет: отмените всю сессию.</value>
+  </data>
+  <data name="TrainingSession.InvalidVenueChangeReason" xml:space="preserve">
+    <value>Укажите, почему занятие переносится в другое место, не более 500 символов.</value>
+  </data>
+  <data name="TrainingSession.VenueUnchanged" xml:space="preserve">
+    <value>Занятие уже проходит в этом месте с таким количеством мест.</value>
+  </data>
+  <data name="TrainingSession.NoVenueToChange" xml:space="preserve">
+    <value>Эта сессия проходит дистанционно: менять место не нужно.</value>
+  </data>
+  <data name="TrainingSession.VenueChangeTooLate" xml:space="preserve">
+    <value>Это занятие уже началось, и его место больше нельзя изменить.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceAwaitsNewDate" xml:space="preserve">
+    <value>Это занятие ожидает новой даты. Назначьте дату, прежде чем менять место.</value>
+  </data>
 </root>

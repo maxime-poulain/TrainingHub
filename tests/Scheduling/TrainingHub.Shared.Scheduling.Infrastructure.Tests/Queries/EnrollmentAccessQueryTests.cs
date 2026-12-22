@@ -100,6 +100,42 @@ public sealed class EnrollmentAccessQueryTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// ENR-63. A class held elsewhere is read apart, with its own place, by whoever has a seat in its
+    /// room, and the usual place is no longer given for it.
+    /// </summary>
+    [Fact]
+    public async Task AMovedClass_IsReadWithItsOwnPlaceFromASeatInItsRoom()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var days = session.Occurrences.OrderBy(occurrence => occurrence.Schedule.StartsAt).ToArray();
+        var onsite = Enroll(session, DeliveryChoice.Onsite);
+        var remote = Enroll(session, DeliveryChoice.Remote);
+        TrainingSessionPlanningDomainService.ChangeVenue(session, calendar, days[0].Id, Deliveries.Elsewhere(),
+            Deliveries.BurstPipe(), UserId.Generate(), Moments.Now).ShouldBeSuccess();
+        await using (var context = _store.OpenSession())
+        {
+            new TrainerCalendarRepository(context).Add(calendar);
+            new TrainingSessionRepository(context).Add(session);
+            new EnrollmentRepository(context).Add(onsite);
+            new EnrollmentRepository(context).Add(remote);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        await using var reading = _store.OpenSession();
+        var query = new EnrollmentAccessQuery(reading, new FixedClock(Moments.Now));
+
+        var moved = (await query.GetMovedClassesAsync(onsite.Id.Value)).Should().ContainSingle().Which;
+        moved.TrainingOccurrenceId.Should().Be(days[0].Id.Value);
+        moved.Notice.Schedule.StartsAt.Should().Be(days[0].Schedule.StartsAt);
+        moved.Notice.Access.Street.Should().Be("Rue Haute 3");
+        (await query.GetByEnrollmentIdAsync(onsite.Id.Value))!.Street.Should().Be("Rue de la Loi 16");
+        (await query.GetMovedClassesAsync(remote.Id.Value)).Should().BeEmpty();
+        (await query.GetMovedClassesAsync(Guid.CreateVersion7())).Should().BeEmpty();
+        var over = new EnrollmentAccessQuery(reading, new FixedClock(days[1].Schedule.EndsAt));
+        (await over.GetMovedClassesAsync(onsite.Id.Value)).Should().BeEmpty();
+    }
+
+    /// <summary>
     /// The former slot of a day postponed without a new date gives no way in and keeps nobody active.
     /// The seat held for it is left out, the confirmation stops at the last day that kept its date,
     /// and with every day postponed nothing is read, even inside a former slot (ENR-52, #310).

@@ -52,4 +52,7 @@ public sealed class TrainingOccurrenceDto
     /// is an ordinary edit and leaves none.
     /// </summary>
     public List<OccurrenceRescheduleDto> Reschedules { get; init; } = [];
+
+    /// <summary>The places it was moved to, oldest first, the last one in force (ADR 0195).</summary>
+    public IReadOnlyList<VenueChangeDto> VenueChanges { get; init; } = [];
 }

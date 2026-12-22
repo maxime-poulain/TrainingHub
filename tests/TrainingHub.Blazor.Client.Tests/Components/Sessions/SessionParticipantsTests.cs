@@ -85,6 +85,23 @@ public sealed class SessionParticipantsTests : ComponentTest
             $"On site on {SessionTimes.Day(second.StartsAt)} at 14:00");
     }
 
+    /// <summary>ENR-65. A moved class a participant declined is named, so the trainer does not expect them.</summary>
+    [Fact]
+    public void ADeclinedClass_IsNamedWithItsDay()
+    {
+        var day = ADay(new DateTimeOffset(2027, 3, 15, 13, 0, 0, TimeSpan.Zero));
+        var ada = AParticipant("Ada", "Lovelace", "Onsite");
+        ada.DeclinedOccurrences = [day.Id, Guid.CreateVersion7()];
+        Answering(page: 1, APage(1, totalCount: 2, totalPages: 1, ada, AParticipant("Grace", "Hopper", "Onsite")));
+
+        var roster = Render<SessionParticipants>(parameters => parameters
+            .Add(view => view.TrainingSessionId, SessionId)
+            .Add(view => view.Occurrences, [day]));
+
+        roster.WaitForAssertion(() => roster.FindAll(".th-participant-day-declined").Should().ContainSingle()
+            .Which.TextContent.Trim().Should().Be($"Declined the class of {SessionTimes.Day(day.StartsAt)} at 14:00"));
+    }
+
     /// <summary>A roster longer than a page offers the next one, and reads it when asked.</summary>
     [Fact]
     public async Task ALongRoster_OffersTheNextPage_AndReadsItWhenAsked()

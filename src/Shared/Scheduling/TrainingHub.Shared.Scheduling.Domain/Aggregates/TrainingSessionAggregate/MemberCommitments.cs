@@ -34,35 +34,31 @@ public static class MemberCommitments
 
     /// <summary>Check all overlaps first. Only the exact set of short trips shown can be accepted.</summary>
     public static Result CheckAttendance(
-        IEnumerable<OccurrenceSchedule> requested,
-        TrainingLocation? destination,
+        IEnumerable<(OccurrenceSchedule Schedule, TrainingLocation? Location)> requested,
         IReadOnlyList<MemberAppointment> appointments,
         TravelAcknowledgment? travelAcknowledgment = null,
-        IEnumerable<OccurrenceSchedule>? otherDates = null,
+        IEnumerable<(OccurrenceSchedule Schedule, TrainingLocation? Location)>? otherDates = null,
         byte[]? sessionVersion = null)
     {
         ArgumentNullException.ThrowIfNull(requested);
         ArgumentNullException.ThrowIfNull(appointments);
-        var days = requested.OrderBy(slot => slot.StartsAt).ToArray();
-        return Check(days, appointments.Select(item => item.Schedule))
-            .Bind(() => destination is null
-                ? Result.Success()
-                : CheckTravel(days, destination, appointments, travelAcknowledgment, otherDates ?? [], sessionVersion ?? []));
+        var days = requested.ToArray();
+        return Check(days.Select(day => day.Schedule), appointments.Select(item => item.Schedule))
+            .Bind(() => CheckTravel(days, appointments, travelAcknowledgment, otherDates ?? [], sessionVersion ?? []));
     }
 
     private static Result CheckTravel(
-        OccurrenceSchedule[] days,
-        TrainingLocation destination,
+        (OccurrenceSchedule Schedule, TrainingLocation? Location)[] days,
         IReadOnlyList<MemberAppointment> appointments,
         TravelAcknowledgment? acknowledgment,
-        IEnumerable<OccurrenceSchedule> otherDates,
+        IEnumerable<(OccurrenceSchedule Schedule, TrainingLocation? Location)> otherDates,
         byte[] sessionVersion)
     {
         var trips = new List<string>();
         var itinerary = appointments.Select(item => (item.Schedule, item.Location, Requested: false))
-            // The other dates of this session interrupt adjacency. They are remote or at this same venue.
-            .Concat(otherDates.Select(day => (Schedule: day, Location: (TrainingLocation?)null, Requested: false)))
-            .Concat(days.Select(day => (Schedule: day, Location: (TrainingLocation?)destination, Requested: true)))
+            // The other dates of this session interrupt adjacency, each where it is held (ADR 0195).
+            .Concat(otherDates.Select(day => (day.Schedule, day.Location, Requested: false)))
+            .Concat(days.Select(day => (day.Schedule, day.Location, Requested: true)))
             .OrderBy(item => item.Schedule.StartsAt)
             .ThenBy(item => item.Schedule.EndsAt)
             .ToArray();

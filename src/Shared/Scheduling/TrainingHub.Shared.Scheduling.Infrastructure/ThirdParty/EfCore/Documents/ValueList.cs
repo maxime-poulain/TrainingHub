@@ -22,4 +22,15 @@ internal static class ValueList
             (left, right) => left!.SequenceEqual(right!),
             list => list.Aggregate(0, (hash, value) => HashCode.Combine(hash, value.GetHashCode())),
             list => list.ToList());
+
+    /// <summary>
+    /// Builds the comparer for the read-only view of a list of <typeparamref name="TValue"/>, when
+    /// the view is what the model maps.
+    /// </summary>
+    public static ValueComparer<IReadOnlyCollection<TValue>> ViewComparer<TValue>()
+        where TValue : notnull
+        => new(
+            (left, right) => left!.SequenceEqual(right!),
+            view => view.Aggregate(0, (hash, value) => HashCode.Combine(hash, value.GetHashCode())),
+            view => view.ToList());
 }

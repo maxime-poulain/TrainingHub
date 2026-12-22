@@ -54,6 +54,38 @@ public sealed class SchedulingFactTranslationTests
         _publisher.VerifyNoOtherCalls();
     }
 
+    /// <summary>A class called off is announced with its cause and both trainers it concerns, never its note.</summary>
+    [Fact]
+    public async Task ACanceledClass_IsPublishedWithItsCauseAndItsTrainers()
+    {
+        var canceled = new TrainingOccurrenceCanceledDomainEvent(TrainingSessionId.Generate(), TrainingId.Generate(),
+            TrainingOccurrenceId.Generate(), TrainerId.Generate(), TrainerId.Generate(), CancellationCause.VenueUnavailable,
+            Moments.ScheduleIn(30));
+
+        await new PublishIntegrationEventWhenTrainingOccurrenceCanceledDomainEventHandler(_publisher.Object)
+            .Handle(canceled, CancellationToken.None);
+
+        _published.Should().Be(new TrainingOccurrenceCanceledIntegrationEvent(canceled.TrainingSessionId.Value,
+            canceled.TrainingOccurrenceId.Value, canceled.TrainingId.Value, canceled.TrainerId.Value,
+            canceled.AssignedTrainerId.Value, "VenueUnavailable", canceled.Schedule.StartsAt));
+    }
+
+    /// <summary>NOT-30. A move names when it was confirmed, never the address or the reason.</summary>
+    [Fact]
+    public async Task AMovedClass_IsPublishedWithoutItsAddress()
+    {
+        var change = VenueChange.Create(Deliveries.Elsewhere(), Deliveries.Elsewhere(8), Deliveries.BurstPipe(),
+            UserId.Generate(), Moments.Now).ShouldBeSuccess();
+        var moved = new TrainingOccurrenceVenueChangedDomainEvent(TrainingSessionId.Generate(), TrainingId.Generate(),
+            TrainingOccurrenceId.Generate(), TrainerId.Generate(), TrainerId.Generate(), change);
+
+        await new PublishIntegrationEventWhenTrainingOccurrenceVenueChangedDomainEventHandler(_publisher.Object)
+            .Handle(moved, CancellationToken.None);
+
+        _published.Should().Be(new TrainingOccurrenceVenueChangedIntegrationEvent(moved.TrainingSessionId.Value,
+            moved.TrainingOccurrenceId.Value, moved.TrainingId.Value, moved.TrainerId.Value, moved.AssignedTrainerId.Value, Moments.Now));
+    }
+
     /// <summary>The session identifier alone is enough for the thank-you email.</summary>
     [Fact]
     public async Task Completion_StagesOnlyTheSessionIdentifier()

@@ -9,8 +9,9 @@ namespace TrainingHub.Shared.Api.Authorization;
 /// named by an endpoint. Keeping them apart is what lets a policy grow a second condition — or a
 /// second role satisfy it — without every <c>[Authorize]</c> in the solution changing.
 /// <para>
-/// Named here and in exactly two other places: the policy that requires it and the seeder that
-/// grants it. No inner layer names a role at all, which is a rule (ADR 0051).
+/// Named at the boundary alone: by the policies that ask for it, the seeder that grants it and the
+/// services that translate it for a use case. No inner layer names a role at all, which is a rule
+/// (ADR 0051).
 /// </para>
 /// </remarks>
 public static class IdentityRoles

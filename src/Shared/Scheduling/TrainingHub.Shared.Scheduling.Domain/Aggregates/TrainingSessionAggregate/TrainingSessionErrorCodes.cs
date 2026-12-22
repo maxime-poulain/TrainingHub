@@ -239,4 +239,35 @@ public static class TrainingSessionErrorCodes
 
     /// <summary>The selected occurrences or the proposed trainer cannot be used.</summary>
     public static readonly ErrorCode InvalidReplacement = new("TrainingSession.InvalidReplacement");
+
+    /// <summary>The occurrence has begun, so it can no longer be canceled on its own.</summary>
+    public static readonly ErrorCode OccurrenceBegun = new("TrainingSession.OccurrenceBegun");
+
+    /// <summary>Nothing else is given or still to come, so the whole session is canceled instead.</summary>
+    public static readonly ErrorCode LastOccurrence = new("TrainingSession.LastOccurrence");
+
+    /// <summary>
+    /// The reason for a change of venue is missing or too long.
+    /// </summary>
+    public static readonly ErrorCode InvalidVenueChangeReason = new("TrainingSession.InvalidVenueChangeReason");
+
+    /// <summary>
+    /// The occurrence is already held in the place it was to move to.
+    /// </summary>
+    public static readonly ErrorCode VenueUnchanged = new("TrainingSession.VenueUnchanged");
+
+    /// <summary>
+    /// The session is remote: none of its occurrences has a place to change.
+    /// </summary>
+    public static readonly ErrorCode NoVenueToChange = new("TrainingSession.NoVenueToChange");
+
+    /// <summary>
+    /// The occurrence has begun, and is no longer moved to another place.
+    /// </summary>
+    public static readonly ErrorCode VenueChangeTooLate = new("TrainingSession.VenueChangeTooLate");
+
+    /// <summary>
+    /// The occurrence awaits a new date, which comes before its place.
+    /// </summary>
+    public static readonly ErrorCode OccurrenceAwaitsNewDate = new("TrainingSession.OccurrenceAwaitsNewDate");
 }

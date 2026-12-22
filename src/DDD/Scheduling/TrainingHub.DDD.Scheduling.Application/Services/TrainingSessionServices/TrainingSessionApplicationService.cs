@@ -753,7 +753,7 @@ public sealed class TrainingSessionApplicationService(
                 expectedVersion,
                 (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
                     trainingSession, trainerCalendar, TrainingOccurrenceId.Create(trainingOccurrenceId), schedule, now),
-                RoomReservation.ForDate(schedule),
+                RoomReservation.ForDate(schedule, TrainingOccurrenceId.Create(trainingOccurrenceId)),
                 cancellationToken),
             Result.FailureAsync);
     }

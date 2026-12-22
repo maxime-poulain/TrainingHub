@@ -32,7 +32,7 @@ public sealed class OfferedSessionDto
                 City,
                 Price.AmountExcludingVat,
                 Price.VatRate,
-                Dates = Occurrences.Select(day => new { Start = day.StartsAt.UtcTicks, End = day.EndsAt.UtcTicks, day.Postponed })
+                Dates = Occurrences.Select(day => new { Start = day.StartsAt.UtcTicks, End = day.EndsAt.UtcTicks, day.Postponed, day.MovedToCity, day.MovedToVenue })
             });
             return Convert.ToHexString(SHA256.HashData(terms));
         }

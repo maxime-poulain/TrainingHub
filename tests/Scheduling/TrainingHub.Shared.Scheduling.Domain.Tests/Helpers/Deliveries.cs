@@ -42,4 +42,23 @@ public static class Deliveries
     public static DeliveryConfiguration Hybrid(int onsiteSeats = 10)
         => DeliveryConfiguration.Create(DeliveryMode.Hybrid, Location(), Seats(onsiteSeats), RemoteRoom())
             .ShouldBeSuccess();
+
+    /// <summary>
+    /// Another room in Brussels, for one occurrence that cannot use the usual one.
+    /// </summary>
+    public static OccurrenceVenue Elsewhere(int seats = 10, string street = "Rue Haute 3", string? room = null)
+        => OccurrenceVenue.Create(
+                TrainingLocation.Create(
+                        PostalAddress.Create(street, "1000", "Brussels").ShouldBeSuccess(),
+                        VenueName.Create("Annex").ShouldBeSuccess(),
+                        AccessInstructions.Create("Ring at the side door.").ShouldBeSuccess(),
+                        room is null ? null : RoomCode.Create(room).ShouldBeSuccess())
+                    .ShouldBeSuccess(),
+                Seats(seats))
+            .ShouldBeSuccess();
+
+    /// <summary>
+    /// Why the usual room cannot be used.
+    /// </summary>
+    public static VenueChangeReason BurstPipe() => VenueChangeReason.Create("A pipe burst.").ShouldBeSuccess();
 }

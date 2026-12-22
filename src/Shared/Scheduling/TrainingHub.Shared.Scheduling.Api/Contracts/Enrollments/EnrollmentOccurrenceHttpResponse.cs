@@ -31,9 +31,37 @@ public sealed class EnrollmentOccurrenceHttpResponse
     public required string Seat { get; init; }
 
     /// <summary>
-    /// The last instant the seat held for it may change: forty-eight hours before it starts.
+    /// The last instant the seat held for it may change: forty-eight hours before it starts, or its
+    /// start for a seat in the room of an occurrence held elsewhere than the usual place.
     /// </summary>
     public required DateTimeOffset SeatChangesUntil { get; init; }
+
+    /// <summary>Whether it is held elsewhere than the session's usual place.</summary>
+    public bool VenueChanged { get; init; }
+
+    /// <summary>Where it is held then, for a participant who holds a seat in the room for it.</summary>
+    public SessionAccessHttpResponse? Access { get; init; }
+
+    /// <summary>
+    /// When it was to start when the participant enrolled, once it moved away from that slot; null
+    /// while it is held when they agreed to.
+    /// </summary>
+    public DateTimeOffset? AgreedStart { get; init; }
+
+    /// <summary>When it was to end then, with <c>agreedStart</c>.</summary>
+    public DateTimeOffset? AgreedEnd { get; init; }
+
+    /// <summary>
+    /// Whether the participant may still decline its new start, keeping every other occurrence.
+    /// They may until <c>startsAt</c>, and silence means they attend.
+    /// </summary>
+    public bool CanDecline { get; init; }
+
+    /// <summary>
+    /// When the participant declined it, or null. Their seat for it was given back, no attendance
+    /// is expected, and its share of the price is due when the session ends.
+    /// </summary>
+    public DateTimeOffset? DeclinedAt { get; init; }
 
     /// <summary>Reported, Pending, Accepted, Rejected or null when no absence is declared.</summary>
     public string? AbsenceStatus { get; init; }

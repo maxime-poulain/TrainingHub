@@ -17,6 +17,12 @@ public interface ITrainerReplacementApplicationService
     /// <summary>Confirm that a scheduled class cannot take place, before its new date is known.</summary>
     Task<Result> PostponeAsync(PostponeOccurrenceRequest request, bool administration, CancellationToken cancellationToken);
 
+    /// <summary>Call off one class for good while its session goes on.</summary>
+    Task<Result> CancelOccurrenceAsync(CancelOccurrenceRequest request, bool administration, CancellationToken cancellationToken);
+
+    /// <summary>Hold one class of a published session in another place.</summary>
+    Task<Result> ChangeOccurrenceVenueAsync(ChangeOccurrenceVenueRequest request, bool administration, CancellationToken cancellationToken);
+
     /// <summary>Give the invited colleague's answer.</summary>
     Task<Result> AnswerAsync(Guid trainingSessionId, Guid invitationId, bool accept, CancellationToken cancellationToken);
 }

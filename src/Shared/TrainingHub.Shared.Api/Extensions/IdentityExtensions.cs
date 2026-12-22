@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Api.Identity;
+using TrainingHub.Shared.Application.Notifications;
 using TrainingHub.Shared.Infrastructure.Extensions;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using Microsoft.AspNetCore.Identity;
@@ -71,6 +72,7 @@ public static class IdentityExtensions
         return services
             .AddScoped<ITokenService, TokenService>()
             .AddScoped<ICurrentUserService, CurrentUserService>()
+            .AddScoped<IAdministrationAccountQuery, AdministrationAccountQuery>()
             // The recovery flow of ADR 0084 — a shared Identity service in TokenService's mold,
             // so both hosts publish the same two endpoints from one implementation.
             .AddScoped<IPasswordRecoveryService, PasswordRecoveryService>()

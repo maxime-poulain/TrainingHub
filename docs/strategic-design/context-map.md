@@ -197,12 +197,14 @@ trainers because it is never shown one.
 `PasswordResetRequestedIntegrationEvent`, `EmailVerificationRequestedIntegrationEvent`,
 `PasswordChangedIntegrationEvent`, `AccountErasedIntegrationEvent`,
 `TrainingSessionCompletedIntegrationEvent`, `TrainingSessionCanceledIntegrationEvent`, `TrainingOccurrenceRescheduledIntegrationEvent`,
+`TrainingOccurrenceCanceledIntegrationEvent`, `TrainingOccurrenceVenueChangedIntegrationEvent`,
 `TrainingOccurrencePostponedIntegrationEvent`, `TrainingSessionMaintainedIntegrationEvent`,
 `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `ParticipantLeftIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `TrainerReplacementChangedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
-`ParticipantChangedSeatIntegrationEvent`,
+`ParticipantChangedSeatIntegrationEvent`, `ParticipantDeclinedOccurrenceIntegrationEvent`,
+`NewDateReminderDueIntegrationEvent`, `NewDateEscalationDueIntegrationEvent`,
 `EnrollmentReconfirmationDueIntegrationEvent`, `TrainingSessionRemoteAccessChangedIntegrationEvent` and
 `TrainingOccurrenceReminderDueIntegrationEvent`, committed to the
-outbox by twenty-six producers.
+outbox by thirty-one producers.
 For a reconfirmation invitation, the fact identifies an enrollment and the revision of the first
 class. Scheduling checks both at delivery. The account supplies the address and language (NOT-34).
 The replacement workflow (#256) separates the private invitation from the public postponement notice.
@@ -211,11 +213,11 @@ The reason, trainer names and replacement proposals stay private.
 The contracts live in `src/Shared/TrainingHub.Shared.Application/IntegrationEvents/`.
 Scheduling also consumes the enrollment fact to alert the trainer when the participant
 has a negative record (ENR-39). The fact carries no assessment or alert count.
-Six facts come from `Shared.Catalog.Application/EventHandlers/` and nine from
+Six facts come from `Shared.Catalog.Application/EventHandlers/`. The changes of a session, an enrollment or a replacement come from
 `Shared.Scheduling.Application/EventHandlers/`, which writes to Scheduling's own outbox (ADR 0132).
-The reminder batch stages one more (ADR 0140). The consumer of training unpublication
+The reminder worker stages the reminders, the reconfirmation invitations and the two facts about a date still missing (ADR 0140, ADR 0197). The consumer of training unpublication
 stages the maintained session ID with the decision to keep the session (NOT-12).
-The remaining five go through the Catalog outbox
+The others go through the Catalog outbox
 from the contact, password reset request, password change, verification and account erasure flows
 (ADRs 0002, 0024, 0056, 0082, 0084, 0085 and 0090). Scheduling uses the same published language.
 A session's participants are told of its cancellation and of a moved day, and
@@ -246,9 +248,11 @@ The words themselves are nobody's policy: a consumer asks `INotificationComposer
 sits beside the sender and reads the translations, and it asks in the recipient's own language —
 read wherever that consumer reads their address, and never taken from whoever caused the notice
 ([ADR 0091](../adr/0091-write-to-everyone-in-the-language-they-read.md)).
+Administrators have no trainer record and no participant record. `IAdministrationAccountQuery` answers their
+accounts from the host, where the role is known, for the alert about a date still missing (ADR 0197).
 The integration suites read delivered email back from the SMTP server.
 
-For a dated move or a postponement without a new date, an independent consumer uses
+For a dated move, a canceled occurrence or a postponement without a new date, an independent consumer uses
 `ISmsSender` to simulate a text
 for each confirmed account in its own language. `SimulatedSmsSender` retains only the
 account ID and message during the delivery scope. No phone number, external provider

@@ -66,7 +66,7 @@ public sealed class AttendanceSheetsOnRescheduleTests : IAsyncLifetime
             .Where(candidate => candidate.Id == session.Id)
             .Select(EnrollmentSessionProjections.ToEnrollmentSessionDtoExpression)
             .SingleAsync();
-        projected.Occurrences.Single().Should().Be(participantDay);
+        projected.Occurrences.Single().Should().BeEquivalentTo(participantDay);
         EnrollmentDomainService.Withdraw(loaded, enrollment, during.AddMinutes(1))
             .ShouldContainError(EnrollmentErrorCodes.SessionStarted);
     }

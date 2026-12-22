@@ -25,6 +25,11 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
     /// </summary>
     internal const string SeatChangesField = "_seatChanges";
 
+    /// <summary>
+    /// The aggregate's private field the occurrences its participant declined are stored through.
+    /// </summary>
+    internal const string DeclinedOccurrencesField = "_declinedOccurrences";
+
     /// <summary>Declarations stored on each enrollment.</summary>
     internal const string AbsenceReportsField = "_absenceReports";
 
@@ -86,6 +91,17 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
             changes.Property(change => change.PreviousSeat).HasConversion(seat => seat.Name, name => DeliveryChoice.FromName(name));
             changes.Property(change => change.NewSeat).HasConversion(seat => seat.Name, name => DeliveryChoice.FromName(name));
             changes.Property(change => change.ChangedAt).Metadata.SetPrecision(7);
+        });
+
+        // One line per occurrence declined, read beside the seats it takes away (ADR 0196).
+        builder.Ignore(enrollment => enrollment.DeclinedOccurrences);
+        builder.ComplexCollection<List<DeclinedOccurrence>, DeclinedOccurrence>(DeclinedOccurrencesField, declined =>
+        {
+            declined.ToJson("DeclinedOccurrences");
+            declined.Property(item => item.TrainingOccurrenceId)
+                .HasConversion(id => id.Value, id => TrainingOccurrenceId.Create(id));
+            declined.Property(item => item.DeclinedStart).Metadata.SetPrecision(7);
+            declined.Property(item => item.DeclinedAt).Metadata.SetPrecision(7);
         });
 
         builder.Property(enrollment => enrollment.Status)

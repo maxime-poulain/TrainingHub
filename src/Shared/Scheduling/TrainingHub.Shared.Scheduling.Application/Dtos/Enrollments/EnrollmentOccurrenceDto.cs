@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 
@@ -45,7 +46,36 @@ public sealed record EnrollmentOccurrenceDto
     /// The last instant the seat held for it may change: the notice the session owes its trainer,
     /// counted back from the start.
     /// </summary>
-    public DateTimeOffset SeatChangesUntil => (InterruptedStart ?? StartsAt) - TrainingSession.SeatChangeNotice;
+    public DateTimeOffset SeatChangesUntil => (InterruptedStart ?? StartsAt)
+        - (VenueChanged && Seat != DeliveryChoice.Remote.Name ? TimeSpan.Zero : TrainingSession.SeatChangeNotice);
+
+    /// <summary>Whether it is held elsewhere than the session's usual place (ADR 0195).</summary>
+    public bool VenueChanged { get; init; }
+
+    /// <summary>
+    /// Where it is held then, for a holder who takes part and holds a seat in the room for it, or
+    /// <see langword="null"/>.
+    /// </summary>
+    public SessionAccessDto? Access { get; init; }
+
+    /// <summary>
+    /// When it was to start when the participant enrolled, once it moved away from that slot, or
+    /// <see langword="null"/> while it is held when they agreed to.
+    /// </summary>
+    public DateTimeOffset? AgreedStart { get; init; }
+
+    /// <summary>When it was to end then, with <see cref="AgreedStart"/>.</summary>
+    public DateTimeOffset? AgreedEnd { get; init; }
+
+    /// <summary>Whether the participant may still decline its new start, until that start (ADR 0196).</summary>
+    public bool CanDecline { get; init; }
+
+    /// <summary>When the participant declined it, which gave their seat for it back, or <see langword="null"/>.</summary>
+    public DateTimeOffset? DeclinedAt { get; init; }
+
+    internal OccurrenceSchedule? Schedule { get; init; }
+
+    internal IReadOnlyCollection<OccurrenceReschedule> Moves { get; init; } = [];
 
     /// <summary>Reported, Pending, Accepted, Rejected or null when no absence is declared.</summary>
     public string? AbsenceStatus { get; init; }

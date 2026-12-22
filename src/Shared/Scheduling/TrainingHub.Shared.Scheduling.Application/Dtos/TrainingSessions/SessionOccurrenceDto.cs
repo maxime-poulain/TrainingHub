@@ -17,4 +17,13 @@ public sealed class SessionOccurrenceDto
     /// its former one, an appointment no longer (ADR 0186).
     /// </summary>
     public bool Postponed { get; init; }
+
+    /// <summary>
+    /// The city it is held in when that is not the session's usual place, or <see langword="null"/>
+    /// (ADR 0195). Never the street: an offer gives no address away.
+    /// </summary>
+    public string? MovedToCity { get; init; }
+
+    /// <summary>What the other place is called, when the occurrence moved to one that has a name.</summary>
+    public string? MovedToVenue { get; init; }
 }

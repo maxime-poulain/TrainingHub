@@ -158,7 +158,7 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
                 "This participant has no corrected enrollment in the session.");
         }
 
-        if (_entries.Exists(entry => entry.EnrollmentId == enrollment.Id)
+        if (_entries.Exists(entry => entry.EnrollmentId == enrollment.Id) || enrollment.HasDeclined(TrainingOccurrenceId)
             || ParticipantRetention.AttendanceExpired(Schedule.EndsAt, Outcome, now))
         {
             return Result.Success();
@@ -586,10 +586,11 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
            || (session.Status == TrainingSessionStatus.Canceled && occurrence.FirstStart <= session.Cancellation!.CanceledAt);
 
     private static bool HeldASeat(Enrollment enrollment, TrainingOccurrence occurrence)
-        => enrollment.Status == EnrollmentStatus.Confirmed
-           || (enrollment.Status == EnrollmentStatus.Canceled && enrollment.CanceledAt >= occurrence.FirstStart)
-           || (enrollment.Status == EnrollmentStatus.Left && enrollment.LeftAt >= occurrence.FirstStart)
-           || (enrollment.Status == EnrollmentStatus.Excluded && enrollment.ExcludedAt >= occurrence.FirstStart);
+        => !enrollment.HasDeclined(occurrence.Id)
+           && (enrollment.Status == EnrollmentStatus.Confirmed
+               || (enrollment.Status == EnrollmentStatus.Canceled && enrollment.CanceledAt >= occurrence.FirstStart)
+               || (enrollment.Status == EnrollmentStatus.Left && enrollment.LeftAt >= occurrence.FirstStart)
+               || (enrollment.Status == EnrollmentStatus.Excluded && enrollment.ExcludedAt >= occurrence.FirstStart));
 
     private Result EnsureItCanBeSettled(DateTimeOffset now)
         => EnsureNoOutcome().Bind(() => Schedule.EndsAt <= now

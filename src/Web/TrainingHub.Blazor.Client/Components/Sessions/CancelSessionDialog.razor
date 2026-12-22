@@ -1,14 +1,14 @@
 @using TrainingHub.Blazor.Client.Infrastructure
 @inject IStringLocalizer<SessionResources> L
 
-@* Calling off a published session, for a cause the trainer chooses among the four that are
+@* Calling off a published session, or one of its classes, for a cause the trainer chooses among the four that are
    theirs to give; the others are the system's. Participants read the cause on their enrollments,
    never the note, which stays with the trainer. The dismissing button keeps the session, so the
    word "cancel" names one thing only on this dialog. *@
 <MudDialog>
     <DialogContent>
         <MudStack Spacing="3">
-            <MudText Typo="Typo.body2" Color="Color.Secondary">@L["CancelSessionExplanation"]</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">@(Wording?.Explanation ?? L["CancelSessionExplanation"])</MudText>
             <MudSelect T="string"
                        @bind-Value="_cause"
                        Label="@L["CauseLabel"]"
@@ -21,7 +21,7 @@
             </MudSelect>
             <MudTextField @bind-Value="_note"
                           Label="@L["NoteLabel"]"
-                          HelperText="@L["CancelNoteHelper"]"
+                          HelperText="@(Wording?.NoteHelper ?? L["CancelNoteHelper"])"
                           Variant="Variant.Outlined"
                           Lines="3"
                           Counter="NoteMaxLength"
@@ -30,13 +30,13 @@
         </MudStack>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Keep" Variant="Variant.Text" Class="th-cancel-keep">@L["KeepSession"]</MudButton>
+        <MudButton OnClick="Keep" Variant="Variant.Text" Class="th-cancel-keep">@(Wording?.Keep ?? L["KeepSession"])</MudButton>
         <MudButton Color="Color.Error"
                    Variant="Variant.Filled"
                    Disabled="@(_cause is null)"
                    OnClick="Confirm"
                    Class="th-cancel-confirm">
-            @L["CancelSession"]
+            @(Wording?.Confirm ?? L["CancelSession"])
         </MudButton>
     </DialogActions>
 </MudDialog>
@@ -50,6 +50,12 @@
 
     private string? _cause;
     private string? _note;
+
+    /// <summary>
+    /// The words for one class of the session, or nothing when the whole session is called off.
+    /// </summary>
+    [Parameter]
+    public CancellationWording? Wording { get; set; }
 
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = null!;

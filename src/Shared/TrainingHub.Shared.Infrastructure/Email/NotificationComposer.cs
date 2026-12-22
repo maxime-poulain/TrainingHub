@@ -67,6 +67,108 @@ public sealed class NotificationComposer(
     public string OccurrencePostponedText(string? language, string? title, DateTimeOffset startsAt)
         => Compose(language, () => localizer["OccurrencePostponedText", Postponement(title, startsAt, Resolve(language))].Value);
 
+    /// <inheritdoc />
+    public Notification OccurrenceCanceled(
+        string? language, string recipient, string? title, DateTimeOffset startsAt, string cause)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        return Compose(language, () => new Notification(
+            localizer["OccurrenceCanceledSubject"],
+            Paragraphs(
+                localizer["OccurrenceRescheduledGreeting", recipient],
+                CanceledClass(title, startsAt, Resolve(language)),
+                ClassCanceledBecause(cause),
+                localizer["OccurrenceCanceledEnrollment"],
+                localizer["OccurrenceCanceledRefund"],
+                localizer["SessionCanceledApology"],
+                localizer["SessionCanceledSignature"])));
+    }
+
+    /// <inheritdoc />
+    public string OccurrenceCanceledText(string? language, string? title, DateTimeOffset startsAt)
+        => Compose(language, () => localizer["OccurrenceCanceledText", CanceledClass(title, startsAt, Resolve(language))].Value);
+
+    /// <inheritdoc />
+    public Notification OccurrenceCanceledForItsTrainer(
+        string? language, string recipient, string? title, DateTimeOffset startsAt, string cause)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        return Compose(language, () => new Notification(
+            localizer["OccurrenceCanceledForItsTrainerSubject"],
+            Paragraphs(
+                localizer["OccurrenceRescheduledGreeting", recipient],
+                CanceledClass(title, startsAt, Resolve(language)),
+                ClassCanceledBecause(cause),
+                localizer["OccurrenceCanceledForItsTrainerCalendar"])));
+    }
+
+    /// <inheritdoc />
+    public Notification OccurrenceVenueChanged(
+        string? language, string recipient, string? title, MovedClassNotice moved, bool mayFollowRemotely, string? travel)
+        => OfAMovedClass(language, recipient, title, moved,
+        [
+            .. mayFollowRemotely ? ["OccurrenceVenueChangedRemote"] : Array.Empty<string>(),
+            "OccurrenceVenueChangedEnrollment"
+        ], travel);
+
+    /// <inheritdoc />
+    public Notification OccurrenceVenueChangedForItsTrainer(string? language, string recipient, string? title, MovedClassNotice moved)
+        => OfAMovedClass(language, recipient, title, moved, ["OccurrenceVenueChangedForItsTrainerCalendar"], null);
+
+    private Notification OfAMovedClass(
+        string? language, string recipient, string? title, MovedClassNotice moved, string[] next, string? travel)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(moved);
+
+        var culture = Resolve(language);
+        return Compose(language, () =>
+        {
+            var day = Day(moved.Schedule.StartsAt, culture);
+            var from = Time(moved.Schedule.StartsAt, culture);
+            var to = Time(moved.Schedule.EndsAt, culture);
+            return new Notification(
+                localizer["OccurrenceVenueChangedSubject", day],
+                Paragraphs(
+                [
+                    localizer["OccurrenceRescheduledGreeting", recipient],
+                    string.IsNullOrWhiteSpace(title)
+                        ? localizer["OccurrenceVenueChangedBodyUntitled", day, from, to]
+                        : localizer["OccurrenceVenueChangedBody", title, day, from, to],
+                    .. AccessOf(moved.Access),
+                    .. travel is null ? Array.Empty<string>() : [localizer["OccurrenceRescheduledTravel", travel]],
+                    .. next.Select(key => localizer[key].Value),
+                    localizer["SessionCanceledSignature"]
+                ]));
+        });
+    }
+
+    // Whoever enrolls after a class moved is told at once that it is not held where the others are.
+    private IEnumerable<string> MovedClasses(IReadOnlyList<MovedClassNotice> moved, string? language)
+    {
+        var culture = Resolve(language);
+        return moved.SelectMany(item => (string[])
+        [
+            localizer["EnrollmentConfirmedMovedClass", Day(item.Schedule.StartsAt, culture), Time(item.Schedule.StartsAt, culture)],
+            .. AccessOf(item.Access)
+        ]);
+    }
+
+    private string CanceledClass(string? title, DateTimeOffset startsAt, CultureInfo culture)
+        => string.IsNullOrWhiteSpace(title)
+            ? localizer["OccurrenceCanceledBodyUntitled", Day(startsAt, culture), Time(startsAt, culture)]
+            : localizer["OccurrenceCanceledBody", title, Day(startsAt, culture), Time(startsAt, culture)];
+
+    // The cause as the trainer or the administration chose it. The session's own sentences speak
+    // of the whole session, so a class has its own.
+    private string ClassCanceledBecause(string cause) => cause switch
+    {
+        "TrainerUnavailable" => localizer["OccurrenceCanceledBecauseTrainerUnavailable"],
+        "VenueUnavailable" => localizer["OccurrenceCanceledBecauseVenueUnavailable"],
+        "InsufficientDemand" => localizer["OccurrenceCanceledBecauseTooFewParticipants"],
+        _ => localizer["SessionCanceledBecauseOther"]
+    };
+
     private string Postponement(string? title, DateTimeOffset startsAt, CultureInfo culture)
     {
         var start = TimeZoneInfo.ConvertTime(startsAt, Brussels).ToString("g", culture);
@@ -405,6 +507,83 @@ public sealed class NotificationComposer(
     }
 
     /// <inheritdoc />
+    public Notification NewDateReminder(
+        string? language, string recipient, string? title, DateTimeOffset startsAt, DateTimeOffset postponedAt, Guid trainingSessionId)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        return Compose(language, () => new Notification(
+            localizer["NewDateReminderSubject"],
+            Paragraphs(
+                localizer["EnrollmentNoticeGreeting", recipient],
+                PendingClass(title, startsAt, postponedAt, Resolve(language)),
+                localizer["NewDateReminderAction", publicSite.Value.LinkTo($"/sessions/{trainingSessionId}")],
+                localizer["NewDateReminderNext"],
+                localizer["EnrollmentNoticeSignature"])));
+    }
+
+    /// <inheritdoc />
+    public Notification NewDateEscalation(string? language, string? title, DateTimeOffset startsAt, DateTimeOffset postponedAt)
+        => Compose(language, () => new Notification(
+            localizer["NewDateEscalationSubject"],
+            Paragraphs(
+                PendingClass(title, startsAt, postponedAt, Resolve(language)),
+                localizer["NewDateEscalationReminded"],
+                localizer["NewDateEscalationAction", publicSite.Value.LinkTo("/administration/replacements")],
+                localizer["EnrollmentNoticeSignature"])));
+
+    private string PendingClass(string? title, DateTimeOffset startsAt, DateTimeOffset postponedAt, CultureInfo culture)
+        => string.IsNullOrWhiteSpace(title)
+            ? localizer["NewDatePendingUntitled", Day(startsAt, culture), Time(startsAt, culture), Day(postponedAt, culture)]
+            : localizer["NewDatePending", title, Day(startsAt, culture), Time(startsAt, culture), Day(postponedAt, culture)];
+
+    /// <inheritdoc />
+    public Notification OccurrenceDeclinedForTheTrainer(
+        string? language, string recipient, string participant, string? title, NoticeSchedule declined)
+        => OfADeclinedClass(language, recipient, declined, (day, from, to) => (
+            localizer["OccurrenceDeclinedForTheTrainerSubject", day],
+            [
+                title is null
+                    ? localizer["OccurrenceDeclinedForTheTrainerBodyUntitled", participant, day, from, to]
+                    : localizer["OccurrenceDeclinedForTheTrainerBody", participant, title, day, from, to],
+                localizer["OccurrenceDeclinedForTheTrainerOthers"]
+            ]));
+
+    /// <inheritdoc />
+    public Notification OccurrenceDeclineConfirmed(string? language, string recipient, string? title, NoticeSchedule declined)
+        => OfADeclinedClass(language, recipient, declined, (day, from, to) => (
+            localizer["OccurrenceDeclineConfirmedSubject", day],
+            [
+                title is null
+                    ? localizer["OccurrenceDeclineConfirmedBodyUntitled", day, from, to]
+                    : localizer["OccurrenceDeclineConfirmedBody", title, day, from, to],
+                localizer["OccurrenceDeclineConfirmedOthers"],
+                localizer["OccurrenceDeclineConfirmedRefund"]
+            ]));
+
+    private Notification OfADeclinedClass(
+        string? language,
+        string recipient,
+        NoticeSchedule declined,
+        Func<string, string, string, (string Subject, string[] Body)> words)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(declined);
+
+        var culture = Resolve(language);
+        return Compose(language, () =>
+        {
+            var (subject, body) = words(
+                Day(declined.StartsAt, culture), Time(declined.StartsAt, culture), Time(declined.EndsAt, culture));
+            return new Notification(subject, Paragraphs(
+            [
+                localizer["EnrollmentNoticeGreeting", recipient],
+                .. body,
+                localizer["EnrollmentNoticeSignature"]
+            ]));
+        });
+    }
+
+    /// <inheritdoc />
     public Notification ParticipantWithdrewForTheTrainer(string? language, string recipient, string participant, SeatNotice seat)
         => ForTheTrainer(
             language,
@@ -422,16 +601,16 @@ public sealed class NotificationComposer(
                    localizer["WithdrewForTheTrainerBodyPending", participant, seat.Title]));
 
     /// <inheritdoc />
-    public Notification EnrollmentConfirmed(string? language, string recipient, SeatNotice seat, AccessNotice? access)
+    public Notification EnrollmentConfirmed(string? language, string recipient, SeatNotice seat, AccessNotice? access, IReadOnlyList<MovedClassNotice> moved)
         => ForTheMember(
             language,
             recipient,
             seat,
             (day, time) => seat.Title is null
                 ? (localizer["EnrollmentConfirmedSubjectUntitled", day],
-                   [localizer["EnrollmentConfirmedBodyUntitled", day, time], SeatOf(seat.Seat), .. AccessOf(access), localizer["EnrollmentConfirmedNext"]])
+                   [localizer["EnrollmentConfirmedBodyUntitled", day, time], SeatOf(seat.Seat), .. AccessOf(access), .. MovedClasses(moved, language), localizer["EnrollmentConfirmedNext"]])
                 : (localizer["EnrollmentConfirmedSubject", seat.Title, day],
-                   [localizer["EnrollmentConfirmedBody", seat.Title, day, time], SeatOf(seat.Seat), .. AccessOf(access), localizer["EnrollmentConfirmedNext"]]),
+                   [localizer["EnrollmentConfirmedBody", seat.Title, day, time], SeatOf(seat.Seat), .. AccessOf(access), .. MovedClasses(moved, language), localizer["EnrollmentConfirmedNext"]]),
             // With no date set there is nothing to join yet, so the way in waits for the notice of
             // the new date (ADR 0186).
             () => seat.Title is null
@@ -509,7 +688,7 @@ public sealed class NotificationComposer(
             ]));
 
     /// <inheritdoc />
-    public Notification SeatChangeConfirmed(string? language, string recipient, SeatChangeNotice change, DateTimeOffset changesUntil)
+    public Notification SeatChangeConfirmed(string? language, string recipient, SeatChangeNotice change, DateTimeOffset? changesUntil, AccessNotice? movedTo)
     {
         var culture = Resolve(language);
 
@@ -524,7 +703,10 @@ public sealed class NotificationComposer(
                 change.Seat == Remote
                     ? localizer["SeatChangeConfirmedSeatRemote"]
                     : localizer["SeatChangeConfirmedSeatOnsite"],
-                localizer["SeatChangeConfirmedNext", Day(changesUntil, culture), Time(changesUntil, culture)]
+                .. movedTo is null ? Array.Empty<string>() : [localizer["SeatChangeConfirmedMoved"], .. AccessOf(movedTo)],
+                .. changesUntil is { } until
+                    ? [localizer["SeatChangeConfirmedNext", Day(until, culture), Time(until, culture)]]
+                    : Array.Empty<string>()
             ]));
     }
 
@@ -685,7 +867,7 @@ public sealed class NotificationComposer(
     // each with what to know first (ADR 0138).
     private string[] AccessOf(AccessNotice? access) => access switch
     {
-        null => [],
+        null or { RemoteUrl: null, Street: null } => [],
         { RemoteUrl: { } url } =>
         [
             localizer["EnrollmentConfirmedRemoteRoom", url],
@@ -714,7 +896,8 @@ public sealed class NotificationComposer(
         NoticeSchedule moved,
         string reason,
         bool overlaps = false,
-        string? travel = null)
+        string? travel = null,
+        bool mayDecline = false)
     {
         ArgumentNullException.ThrowIfNull(recipient);
         ArgumentNullException.ThrowIfNull(previous);
@@ -726,6 +909,7 @@ public sealed class NotificationComposer(
         return Compose(language, () => new Notification(
             localizer["OccurrenceRescheduledSubject"],
             Paragraphs(
+            [
                 localizer["OccurrenceRescheduledGreeting", recipient],
                 title is null
                     ? localizer["OccurrenceRescheduledBodyUntitled", [.. blanks]]
@@ -737,7 +921,9 @@ public sealed class NotificationComposer(
                     ? localizer["OccurrenceRescheduledConflict"]
                     : travel is null
                         ? localizer["OccurrenceRescheduledEnrollment"]
-                        : localizer["OccurrenceRescheduledTravel", travel])));
+                        : localizer["OccurrenceRescheduledTravel", travel],
+                .. mayDecline ? [localizer["OccurrenceRescheduledDecline"]] : Array.Empty<string>()
+            ])));
     }
 
     // The six blanks of a moved day: its old date and hours, then its new ones.

@@ -191,9 +191,7 @@ public sealed class SessionNoticeConsumerTests
     public async Task AMovedDay_IsWrittenToEveryParticipant_WithBothSchedules(bool attends, bool teaches)
     {
         var account = Guid.CreateVersion7();
-        Holding(
-            new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "ru") { AccountId = account },
-            new ParticipantAccountDto("canceled@example.org", null, null, "fr") { CanceledEnrollmentId = Guid.CreateVersion7() });
+        Attending(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "ru") { AccountId = account, MayDecline = attends });
         Titled("Advanced C#");
         var previous = new NoticeSchedule(StartsAt, StartsAt.AddHours(3));
         var moved = new NoticeSchedule(StartsAt.AddDays(7), StartsAt.AddDays(7).AddHours(3));
@@ -206,7 +204,7 @@ public sealed class SessionNoticeConsumerTests
         _trainer.Setup(query => query.FindAccountIdsAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<Guid, Guid> { [TrainerId] = account });
         _composer
-            .Setup(composer => composer.OccurrenceRescheduled("ru", "Ada Lovelace", "Advanced C#", previous, moved, "Unforeseen", attends || teaches, "15/60 min"))
+            .Setup(composer => composer.OccurrenceRescheduled("ru", "Ada Lovelace", "Advanced C#", previous, moved, "Unforeseen", attends || teaches, "15/60 min", attends))
             .Returns(new Notification("subject ru", "body ru"));
 
         await new NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler(
@@ -226,7 +224,7 @@ public sealed class SessionNoticeConsumerTests
     [Fact]
     public async Task AMovedDay_NobodyJoined_WritesToNobody()
     {
-        Holding();
+        Attending();
 
         await new NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler(
                 _participants.Object, _titles.Object, _trainer.Object, _composer.Object, _emailSender.Object)
@@ -316,6 +314,11 @@ public sealed class SessionNoticeConsumerTests
     private void Holding(params ParticipantAccountDto[] participants) =>
         _participants
             .Setup(query => query.GetByTrainingSessionIdAsync(SessionId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(participants);
+
+    private void Attending(params ParticipantAccountDto[] participants) =>
+        _participants
+            .Setup(query => query.GetForRescheduleAsync(SessionId, It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(participants);
 
     private void Titled(string? title) =>

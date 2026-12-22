@@ -51,6 +51,25 @@ public static class DeliveryConfigurationFactory
             : DeliveryConfiguration.Create(deliveryMode!, location, onsiteSeats, remoteAccess);
     }
 
+    /// <summary>
+    /// Builds the venue one occurrence is moved to (ADR 0195).
+    /// </summary>
+    /// <param name="place">The place.</param>
+    /// <param name="onsiteCapacity">The seats of its room.</param>
+    /// <returns>The venue, or every refusal of every part.</returns>
+    public static Result<OccurrenceVenue> CreateVenue(TrainingLocationParts place, int onsiteCapacity)
+    {
+        ArgumentNullException.ThrowIfNull(place);
+
+        var errors = new ErrorCollection();
+        var location = Place(place, errors);
+        var seats = Seats(onsiteCapacity, errors);
+
+        return errors.Any()
+            ? Result<OccurrenceVenue>.Failure(errors)
+            : OccurrenceVenue.Create(location!, seats!);
+    }
+
     private static TrainingLocation? Place(TrainingLocationParts place, ErrorCollection errors)
     {
         PostalAddress? address = null;

@@ -1,6 +1,6 @@
 # 0140 — Remind each participant a day before each occurrence, from a ledger
 
-- **Status:** Accepted — amended by [0142](0142-let-a-participant-change-seat-for-one-occurrence.md): the reminder of an occurrence states the seat held that day and its way in
+- **Status:** Accepted — amended by [0142](0142-let-a-participant-change-seat-for-one-occurrence.md): the reminder of an occurrence states the seat held that day and its way in; amended by [0194](0194-cancel-one-occurrence-and-go-on-with-the-others.md): an occurrence can be canceled alone, and is then owed no reminder; amended by [0197](0197-follow-up-on-a-postponed-occurrence-until-it-has-a-date.md): the reminder worker also follows up on the occurrences without a date, from a ledger of their own
 - **Date:** 2026-12-17
 
 ## Context

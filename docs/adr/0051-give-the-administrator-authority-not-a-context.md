@@ -1,6 +1,6 @@
 # 0051 — Give the administrator authority, not a context
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0197](0197-follow-up-on-a-postponed-occurrence-until-it-has-a-date.md): the administration is also written to, through a port the boundary answers
 - **Date:** 2026-08-07
 
 **This record was `Proposed` for exactly one commit**, the treatment ADR 0050 used and for the same

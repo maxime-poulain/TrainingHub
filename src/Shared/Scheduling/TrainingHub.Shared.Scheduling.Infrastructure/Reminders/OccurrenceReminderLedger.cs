@@ -51,6 +51,7 @@ public sealed class OccurrenceReminderLedger(SchedulingDbContext schedulingDbCon
                 enrollment.Participant,
                 occurrence.Schedule.StartsAt,
                 enrollment.EnrolledAt,
+                Declined = EF.Property<List<DeclinedOccurrence>>(enrollment, EnrollmentConfiguration.DeclinedOccurrencesField),
                 Reschedules = EF.Property<List<OccurrenceReschedule>>(occurrence, TrainingOccurrenceConfiguration.ReschedulesField)
             };
 
@@ -69,7 +70,8 @@ public sealed class OccurrenceReminderLedger(SchedulingDbContext schedulingDbCon
             row.Participant.Value,
             row.StartsAt,
             row.EnrolledAt,
-            row.Reschedules.Count == 0 ? null : row.Reschedules.Max(reschedule => reschedule.RescheduledAt)));
+            row.Reschedules.Count == 0 ? null : row.Reschedules.Max(reschedule => reschedule.RescheduledAt),
+            row.Declined.Exists(declined => declined.TrainingOccurrenceId == row.OccurrenceId)));
     }
 
     /// <inheritdoc />

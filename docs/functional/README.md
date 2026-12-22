@@ -80,6 +80,10 @@ the 12-month alert window (OPEN-25).
 8. **A trainer may reschedule an occurrence** — with forty-eight hours of notice, or without for an
    unforeseen reason — **or cancel the session** for a cause they choose; the participants are
    told, and cancellation ends only the enrollments that still hold a seat.
+   One occurrence can be canceled while the others go on (CAN-07), or held elsewhere when its room
+   is lost (SES-29). A participant may decline an occurrence that was moved and keep the others
+   (ENR-64). An occurrence left without a date is recalled to its trainer after fourteen days, then to
+   the administration (NOT-38).
 9. **Attendance is recorded per occurrence.** Once it starts, the trainer opens the sheet,
    marks each participant present, late or absent, and once the occurrence has ended attests it as given
    or declares it not given, with a cause. Seven days after the occurrence ends, the worker presumes delivery
@@ -141,8 +145,7 @@ postponement alert (USR-07, NOT-27, NOT-32).
 
 The pages carry these as *Decided* or *Open*, so that a reader does not take them for features:
 
-- payment processing,
-- an onsite alert if a venue change becomes possible after enrollment (NOT-30, SES-17).
+- payment processing.
 
 ## Where else to look
 

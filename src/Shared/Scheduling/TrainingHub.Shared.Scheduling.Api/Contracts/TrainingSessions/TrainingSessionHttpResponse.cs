@@ -90,6 +90,12 @@ public sealed class TrainingSessionHttpResponse
     /// </summary>
     public TrainingSessionCancellationHttpResponse? Cancellation { get; init; }
 
+    /// <summary>
+    /// The occurrences called off one by one, the earliest first. They are no longer among
+    /// <c>occurrences</c>, and the session goes on without them (ADR 0194).
+    /// </summary>
+    public required IReadOnlyList<CanceledOccurrenceHttpResponse> CanceledOccurrences { get; init; }
+
     /// <summary>Participants who reconfirmed the current first class, on the trainer's detail view.</summary>
     public int? ReconfirmedCount { get; init; }
 

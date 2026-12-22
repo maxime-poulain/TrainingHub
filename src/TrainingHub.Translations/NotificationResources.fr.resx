@@ -612,4 +612,115 @@
   <data name="ReconfirmationAction" xml:space="preserve">
     <value>Dans Mes inscriptions, choisissez « Reconfirmer ma présence » pour aider votre formateur à se préparer. Vous gardez votre place même sans réponse. Pour la libérer, désinscrivez-vous.</value>
   </data>
+  <data name="OccurrenceCanceledSubject" xml:space="preserve">
+    <value>Une séance de votre session de formation est annulée</value>
+  </data>
+  <data name="OccurrenceCanceledBody" xml:space="preserve">
+    <value>La séance de « {0} » prévue le {1} à {2}, heure de Bruxelles, est annulée et ne sera pas remplacée.</value>
+  </data>
+  <data name="OccurrenceCanceledBodyUntitled" xml:space="preserve">
+    <value>Votre séance prévue le {0} à {1}, heure de Bruxelles, est annulée et ne sera pas remplacée.</value>
+  </data>
+  <data name="OccurrenceCanceledBecauseTrainerUnavailable" xml:space="preserve">
+    <value>Le formateur n’est malheureusement pas en mesure d’assurer cette séance.</value>
+  </data>
+  <data name="OccurrenceCanceledBecauseVenueUnavailable" xml:space="preserve">
+    <value>Le lieu ou l’outil de visioconférence prévu pour cette séance n’est pas disponible.</value>
+  </data>
+  <data name="OccurrenceCanceledBecauseTooFewParticipants" xml:space="preserve">
+    <value>Trop peu de participants étaient attendus à cette séance.</value>
+  </data>
+  <data name="OccurrenceCanceledEnrollment" xml:space="preserve">
+    <value>Votre inscription et vos autres séances restent inchangées. Retrouvez les dates restantes dans Mes inscriptions.</value>
+  </data>
+  <data name="OccurrenceCanceledRefund" xml:space="preserve">
+    <value>La part du prix convenu qui correspond à cette séance vous est due. Le montant sera établi à la fin de la session.</value>
+  </data>
+  <data name="OccurrenceCanceledText" xml:space="preserve">
+    <value>TrainingHub — {0} Ne vous déplacez pas et ne vous connectez pas. Vos autres séances sont maintenues.</value>
+  </data>
+  <data name="OccurrenceCanceledForItsTrainerSubject" xml:space="preserve">
+    <value>Une de vos séances est annulée</value>
+  </data>
+  <data name="OccurrenceCanceledForItsTrainerCalendar" xml:space="preserve">
+    <value>Les participants en sont également informés. Ce créneau est de nouveau libre et les autres séances de la session sont maintenues.</value>
+  </data>
+  <data name="OccurrenceVenueChangedSubject" xml:space="preserve">
+    <value>Votre séance du {0} change de lieu</value>
+  </data>
+  <data name="OccurrenceVenueChangedBody" xml:space="preserve">
+    <value>La séance de « {0} » du {1}, de {2} à {3}, heure de Bruxelles, a lieu à un autre endroit. La date et l’heure ne changent pas.</value>
+  </data>
+  <data name="OccurrenceVenueChangedBodyUntitled" xml:space="preserve">
+    <value>La séance du {0}, de {1} à {2}, heure de Bruxelles, a lieu à un autre endroit. La date et l’heure ne changent pas.</value>
+  </data>
+  <data name="OccurrenceVenueChangedRemote" xml:space="preserve">
+    <value>Si vous ne pouvez pas vous y rendre, vous pouvez suivre cette séance à distance : changez de place dans Mes inscriptions avant qu’elle commence.</value>
+  </data>
+  <data name="OccurrenceVenueChangedEnrollment" xml:space="preserve">
+    <value>Votre inscription, votre place et vos autres séances restent inchangées.</value>
+  </data>
+  <data name="OccurrenceVenueChangedForItsTrainerCalendar" xml:space="preserve">
+    <value>Les participants attendus en salle sont prévenus. Vos autres séances restent où elles sont.</value>
+  </data>
+  <data name="EnrollmentConfirmedMovedClass" xml:space="preserve">
+    <value>La séance du {0} à {1}, heure de Bruxelles, a lieu à un autre endroit.</value>
+  </data>
+  <data name="SeatChangeConfirmedMoved" xml:space="preserve">
+    <value>Cette séance n’a pas lieu à l’endroit habituel.</value>
+  </data>
+  <data name="OccurrenceRescheduledDecline" xml:space="preserve">
+    <value>Si cet horaire ne vous convient pas, vous pouvez refuser cette séance dans Mes inscriptions jusqu’à son début et garder les autres. La part du prix qui lui correspond vous sera alors due. Sans réponse, vous y restez inscrit.</value>
+  </data>
+  <data name="OccurrenceDeclinedForTheTrainerSubject" xml:space="preserve">
+    <value>Un participant a refusé votre séance du {0}</value>
+  </data>
+  <data name="OccurrenceDeclinedForTheTrainerBody" xml:space="preserve">
+    <value>{0} a refusé votre séance de « {1} » déplacée au {2}, de {3} à {4}, heure de Bruxelles.</value>
+  </data>
+  <data name="OccurrenceDeclinedForTheTrainerBodyUntitled" xml:space="preserve">
+    <value>{0} a refusé votre séance déplacée au {1}, de {2} à {3}, heure de Bruxelles.</value>
+  </data>
+  <data name="OccurrenceDeclinedForTheTrainerOthers" xml:space="preserve">
+    <value>Sa place à cette séance est de nouveau libre. Cette personne reste inscrite aux autres et ne figurera pas sur cette feuille de présence.</value>
+  </data>
+  <data name="OccurrenceDeclineConfirmedSubject" xml:space="preserve">
+    <value>Vous avez refusé la séance du {0}</value>
+  </data>
+  <data name="OccurrenceDeclineConfirmedBody" xml:space="preserve">
+    <value>Vous avez refusé la séance de « {0} » déplacée au {1}, de {2} à {3}, heure de Bruxelles.</value>
+  </data>
+  <data name="OccurrenceDeclineConfirmedBodyUntitled" xml:space="preserve">
+    <value>Vous avez refusé la séance déplacée au {0}, de {1} à {2}, heure de Bruxelles.</value>
+  </data>
+  <data name="OccurrenceDeclineConfirmedOthers" xml:space="preserve">
+    <value>Vous restez inscrit à vos autres séances. Ce choix est définitif, même si cette séance change encore de date.</value>
+  </data>
+  <data name="OccurrenceDeclineConfirmedRefund" xml:space="preserve">
+    <value>La part du prix convenu qui correspond à cette séance vous est due. Le montant sera établi à la fin de la session.</value>
+  </data>
+  <data name="NewDatePending" xml:space="preserve">
+    <value>La séance « {0} » prévue le {1} à {2}, heure de Bruxelles, a été reportée le {3}. Elle n’a toujours pas de nouvelle date.</value>
+  </data>
+  <data name="NewDatePendingUntitled" xml:space="preserve">
+    <value>Une séance prévue le {0} à {1}, heure de Bruxelles, a été reportée le {2}. Elle n’a toujours pas de nouvelle date.</value>
+  </data>
+  <data name="NewDateReminderSubject" xml:space="preserve">
+    <value>Une séance reportée attend toujours une nouvelle date</value>
+  </data>
+  <data name="NewDateReminderAction" xml:space="preserve">
+    <value>Vos participants attendent. Fixez une nouvelle date ou annulez la séance : {0}</value>
+  </data>
+  <data name="NewDateReminderNext" xml:space="preserve">
+    <value>Sans nouvelle date d’ici une semaine, l’administration sera prévenue. Rien n’est annulé automatiquement.</value>
+  </data>
+  <data name="NewDateEscalationSubject" xml:space="preserve">
+    <value>Une séance reportée est toujours sans date</value>
+  </data>
+  <data name="NewDateEscalationReminded" xml:space="preserve">
+    <value>Son formateur a reçu un rappel il y a une semaine. Les participants gardent leur place et rien n’est annulé automatiquement.</value>
+  </data>
+  <data name="NewDateEscalationAction" xml:space="preserve">
+    <value>Examinez la séance et décidez avec son formateur de fixer une date ou de l’annuler : {0}</value>
+  </data>
 </root>

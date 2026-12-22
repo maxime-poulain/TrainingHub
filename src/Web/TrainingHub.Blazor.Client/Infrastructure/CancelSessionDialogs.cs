@@ -11,6 +11,15 @@ namespace TrainingHub.Blazor.Client.Infrastructure;
 public sealed record SessionCancellationChoice(string Cause, string? Note);
 
 /// <summary>
+/// What the dialog says when it calls off one class rather than the whole session.
+/// </summary>
+/// <param name="Explanation">Which class, and what canceling it does.</param>
+/// <param name="NoteHelper">Who reads the note.</param>
+/// <param name="Keep">The button that changes nothing.</param>
+/// <param name="Confirm">The button that cancels the class.</param>
+public sealed record CancellationWording(string Explanation, string NoteHelper, string Keep, string Confirm);
+
+/// <summary>
 /// Opens the dialog that cancels a published session, and answers what the trainer chose.
 /// </summary>
 public static class CancelSessionDialogs
@@ -21,8 +30,10 @@ public static class CancelSessionDialogs
     /// </summary>
     /// <param name="dialogService">The dialog service the page injects.</param>
     /// <param name="title">The dialog's own title bar.</param>
+    /// <param name="wording">The words for one class, or <see langword="null"/> for the whole session.</param>
     /// <returns>What the trainer chose, or <see langword="null"/>.</returns>
-    public static async Task<SessionCancellationChoice?> AskAsync(IDialogService dialogService, string title)
+    public static async Task<SessionCancellationChoice?> AskAsync(
+        IDialogService dialogService, string title, CancellationWording? wording = null)
     {
         ArgumentNullException.ThrowIfNull(dialogService);
 
@@ -35,7 +46,8 @@ public static class CancelSessionDialogs
             FullWidth = true
         };
 
-        var dialog = await dialogService.ShowAsync<CancelSessionDialog>(title, [], options);
+        var parameters = new DialogParameters<CancelSessionDialog> { { dialog => dialog.Wording, wording } };
+        var dialog = await dialogService.ShowAsync<CancelSessionDialog>(title, parameters, options);
         var result = await dialog.Result;
 
         return result is { Canceled: false, Data: SessionCancellationChoice choice } ? choice : null;

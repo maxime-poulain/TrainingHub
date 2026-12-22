@@ -16,6 +16,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
 {
     private readonly List<OccurrenceReschedule> _reschedules = [];
+    private readonly List<VenueChange> _venueChanges = [];
 
     /// <summary>
     /// When the occurrence takes place, as currently planned.
@@ -87,6 +88,17 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
     }
 
     /// <summary>
+    /// The places this occurrence was moved to, oldest first (ADR 0195).
+    /// </summary>
+    public IReadOnlyCollection<VenueChange> VenueChanges => _venueChanges.AsReadOnly();
+
+    /// <summary>
+    /// Where this occurrence is held instead of its session's own place, or <see langword="null"/>
+    /// while it never moved.
+    /// </summary>
+    public OccurrenceVenue? ReplacementVenue => _venueChanges.Count == 0 ? null : _venueChanges[^1].NewVenue;
+
+    /// <summary>
     /// Plans a new occurrence, with no history yet.
     /// </summary>
     /// <remarks>
@@ -129,4 +141,10 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
     /// Counts one participant in the other kind of seat for that occurrence.
     /// </summary>
     internal void MoveSeat(DeliveryChoice from, DeliveryChoice to) => Occupancy = Occupancy.WithOneMoved(from, to);
+
+    /// <summary>
+    /// Holds the occurrence in another place, and keeps the trace of it.
+    /// </summary>
+    /// <param name="change">The move, already checked by the session.</param>
+    internal void ChangeVenue(VenueChange change) => _venueChanges.Add(change);
 }

@@ -30,17 +30,17 @@ public sealed class MemberCommitmentsTests
             .ShouldBeSuccess();
         var venue = Deliveries.Location();
 
-        var warning = MemberCommitments.CheckAttendance([Moments.ScheduleIn(30), day], venue, [after, before])
+        var warning = MemberCommitments.CheckAttendance([(Moments.ScheduleIn(30), venue), (day, venue)], [after, before])
             .ShouldBeFailure().Single();
 
         warning.ErrorCode.Should().Be(TrainingSessionErrorCodes.TravelWarning);
         warning.ErrorMessage.Should().Contain("Academy, Charleroi").And.Contain("Brussels")
             .And.Contain($"{gap}/60 min").And.Contain("10/60 min").And.NotContain("Private street");
         warning.Acknowledgment.Should().NotBeNullOrWhiteSpace();
-        MemberCommitments.CheckAttendance([day], venue, [before, after], Accepting(warning)).ShouldBeSuccess();
-        MemberCommitments.CheckAttendance([day], venue, [before], Accepting(warning))
+        MemberCommitments.CheckAttendance([(day, venue)], [before, after], Accepting(warning)).ShouldBeSuccess();
+        MemberCommitments.CheckAttendance([(day, venue)], [before], Accepting(warning))
             .ShouldContainError(TrainingSessionErrorCodes.TravelWarning);
-        MemberCommitments.CheckAttendance([day], venue, [before, MemberAppointment.Create(day, null).ShouldBeSuccess()],
+        MemberCommitments.CheckAttendance([(day, venue)], [before, MemberAppointment.Create(day, null).ShouldBeSuccess()],
             Accepting(warning)).ShouldContainError(TrainingSessionErrorCodes.CommitmentConflict);
     }
 
@@ -54,12 +54,12 @@ public sealed class MemberCommitmentsTests
             Charleroi).ShouldBeSuccess();
         var between = OccurrenceSchedule.Create(end, day.StartsAt).ShouldBeSuccess();
         var venue = Deliveries.Location();
-        var warning = MemberCommitments.CheckAttendance([day], venue, [earlier], sessionVersion: [1])
+        var warning = MemberCommitments.CheckAttendance([(day, venue)], [earlier], sessionVersion: [1])
             .ShouldBeFailure().Single();
 
-        MemberCommitments.CheckAttendance([day], venue, [earlier], Accepting(warning), sessionVersion: [2])
+        MemberCommitments.CheckAttendance([(day, venue)], [earlier], Accepting(warning), sessionVersion: [2])
             .ShouldContainError(TrainingSessionErrorCodes.TravelWarning);
-        MemberCommitments.CheckAttendance([day], venue, [earlier], otherDates: [between]).ShouldBeSuccess();
+        MemberCommitments.CheckAttendance([(day, venue)], [earlier], otherDates: [(between, null)]).ShouldBeSuccess();
     }
 
     /// <summary>Exactly one hour is enough, and only neighboring different physical addresses count.</summary>
@@ -72,10 +72,10 @@ public sealed class MemberCommitmentsTests
         var near = MemberAppointment.Create(adjacent, Charleroi).ShouldBeSuccess();
         var remote = MemberAppointment.Create(adjacent, null).ShouldBeSuccess();
 
-        MemberCommitments.CheckAttendance([day], Deliveries.Location(), [far]).ShouldBeSuccess();
-        MemberCommitments.CheckAttendance([day], null, [near]).ShouldBeSuccess();
-        MemberCommitments.CheckAttendance([day], Deliveries.Location(), [remote]).ShouldBeSuccess();
-        MemberCommitments.CheckAttendance([day], TrainingLocation.Create(Charleroi.Address).ShouldBeSuccess(), [near])
+        MemberCommitments.CheckAttendance([(day, Deliveries.Location())], [far]).ShouldBeSuccess();
+        MemberCommitments.CheckAttendance([(day, null)], [near]).ShouldBeSuccess();
+        MemberCommitments.CheckAttendance([(day, Deliveries.Location())], [remote]).ShouldBeSuccess();
+        MemberCommitments.CheckAttendance([(day, TrainingLocation.Create(Charleroi.Address).ShouldBeSuccess())], [near])
             .ShouldBeSuccess();
     }
 

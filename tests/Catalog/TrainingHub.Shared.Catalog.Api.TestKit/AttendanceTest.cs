@@ -590,6 +590,170 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     }
 
     /// <summary>
+    /// CAN-07, CAN-08, CAN-09. One day is called off, by the trainer or by the administration, and the
+    /// session goes on. The member reads the cause and never the note, the day leaves the schedule,
+    /// and a repeated request or the last day is refused.
+    /// </summary>
+    /// <param name="administration">Whether the administration asks, rather than the trainer.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACanceledDay_LeavesTheOthers_AndTellsTheMemberWhy(bool administration)
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(repeatNextWeek: true);
+        var organizer = administration ? await AuthHelper.SignInAsAdministratorAsync(Factory) : trainer;
+        var route = administration ? "/Administration/replacements/cancel" : "/TrainerReplacement/cancel";
+        var session = $"/TrainingSession/{sessionId}";
+        var planned = (await trainer.GetFromJsonAsync<JsonElement>(session)).GetProperty("occurrences");
+        var cancellation = new
+        {
+            trainingSessionId = sessionId,
+            occurrenceId = dayId,
+            expectedStart = planned[0].GetProperty("startsAt").GetDateTimeOffset(),
+            cause = "VenueUnavailable",
+            note = "The roof leaks."
+        };
+        (await member.PostAsJsonAsync("/TrainerReplacement/cancel", cancellation)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var outsider = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        (await outsider.PostAsJsonAsync("/TrainerReplacement/cancel", cancellation)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await organizer.PostAsJsonAsync(route, cancellation with { cause = "BelowMinimum" }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        (await organizer.PostAsJsonAsync(route, cancellation)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await organizer.PostAsJsonAsync(route, cancellation)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var read = await trainer.GetFromJsonAsync<JsonElement>(session);
+        read.GetProperty("status").GetString().Should().Be("Published");
+        var left = read.GetProperty("occurrences").EnumerateArray().Should().ContainSingle().Which;
+        var canceled = read.GetProperty("canceledOccurrences").EnumerateArray().Should().ContainSingle().Which;
+        canceled.GetProperty("id").GetGuid().Should().Be(dayId);
+        canceled.GetProperty("note").GetString().Should().Be("The roof leaks.");
+        foreach (var item in await BothReadsOfAsync(member, enrollmentId))
+        {
+            item.GetProperty("status").GetString().Should().Be("Confirmed");
+            var told = item.GetProperty("session").GetProperty("canceledOccurrences").EnumerateArray().Should().ContainSingle().Which;
+            told.GetProperty("cause").GetString().Should().Be("VenueUnavailable");
+            told.TryGetProperty("note", out _).Should().BeFalse("the note is the organizers' own");
+        }
+
+        await ShouldBeRefusedWithAsync(await organizer.PostAsJsonAsync(route, cancellation with
+        {
+            occurrenceId = left.GetProperty("id").GetGuid(),
+            expectedStart = left.GetProperty("startsAt").GetDateTimeOffset()
+        }), HttpStatusCode.BadRequest, "TrainingSession.LastOccurrence");
+    }
+
+    /// <summary>
+    /// SES-29, ENR-63. One day is held in another place, by the trainer or by the administration, and
+    /// the other keeps the session's own. The organizers read the reason; the member holding a seat in
+    /// the room reads the new address for that day alone. An outdated start is a conflict, and the same
+    /// place twice is refused.
+    /// </summary>
+    /// <param name="administration">Whether the administration asks, rather than the trainer.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ADayHeldElsewhere_GivesItsOwnAddress_AndLeavesTheOthersInPlace(bool administration)
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, _, enrollmentId, member) = await ADayWithAParticipantAsync(repeatNextWeek: true);
+        var organizer = administration ? await AuthHelper.SignInAsAdministratorAsync(Factory) : trainer;
+        var route = administration ? "/Administration/replacements/venue" : "/TrainerReplacement/venue";
+        var session = $"/TrainingSession/{sessionId}";
+        var next = (await trainer.GetFromJsonAsync<JsonElement>(session)).GetProperty("occurrences")[1];
+        var nextId = next.GetProperty("id").GetGuid();
+        var start = next.GetProperty("startsAt").GetDateTimeOffset();
+        (await member.PutAsJsonAsync($"/Enrollment/{enrollmentId}/occurrences/{nextId}/seat", new { seat = "Onsite" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var move = new
+        {
+            trainingSessionId = sessionId,
+            occurrenceId = nextId,
+            expectedStart = start,
+            place = new { venueName = "The Annex", street = "Rue Haute 5", postalCode = "1000", city = "Brussels" },
+            onsiteCapacity = 20,
+            reason = "Burst pipe."
+        };
+        (await member.PostAsJsonAsync("/TrainerReplacement/venue", move)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var outsider = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        (await outsider.PostAsJsonAsync("/TrainerReplacement/venue", move)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await organizer.PostAsJsonAsync(route, move with { expectedStart = start.AddHours(1) }))
+            .StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        (await organizer.PostAsJsonAsync(route, move)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        await ShouldBeRefusedWithAsync(
+            await organizer.PostAsJsonAsync(route, move), HttpStatusCode.BadRequest, "TrainingSession.VenueUnchanged");
+        var days = (await trainer.GetFromJsonAsync<JsonElement>(session)).GetProperty("occurrences");
+        days[0].GetProperty("venueChanges").GetArrayLength().Should().Be(0);
+        var change = days[1].GetProperty("venueChanges").EnumerateArray().Should().ContainSingle().Which;
+        change.GetProperty("reason").GetString().Should().Be("Burst pipe.");
+        change.GetProperty("newVenue").GetProperty("place").GetProperty("street").GetString().Should().Be("Rue Haute 5");
+        foreach (var item in await BothReadsOfAsync(member, enrollmentId))
+        {
+            var read = item.GetProperty("session").GetProperty("occurrences");
+            read[0].GetProperty("venueChanged").GetBoolean().Should().BeFalse();
+            read[1].GetProperty("venueChanged").GetBoolean().Should().BeTrue();
+            read[1].GetProperty("access").GetProperty("street").GetString().Should().Be("Rue Haute 5");
+            read[1].GetProperty("seatChangesUntil").GetDateTimeOffset().Should().Be(start);
+            item.GetRawText().Should().NotContain("Burst pipe.", "the reason is the organizers' own");
+        }
+    }
+
+    /// <summary>
+    /// AC-ENR-58. The member of a day moved after they enrolled gives that seat back and keeps the
+    /// other: the answer names the start they were shown, counts once, and is theirs alone to give.
+    /// </summary>
+    [Fact]
+    public async Task AMovedDay_IsDeclinedOnce_AndTheOthersAreKept()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, _, enrollmentId, member) = await ADayWithAParticipantAsync(repeatNextWeek: true);
+        Factory.Clock.Advance(TimeSpan.FromMinutes(1));
+        var session = $"/TrainingSession/{sessionId}";
+        var next = (await trainer.GetFromJsonAsync<JsonElement>(session)).GetProperty("occurrences")[1];
+        var nextId = next.GetProperty("id").GetGuid();
+        var agreed = next.GetProperty("startsAt").GetDateTimeOffset();
+        var route = $"/Enrollment/{enrollmentId}/occurrences/{nextId}/decline";
+        await ShouldBeRefusedWithAsync(await member.PostAsJsonAsync(route, new { expectedStart = agreed }),
+            HttpStatusCode.BadRequest, "Enrollment.NothingToDecline");
+
+        var newDay = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(agreed, Brussels).DateTime).AddDays(3);
+        (await trainer.PostAsJsonAsync($"{session}/occurrences/{nextId}/reschedule",
+            new { day = Iso(newDay), startsAt = "09:10:00", endsAt = "09:20:00", reason = "Unforeseen" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var offered = (await BothReadsOfAsync(member, enrollmentId))[0].GetProperty("session").GetProperty("occurrences")[1];
+        offered.GetProperty("canDecline").GetBoolean().Should().BeTrue();
+        offered.GetProperty("agreedStart").GetDateTimeOffset().Should().Be(agreed);
+        var answer = new { expectedStart = offered.GetProperty("startsAt").GetDateTimeOffset() };
+
+        var stranger = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        (await stranger.PostAsJsonAsync(route, answer)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        await ShouldBeRefusedWithAsync(await member.PostAsJsonAsync(route, new { expectedStart = agreed }),
+            HttpStatusCode.Conflict, "Enrollment.ProposalChanged");
+
+        var asked = Factory.Clock.GetUtcNow();
+        (await member.PostAsJsonAsync(route, answer)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var answered = Factory.Clock.GetUtcNow();
+
+        Factory.Clock.Advance(TimeSpan.FromMinutes(1));
+        await ShouldBeRefusedWithAsync(
+            await member.PostAsJsonAsync(route, answer), HttpStatusCode.Conflict, "Enrollment.OccurrenceDeclined");
+        var days = (await trainer.GetFromJsonAsync<JsonElement>(session)).GetProperty("occurrences");
+        days[0].GetProperty("remoteSeatsTaken").GetInt32().Should().Be(1);
+        days[1].GetProperty("remoteSeatsTaken").GetInt32().Should().Be(0);
+        foreach (var item in await BothReadsOfAsync(member, enrollmentId))
+        {
+            item.GetProperty("status").GetString().Should().Be("Confirmed");
+            var read = item.GetProperty("session").GetProperty("occurrences")[1];
+            read.GetProperty("declinedAt").GetDateTimeOffset().Should().BeOnOrAfter(asked)
+                .And.BeOnOrBefore(answered, "the repeated answer records nothing");
+            read.GetProperty("canDecline").GetBoolean().Should().BeFalse();
+        }
+    }
+
+    /// <summary>
     /// A day postponed without a new date has no start left to reach: past its former start both of
     /// the member's reads still say the enrollment is active and the day postponed, and the member
     /// withdraws from the whole session, once (ENR-10, #309).

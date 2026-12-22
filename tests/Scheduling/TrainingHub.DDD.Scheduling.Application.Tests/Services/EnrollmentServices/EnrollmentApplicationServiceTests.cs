@@ -4,6 +4,7 @@ using TrainingHub.DDD.Scheduling.Application.Tests.Helpers;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
@@ -139,6 +140,50 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         detail.Session!.Access.Should().BeNull();
         detail.Statement!.Occurrences.Should().ContainSingle();
         detail.Participation.Should().BeEquivalentTo(new { Present = 1, Pending = 0, Absent = 0 });
+    }
+
+    /// <summary>AC-ENR-58. One moved class is declined at the start shown, and the enrollment goes on.</summary>
+    [Fact]
+    public async Task DeclineOccurrence_GivesOneSeatBack_AndBothReadsAgree()
+    {
+        var session = await _fixture.APublishedSessionOverTwoDaysAsync();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+        var agreed = enrolled.Session!.Occurrences[0];
+        _fixture.Now = _fixture.Now.AddMinutes(1);
+        (await _fixture.RunAsync(service => service.RescheduleOccurrenceAsync(session.Id, agreed.Id, AWeekLater()))).ShouldBeSuccess();
+        var moved = (await ReadAsync(enrolled.Id)).Session!.Occurrences.Single(day => day.Id == agreed.Id);
+        moved.Should().BeEquivalentTo(new { AgreedStart = agreed.StartsAt, AgreedEnd = agreed.EndsAt, CanDecline = true });
+
+        (await DeclineAsync(agreed.StartsAt)).ShouldContainError(EnrollmentErrorCodes.ProposalChanged);
+        (await _fixture.RunAsMemberAsync(service => service.DeclineOccurrenceAsync(enrolled.Id, agreed.Id, moved.StartsAt),
+            saveFails: new ConcurrencyConflictException("Session changed.", new InvalidOperationException())))
+            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await DeclineAsync(moved.StartsAt)).ShouldBeSuccess();
+        (await DeclineAsync(moved.StartsAt)).ShouldContainError(EnrollmentErrorCodes.OccurrenceDeclined);
+
+        var page = await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest()));
+        foreach (var read in new[] { await ReadAsync(enrolled.Id), page.Items.Single() })
+        {
+            read.Status.Should().Be("Confirmed");
+            read.IsActive.Should().BeTrue();
+            read.Session!.Occurrences.Single(day => day.Id == agreed.Id).Should().BeEquivalentTo(
+                new { DeclinedAt = _fixture.Now, CanDecline = false, AgreedStart = agreed.StartsAt });
+            read.Session.Occurrences.Single(day => day.Id != agreed.Id).DeclinedAt.Should().BeNull();
+        }
+
+        (await ReadAsync(enrolled.Id)).Participation!.Pending.Should().Be(1, "nobody waits for a class declined");
+
+        var stored = (await _fixture.ReadSessionAsync(session.Id))!;
+        stored.Occupancy.Total.Should().Be(1);
+        stored.Occurrences.Single(day => day.Id.Value == agreed.Id).Occupancy.Total.Should().Be(0);
+        _fixture.SignInAsAnotherMember();
+        (await DeclineAsync(moved.StartsAt)).ShouldContainError(ErrorCodes.NotFound);
+
+        Task<Result> DeclineAsync(DateTimeOffset shown) => _fixture.RunAsMemberAsync(service =>
+            service.DeclineOccurrenceAsync(enrolled.Id, agreed.Id, shown));
+
+        async Task<EnrollmentDto> ReadAsync(Guid id) =>
+            (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(id))).ShouldBeSuccess();
     }
 
     /// <summary>Neither a competing change nor a different participant can release the seat.</summary>

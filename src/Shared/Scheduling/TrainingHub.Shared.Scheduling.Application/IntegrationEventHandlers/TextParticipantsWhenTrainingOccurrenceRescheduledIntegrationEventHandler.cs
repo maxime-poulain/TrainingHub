@@ -28,8 +28,9 @@ public sealed class TextParticipantsWhenTrainingOccurrenceRescheduledIntegration
             return;
         }
 
-        var accounts = await participants.GetByTrainingSessionIdAsync(integrationEvent.TrainingSessionId, cancellationToken);
-        foreach (var account in accounts.Where(account => account.CanceledEnrollmentId is null))
+        var accounts = await participants.GetForRescheduleAsync(
+            integrationEvent.TrainingSessionId, integrationEvent.TrainingOccurrenceId, cancellationToken);
+        foreach (var account in accounts)
         {
             var text = composer.RescheduleText(account.Language, integrationEvent.PreviousStartsAt, integrationEvent.NewStartsAt);
             await smsSender.SendAsync(account.AccountId, text, cancellationToken);

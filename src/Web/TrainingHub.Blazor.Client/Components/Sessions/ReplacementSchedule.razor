@@ -67,6 +67,20 @@
                                         @L["PostponeNow"]
                                     </MudButton>
                                 }
+                                @if (slot.CanChangeVenue)
+                                {
+                                    <MudButton Class="th-change-venue" Disabled="@(_busy || _suspended)"
+                                               OnClick="@(() => ChangeVenueAsync(session.TrainingSessionId, slot))">
+                                        @Sessions["ChangeVenue"]
+                                    </MudButton>
+                                }
+                                @if (slot.CanCancel)
+                                {
+                                    <MudButton Class="th-cancel-occurrence" Disabled="@(_busy || _suspended)" Color="Color.Error"
+                                               OnClick="@(() => ConfirmCancellationAsync(session.TrainingSessionId, slot))">
+                                        @Sessions["CancelOccurrence"]
+                                    </MudButton>
+                                }
                                 @if (slot.CanPropose)
                                 {
                                     <MudCheckBox T="bool" Label="@L["SelectClass"]" Disabled="@(_busy || _suspended || SelectionLocked(session, slot))"
@@ -80,6 +94,7 @@
                                     </MudButton>
                                 }
                             </MudStack>
+                            <VenueChanges Changes="slot.VenueChanges" />
                             @if (!Administration && slot.CanViewAbsences)
                             {
                                 <ReportedAbsences @key="@((session.TrainingSessionId, slot.OccurrenceId))" SessionId="session.TrainingSessionId"
@@ -91,6 +106,7 @@
                                                     OccurrenceId="slot.OccurrenceId" @key="slot" />
                             }
                         }
+                        <CanceledOccurrences Occurrences="session.CanceledOccurrences" />
                         @if (session.CanReviewParticipants)
                         {
                             <MudButton Class="align-self-start th-duty-participants" Href="@($"/sessions/{session.TrainingSessionId}/participants")">
@@ -311,6 +327,56 @@
             : Trainer.PostponeOccurrenceAsync(request));
     }
 
+    private async Task ConfirmCancellationAsync(Guid sessionId, ReplacementSlotHttpResponse slot)
+    {
+        var choice = await CancelSessionDialogs.AskAsync(DialogService, Sessions["CancelOccurrenceTitle"], new CancellationWording(
+            Sessions["CancelOccurrenceExplanation", SessionTimes.Day(slot.StartsAt), SessionTimes.Time(slot.StartsAt)],
+            Sessions["OrganizerNoteHelper"], Sessions["KeepOccurrence"], Sessions["CancelOccurrence"]));
+        if (choice is null)
+        {
+            return;
+        }
+
+        var request = new CancelOccurrenceHttpRequest
+        {
+            TrainingSessionId = sessionId,
+            OccurrenceId = slot.OccurrenceId,
+            ExpectedStart = slot.StartsAt,
+            Cause = choice.Cause,
+            Note = choice.Note
+        };
+        await SaveAsync(() => Administration
+            ? Admin.CancelOccurrenceForAdministrationAsync(request)
+            : Trainer.CancelOccurrenceAsync(request), saved: Sessions["OccurrenceCanceledMessage"], explained: true);
+    }
+
+    private async Task ChangeVenueAsync(Guid sessionId, ReplacementSlotHttpResponse slot)
+    {
+        var outcome = await VenueDialogs.ChangeAsync(DialogService, Sessions["ChangeVenueTitle"], slot, choice =>
+        {
+            var request = new ChangeOccurrenceVenueHttpRequest
+            {
+                TrainingSessionId = sessionId,
+                OccurrenceId = slot.OccurrenceId,
+                ExpectedStart = slot.StartsAt,
+                Place = choice.Place,
+                OnsiteCapacity = choice.Capacity,
+                Reason = choice.Reason
+            };
+            return Administration
+                ? Admin.ChangeOccurrenceVenueForAdministrationAsync(request)
+                : Trainer.ChangeOccurrenceVenueAsync(request);
+        });
+        if (outcome == VenueChangeOutcome.Kept)
+        {
+            return;
+        }
+
+        Snackbar.Add(outcome == VenueChangeOutcome.Moved ? Sessions["VenueChangedMessage"] : L["ChangedElsewhere"],
+            outcome == VenueChangeOutcome.Moved ? Severity.Success : Severity.Warning);
+        await LoadAsync(_page!.Page);
+    }
+
     private Task InviteAsync() => CanInvite ? ProposeAsync(Candidate) : Task.CompletedTask;
 
     private Task ProposeAsync(Guid? candidate)
@@ -339,7 +405,8 @@
             Accept = accept
         }), invitationId);
 
-    private async Task SaveAsync(Func<Task> save, Guid? invitationId = null)
+    private async Task SaveAsync(
+        Func<Task> save, Guid? invitationId = null, string? saved = null, bool explained = false)
     {
         if (_busy)
         {
@@ -351,12 +418,20 @@
         try
         {
             await save();
-            Snackbar.Add(L["ReplacementSaved"], Severity.Success);
+            Snackbar.Add(saved ?? L["ReplacementSaved"], Severity.Success);
             await LoadAsync(_page!.Page);
         }
         catch (ApiException<ProblemDetails> exception) when (invitationId.HasValue && exception.StatusCode == 400)
         {
             _refusal = (invitationId.Value, ProblemDetailsMessages.Read(exception.Result, L["ReplacementFailed"]).ToList());
+        }
+        catch (ApiException<ProblemDetails> exception) when (explained && exception.StatusCode == 400)
+        {
+            // Such as the last class of a session, which is canceled whole instead.
+            foreach (var message in ProblemDetailsMessages.Read(exception.Result, L["ReplacementFailed"]))
+            {
+                Snackbar.Add(message, Severity.Error);
+            }
         }
         catch (ApiException exception) when (exception.StatusCode is 404 or 409)
         {
