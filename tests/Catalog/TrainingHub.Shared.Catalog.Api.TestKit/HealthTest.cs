@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
@@ -20,8 +21,11 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 /// </remarks>
 /// <typeparam name="TFactory">The suite's fixture.</typeparam>
 public abstract class HealthTest<TFactory>(TFactory factory) : IntegrationTest<TFactory>(factory)
-    where TFactory : IResettableDatabase, IHttpClientSource
+    where TFactory : IResettableDatabase, IHttpClientSource, IServerErrorSource
 {
+    // Three of the collector's ten-second polls: the first may land while the host is starting.
+    private static readonly TimeSpan CollectorPatience = TimeSpan.FromSeconds(30);
+
     /// <summary>
     /// Live endpoint, answers healthy, to an anonymous caller.
     /// </summary>
@@ -117,5 +121,45 @@ public abstract class HealthTest<TFactory>(TFactory factory) : IntegrationTest<T
         report.RootElement.GetProperty("entries").EnumerateObject().Select(entry => entry.Name)
             .Should().BeEquivalentTo(["sql", "s3", "smtp", "outbox", "migrations"],
                 "the dashboard reads the same five probes readiness answers for");
+    }
+
+    /// <summary>
+    /// Dashboard, shows the probes of its host, in development.
+    /// </summary>
+    /// <remarks>
+    /// The page and <c>/health/ui</c> can both answer while the dashboard stays empty: what the
+    /// page draws is what the collector stored after polling the host, served at
+    /// <c>/healthchecks-api</c>. Only the names are held here. The stored statuses are up to one
+    /// poll old, so another test's poisoned message may still degrade the outbox's.
+    /// </remarks>
+    [Fact]
+    public async Task Dashboard_ShowsTheProbesOfItsHost_InDevelopment()
+    {
+        var client = Factory.CreateClient();
+        var waited = Stopwatch.StartNew();
+        string body;
+        string?[] probes;
+
+        do
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(100));
+
+            body = await client.GetStringAsync("/healthchecks-api");
+
+            using var dashboard = JsonDocument.Parse(body);
+
+            probes =
+            [
+                .. dashboard.RootElement.EnumerateArray()
+                    .SelectMany(host => host.GetProperty("entries").EnumerateArray())
+                    .Select(entry => entry.GetProperty("name").GetString()),
+            ];
+        }
+        while (!probes.Contains("sql") && waited.Elapsed < CollectorPatience);
+
+        probes.Should().BeEquivalentTo(["sql", "s3", "smtp", "outbox", "migrations"],
+            "the collector polls its own host and the page draws what it stored, but after {0} the " +
+            "dashboard answered {1} and the host had logged: {2}",
+            waited.Elapsed, body, string.Join(Environment.NewLine, Factory.ServerErrors));
     }
 }
