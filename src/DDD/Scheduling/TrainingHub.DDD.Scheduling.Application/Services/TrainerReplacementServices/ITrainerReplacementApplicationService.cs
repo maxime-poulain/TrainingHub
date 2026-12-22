@@ -1,6 +1,7 @@
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Changes;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Accommodations;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Replacements;
 
 namespace TrainingHub.DDD.Scheduling.Application.Services.TrainerReplacementServices;
@@ -10,6 +11,13 @@ public interface ITrainerReplacementApplicationService
 {
     /// <summary>List the caller's teaching duties or the administration register.</summary>
     Task<PagedResult<ReplacementSessionDto>> GetAsync(bool administration, PageRequest paging, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Read one page of a session's accommodation requests for the caller's classes, or
+    /// <see langword="null"/> for a session they answer for no class of (ADR 0202).
+    /// </summary>
+    Task<PagedResult<AccommodationRequestDto>?> GetAccommodationRequestsAsync(
+        Guid trainingSessionId, bool administration, PageRequest paging, CancellationToken cancellationToken);
 
     /// <summary>Invite a colleague.</summary>
     Task<Result> ProposeAsync(ReplacementProposalRequest request, bool administration, CancellationToken cancellationToken);

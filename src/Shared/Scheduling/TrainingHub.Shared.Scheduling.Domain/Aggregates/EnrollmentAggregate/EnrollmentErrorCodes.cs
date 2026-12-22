@@ -9,6 +9,18 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// </summary>
 public static class EnrollmentErrorCodes
 {
+    /// <summary>A practical need was named that is not one of those offered.</summary>
+    public static readonly ErrorCode UnknownAccommodationNeed = new("Enrollment.UnknownAccommodationNeed");
+
+    /// <summary>An accommodation request names nothing to arrange.</summary>
+    public static readonly ErrorCode NoAccommodationNeed = new("Enrollment.NoAccommodationNeed");
+
+    /// <summary>The participant did not agree to share their practical needs.</summary>
+    public static readonly ErrorCode AccommodationConsentRequired = new("Enrollment.AccommodationConsentRequired");
+
+    /// <summary>No class is left for which anything could be arranged.</summary>
+    public static readonly ErrorCode NothingToAccommodate = new("Enrollment.NothingToAccommodate");
+
     /// <summary>The declaration or justification can no longer be changed.</summary>
     public static readonly ErrorCode InvalidAbsence = new("Enrollment.InvalidAbsence");
 

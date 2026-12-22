@@ -27,6 +27,7 @@ public static class EnrollmentProjections
         AbsenceStatuses = AbsencesOf(enrollment),
         DeclinedOccurrences = DeclinedBy(enrollment),
         BreaksTaken = BreaksOf(enrollment),
+        Accommodations = AccommodationsOf(enrollment),
         AgreedPrice = enrollment.AgreedPrice.ToPriceDto()!,
         AgreedTitle = AgreedTitleOf(enrollment),
         ConfirmedPrerequisites = ConfirmedBy(enrollment),
@@ -85,6 +86,11 @@ public static class EnrollmentProjections
         => enrollment.DeclinedOccurrences.ToDictionary(declined => declined.TrainingOccurrenceId.Value, declined => declined.DeclinedAt);
 
     private static List<ParticipationBreak> BreaksOf(Enrollment enrollment) => [.. enrollment.ParticipationBreaks];
+
+    private static OwnAccommodationsDto? AccommodationsOf(Enrollment enrollment)
+        => enrollment.AccommodationRequest is { } request
+            ? new OwnAccommodationsDto([.. request.Needs.Select(need => need.Name)], request.Consent.GivenAt)
+            : null;
 
     private static Dictionary<Guid, string> AbsencesOf(Enrollment enrollment)
         => enrollment.AbsenceReports.ToDictionary(report => report.TrainingOccurrenceId.Value, report => report.Status);

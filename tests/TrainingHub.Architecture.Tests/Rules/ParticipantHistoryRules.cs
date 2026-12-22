@@ -57,7 +57,8 @@ public sealed class ParticipantHistoryRules
             .Should().BeEquivalentTo("Id", "TrainingSessionId", "Seat", "SeatChanges", "AgreedPrice", "AgreedTitle", "ConfirmedPrerequisites", "PrerequisitesConfirmedAt", "FullRefundDue", "PartialRefundDue", "RefundPending", "EnrolledAt",
                 "ReconfirmationScheduleId", "Reconfirmed", "CanTransfer", "IncomingTransferId", "OutgoingTransferId",
                 "Status", "IsActive", "AwaitsNewDates", "ParticipationBreak", "CanRequestBreak", "CanReturnFromBreak", "CanLeave", "LeftAt", "WithdrawnAt", "CanceledAt", "RefusedAt", "RefusedByTrainerId",
-                "ExcludedAt", "ExclusionRefundDue", "CanPayExclusionRefund", "SignatureDeadline", "Session", "Statement", "Participation", "AttendanceReviews");
+                "ExcludedAt", "ExclusionRefundDue", "CanPayExclusionRefund", "SignatureDeadline", "Session", "Statement", "Participation", "AttendanceReviews",
+                "Accommodations");
         typeof(AttendanceReceiptHttpResponse).GetProperties().Select(property => property.Name)
             .Should().BeEquivalentTo("TrainingOccurrenceId", "StartsAt", "CurrentMark", "RequestedMark",
                 "RequestedAt", "ReviewedAt", "Accepted", "Appeal", "CanRequest");

@@ -95,6 +95,14 @@
                                 }
                             </MudStack>
                             <VenueChanges Changes="slot.VenueChanges" />
+                            @if (slot.AccommodationsToCheck > 0)
+                            {
+                                @* The place changed after they asked: say so where the class is, and
+                                   leave what they asked for to the list below (ADR 0202). *@
+                                <MudAlert Severity="Severity.Warning" Dense="true" Class="th-accommodations-to-check">
+                                    @Sessions["AccommodationsToCheck", slot.AccommodationsToCheck]
+                                </MudAlert>
+                            }
                             @if (!Administration && slot.CanViewAbsences)
                             {
                                 <ReportedAbsences @key="@((session.TrainingSessionId, slot.OccurrenceId))" SessionId="session.TrainingSessionId"
@@ -105,6 +113,10 @@
                                 <AttendanceRegister AssignedDuty="true" SessionId="session.TrainingSessionId"
                                                     OccurrenceId="slot.OccurrenceId" @key="slot" />
                             }
+                        }
+                        @if (session.Slots.Any(slot => slot.AccommodationRequests > 0))
+                        {
+                            <AccommodationRequests Read="@(page => ReadAccommodationsAsync(session.TrainingSessionId, page))" />
                         }
                         <CanceledOccurrences Occurrences="session.CanceledOccurrences" />
                         @if (session.CanReviewParticipants)
@@ -253,6 +265,11 @@
             _loading = false;
         }
     }
+
+    private Task<PagedHttpResponseOfAccommodationRequestHttpResponse> ReadAccommodationsAsync(Guid sessionId, int page) =>
+        Administration
+            ? Admin.GetAccommodationRequestsForAdministrationAsync(sessionId, page, 10)
+            : Trainer.GetAccommodationRequestsAsync(sessionId, page, 10);
 
     private void ResetSelection()
     {

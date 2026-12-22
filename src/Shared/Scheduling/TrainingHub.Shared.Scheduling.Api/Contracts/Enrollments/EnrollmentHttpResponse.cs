@@ -144,6 +144,12 @@ public sealed class EnrollmentHttpResponse
     public Guid? RefusedByTrainerId { get; init; }
 
     /// <summary>
+    /// The practical needs the caller shares for this session, or <see langword="null"/> when they
+    /// share none. Only the participant reads them here.
+    /// </summary>
+    public OwnAccommodationsHttpResponse? Accommodations { get; init; }
+
+    /// <summary>
     /// The session the enrollment is for — which training, when, how, where, and whether it still
     /// takes place — or <see langword="null"/> if it could not be read.
     /// </summary>

@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
@@ -36,6 +37,9 @@ public static class EnrollmentChange
 {
     private const string SessionChanged =
         "The session changed while you were enrolling: another member may have taken the last seat. Try again.";
+
+    private const string AccommodationsChanged =
+        "The session or the enrollment changed while your request was being saved. Read it again, then try again.";
 
     /// <summary>
     /// Enrolls the caller in a published session.
@@ -262,6 +266,68 @@ public static class EnrollmentChange
             "The session or enrollment changed while you were answering. Review the latest date and try again.", cancellationToken);
 
     /// <summary>
+    /// Shares the caller's practical needs for a session, in place of any they shared before.
+    /// </summary>
+    /// <remarks>
+    /// The account is looked up after the enrollment is read. An access token outlives an erased
+    /// account, and the erasure's own reaction rewrites the enrollment: whichever comes second
+    /// finds the account gone or loses on the version, so no request survives the erasure (ADR 0202).
+    /// </remarks>
+    /// <param name="trainingSessionRepository">Where sessions are found and staged.</param>
+    /// <param name="enrollmentRepository">Where enrollments are found and staged.</param>
+    /// <param name="unitOfWork">Scheduling's unit of work.</param>
+    /// <param name="accounts">Where the caller's account is looked up.</param>
+    /// <param name="enrollmentId">The caller's enrollment.</param>
+    /// <param name="needs">The names of the needs chosen.</param>
+    /// <param name="consent">Whether the caller agreed to share them.</param>
+    /// <param name="participant">The caller's account.</param>
+    /// <param name="now">The present instant, read once by the use case.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>Success, or why the request was refused.</returns>
+    public static Task<Result> RequestAccommodationsAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        IEnrollmentRepository enrollmentRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        IAccountSearch accounts,
+        Guid enrollmentId,
+        IReadOnlyCollection<string> needs,
+        bool consent,
+        UserId participant,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(accounts);
+
+        return ChangeOwnAsync(trainingSessionRepository, enrollmentRepository, unitOfWork, enrollmentId, participant,
+            async (session, enrollment) => await accounts.ExistsAsync(participant.Value, cancellationToken)
+                ? AccommodationRequestFactory.Create(needs, consent, now)
+                    .Match(request => enrollment.RequestAccommodations(session, request, now), Result.Failure)
+                : Result.Failure(ErrorCodes.NotFound, EnrollmentNotFound(enrollmentId)),
+            AccommodationsChanged, cancellationToken);
+    }
+
+    /// <summary>
+    /// Deletes the practical needs the caller shared for a session.
+    /// </summary>
+    /// <param name="trainingSessionRepository">Where sessions are found and staged.</param>
+    /// <param name="enrollmentRepository">Where enrollments are found and staged.</param>
+    /// <param name="unitOfWork">Scheduling's unit of work.</param>
+    /// <param name="enrollmentId">The caller's enrollment.</param>
+    /// <param name="participant">The caller's account.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>Success, also when nothing was shared, or why the deletion was not saved.</returns>
+    public static Task<Result> DeleteAccommodationRequestAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        IEnrollmentRepository enrollmentRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        Guid enrollmentId,
+        UserId participant,
+        CancellationToken cancellationToken = default)
+        => ChangeOwnAsync(trainingSessionRepository, enrollmentRepository, unitOfWork, enrollmentId, participant,
+            (_, enrollment) => Task.FromResult(enrollment.DeleteAccommodationRequest()),
+            AccommodationsChanged, cancellationToken);
+
+    /// <summary>
     /// Withdraws the caller from a session they enrolled in.
     /// </summary>
     /// <param name="trainingSessionRepository">Where sessions are found and staged.</param>
@@ -392,6 +458,7 @@ public static class EnrollmentChange
         var previousChangeCount = enrollment.SeatChanges.Count;
         var previousDeclineCount = enrollment.DeclinedOccurrences.Count;
         ParticipationBreak[] previousBreaks = [.. enrollment.ParticipationBreaks];
+        var previousRequest = enrollment.AccommodationRequest;
 
         var decisionResult = await decide(trainingSession, enrollment);
         return await decisionResult.MatchAsync(
@@ -400,7 +467,8 @@ public static class EnrollmentChange
                 if (enrollment.Status == previousStatus && enrollment.SeatChanges.Count == previousChangeCount
                     && enrollment.DeclinedOccurrences.Count == previousDeclineCount
                     && enrollment.ParticipationBreaks.SequenceEqual(previousBreaks)
-                    && enrollment.ReconfirmedScheduleId == previousReply)
+                    && enrollment.ReconfirmedScheduleId == previousReply
+                    && enrollment.AccommodationRequest == previousRequest)
                 {
                     return Result.Success();
                 }

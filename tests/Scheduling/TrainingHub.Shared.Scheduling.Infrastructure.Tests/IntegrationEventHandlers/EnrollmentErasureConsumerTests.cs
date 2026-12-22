@@ -42,6 +42,9 @@ public sealed class EnrollmentErasureConsumerTests : IAsyncLifetime
         var inUnderWay = PublishedSessions.Enroll(underWay, erased);
         var inToCome = PublishedSessions.Enroll(toCome, erased);
         var othersSeat = PublishedSessions.Enroll(toCome, other);
+        Accommodations.Ask(underWay, inUnderWay).ShouldBeSuccess();
+        Accommodations.Ask(toCome, inToCome).ShouldBeSuccess();
+        Accommodations.Ask(toCome, othersSeat).ShouldBeSuccess();
         await StoreAsync(calendar, [underWay, toCome], [inUnderWay, inToCome, othersSeat]);
 
         // An hour into the first session's only occurrence, after enrollment closed for both.
@@ -53,6 +56,9 @@ public sealed class EnrollmentErasureConsumerTests : IAsyncLifetime
         (await ReadAsync(inUnderWay.Id))!.Status.Should().Be(EnrollmentStatus.Confirmed, "a session under way keeps its history");
         (await ReadAsync(othersSeat.Id))!.Status.Should().Be(EnrollmentStatus.Confirmed);
         (await ReadSessionAsync(toCome.Id))!.Occupancy.Total.Should().Be(1);
+        (await ReadAsync(inToCome.Id))!.AccommodationRequest.Should().BeNull();
+        (await ReadAsync(inUnderWay.Id))!.AccommodationRequest.Should().BeNull("practical needs are not history (ENR-88)");
+        (await ReadAsync(othersSeat.Id))!.AccommodationRequest.Should().NotBeNull();
     }
 
     /// <summary>
@@ -70,6 +76,7 @@ public sealed class EnrollmentErasureConsumerTests : IAsyncLifetime
         var days = session.Occurrences.OrderBy(day => day.Schedule.StartsAt).ToArray();
         EnrollmentDomainService.RequestBreak(session, enrollment, [BreakOccurrence.Create(days[1].Id, days[1].Schedule.StartsAt).ShouldBeSuccess()],
             BreakOccurrence.Create(days[2].Id, days[2].Schedule.StartsAt).ShouldBeSuccess(), Moments.Now).ShouldBeSuccess();
+        Accommodations.Ask(session, enrollment).ShouldBeSuccess();
         await StoreAsync(calendar, [session], [enrollment]);
 
         await DeliverAsync(new AccountErasedIntegrationEvent(erased.Value, "erased@example.com", "erased@example.com", null),
@@ -78,6 +85,7 @@ public sealed class EnrollmentErasureConsumerTests : IAsyncLifetime
         var stored = (await ReadAsync(enrollment.Id))!;
         stored.Status.Should().Be(underWay ? EnrollmentStatus.Confirmed : EnrollmentStatus.Withdrawn);
         stored.ParticipationBreaks.Should().ContainSingle().Which.IsPending.Should().BeFalse();
+        stored.AccommodationRequest.Should().BeNull("both requests end with the account (ENR-88)");
     }
 
     /// <summary>The fact delivered twice leaves what the first delivery left.</summary>

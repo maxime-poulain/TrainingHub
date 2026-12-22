@@ -386,6 +386,18 @@
     <value>Request a different attendance mark and check the review details.</value>
   </data>
   <data name="AttendanceSheet.InvalidAttendanceTime" xml:space="preserve"><value>Check that visits and breaks are in order, within the class and in whole minutes. Enter only times already observed.</value></data>
+  <data name="Enrollment.UnknownAccommodationNeed" xml:space="preserve">
+    <value>Choose your needs from the list offered.</value>
+  </data>
+  <data name="Enrollment.NoAccommodationNeed" xml:space="preserve">
+    <value>Choose at least one need, or withdraw your request.</value>
+  </data>
+  <data name="Enrollment.AccommodationConsentRequired" xml:space="preserve">
+    <value>Your needs can be shared only if you agree to it.</value>
+  </data>
+  <data name="Enrollment.NothingToAccommodate" xml:space="preserve">
+    <value>You have no class left to attend in this session, so there is nothing left to arrange.</value>
+  </data>
   <data name="Enrollment.ReconfirmationOutdated" xml:space="preserve">
     <value>The schedule or enrollment changed. Review your enrollment.</value>
   </data>

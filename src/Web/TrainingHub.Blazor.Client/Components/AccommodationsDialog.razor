@@ -1,0 +1,102 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<EnrollmentResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+@* What would help a participant attend, chosen from a closed list, and their agreement to share it
+   (ADR 0202). There is no field to write in: nobody is asked why. The dialog sends the request, so
+   a refusal is read where the choice can still be changed. A change needs a new agreement. *@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudText Class="th-accommodation-intro">@L["AccommodationsIntro"]</MudText>
+            <MudStack Spacing="0" role="group" aria-label="@L["AccommodationsChoose"]">
+                @foreach (var need in AccommodationNeeds.All)
+                {
+                    <MudCheckBox T="bool" @key="need" Class="@($"th-accommodation-need th-accommodation-{need}")" Disabled="_isSending"
+                                 Label="@AccommodationNeeds.Label(need, L)" Value="_chosen.Contains(need)"
+                                 ValueChanged="@((bool value) => Choose(need, value))" />
+                }
+            </MudStack>
+            <MudText Typo="Typo.body2" Class="th-accommodation-shared">@L["AccommodationsShared"]</MudText>
+            <MudCheckBox T="bool" Class="th-accommodation-consent" Disabled="_isSending" Label="@L["AccommodationsConsent"]" @bind-Value="_consent" />
+            @foreach (var error in _errors)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="th-accommodation-error">@error</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Class="th-accommodation-cancel">@Common["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!CanSend)" OnClick="SendAsync" Class="th-accommodation-send">
+            @L["AccommodationsSend"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private readonly HashSet<string> _chosen = [];
+    private bool _consent;
+    private bool _isSending;
+    private IReadOnlyList<string> _errors = [];
+
+    /// <summary>What the participant shares today, empty for a first request.</summary>
+    [Parameter]
+    public IReadOnlyCollection<string> Current { get; set; } = [];
+
+    /// <summary>Sends the needs chosen, once agreed to.</summary>
+    [Parameter, EditorRequired]
+    public Func<IReadOnlyList<string>, Task> Send { get; set; } = null!;
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    private bool CanSend => !_isSending && _consent && _chosen.Count > 0;
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => _chosen.UnionWith(Current.Intersect(AccommodationNeeds.All));
+
+    private void Choose(string need, bool value)
+    {
+        if (value)
+        {
+            _chosen.Add(need);
+        }
+        else
+        {
+            _chosen.Remove(need);
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task SendAsync()
+    {
+        if (!CanSend)
+        {
+            return;
+        }
+
+        _isSending = true;
+        _errors = [];
+        try
+        {
+            await Send([.. AccommodationNeeds.All.Where(_chosen.Contains)]);
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch (ApiException<ProblemDetails> exception)
+        {
+            _errors = [.. ProblemDetailsMessages.Read(exception.Result, L["AccommodationsNotAccepted"])];
+        }
+        catch (Exception exception)
+        {
+            // Its type alone: the failure of this request may repeat what was asked for.
+            Console.Error.WriteLine(exception.GetType().Name);
+            _errors = [L["AccommodationsFailed"]];
+        }
+        finally
+        {
+            _isSending = false;
+        }
+    }
+}

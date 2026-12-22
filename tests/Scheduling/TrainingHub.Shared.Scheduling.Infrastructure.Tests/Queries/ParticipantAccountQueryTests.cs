@@ -6,6 +6,7 @@ using Moq;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
+using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
@@ -235,6 +236,16 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         var stayedHome = await AnAccountAsync("alan@example.org", ("Alan", "Turing"), "en");
         await ChangeSeatAsync(sessionId, await EnrollAsync(sessionId, stayedHome), days[0].Id, DeliveryChoice.Remote);
         await WithdrawAsync(sessionId, await EnrollAsync(sessionId, await AnAccountAsync("barbara@example.org", ("Barbara", "Liskov"), "en")));
+        await using (var asking = _store.OpenSession())
+        {
+            var session = (await new TrainingSessionRepository(asking).GetPublishedAsync(sessionId))!;
+            var enrollments = await new EnrollmentRepository(asking).GetConfirmedBySessionAsync(sessionId);
+            Accommodations.Ask(session, enrollments.Single(item => item.SeatHeldOn(days[0].Id) == DeliveryChoice.Remote)).ShouldBeSuccess();
+            Accommodations.Ask(session, enrollments.First(item => item.SeatHeldOn(days[0].Id) == DeliveryChoice.Onsite),
+                Moments.Now.AddMinutes(30)).ShouldBeSuccess();
+            await new SchedulingUnitOfWork(asking).SaveChangesAsync();
+        }
+
         (await ReadAsync(Moments.Now)).Should().BeNull("nothing moved");
 
         await MoveAsync("Rue Haute 3", Moments.Now);
@@ -242,6 +253,8 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         var moved = (await ReadAsync(Moments.Now))!;
         moved.Participants.Select(account => account.EmailAddress).Should().BeEquivalentTo("ada@example.org", "grace@example.org");
         moved.MayFollowRemotely.Should().BeTrue();
+        moved.TrainersWithRequestsToCheck.Should().BeEmpty(
+            "one follows remotely, the other agreed after the move (ENR-89)");
         moved.Class.Schedule.StartsAt.Should().Be(days[0].Schedule.StartsAt);
         moved.Class.Access.Street.Should().Be("Rue Haute 3");
         (await ReadAsync(Moments.Now.AddMinutes(5))).Should().BeNull("no move was confirmed then");
@@ -250,7 +263,9 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         _clock.Setup(clock => clock.GetUtcNow()).Returns(Moments.Now);
         await MoveAsync("Rue Basse 4", Moments.Now.AddHours(1));
         (await ReadAsync(Moments.Now)).Should().BeNull("the later move has its own notice");
-        (await ReadAsync(Moments.Now.AddHours(1)))!.Class.Access.Street.Should().Be("Rue Basse 4");
+        var movedAgain = (await ReadAsync(Moments.Now.AddHours(1)))!;
+        movedAgain.Class.Access.Street.Should().Be("Rue Basse 4");
+        movedAgain.TrainersWithRequestsToCheck.Should().ContainSingle("its responsible trainer teaches that class");
 
         Task MoveAsync(string street, DateTimeOffset now) => ChangeSessionAsync(sessionId, (session, calendar) =>
             TrainingSessionPlanningDomainService.ChangeVenue(session, calendar, days[0].Id, Deliveries.Elsewhere(street: street),
@@ -261,6 +276,47 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
             await using var context = _store.OpenSession();
             return await new ParticipantAccountQuery(context, _identity, _trainers.Object, _clock.Object)
                 .GetForVenueChangeAsync(sessionId.Value, days[0].Id.Value, changedAt);
+        }
+    }
+
+    /// <summary>
+    /// ENR-89, NOT-45. The new place of a class missed on break leaves its trainer nothing to check, until
+    /// the participant returns early.
+    /// </summary>
+    [Fact]
+    public async Task AMovedClass_LeavesNothingToCheckForAParticipantOnBreak()
+    {
+        var planned = Sessions.PublishedWeekly(3);
+        var missed = planned.Session.Occurrences.OrderBy(day => day.Schedule.StartsAt).ElementAt(1).Id;
+        var sessionId = await StoreAsync(planned);
+        await EnrollAsync(sessionId, await AnAccountAsync("ada@example.org", ("Ada", "Lovelace"), "fr"));
+        var away = await EnrollAsync(sessionId, await AnAccountAsync("grace@example.org", ("Grace", "Hopper"), "en"));
+        await DecideAsync((session, enrollment) => Accommodations.Ask(session, enrollment)
+            .Bind(() => Breaks.Take(session, enrollment, missed: 1, back: 2)));
+        await ChangeSessionAsync(sessionId, (session, calendar) => TrainingSessionPlanningDomainService.ChangeVenue(
+            session, calendar, missed, Deliveries.Elsewhere(), Deliveries.BurstPipe(), UserId.Generate(), Moments.Now.AddHours(1)));
+
+        var moved = await ReadAsync();
+        moved.Participants.Select(account => account.EmailAddress).Should().Equal("ada@example.org");
+        moved.TrainersWithRequestsToCheck.Should().BeEmpty();
+
+        await DecideAsync((session, enrollment) => EnrollmentDomainService.ReturnFromBreak(session, enrollment, Moments.Now.AddHours(2)));
+
+        (await ReadAsync()).TrainersWithRequestsToCheck.Should().ContainSingle();
+
+        async Task DecideAsync(Func<TrainingSession, Enrollment, Result> decide)
+        {
+            await using var context = _store.OpenSession();
+            var session = (await new TrainingSessionRepository(context).GetPublishedAsync(sessionId))!;
+            decide(session, (await new EnrollmentRepository(context).GetByIdAsync(away))!).ShouldBeSuccess();
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        async Task<VenueChangeRecipientsDto> ReadAsync()
+        {
+            await using var context = _store.OpenSession();
+            return (await new ParticipantAccountQuery(context, _identity, _trainers.Object, _clock.Object)
+                .GetForVenueChangeAsync(sessionId.Value, missed.Value, Moments.Now.AddHours(1)))!;
         }
     }
 

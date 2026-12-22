@@ -8,7 +8,9 @@ using TrainingHub.Shared.Api.Contracts.Mappings;
 using TrainingHub.Shared.Api.Contracts.Pagination;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Api.Http;
+using TrainingHub.Shared.Api.Contracts;
 using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Accommodations;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Replacements;
 
@@ -28,6 +30,25 @@ public sealed class TrainerReplacementController(ICommandDispatcher commands, IQ
     {
         var page = await queries.DispatchAsync(pagination.ToReplacementQuery(false), cancellationToken);
         return Ok(page.ToHttp(items => items.ToHttp()));
+    }
+
+    /// <summary>Read what participants asked to have arranged, for the classes the caller is responsible for or teaches as a replacement.</summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="pagination">The page asked for.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>200 with the oldest request first, 404 for a session that is not published or not the caller's to organize or teach.</returns>
+    [HttpGet("{trainingSessionId:guid}/accommodations")]
+    [ProducesResponseType(typeof(PagedHttpResponse<AccommodationRequestHttpResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PagedHttpResponse<AccommodationRequestHttpResponse>>> GetAccommodationRequestsAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [FromQuery] PaginationHttpRequest? pagination,
+        CancellationToken cancellationToken = default)
+    {
+        var requests = await queries.DispatchAsync(
+            pagination.ToAccommodationRequestsQuery(trainingSessionId, false), cancellationToken);
+        return requests is null ? NotFound() : Ok(requests.ToHttp(items => items.ToHttp()));
     }
 
     /// <summary>Propose a replacement invitation.</summary>

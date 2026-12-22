@@ -365,4 +365,11 @@ public static class HttpToApplicationMappings
 
     private static BreakOccurrenceRequest ToBreakOccurrenceRequest(this BreakOccurrenceHttpRequest occurrence)
         => new(occurrence.TrainingOccurrenceId, occurrence.ExpectedStart);
+
+    /// <summary>Build the needs a participant shares.</summary>
+    public static AccommodationsRequest ToApplicationRequest(this RequestAccommodationsHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new AccommodationsRequest { Needs = request.Needs, Consent = request.Consent };
+    }
 }

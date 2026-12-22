@@ -52,7 +52,14 @@ public sealed record OverlappingCommitmentsDto(IReadOnlyList<Guid> Participants,
 /// <param name="MayFollowRemotely">Whether the session also has a remote room.</param>
 /// <param name="Participants">The confirmed participants who hold a seat in the room for that class.</param>
 public sealed record VenueChangeRecipientsDto(
-    MovedClassNotice Class, bool MayFollowRemotely, IReadOnlyList<ParticipantAccountDto> Participants);
+    MovedClassNotice Class, bool MayFollowRemotely, IReadOnlyList<ParticipantAccountDto> Participants)
+{
+    /// <summary>
+    /// The trainers who have an accommodation request to check again in the new place, by
+    /// identifier, empty when there is none. Neither the need nor whose it is (ADR 0202).
+    /// </summary>
+    public IReadOnlyList<Guid> TrainersWithRequestsToCheck { get; init; } = [];
+}
 
 /// <summary>
 /// Reads the accounts of the members who hold a seat in a session, or held one when it was

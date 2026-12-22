@@ -816,4 +816,34 @@
   <data name="BackFromBreakOn" xml:space="preserve">
     <value>Back on {0} at {1}</value>
   </data>
+  <data name="AccommodationRequests" xml:space="preserve">
+    <value>Accommodation requests</value>
+  </data>
+  <data name="AccommodationRequestsHint" xml:space="preserve">
+    <value>Prepare what each participant asked for. Do not ask them why, and do not pass it on.</value>
+  </data>
+  <data name="AccommodationRequestedOn" xml:space="preserve">
+    <value>Shared on {0} at {1}</value>
+  </data>
+  <data name="AccommodationClass" xml:space="preserve">
+    <value>{0}, {1} to {2} ({3})</value>
+  </data>
+  <data name="AccommodationClassWithoutDate" xml:space="preserve">
+    <value>Awaiting a new date, first planned on {0} ({1})</value>
+  </data>
+  <data name="AccommodationPlaceChanged" xml:space="preserve">
+    <value>The place changed after this request. Check that it still suits the participant.</value>
+  </data>
+  <data name="AccommodationsToCheck" xml:space="preserve">
+    <value>The place of this class changed after participants asked for accommodations. Requests to check: {0}.</value>
+  </data>
+  <data name="VenueAccommodations" xml:space="preserve">
+    <value>Accommodation requests for this class: {0}. Read them before you choose the new place.</value>
+  </data>
+  <data name="NoAccommodationRequest" xml:space="preserve">
+    <value>No request is open for these classes any longer.</value>
+  </data>
+  <data name="AccommodationRequestsLoadFailed" xml:space="preserve">
+    <value>The requests could not be loaded.</value>
+  </data>
 </root>

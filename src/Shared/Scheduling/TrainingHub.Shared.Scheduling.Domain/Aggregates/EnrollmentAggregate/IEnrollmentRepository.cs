@@ -60,6 +60,16 @@ public interface IEnrollmentRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Finds the confirmed enrollments of a session whose participant shares practical needs.
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>Those enrollments, in no particular order.</returns>
+    Task<IReadOnlyList<Enrollment>> GetWithAccommodationsBySessionAsync(
+        TrainingSessionId trainingSessionId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Finds every enrollment that could have held a seat when an occurrence began, including
     /// those ended by cancellation, exclusion or a participant leaving after teaching began.
     /// </summary>

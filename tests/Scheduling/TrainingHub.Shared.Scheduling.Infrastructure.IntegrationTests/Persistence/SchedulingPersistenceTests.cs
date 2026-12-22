@@ -4,12 +4,16 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Scheduling.Application.Changes;
+using TrainingHub.Shared.Scheduling.Application.EventHandlers;
+using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests.Helpers;
@@ -483,6 +487,92 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         saved.Occurrences.Should().OnlyContain(day => day.Occupancy.Onsite == 1, "the participant who stays still holds theirs");
         withdrawn.WithdrawnAt.Should().Be(now);
         EnrollmentDomainService.Withdraw(saved, withdrawn, now).ShouldContainError(EnrollmentErrorCodes.NotActive);
+    }
+
+    /// <summary>
+    /// ENR-88. A participant shares their needs while the settlement completes the session. Both read
+    /// the same versions, so one of them loses, and no request is stored in a completed session.
+    /// </summary>
+    /// <param name="requestFirst">Whether the request commits before the completion.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARequestAndTheCompletion_NeverLeaveARequestBehind(bool requestFirst)
+    {
+        var (session, _) = Sessions.Published();
+        var enrollment = Enroll(session, DeliveryChoice.Onsite);
+        await AddAsync(session, enrollment);
+        await using var member = database.OpenScope();
+        await using var worker = database.OpenScope();
+        var (asked, asking) = await ReadForAChangeAsync(member, session.Id, enrollment.Id);
+        Accommodations.Ask(asked, asking).ShouldBeSuccess();
+        await StageCompletionAsync(worker);
+        var request = () => CommitAChangeAsync(member, asked, asking);
+        var completion = () => worker.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+
+        await (requestFirst ? request() : completion());
+        var losing = requestFirst ? () => completion() : request;
+        await losing.Should().ThrowAsync<ConcurrencyConflictException>();
+
+        await using var again = database.OpenScope();
+        if (requestFirst)
+        {
+            await StageCompletionAsync(again);
+            await again.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+        }
+
+        await using var fresh = database.OpenScope();
+        var completed = (await fresh.ServiceProvider.GetRequiredService<ITrainingSessionRepository>().GetByIdAsync(session.Id))!;
+        var confirmed = (await fresh.ServiceProvider.GetRequiredService<IEnrollmentRepository>().GetByIdAsync(enrollment.Id))!;
+        completed.Status.Should().Be(TrainingSessionStatus.Completed);
+        confirmed.AccommodationRequest.Should().BeNull();
+
+        async Task StageCompletionAsync(AsyncServiceScope scope)
+        {
+            var (current, _) = await ReadForAChangeAsync(scope, session.Id, enrollment.Id);
+            current.Complete([session.OnlyOccurrenceId()]).ShouldBeSuccess();
+            scope.ServiceProvider.GetRequiredService<ITrainingSessionRepository>().Update(current);
+            await new DeleteAccommodationRequestsWhenTrainingSessionCompletedDomainEventHandler(
+                    scope.ServiceProvider.GetRequiredService<IEnrollmentRepository>())
+                .Handle(current.DomainEvents.OfType<TrainingSessionCompletedDomainEvent>().Single(), CancellationToken.None);
+        }
+    }
+
+    /// <summary>
+    /// ENR-88. An erased account's request still on its way loses to the reaction that rewrites every
+    /// enrollment of theirs, a session under way included, although nothing was stored to delete yet.
+    /// </summary>
+    [Fact]
+    public async Task ARequestReadBeforeTheErasure_LosesTheRace()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        var enrollment = Enroll(session, DeliveryChoice.Onsite);
+        await AddAsync(session, enrollment);
+        await using var member = database.OpenScope();
+        var (asked, asking) = await ReadForAChangeAsync(member, session.Id, enrollment.Id);
+        Accommodations.Ask(asked, asking).ShouldBeSuccess();
+
+        await using (var consumer = database.OpenScope())
+        {
+            var services = consumer.ServiceProvider;
+            await new WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler(services.GetRequiredService<IEnrollmentRepository>(),
+                    services.GetRequiredService<ITrainingSessionRepository>(), services.GetRequiredService<ISchedulingUnitOfWork>(),
+                    new ClockAt(Moments.Now.AddDays(30).AddHours(1)))
+                .HandleAsync(new AccountErasedIntegrationEvent(enrollment.Participant.Value, "erased@example.com", "erased@example.com", null),
+                    CancellationToken.None);
+        }
+
+        var request = () => CommitAChangeAsync(member, asked, asking);
+        await request.Should().ThrowAsync<ConcurrencyConflictException>();
+
+        await using var fresh = database.OpenScope();
+        var (_, stored) = await ReadForAChangeAsync(fresh, session.Id, enrollment.Id);
+        stored.AccommodationRequest.Should().BeNull();
+    }
+
+    private sealed class ClockAt(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     /// <summary>A worker that read before a withdrawal cannot overwrite the saved seat and verdict.</summary>

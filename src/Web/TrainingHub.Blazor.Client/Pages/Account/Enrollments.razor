@@ -424,6 +424,26 @@
                             <MudButton Href="@($"/account/enrollments/{context.Id}/statement")" Size="Size.Small"
                                        Class="th-enrollment-statement" Color="Color.Primary">@L["ParticipationLink"]</MudButton>
                         }
+                        @if (context.Accommodations is { } shared)
+                        {
+                            <MudText Typo="Typo.body2" Class="th-enrollment-accommodations">
+                                @L["AccommodationsShownAs", AccommodationNeeds.Line(shared.Needs, L), SessionTimes.Day(shared.ConsentedAt)]
+                            </MudText>
+                        }
+                        @if (CanAskForAccommodations(context))
+                        {
+                            <MudButton Size="Size.Small" Color="Color.Primary" Variant="Variant.Text" Disabled="_isBusy"
+                                       Class="th-enrollment-ask-accommodations" OnClick="@(() => AskForAccommodationsAsync(context))">
+                                @(context.Accommodations is null ? L["AccommodationsAsk"] : L["AccommodationsChange"])
+                            </MudButton>
+                        }
+                        @if (context.Accommodations is not null)
+                        {
+                            <MudButton Size="Size.Small" Color="Color.Error" Variant="Variant.Text" Disabled="_isBusy"
+                                       Class="th-enrollment-withdraw-accommodations" OnClick="@(() => WithdrawAccommodationsAsync(context.Id))">
+                                @L["AccommodationsWithdraw"]
+                            </MudButton>
+                        }
                         @if (context.Reconfirmed)
                         {
                             <MudText Typo="Typo.body2" Class="th-reconfirmed" role="status">@L["Reconfirmed"]</MudText>
@@ -624,6 +644,57 @@
     // The session was read and the catalog no longer holds its training: its owner deleted it.
     private static bool WasDeleted(EnrollmentHttpResponse enrollment) =>
         enrollment.Session is { TrainingTitle: null };
+
+    // Offered while the seat is held in a session with a class left, dated or not; the API decides
+    // either way. A request already made can be withdrawn whatever became of the session (ADR 0202).
+    private static bool CanAskForAccommodations(EnrollmentHttpResponse enrollment) =>
+        enrollment is { Status: Confirmed, Session.Status: Published } && (enrollment.IsActive || enrollment.AwaitsNewDates)
+        && !MissesEveryClassLeft(enrollment);
+
+    // Nothing is arranged for a class missed on break (ENR-86). It rarely covers all that is left:
+    // the class to come back for has to be canceled or declined first.
+    private static bool MissesEveryClassLeft(EnrollmentHttpResponse enrollment)
+    {
+        List<EnrollmentOccurrenceHttpResponse> left =
+            [.. HeldDaysOf(enrollment).Where(day => day.Postponed || day.EndsAt > DateTimeOffset.UtcNow)];
+
+        return left.Count > 0 && left.TrueForAll(day => day.OnBreak);
+    }
+
+    private async Task AskForAccommodationsAsync(EnrollmentHttpResponse enrollment)
+    {
+        var saved = await EnrollDialogs.RequestAccommodationsAsync(
+            DialogService,
+            L["AccommodationsTitle", TitleOf(enrollment) ?? L["TrainingNoLongerOffered"].Value],
+            enrollment.Accommodations?.Needs ?? [],
+            needs => EnrollmentClient.RequestAccommodationsAsync(
+                enrollment.Id, new RequestAccommodationsHttpRequest { Needs = [.. needs], Consent = true }));
+
+        if (saved)
+        {
+            Snackbar.Add(L["AccommodationsSaved"], Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    private async Task WithdrawAccommodationsAsync(Guid enrollmentId)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["AccommodationsWithdraw"],
+            L["AccommodationsWithdrawExplanation"],
+            yesText: L["AccommodationsWithdraw"],
+            cancelText: Common["Cancel"],
+            options: new DialogOptions { CloseOnEscapeKey = true });
+
+        if (confirmed == true)
+        {
+            await SendAsync(
+                _ => EnrollmentClient.DeleteAccommodationRequestAsync(enrollmentId),
+                L["AccommodationsDeleted"],
+                L["AccommodationsNotAccepted"],
+                L["AccommodationsFailed"]);
+        }
+    }
 
     private Task ReconfirmAsync(Guid enrollmentId, Guid revision) =>
         SendAsync(_ => EnrollmentClient.ReconfirmEnrollmentAsync(enrollmentId, revision),

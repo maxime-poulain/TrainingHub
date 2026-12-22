@@ -163,6 +163,13 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
     /// <summary>The full agreed price owed on refusal, including VAT. Payment is separate (FIN-23).</summary>
     public Price? RefusalRefundDue => Status == EnrollmentStatus.Refused ? AgreedPrice : null;
 
+    /// <summary>
+    /// The practical needs the participant agreed to share for this session, or
+    /// <see langword="null"/> when they share none. Only a confirmed enrollment holds one, and it
+    /// is deleted rather than flagged (ADR 0202).
+    /// </summary>
+    public AccommodationRequest? AccommodationRequest { get; private set; }
+
     private Enrollment(EnrollmentId id, TrainingSessionId trainingSessionId, UserId participant, DateTimeOffset enrolledAt)
         : base(id)
     {
@@ -204,6 +211,72 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
         return enrollment;
     }
 
+    /// <summary>
+    /// Shares the participant's practical needs with whoever organizes and teaches the session,
+    /// in place of any request made before.
+    /// </summary>
+    /// <remarks>
+    /// A change is a new request with a consent of its own, and nothing is kept of the previous one.
+    /// No event is raised: a need leaves this enrollment through no notice, fact or history (ADR 0202).
+    /// </remarks>
+    /// <param name="session">The session the enrollment is for.</param>
+    /// <param name="request">The needs and the consent that covers them.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>
+    /// Success, or a refusal when the enrollment holds no seat any longer or its participant has no
+    /// class left to attend.
+    /// </returns>
+    /// <exception cref="ArgumentException">The enrollment is for another session: a defect of the caller.</exception>
+    public Result RequestAccommodations(TrainingSession session, AccommodationRequest request, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(request);
+        if (TrainingSessionId != session.Id)
+        {
+            throw new ArgumentException("The enrollment is for another session.", nameof(session));
+        }
+
+        if (Status != EnrollmentStatus.Confirmed)
+        {
+            return NotActive();
+        }
+
+        if (session.Status != TrainingSessionStatus.Published
+            || !session.Occurrences.Any(day => !HasDeclined(day.Id) && !IsOnBreakFor(day.Id)
+                && AccommodationRequest.MayConcern(day, now)))
+        {
+            return Result.Failure(EnrollmentErrorCodes.NothingToAccommodate,
+                "You have no class left to attend in this session, so there is nothing left to arrange.");
+        }
+
+        AccommodationRequest = request;
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Deletes the accommodation request: withdrawn by the participant, or no longer needed because
+    /// the session is completed or the account erased.
+    /// </summary>
+    /// <remarks>
+    /// Nothing refuses it, whatever the state of the enrollment or its session, and nothing is left
+    /// behind that says a request existed (ADR 0202).
+    /// </remarks>
+    /// <returns>Success, also when there was no request.</returns>
+    public Result DeleteAccommodationRequest()
+    {
+        AccommodationRequest = null;
+
+        return Result.Success();
+    }
+
+    // Every road out of a confirmed enrollment passes here, so none leaves a request behind.
+    private void End(EnrollmentStatus status)
+    {
+        Status = status;
+        AccommodationRequest = null;
+    }
+
     /// <summary>Ends participation once the session has released the remaining seats.</summary>
     internal Result Leave(DateTimeOffset now)
     {
@@ -212,7 +285,7 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
             return NotActive();
         }
 
-        Status = EnrollmentStatus.Left;
+        End(EnrollmentStatus.Left);
         LeftAt = now.ToUniversalTime();
         AddDomainEvent(new ParticipantLeftDomainEvent(Id, TrainingSessionId, Participant));
         return Result.Success();
@@ -233,7 +306,7 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
             return NotActive();
         }
 
-        Status = EnrollmentStatus.Withdrawn;
+        End(EnrollmentStatus.Withdrawn);
         WithdrawnAt = now;
 
         if (byItsParticipant)
@@ -314,7 +387,7 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
         ExcludedAt = now.ToUniversalTime();
         ExcludedBy = author;
         ExclusionMotive = motive;
-        Status = EnrollmentStatus.Excluded;
+        End(EnrollmentStatus.Excluded);
         return Result.Success();
     }
 
@@ -350,7 +423,7 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
             return NotActive();
         }
 
-        Status = EnrollmentStatus.Refused;
+        End(EnrollmentStatus.Refused);
         RefusedAt = now;
         RefusalMotive = motive;
         AddDomainEvent(new EnrollmentRefusedDomainEvent(Id, TrainingSessionId, Participant, trainerId, trainingId));
@@ -379,6 +452,7 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
         ExclusionDocument = null;
         ExcludedBy = null;
         PrerequisitesDeclaration = null;
+        AccommodationRequest = null;
         _absenceReports.Clear();
         _participationBreaks.Clear();
         _reprimands.Clear();
@@ -480,7 +554,7 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
             return NotActive();
         }
 
-        Status = EnrollmentStatus.Canceled;
+        End(EnrollmentStatus.Canceled);
         CanceledAt = canceledAt;
 
         return Result.Success();

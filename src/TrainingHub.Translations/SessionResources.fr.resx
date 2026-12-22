@@ -816,4 +816,34 @@
   <data name="BackFromBreakOn" xml:space="preserve">
     <value>Retour le {0} à {1}</value>
   </data>
+  <data name="AccommodationRequests" xml:space="preserve">
+    <value>Demandes d’aménagements</value>
+  </data>
+  <data name="AccommodationRequestsHint" xml:space="preserve">
+    <value>Préparez ce que chaque participant a demandé. Ne lui demandez pas pourquoi et n’en parlez à personne d’autre.</value>
+  </data>
+  <data name="AccommodationRequestedOn" xml:space="preserve">
+    <value>Partagé le {0} à {1}</value>
+  </data>
+  <data name="AccommodationClass" xml:space="preserve">
+    <value>{0}, de {1} à {2} ({3})</value>
+  </data>
+  <data name="AccommodationClassWithoutDate" xml:space="preserve">
+    <value>En attente d’une nouvelle date, prévue d’abord le {0} ({1})</value>
+  </data>
+  <data name="AccommodationPlaceChanged" xml:space="preserve">
+    <value>Le lieu a changé après cette demande. Vérifiez qu’il convient toujours au participant.</value>
+  </data>
+  <data name="AccommodationsToCheck" xml:space="preserve">
+    <value>Le lieu de cette séance a changé après des demandes d’aménagements. Demandes à vérifier : {0}.</value>
+  </data>
+  <data name="VenueAccommodations" xml:space="preserve">
+    <value>Demandes d’aménagements pour cette séance : {0}. Lisez-les avant de choisir le nouveau lieu.</value>
+  </data>
+  <data name="NoAccommodationRequest" xml:space="preserve">
+    <value>Il n’y a plus de demande en cours pour ces séances.</value>
+  </data>
+  <data name="AccommodationRequestsLoadFailed" xml:space="preserve">
+    <value>Les demandes n’ont pas pu être chargées.</value>
+  </data>
 </root>

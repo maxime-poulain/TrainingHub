@@ -47,6 +47,12 @@ public sealed class EnrollmentQuestions(bool holdsASeat = false, bool wasRefused
         => Task.FromResult<IReadOnlyList<Enrollment>>([]);
 
     /// <inheritdoc />
+    public Task<IReadOnlyList<Enrollment>> GetWithAccommodationsBySessionAsync(
+        TrainingSessionId trainingSessionId,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<Enrollment>>([]);
+
+    /// <inheritdoc />
     public Task<IReadOnlyList<Enrollment>> GetParticipantsBySessionAsync(
         TrainingSessionId trainingSessionId,
         CancellationToken cancellationToken = default)

@@ -49,6 +49,7 @@ public sealed class EnrollmentCancellationTests : IAsyncLifetime
         var confirmed = PublishedSessions.Enroll(session, UserId.Create(Guid.NewGuid()));
         var withdrawn = PublishedSessions.Enroll(session, UserId.Create(Guid.NewGuid()));
         EnrollmentDomainService.Withdraw(session, withdrawn, Moments.Now).ShouldBeSuccess();
+        Accommodations.Ask(session, confirmed).ShouldBeSuccess();
         await StoreAsync(calendar, session, confirmed, withdrawn);
         var canceledAt = Moments.Now.AddDays(1);
 
@@ -57,6 +58,7 @@ public sealed class EnrollmentCancellationTests : IAsyncLifetime
         var canceled = (await ReadAsync(confirmed.Id))!;
         canceled.Status.Should().Be(EnrollmentStatus.Canceled);
         canceled.CanceledAt.Should().Be(canceledAt);
+        canceled.AccommodationRequest.Should().BeNull("a request goes with its enrollment (ENR-88)");
         var stillWithdrawn = (await ReadAsync(withdrawn.Id))!;
         stillWithdrawn.Status.Should().Be(EnrollmentStatus.Withdrawn);
         stillWithdrawn.CanceledAt.Should().BeNull("a withdrawn enrollment was not ended by the session");

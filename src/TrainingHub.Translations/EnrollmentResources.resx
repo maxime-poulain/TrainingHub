@@ -709,4 +709,67 @@
   <data name="ParticipationOnBreak" xml:space="preserve">
     <value>On break: {0}</value>
   </data>
+  <data name="NeedStepFreeAccess" xml:space="preserve">
+    <value>Step-free access</value>
+  </data>
+  <data name="NeedAdaptedSeating" xml:space="preserve">
+    <value>Adapted seating</value>
+  </data>
+  <data name="NeedCaptionsOrWrittenSupport" xml:space="preserve">
+    <value>Captions or written support</value>
+  </data>
+  <data name="NeedLargePrint" xml:space="preserve">
+    <value>Large print</value>
+  </data>
+  <data name="NeedExtraBreaks" xml:space="preserve">
+    <value>Extra breaks during a class</value>
+  </data>
+  <data name="NeedUnknown" xml:space="preserve">
+    <value>Another need</value>
+  </data>
+  <data name="AccommodationsAsk" xml:space="preserve">
+    <value>Ask for accommodations</value>
+  </data>
+  <data name="AccommodationsChange" xml:space="preserve">
+    <value>Change my accommodations</value>
+  </data>
+  <data name="AccommodationsWithdraw" xml:space="preserve">
+    <value>Withdraw my accommodation request</value>
+  </data>
+  <data name="AccommodationsWithdrawExplanation" xml:space="preserve">
+    <value>Your request will be deleted and your trainer will no longer see it. You keep your seat.</value>
+  </data>
+  <data name="AccommodationsDeleted" xml:space="preserve">
+    <value>Your accommodation request is deleted.</value>
+  </data>
+  <data name="AccommodationsTitle" xml:space="preserve">
+    <value>Accommodations for {0}</value>
+  </data>
+  <data name="AccommodationsIntro" xml:space="preserve">
+    <value>Choose what would help you attend. We do not ask why, and never ask for a medical document. A request tells the organizers what to prepare. It does not guarantee that everything can be arranged.</value>
+  </data>
+  <data name="AccommodationsChoose" xml:space="preserve">
+    <value>What would help you</value>
+  </data>
+  <data name="AccommodationsShared" xml:space="preserve">
+    <value>Your choices are shared with the trainer responsible for the session, with a replacement trainer for the classes they teach, and with the administration. Nobody else sees them. They are deleted when you withdraw your request, when your enrollment ends, or when the session is completed or canceled.</value>
+  </data>
+  <data name="AccommodationsConsent" xml:space="preserve">
+    <value>I agree to share these needs with them until then.</value>
+  </data>
+  <data name="AccommodationsSend" xml:space="preserve">
+    <value>Share my needs</value>
+  </data>
+  <data name="AccommodationsSaved" xml:space="preserve">
+    <value>Your needs are shared.</value>
+  </data>
+  <data name="AccommodationsShownAs" xml:space="preserve">
+    <value>You asked for: {0} (agreed on {1}).</value>
+  </data>
+  <data name="AccommodationsNotAccepted" xml:space="preserve">
+    <value>Your request was not accepted.</value>
+  </data>
+  <data name="AccommodationsFailed" xml:space="preserve">
+    <value>Your request could not be sent. Try again in a moment.</value>
+  </data>
 </root>

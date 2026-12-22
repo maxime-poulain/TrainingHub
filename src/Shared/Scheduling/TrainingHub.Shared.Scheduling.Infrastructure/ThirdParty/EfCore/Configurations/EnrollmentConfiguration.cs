@@ -170,6 +170,11 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
             .HasConversion(document => DisciplineDocuments.WriteDocument(document!),
                 json => DisciplineDocuments.ReadDocument(json));
 
+        // Empty on every enrollment that no longer needs one: deleting the request leaves no trace (ADR 0202).
+        builder.Property(enrollment => enrollment.AccommodationRequest)
+            .HasConversion(request => AccommodationRequestDocument.Write(request!),
+                json => AccommodationRequestDocument.Read(json));
+
         builder.Ignore(enrollment => enrollment.Reprimands);
         builder.Property<List<Reprimand>>(ReprimandsField)
             .HasColumnName("Reprimands")

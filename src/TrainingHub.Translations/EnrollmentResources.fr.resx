@@ -709,4 +709,67 @@
   <data name="ParticipationOnBreak" xml:space="preserve">
     <value>En pause : {0}</value>
   </data>
+  <data name="NeedStepFreeAccess" xml:space="preserve">
+    <value>Accès sans marche</value>
+  </data>
+  <data name="NeedAdaptedSeating" xml:space="preserve">
+    <value>Place assise adaptée</value>
+  </data>
+  <data name="NeedCaptionsOrWrittenSupport" xml:space="preserve">
+    <value>Sous-titres ou support écrit</value>
+  </data>
+  <data name="NeedLargePrint" xml:space="preserve">
+    <value>Gros caractères</value>
+  </data>
+  <data name="NeedExtraBreaks" xml:space="preserve">
+    <value>Pauses supplémentaires pendant une séance</value>
+  </data>
+  <data name="NeedUnknown" xml:space="preserve">
+    <value>Un autre besoin</value>
+  </data>
+  <data name="AccommodationsAsk" xml:space="preserve">
+    <value>Demander des aménagements</value>
+  </data>
+  <data name="AccommodationsChange" xml:space="preserve">
+    <value>Modifier mes aménagements</value>
+  </data>
+  <data name="AccommodationsWithdraw" xml:space="preserve">
+    <value>Retirer ma demande d’aménagements</value>
+  </data>
+  <data name="AccommodationsWithdrawExplanation" xml:space="preserve">
+    <value>Votre demande sera supprimée et votre formateur ne la verra plus. Vous gardez votre place.</value>
+  </data>
+  <data name="AccommodationsDeleted" xml:space="preserve">
+    <value>Votre demande d’aménagements est supprimée.</value>
+  </data>
+  <data name="AccommodationsTitle" xml:space="preserve">
+    <value>Aménagements pour {0}</value>
+  </data>
+  <data name="AccommodationsIntro" xml:space="preserve">
+    <value>Choisissez ce qui vous aiderait à participer. Nous ne demandons pas pourquoi, ni aucun document médical. La demande indique aux organisateurs ce qu’ils doivent préparer. Elle ne garantit pas que tout pourra être aménagé.</value>
+  </data>
+  <data name="AccommodationsChoose" xml:space="preserve">
+    <value>Ce qui vous aiderait</value>
+  </data>
+  <data name="AccommodationsShared" xml:space="preserve">
+    <value>Vos choix sont partagés avec le formateur responsable de la session, avec un formateur remplaçant pour les séances qu’il donne, et avec l’administration. Personne d’autre ne les voit. Ils sont supprimés lorsque vous retirez votre demande, lorsque votre inscription prend fin, ou lorsque la session est terminée ou annulée.</value>
+  </data>
+  <data name="AccommodationsConsent" xml:space="preserve">
+    <value>J’accepte de partager ces besoins avec eux jusque-là.</value>
+  </data>
+  <data name="AccommodationsSend" xml:space="preserve">
+    <value>Partager mes besoins</value>
+  </data>
+  <data name="AccommodationsSaved" xml:space="preserve">
+    <value>Vos besoins sont partagés.</value>
+  </data>
+  <data name="AccommodationsShownAs" xml:space="preserve">
+    <value>Vous avez demandé : {0} (accord donné le {1}).</value>
+  </data>
+  <data name="AccommodationsNotAccepted" xml:space="preserve">
+    <value>Votre demande n’a pas été acceptée.</value>
+  </data>
+  <data name="AccommodationsFailed" xml:space="preserve">
+    <value>Votre demande n’a pas pu être envoyée. Réessayez dans un instant.</value>
+  </data>
 </root>

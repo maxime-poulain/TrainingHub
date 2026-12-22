@@ -313,6 +313,9 @@ public static class SchedulingToHttpMappings
             SignatureDeadline = enrollment.SignatureDeadline,
             RefusedAt = enrollment.RefusedAt,
             RefusedByTrainerId = enrollment.RefusedByTrainerId,
+            Accommodations = enrollment.Accommodations is { } shared
+                ? new OwnAccommodationsHttpResponse { Needs = [.. shared.Needs], ConsentedAt = shared.ConsentedAt }
+                : null,
             Session = enrollment.Session is null ? null : new EnrollmentSessionHttpResponse
             {
                 Id = enrollment.Session.Id,

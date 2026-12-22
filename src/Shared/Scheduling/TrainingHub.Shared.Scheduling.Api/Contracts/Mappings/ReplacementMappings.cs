@@ -31,6 +31,8 @@ public static class ReplacementMappings
                 CanChangeVenue = slot.CanChangeVenue,
                 Venue = slot.Venue?.ToHttp(),
                 OnsiteSeatsTaken = slot.OnsiteSeatsTaken,
+                AccommodationRequests = slot.AccommodationRequests,
+                AccommodationsToCheck = slot.AccommodationsToCheck,
                 VenueChanges = slot.VenueChanges.ToHttp(),
                 CanViewAbsences = slot.CanViewAbsences,
                 CanTakeAttendance = slot.CanTakeAttendance,

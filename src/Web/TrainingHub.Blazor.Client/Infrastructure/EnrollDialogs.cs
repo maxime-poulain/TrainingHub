@@ -80,6 +80,23 @@ public static class EnrollDialogs
     {
         var parameters = new DialogParameters<ReturnEarlyDialog> { { dialog => dialog.GivenBack, givenBack } };
         var dialog = await dialogService.ShowAsync<ReturnEarlyDialog>(title, parameters, Options);
+
+        return await ConfirmedAsync(dialog);
+    }
+
+    /// <summary>
+    /// Asks what would help the participant attend and for their consent, and sends it. A refusal
+    /// stays in the dialog.
+    /// </summary>
+    internal static async Task<bool> RequestAccommodationsAsync(
+        IDialogService dialogService, string title, IReadOnlyCollection<string> current, Func<IReadOnlyList<string>, Task> send)
+    {
+        var parameters = new DialogParameters<AccommodationsDialog>
+        {
+            { dialog => dialog.Current, current },
+            { dialog => dialog.Send, send }
+        };
+        var dialog = await dialogService.ShowAsync<AccommodationsDialog>(title, parameters, Options);
         return await ConfirmedAsync(dialog);
     }
 

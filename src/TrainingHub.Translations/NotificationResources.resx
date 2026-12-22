@@ -660,6 +660,9 @@
   <data name="OccurrenceVenueChangedEnrollment" xml:space="preserve">
     <value>Your enrollment, your seat and your other classes stay as they are.</value>
   </data>
+  <data name="OccurrenceVenueChangedRequestsToCheck" xml:space="preserve">
+    <value>Participants asked for accommodations before this change. Sign in to TrainingHub to check that the new place still suits them.</value>
+  </data>
   <data name="OccurrenceVenueChangedForItsTrainerCalendar" xml:space="preserve">
     <value>The participants expected in the room have been told. Your other classes stay where they are.</value>
   </data>

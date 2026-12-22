@@ -225,4 +225,5 @@ simpler from the outside.
 | [0198](0198-let-an-accepted-review-supply-the-mark-nobody-recorded.md) | Let an accepted review supply the mark nobody recorded | Accepted |
 | [0199](0199-keep-the-seat-of-a-participant-on-break.md) | Keep the seat of a participant on break | Accepted |
 | [0201](0201-export-commitments-as-a-file-a-later-one-updates.md) | Export commitments as a file a later one updates | Accepted |
+| [0202](0202-keep-a-participants-practical-needs-on-their-enrollment-alone.md) | Keep a participant's practical needs on their enrollment alone | Accepted |
 | [0203](0203-ask-a-member-to-confirm-the-prerequisites-before-they-take-a-seat.md) | Ask a member to confirm the prerequisites before they take a seat | Accepted |
