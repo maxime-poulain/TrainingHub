@@ -62,7 +62,16 @@ public interface INotificationComposer
         string? language, string recipient, string? title, MovedClassNotice moved, bool mayFollowRemotely, string? travel);
 
     /// <summary>Tells a trainer that a class they teach, or are responsible for, is held in another place.</summary>
-    Notification OccurrenceVenueChangedForItsTrainer(string? language, string recipient, string? title, MovedClassNotice moved);
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The trainer's name, as the greeting should say it.</param>
+    /// <param name="title">The training's title, when it is known.</param>
+    /// <param name="moved">The class and where it is held now.</param>
+    /// <param name="requestsToCheck">
+    /// Whether a participant's request has to be checked in the new place. The letter says that much
+    /// and sends the trainer to the site: what is asked, and by whom, never enters a mailbox (ADR 0202).
+    /// </param>
+    Notification OccurrenceVenueChangedForItsTrainer(
+        string? language, string recipient, string? title, MovedClassNotice moved, bool requestsToCheck);
 
     /// <summary>Reassures a confirmed participant whose session continues after a training leaves the catalog.</summary>
     Notification SessionMaintained(string? language, string recipient, string? title, DateTimeOffset startsAt);

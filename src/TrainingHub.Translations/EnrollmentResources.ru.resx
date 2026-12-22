@@ -709,4 +709,67 @@
   <data name="ParticipationOnBreak" xml:space="preserve">
     <value>Перерыв в обучении: {0}</value>
   </data>
+  <data name="NeedStepFreeAccess" xml:space="preserve">
+    <value>Вход и зал без ступенек</value>
+  </data>
+  <data name="NeedAdaptedSeating" xml:space="preserve">
+    <value>Подходящее место для сидения</value>
+  </data>
+  <data name="NeedCaptionsOrWrittenSupport" xml:space="preserve">
+    <value>Субтитры или письменные материалы</value>
+  </data>
+  <data name="NeedLargePrint" xml:space="preserve">
+    <value>Крупный шрифт</value>
+  </data>
+  <data name="NeedExtraBreaks" xml:space="preserve">
+    <value>Дополнительные перерывы во время занятия</value>
+  </data>
+  <data name="NeedUnknown" xml:space="preserve">
+    <value>Другое условие</value>
+  </data>
+  <data name="AccommodationsAsk" xml:space="preserve">
+    <value>Попросить об особых условиях</value>
+  </data>
+  <data name="AccommodationsChange" xml:space="preserve">
+    <value>Изменить мою просьбу</value>
+  </data>
+  <data name="AccommodationsWithdraw" xml:space="preserve">
+    <value>Отозвать мою просьбу</value>
+  </data>
+  <data name="AccommodationsWithdrawExplanation" xml:space="preserve">
+    <value>Ваша просьба будет удалена, и преподаватель больше её не увидит. Ваше место останется за вами.</value>
+  </data>
+  <data name="AccommodationsDeleted" xml:space="preserve">
+    <value>Ваша просьба удалена.</value>
+  </data>
+  <data name="AccommodationsTitle" xml:space="preserve">
+    <value>Особые условия: {0}</value>
+  </data>
+  <data name="AccommodationsIntro" xml:space="preserve">
+    <value>Выберите, что поможет вам участвовать. Мы не спрашиваем о причинах и не просим медицинских документов. Просьба подсказывает организаторам, что подготовить, но не гарантирует, что всё удастся устроить.</value>
+  </data>
+  <data name="AccommodationsChoose" xml:space="preserve">
+    <value>Что вам поможет</value>
+  </data>
+  <data name="AccommodationsShared" xml:space="preserve">
+    <value>Ваш выбор увидят преподаватель, ответственный за сессию, заменяющий преподаватель (только для своих занятий) и администрация. Больше никто. Он будет удалён, когда вы отзовёте просьбу, когда закончится ваша запись или когда сессия завершится либо будет отменена.</value>
+  </data>
+  <data name="AccommodationsConsent" xml:space="preserve">
+    <value>Я согласен (согласна) сообщить им об этом на указанный срок.</value>
+  </data>
+  <data name="AccommodationsSend" xml:space="preserve">
+    <value>Сообщить</value>
+  </data>
+  <data name="AccommodationsSaved" xml:space="preserve">
+    <value>Ваша просьба передана.</value>
+  </data>
+  <data name="AccommodationsShownAs" xml:space="preserve">
+    <value>Вы просили: {0} (согласие дано {1}).</value>
+  </data>
+  <data name="AccommodationsNotAccepted" xml:space="preserve">
+    <value>Просьба не принята.</value>
+  </data>
+  <data name="AccommodationsFailed" xml:space="preserve">
+    <value>Не удалось отправить просьбу. Повторите попытку чуть позже.</value>
+  </data>
 </root>

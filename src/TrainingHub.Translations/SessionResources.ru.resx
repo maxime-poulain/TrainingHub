@@ -816,4 +816,34 @@
   <data name="BackFromBreakOn" xml:space="preserve">
     <value>Возвращение: {0} в {1}</value>
   </data>
+  <data name="AccommodationRequests" xml:space="preserve">
+    <value>Просьбы об особых условиях</value>
+  </data>
+  <data name="AccommodationRequestsHint" xml:space="preserve">
+    <value>Подготовьте то, о чём попросил каждый участник. Не спрашивайте о причинах и не передавайте эти сведения другим.</value>
+  </data>
+  <data name="AccommodationRequestedOn" xml:space="preserve">
+    <value>Получено {0} в {1}</value>
+  </data>
+  <data name="AccommodationClass" xml:space="preserve">
+    <value>{0}, с {1} до {2} ({3})</value>
+  </data>
+  <data name="AccommodationClassWithoutDate" xml:space="preserve">
+    <value>Ожидает новой даты, изначально {0} ({1})</value>
+  </data>
+  <data name="AccommodationPlaceChanged" xml:space="preserve">
+    <value>Место изменилось после этой просьбы. Проверьте, подходит ли оно участнику.</value>
+  </data>
+  <data name="AccommodationsToCheck" xml:space="preserve">
+    <value>Место этого занятия изменилось после просьб участников об особых условиях. Нужно проверить: {0}.</value>
+  </data>
+  <data name="VenueAccommodations" xml:space="preserve">
+    <value>Просьбы об особых условиях на этом занятии: {0}. Прочитайте их, прежде чем выбрать новое место.</value>
+  </data>
+  <data name="NoAccommodationRequest" xml:space="preserve">
+    <value>Для этих занятий больше нет просьб.</value>
+  </data>
+  <data name="AccommodationRequestsLoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить просьбы.</value>
+  </data>
 </root>

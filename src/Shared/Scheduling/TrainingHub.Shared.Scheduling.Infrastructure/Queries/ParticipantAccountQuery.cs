@@ -138,7 +138,7 @@ public sealed class ParticipantAccountQuery(
         var occurrenceId = TrainingOccurrenceId.Create(trainingOccurrenceId);
         var read = await Appointments.Published(schedulingDbContext)
             .Where(session => session.Id == sessionId)
-            .SelectMany(session => session.Occurrences, (session, day) => new { Day = day, session.Delivery })
+            .SelectMany(session => session.Occurrences, (session, day) => new { Day = day, session.Delivery, session.TrainerId })
             .SingleOrDefaultAsync(item => item.Day.Id == occurrenceId, cancellationToken)
             .ConfigureAwait(false);
 
@@ -162,7 +162,14 @@ public sealed class ParticipantAccountQuery(
             new MovedClassNotice(new NoticeSchedule(day.Schedule.StartsAt, day.Schedule.EndsAt),
                 SessionAccess.OnsiteAt(change.NewVenue.Location).ToNotice()),
             delivery.RemoteAccess is not null,
-            onsite.Count == 0 ? [] : await AccountsOfAsync(onsite, cancellationToken).ConfigureAwait(false));
+            onsite.Count == 0 ? [] : await AccountsOfAsync(onsite, cancellationToken).ConfigureAwait(false))
+        {
+            // Whoever may read the requests now, which an earlier assignment no longer allows.
+            TrainersWithRequestsToCheck =
+                AccommodationProjections.CountFor(day, enrollments, timeProvider.GetUtcNow()).ToCheckAgain > 0
+                    ? [.. new[] { read.TrainerId, day.ReplacementTrainerId ?? read.TrainerId }.Distinct().Select(id => id.Value)]
+                    : []
+        };
     }
 
     /// <inheritdoc />

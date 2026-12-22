@@ -32,6 +32,18 @@ public sealed record ReplacementSlotDto(
     /// <summary>The seats taken in its room, for the same callers.</summary>
     public int OnsiteSeatsTaken { get; init; }
 
+    /// <summary>
+    /// How many participants asked for accommodations for this class, for those who organize or
+    /// teach it. A number, so what they asked for is read on its own (ADR 0202).
+    /// </summary>
+    public int AccommodationRequests { get; init; }
+
+    /// <summary>
+    /// How many of them come to a room that changed after they asked, so what was arranged must
+    /// be checked again.
+    /// </summary>
+    public int AccommodationsToCheck { get; init; }
+
     /// <summary>The places it was moved to, oldest first, for its organizers alone (ADR 0195).</summary>
     public IReadOnlyList<VenueChangeDto> VenueChanges { get; init; } = [];
 }

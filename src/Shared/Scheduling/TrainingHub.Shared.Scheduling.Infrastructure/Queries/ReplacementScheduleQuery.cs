@@ -7,6 +7,7 @@ using TrainingHub.Shared.Scheduling.Application.Dtos.Replacements;
 using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
@@ -52,8 +53,18 @@ public sealed class ReplacementScheduleQuery(
             ? new Dictionary<Guid, AccountHolderName>()
             : await accounts.FindManyAsync(authors, cancellationToken);
 
+        var published = page.Items.Where(session => session.Status == TrainingSessionStatus.Published)
+            .Select(session => session.Id).ToList();
+        var accommodated = published.Count == 0
+            ? []
+            : await context.Enrollments.AsNoTracking()
+                .Where(enrollment => published.Contains(enrollment.TrainingSessionId)
+                    && enrollment.Status == EnrollmentStatus.Confirmed && enrollment.AccommodationRequest != null)
+                .ToListAsync(cancellationToken);
+
         return page.Map(session =>
         {
+            var asking = accommodated.Where(enrollment => enrollment.TrainingSessionId == session.Id).ToList();
             var organizes = administration || session.TrainerId == trainer;
             var slots = new List<ReplacementSlotDto>();
             foreach (var item in session.Occurrences.OrderBy(slot => slot.Schedule.StartsAt))
@@ -66,6 +77,9 @@ public sealed class ReplacementScheduleQuery(
                     continue;
                 }
 
+                var (requests, toCheck) = organizes || assigned == trainer
+                    ? AccommodationProjections.CountFor(item, asking, now)
+                    : default;
                 slots.Add(new ReplacementSlotDto(item.Id.Value, assigned.Value, item.Schedule.StartsAt, item.Schedule.EndsAt,
                     item.NeedsReplacement, item.AwaitsNewDate, item.PostponedAt,
                     session.Status == TrainingSessionStatus.Published && invitation is null && organizes && (item.FirstStart > now || item.NeedsReplacement),
@@ -84,6 +98,8 @@ public sealed class ReplacementScheduleQuery(
                 {
                     Venue = organizes || assigned == trainer ? session.Delivery?.At(item.ReplacementVenue).ToVenueDto() : null,
                     OnsiteSeatsTaken = organizes || assigned == trainer ? item.Occupancy.Onsite : 0,
+                    AccommodationRequests = requests,
+                    AccommodationsToCheck = toCheck,
                     VenueChanges = organizes
                         ? item.VenueChanges.ToDtos(author => people.GetValueOrDefault(author) is { } name ? $"{name.Firstname} {name.Lastname}" : null)
                         : []

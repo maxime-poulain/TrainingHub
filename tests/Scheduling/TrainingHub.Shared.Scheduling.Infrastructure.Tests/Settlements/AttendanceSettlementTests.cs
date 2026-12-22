@@ -1,9 +1,13 @@
 using AwesomeAssertions;
+using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
+using TrainingHub.Shared.Scheduling.Application.EventHandlers;
 using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
@@ -55,6 +59,43 @@ public sealed class AttendanceSettlementTests : IAsyncLifetime
         sheet.Outcome.RecordedAt.Should().Be(Presumable);
         sheet.Entries.Should().ContainSingle().Which.EnrollmentId.Should().Be(enrollment.Id);
         (await ReadSessionAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Completed);
+    }
+
+    /// <summary>
+    /// ENR-88. The save that completes a session deletes the practical needs its participants shared,
+    /// although their enrollments stay confirmed. A day still without an outcome keeps them.
+    /// </summary>
+    /// <param name="due">Whether the last day's outcome is due.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CompletingTheSession_DeletesItsAccommodationRequests(bool due)
+    {
+        var (session, enrollment) = await StoreASessionAsync();
+        await using (var context = _store.OpenSession())
+        {
+            var repository = new EnrollmentRepository(context);
+            var asking = (await repository.GetByIdAsync(enrollment.Id))!;
+            Accommodations.Ask(session, asking).ShouldBeSuccess();
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        var dispatcher = new CompletionDispatcher();
+        await using (var context = _store.OpenSession(new DomainEventInterceptor(dispatcher)))
+        {
+            dispatcher.Enrollments = new EnrollmentRepository(context);
+            await new AttendanceSettlement(new TrainingSessionRepository(context), dispatcher.Enrollments,
+                    new AttendanceSheetRepository(context), new SchedulingUnitOfWork(context),
+                    new FixedClock(due ? Presumable : Presumable.AddMinutes(-1)))
+                .SettleDueAsync(50);
+        }
+
+        (await ReadSessionAsync(session.Id))!.Status.Should()
+            .Be(due ? TrainingSessionStatus.Completed : TrainingSessionStatus.Published);
+        await using var read = _store.OpenSession();
+        var stored = (await new EnrollmentRepository(read).GetByIdAsync(enrollment.Id))!;
+        stored.Status.Should().Be(EnrollmentStatus.Confirmed);
+        (stored.AccommodationRequest is null).Should().Be(due);
     }
 
     /// <summary>
@@ -336,6 +377,21 @@ public sealed class AttendanceSettlementTests : IAsyncLifetime
         await using var context = _store.OpenSession();
 
         return await new TrainingSessionRepository(context).GetByIdAsync(id);
+    }
+
+    // The reaction under test, before the save and over the context being saved, as in the hosts.
+    private sealed class CompletionDispatcher : IDomainEventDispatcher
+    {
+        public EnrollmentRepository Enrollments { get; set; } = null!;
+
+        public async Task DispatchAsync(IReadOnlyCollection<IDomainEvent> domainEvents, CancellationToken cancellationToken = default)
+        {
+            var handler = new DeleteAccommodationRequestsWhenTrainingSessionCompletedDomainEventHandler(Enrollments);
+            foreach (var completed in domainEvents.OfType<TrainingSessionCompletedDomainEvent>())
+            {
+                await handler.Handle(completed, cancellationToken);
+            }
+        }
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

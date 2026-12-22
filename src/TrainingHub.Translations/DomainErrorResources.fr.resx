@@ -386,6 +386,18 @@
     <value>Choisissez une autre présence et vérifiez les données de la demande.</value>
   </data>
   <data name="AttendanceSheet.InvalidAttendanceTime" xml:space="preserve"><value>Vérifiez l’ordre des présences et des pauses pendant le cours, à la minute près. Saisissez seulement les heures déjà observées.</value></data>
+  <data name="Enrollment.UnknownAccommodationNeed" xml:space="preserve">
+    <value>Choisissez vos besoins dans la liste proposée.</value>
+  </data>
+  <data name="Enrollment.NoAccommodationNeed" xml:space="preserve">
+    <value>Choisissez au moins un besoin, ou retirez votre demande.</value>
+  </data>
+  <data name="Enrollment.AccommodationConsentRequired" xml:space="preserve">
+    <value>Vos besoins ne peuvent être partagés qu’avec votre accord.</value>
+  </data>
+  <data name="Enrollment.NothingToAccommodate" xml:space="preserve">
+    <value>Il ne vous reste aucune séance à suivre dans cette session, il n’y a donc plus rien à aménager.</value>
+  </data>
   <data name="Enrollment.ReconfirmationOutdated" xml:space="preserve">
     <value>L’horaire ou l’inscription a changé. Consultez votre inscription.</value>
   </data>

@@ -91,6 +91,23 @@ public interface IEnrollmentApplicationService
     /// <returns>Success, also when nothing was left to give back, or why it was refused.</returns>
     Task<Result> ReturnFromBreakAsync(Guid enrollmentId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Shares the caller's practical needs for a session, in place of any they shared before (ADR 0202).
+    /// </summary>
+    /// <param name="enrollmentId">The caller's enrollment.</param>
+    /// <param name="request">The needs chosen, and the consent.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>Success, or why it was refused; somebody else's enrollment is not found.</returns>
+    Task<Result> RequestAccommodationsAsync(Guid enrollmentId, AccommodationsRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes the practical needs the caller shared for a session (ADR 0202).
+    /// </summary>
+    /// <param name="enrollmentId">The caller's enrollment.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>Success, also when nothing was shared; somebody else's enrollment is not found.</returns>
+    Task<Result> DeleteAccommodationRequestAsync(Guid enrollmentId, CancellationToken cancellationToken = default);
+
     /// <summary>Permanently leaves an ongoing session.</summary>
     Task<Result> LeaveAsync(Guid enrollmentId, CancellationToken cancellationToken = default);
 
@@ -256,6 +273,35 @@ public sealed class EnrollmentApplicationService(
             enrollmentId,
             UserId.Create(currentUserService.UserId),
             timeProvider.GetUtcNow(),
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> RequestAccommodationsAsync(
+        Guid enrollmentId, AccommodationsRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return EnrollmentChange.RequestAccommodationsAsync(
+            trainingSessionRepository,
+            enrollmentRepository,
+            unitOfWork,
+            accounts,
+            enrollmentId,
+            request.Needs,
+            request.Consent,
+            UserId.Create(currentUserService.UserId),
+            timeProvider.GetUtcNow(),
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<Result> DeleteAccommodationRequestAsync(Guid enrollmentId, CancellationToken cancellationToken = default)
+        => EnrollmentChange.DeleteAccommodationRequestAsync(
+            trainingSessionRepository,
+            enrollmentRepository,
+            unitOfWork,
+            enrollmentId,
+            UserId.Create(currentUserService.UserId),
             cancellationToken);
 
     /// <inheritdoc />

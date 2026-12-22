@@ -64,6 +64,9 @@ stacks are compared at equal business scope.
   It also keeps the breaks the participant asked for (`ParticipationBreak`): the occurrences they
   miss with the trainer's approval, without giving up a seat
   ([ADR 0199](../../../../docs/adr/0199-keep-the-seat-of-a-participant-on-break.md)).
+  It also holds the practical needs its participant agrees to share (`AccommodationRequest`), and
+  deletes them when it ends
+  ([ADR 0202](../../../../docs/adr/0202-keep-a-participants-practical-needs-on-their-enrollment-alone.md)).
 - **`EnrollmentDomainService`**, the one path by which a seat is taken, changed for an occurrence or given back: it changes the
   session's seats and the enrollment as one, because the invariant between them — the seats a
   session counts are its active enrollments — belongs to neither. The use case saves both in one

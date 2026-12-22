@@ -660,6 +660,9 @@
   <data name="OccurrenceVenueChangedEnrollment" xml:space="preserve">
     <value>Ваша запись, ваше место и остальные занятия остаются без изменений.</value>
   </data>
+  <data name="OccurrenceVenueChangedRequestsToCheck" xml:space="preserve">
+    <value>До этого изменения участники попросили об особых условиях. Войдите в TrainingHub и проверьте, подходит ли им новое место.</value>
+  </data>
   <data name="OccurrenceVenueChangedForItsTrainerCalendar" xml:space="preserve">
     <value>Участники, которых ждут в аудитории, предупреждены. Остальные ваши занятия пройдут там же, где и раньше.</value>
   </data>

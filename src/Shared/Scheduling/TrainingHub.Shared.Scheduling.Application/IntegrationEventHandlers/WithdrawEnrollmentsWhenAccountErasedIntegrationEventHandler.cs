@@ -15,7 +15,7 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// <see cref="EnrollmentDomainService"/> like any withdrawal, so the session counts the seat as
 /// free again. An enrollment in a session already under way, or one the session no longer offers,
 /// is left as it is: it is history, and it names an account nobody can read a name from any more
-/// (ADR 0127).
+/// (ADR 0127). The practical needs it held are not history, and are deleted from both (ADR 0202).
 /// </para>
 /// <para>
 /// A reaction of Scheduling's own aggregates, committed in Scheduling's unit of work once the
@@ -58,17 +58,19 @@ public sealed class WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler(
 
         foreach (var enrollment in enrollments)
         {
+            // Practical needs go with the account from every enrollment, whatever its session has
+            // become. Always rewritten, so a request saved meanwhile loses on the version (ADR 0202).
+            enrollment.DeleteAccommodationRequest().Switch(
+                () => enrollmentRepository.Update(enrollment),
+                _ => throw new InvalidOperationException("The accommodation request outlived the erased account."));
+
             var session = await sessionRepository.GetPublishedAsync(enrollment.TrainingSessionId, cancellationToken);
 
             // A refusal here is a session under way: that seat is history, not a seat to give back.
             if (session is not null)
             {
                 EnrollmentDomainService.WithdrawTheErasedAccount(session, enrollment, now).Switch(
-                    () =>
-                    {
-                        sessionRepository.Update(session);
-                        enrollmentRepository.Update(enrollment);
-                    },
+                    () => sessionRepository.Update(session),
                     _ => CloseTheRequest(session, enrollment, now));
             }
         }

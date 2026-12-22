@@ -20,6 +20,7 @@ may justify preserving evidence while the entry has already stopped influencing 
 | Observations, evaluations, all revisions, comments and conduct motives | 12 calendar months | Scheduled end of the occurrence, or the interruption time if it ended early. |
 | Refusal motive and explanation (#244) | 12 calendar months | Time of refusal. |
 | The enrollment's link to the participant's account, its discipline details and its prerequisites declaration (ENR-93) | 24 calendar months, then 31 days | The enrollment's own end, as for its details. |
+| Practical accommodations asked for, and the consent that covers them (#362) | Until the request is withdrawn, or the enrollment or the session ends, whichever comes first. No window follows. | Not applicable. |
 | Contribution to a negative record (#247) | 12 calendar months at most | Same starting point as the source evaluation, exclusion or refusal. |
 
 For a rescheduled occurrence use its updated scheduled end (ATT-20). Only a recorded
@@ -59,6 +60,7 @@ including a refusal on hold. The enrollment remains searchable for 24 months. Th
 |---|---|
 | Identity and Scheduling | Erasure removes the account name. Scheduling withdraws confirmed seats in published sessions that have yet to start. It retains the enrollment, including the participant ID, agreed price, agreed title, prerequisites declaration, seat changes and declined occurrences. The ID links records across sessions until cleanup unlinks each enrollment, 31 days after its operational window (ENR-20, ERA-05–07, RET-04). |
 | Attendance sheets | `ReviewsDocument` stores the enrollment and participant IDs, requested and original marks, submission time, appeal flag, reviewer ID, decision and review time in `Reviews` (ATT-31). `AttendanceEntriesDocument` stores enrollment IDs, marks, correction history and private observations in `Entries`. `EvaluationsDocument` stores every revision, including scores, comments and conduct motives, in `Evaluations`. Free text may identify people. Removing an enrollment alone leaves those JSON records in place (ATT-05, ATT-27, EVA-01–05). |
+| Accommodation requests | `AccommodationRequestDocument` stores the needs and the consent instant in `Enrollment.AccommodationRequest`. The column is emptied, never flagged, when the request, the enrollment or the session ends, and when the account is erased (ENR-88). No other table, message or log holds a need. |
 | Refusals | The 12-month cleanup removes the motive and explanation outside held sessions. The status survives the 24-month visibility window to enforce the same-session ban and preserve refund evidence (ENR-35–37, FIN-23). |
 | Delivery and operations | An erasure message carries the account ID and email. By default the outbox sweeps delivered messages after 14 days. Pending and poison messages require separate review. API file logging defaults to 31 retained files (ERA-07, `OutboxOptions`, `ApiLoggingOptions`). |
 
@@ -72,6 +74,45 @@ still see the seat on the session roster (ENR-20). A row without an account name
 the entire case, including reprimands, the explanation, the signature record and the
 amount due. The 24-month enrollment limit also applies to both reads. The separate
 12-month limit on the neutral history entry and alert remains in force (ENR-39).
+
+## Practical accommodations
+
+This review is an engineering analysis of what the platform does (ENR-85 to ENR-89, ADR 0202). It is
+not legal advice, and nobody qualified has approved it. The open points are OPEN-63.
+
+**What the data can reveal.** The list names arrangements, never a cause. A need such as step-free
+access can still suggest something about somebody's health. Treat it as data that may fall under
+Article 9 of the GDPR, although no field asks for health data.
+
+| Question | What the platform does |
+|---|---|
+| What is collected? | One to five choices from a closed list, and when the participant agreed. No free text, diagnosis or document. A body with any other member is refused, and a refusal never repeats what was sent. |
+| For what purpose? | Preparing the classes of that session. Nothing sorts, counts or filters participants by need, and no need affects admission, attendance, evaluation or price. |
+| On what agreement? | An explicit consent, asked for each time the choices change, beside a text that says what is shared, with whom and until when. A participant can enroll and attend without asking for anything. |
+| Who reads it? | The participant, the responsible trainer, a replacement trainer for the classes they teach, and the administration. Reading stops when the class is over, and a class the participant misses on break shows nothing (ENR-87). |
+| Where else does it go? | Nowhere. No event, outbox message, email, text message, log, trace, roster, attendance sheet, history or audit entry holds a need. The answers that carry one are sent with `Cache-Control: no-store`. |
+| How is it withdrawn? | From My enrollments, in two steps, without a reason. The seat is kept. |
+| When is it deleted? | On withdrawal, when the enrollment ends, when the session is completed or canceled, and when the account is erased. It is removed from the row, with its consent. |
+
+What remains to be known or decided:
+
+- **A completed session comes a little later than its last class.** The worker completes it once each
+  class has an outcome, at most seven days after the last one unless a class still awaits a date.
+  Until then the request is stored, and only its participant can read it.
+- **A session that awaits a date for a long time keeps its requests**, since they still serve. The
+  administration is alerted after three weeks (NOT-38).
+- **An erased account's request goes with the outbox.** The worker deletes it moments after the
+  erasure commits. In between, an organizer could read the needs without a name.
+- **An organizer can write down what they read.** The platform cannot take back a note or a screenshot,
+  and an observation on the attendance sheet accepts free text (ATT-27). Tell trainers not to copy a
+  need there.
+- **A backup keeps what it held.** Withdrawal cannot reach it. Restoring one must be followed by
+  deleting the requests of ended enrollments and sessions, and those of erased accounts, before
+  anybody has access.
+- **A development log can hold a need.** In the Development environment EF Core writes parameter
+  values. Everywhere else it masks them. Never point a development host at real participants.
+- **The proof of a consent goes with the request.** Keeping it longer would keep a trace that
+  somebody had asked.
 
 ## What happens at expiry
 

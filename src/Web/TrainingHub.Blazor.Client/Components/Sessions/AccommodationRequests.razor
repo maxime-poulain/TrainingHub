@@ -1,0 +1,119 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<SessionResources> L
+@inject IStringLocalizer<EnrollmentResources> Needs
+@inject IStringLocalizer<CommonResources> Common
+
+@* What participants asked to have arranged, for whoever organizes or teaches the classes it is for
+   (ADR 0202). Closed until asked for, so nobody's need is on a screen opened for something else. *@
+<MudStack Spacing="2" Class="th-accommodations">
+    <MudButton Class="align-self-start th-accommodations-toggle" Color="Color.Primary"
+               aria-expanded="@(_open ? "true" : "false")" Disabled="_busy" OnClick="ToggleAsync">
+        @L["AccommodationRequests"]
+    </MudButton>
+    @if (_open)
+    {
+        @if (_busy)
+        {
+            <MudProgressLinear Indeterminate="true" Class="th-accommodations-loading" aria-label="@L["AccommodationRequests"]" />
+        }
+        else if (_page is null)
+        {
+            <MudAlert Severity="Severity.Error" Class="th-accommodations-error">@L["AccommodationRequestsLoadFailed"]</MudAlert>
+            <MudButton Class="align-self-start th-accommodations-retry" OnClick="@(() => LoadAsync(1))">@Common["Retry"]</MudButton>
+        }
+        else if (_page.Items.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="th-accommodations-empty">@L["NoAccommodationRequest"]</MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2">@L["AccommodationRequestsHint"]</MudText>
+            @foreach (var request in _page.Items)
+            {
+                <MudStack Spacing="1" @key="request.EnrollmentId" Class="th-accommodation-request">
+                    <MudText Typo="Typo.subtitle1" Class="th-accommodation-participant">@NameOf(request)</MudText>
+                    <MudText Class="th-accommodation-needs">@AccommodationNeeds.Line(request.Needs, Needs)</MudText>
+                    <MudText Typo="Typo.caption" Class="th-accommodation-since">
+                        @L["AccommodationRequestedOn", SessionTimes.Day(request.RequestedAt), SessionTimes.Time(request.RequestedAt)]
+                    </MudText>
+                    @foreach (var day in request.Classes)
+                    {
+                        <MudText Typo="Typo.body2" Class="th-accommodation-class">@ClassLine(day)</MudText>
+                        @if (day.PlaceChanged)
+                        {
+                            <MudText Typo="Typo.body2" Color="Color.Warning" Class="th-accommodation-moved">@L["AccommodationPlaceChanged"]</MudText>
+                        }
+                    }
+                </MudStack>
+            }
+            @if (_page.TotalPages > 1)
+            {
+                <MudPagination Count="_page.TotalPages" Selected="_page.Page" SelectedChanged="LoadAsync" Class="th-accommodations-pages" />
+            }
+        }
+    }
+</MudStack>
+
+@code {
+    private bool _open;
+    private bool _busy;
+    private PagedHttpResponseOfAccommodationRequestHttpResponse? _page;
+
+    /// <summary>Reads one page, through the trainer's endpoint or the administration's.</summary>
+    [Parameter, EditorRequired]
+    public Func<int, Task<PagedHttpResponseOfAccommodationRequestHttpResponse>> Read { get; set; } = null!;
+
+    private string NameOf(AccommodationRequestHttpResponse request) =>
+        string.IsNullOrWhiteSpace(request.Firstname) && string.IsNullOrWhiteSpace(request.Lastname)
+            ? L["UnnamedParticipant"]
+            : $"{request.Firstname} {request.Lastname}".Trim();
+
+    private string ClassLine(AccommodatedOccurrenceHttpResponse day)
+    {
+        var seat = day.Seat == "Remote" ? L["ModeRemote"] : L["ModeOnsite"];
+
+        return day.AwaitsNewDate
+            ? L["AccommodationClassWithoutDate", SessionTimes.Day(day.StartsAt), seat]
+            : L["AccommodationClass", SessionTimes.Day(day.StartsAt), SessionTimes.Time(day.StartsAt), SessionTimes.Time(day.EndsAt), seat];
+    }
+
+    private async Task ToggleAsync()
+    {
+        _open = !_open;
+        _page = null;
+        if (_open)
+        {
+            await LoadAsync(1);
+        }
+    }
+
+    private async Task LoadAsync(int page)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _page = null;
+        try
+        {
+            _page = await Read(page);
+            if (_page.Items.Count == 0 && _page.TotalPages > 0 && _page.TotalPages < page)
+            {
+                // Requests are deleted as they stop being needed, so the last page may be gone.
+                _page = await Read(_page.TotalPages);
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            _page = null;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

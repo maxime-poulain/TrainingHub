@@ -1,4 +1,6 @@
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Reviews;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.DeleteAccommodations;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.RequestAccommodations;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.PersonalCalendars.GetByCurrentMember;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectTime;
@@ -8,6 +10,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetPre
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetWaitingEntry;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.LeaveWaitingList;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.JoinWaitingList;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.GetAccommodations;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Replacements;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
@@ -1023,4 +1026,19 @@ public static class HttpToApplicationMappings
 
         return new DecideParticipationBreakCommand(trainingSessionId, enrollmentId, request.RequestedAt, request.Approved);
     }
+
+    /// <summary>Build the command that shares the caller's practical needs.</summary>
+    public static RequestAccommodationsCommand ToCommand(this RequestAccommodationsHttpRequest request, Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new RequestAccommodationsCommand(enrollmentId, request.Needs, request.Consent);
+    }
+
+    /// <summary>Build the command that deletes them.</summary>
+    public static DeleteAccommodationRequestCommand ToDeleteAccommodationRequestCommand(Guid enrollmentId) => new(enrollmentId);
+
+    /// <summary>Scope is fixed by the authorized endpoint.</summary>
+    public static GetAccommodationRequestsBySessionQuery ToAccommodationRequestsQuery(
+        this PaginationHttpRequest? pagination, Guid trainingSessionId, bool administration)
+        => new(trainingSessionId, administration, pagination.ToPageRequest());
 }

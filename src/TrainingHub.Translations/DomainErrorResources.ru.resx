@@ -386,6 +386,18 @@
     <value>Выберите другую отметку и проверьте данные обращения.</value>
   </data>
   <data name="AttendanceSheet.InvalidAttendanceTime" xml:space="preserve"><value>Проверьте порядок визитов и перерывов в пределах занятия с точностью до минуты. Укажите только уже известное время.</value></data>
+  <data name="Enrollment.UnknownAccommodationNeed" xml:space="preserve">
+    <value>Выберите, что вам нужно, из предложенного списка.</value>
+  </data>
+  <data name="Enrollment.NoAccommodationNeed" xml:space="preserve">
+    <value>Выберите хотя бы один пункт или отзовите просьбу.</value>
+  </data>
+  <data name="Enrollment.AccommodationConsentRequired" xml:space="preserve">
+    <value>Мы можем передать вашу просьбу только с вашего согласия.</value>
+  </data>
+  <data name="Enrollment.NothingToAccommodate" xml:space="preserve">
+    <value>У вас не осталось занятий в этой сессии, поэтому готовить уже нечего.</value>
+  </data>
   <data name="Enrollment.ReconfirmationOutdated" xml:space="preserve">
     <value>Расписание или запись изменились. Проверьте свою запись.</value>
   </data>

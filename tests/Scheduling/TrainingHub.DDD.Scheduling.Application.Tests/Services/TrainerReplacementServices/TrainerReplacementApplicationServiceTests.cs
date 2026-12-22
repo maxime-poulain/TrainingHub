@@ -1,8 +1,12 @@
+using Moq;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainerReplacementServices;
+using TrainingHub.Shared;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Replacements;
+using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Repositories;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
@@ -35,5 +39,7 @@ public sealed class TrainerReplacementApplicationServiceTests : TrainerReplaceme
     protected override Task<PagedResult<ReplacementSessionDto>> ReadAsync(SchedulingDbContext context, bool administration)
         => Service(context).GetAsync(administration, new PageRequest(), CancellationToken.None);
 
-    private TrainerReplacementApplicationService Service(SchedulingDbContext context) => new(Change(context), Cancellation(context), Venue(context), Read(context));
+    private TrainerReplacementApplicationService Service(SchedulingDbContext context) => new(
+        Change(context), Cancellation(context), Venue(context), Read(context), new TrainingSessionRepository(context),
+        new EnrollmentRepository(context), Mock.Of<ICurrentUserService>(), new RosterAccounts(), TimeProvider.System);
 }

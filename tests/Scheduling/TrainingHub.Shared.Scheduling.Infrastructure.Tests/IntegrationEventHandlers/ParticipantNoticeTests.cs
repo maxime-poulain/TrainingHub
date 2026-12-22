@@ -232,10 +232,14 @@ public sealed class ParticipantNoticeTests
 
     /// <summary>
     /// NOT-30. A move reaches each participant expected in the room, with their own journey, and both
-    /// trainers; once a later move replaced it, or the class started, nobody is written to.
+    /// trainers; once a later move replaced it, or the class started, nobody is written to. Only a
+    /// trainer with accommodation requests to check again is told to look (NOT-45).
     /// </summary>
-    [Fact]
-    public async Task AMovedClass_IsToldToItsOnsiteParticipantsAndToBothTrainers()
+    /// <param name="requestsToCheck">Whether the assigned trainer has requests to check.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AMovedClass_IsToldToItsOnsiteParticipantsAndToBothTrainers(bool requestsToCheck)
     {
         var member = Guid.CreateVersion7();
         var fact = new TrainingOccurrenceVenueChangedIntegrationEvent(_sessionId, Guid.CreateVersion7(), Guid.CreateVersion7(),
@@ -252,7 +256,10 @@ public sealed class ParticipantNoticeTests
                 _sessionId, fact.TrainingOccurrenceId, fact.ChangedAt, CancellationToken.None))
             .ReturnsAsync(new VenueChangeRecipientsDto(moved, true,
                 [new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr") { AccountId = member }]))
-            .ReturnsAsync(new VenueChangeRecipientsDto(moved, true, []))
+            .ReturnsAsync(new VenueChangeRecipientsDto(moved, true, [])
+            {
+                TrainersWithRequestsToCheck = [requestsToCheck ? fact.AssignedTrainerId : fact.TrainerId]
+            })
             .ReturnsAsync((VenueChangeRecipientsDto?)null)
             .ReturnsAsync((VenueChangeRecipientsDto?)null);
         _accounts.Setup(query => query.GetOverlappingCommitmentsAsync(_sessionId, fact.TrainingOccurrenceId,
@@ -260,7 +267,7 @@ public sealed class ParticipantNoticeTests
             .ReturnsAsync(new OverlappingCommitmentsDto([], []) { Travel = new Dictionary<Guid, string> { [member] = "15 min" } });
         _composer.Setup(composer => composer.OccurrenceVenueChanged("fr", "Ada Lovelace", "C#", moved, true, "15 min"))
             .Returns(new Notification("subject", "body"));
-        _composer.Setup(composer => composer.OccurrenceVenueChangedForItsTrainer("ru", "Grace Hopper", "C#", moved))
+        _composer.Setup(composer => composer.OccurrenceVenueChangedForItsTrainer("ru", "Grace Hopper", "C#", moved, requestsToCheck))
             .Returns(new Notification("trainer", "elsewhere"));
 
         for (var delivery = 0; delivery < 2; delivery++)

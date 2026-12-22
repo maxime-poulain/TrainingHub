@@ -3,6 +3,7 @@ using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Factories;
+using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -574,6 +575,22 @@ public static class OwnTrainingSessionChange
         return session is not null && ((occurrenceId is null && session.TrainerId == trainerId)
             || session.Occurrences.Any(item => (occurrenceId is null || item.Id.Value == occurrenceId)
                 && (item.ReplacementTrainerId ?? session.TrainerId) == trainerId)) ? session : null;
+    }
+
+    /// <summary>
+    /// Finds a session whose accommodation requests the caller may read, or <see langword="null"/>.
+    /// </summary>
+    /// <param name="sessions">Where sessions are found.</param>
+    /// <param name="trainer">The calling trainer, or <see langword="null"/> for the administration.</param>
+    /// <param name="trainingSessionId">The session asked for.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The session, or <see langword="null"/> for anybody who organizes and teaches none of it.</returns>
+    public static async Task<TrainingSession?> FindForAccommodationsAsync(
+        ITrainingSessionRepository sessions, TrainerId? trainer, Guid trainingSessionId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(sessions);
+        var session = await sessions.GetByIdAsync(TrainingSessionId.Create(trainingSessionId), cancellationToken);
+        return AccommodationProjections.MayRead(session, trainer) ? session : null;
     }
 
     private static string NotFound(Guid trainingSessionId) => $"Training session with id `{trainingSessionId}` not found.";

@@ -137,7 +137,7 @@ public sealed class NotificationComposerTests
 
         var hybrid = _sut.OccurrenceVenueChanged(language, Recipient, "Introduction to .NET", moved, true, "15 min");
         var onsite = _sut.OccurrenceVenueChanged(language, Recipient, null, moved, false, null);
-        var trainer = _sut.OccurrenceVenueChangedForItsTrainer(language, Recipient, "Introduction to .NET", moved);
+        var trainer = _sut.OccurrenceVenueChangedForItsTrainer(language, Recipient, "Introduction to .NET", moved, false);
         var enrolled = _sut.EnrollmentConfirmed(language, Recipient, new SeatNotice("C#", startsAt, "Onsite", 3, 12), null, [moved]);
 
         foreach (var notice in new[] { hybrid, onsite, trainer })
@@ -151,6 +151,34 @@ public sealed class NotificationComposerTests
         hybrid.Body.Should().Contain("15 min").And.Contain("Introduction to .NET");
         onsite.Body.Length.Should().BeLessThan(hybrid.Body.Length);
         enrolled.Body.Should().Contain("Rue Haute 3").And.Contain(brussels.ToString("D", culture));
+    }
+
+    /// <summary>NOT-45, NOT-46. A trainer with requests to check is told where to look, and no need is named.</summary>
+    /// <param name="language">The trainer's language.</param>
+    /// <param name="attention">The start of the sentence.</param>
+    /// <param name="needs">The needs a participant may choose, in words.</param>
+    [Theory]
+    [InlineData("en", "Participants asked for accommodations before this change.",
+        new[] { "step-free", "seating", "captions", "large print", "breaks" })]
+    [InlineData("fr", "Des participants avaient demandé des aménagements avant ce changement.",
+        new[] { "sans marche", "place assise", "sous-titres", "gros caractères", "pauses" })]
+    [InlineData("ru", "До этого изменения участники попросили об особых условиях.",
+        new[] { "без ступенек", "сидения", "субтитры", "шрифт", "перерывы" })]
+    public void AMovedClass_WithRequestsToCheck_SaysSoWithoutNamingANeed(string language, string attention, string[] needs)
+    {
+        var startsAt = new DateTimeOffset(2027, 3, 29, 8, 0, 0, TimeSpan.Zero);
+        var moved = new MovedClassNotice(new NoticeSchedule(startsAt, startsAt.AddHours(3)),
+            new AccessNotice("Annex", "Rue Haute 3", "1000", "Brussels", null, null, null));
+
+        var told = _sut.OccurrenceVenueChangedForItsTrainer(language, Recipient, null, moved, requestsToCheck: true);
+
+        told.Body.Should().Contain(attention);
+        _sut.OccurrenceVenueChangedForItsTrainer(language, Recipient, null, moved, requestsToCheck: false).Body
+            .Should().NotContain(attention);
+        foreach (var need in needs)
+        {
+            told.Body.Should().NotContainEquivalentOf(need);
+        }
     }
 
     /// <summary>Catalog withdrawal leaves enrollment and the session schedule intact.</summary>

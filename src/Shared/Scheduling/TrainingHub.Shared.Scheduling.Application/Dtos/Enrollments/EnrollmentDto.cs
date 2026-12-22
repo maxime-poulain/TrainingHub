@@ -135,6 +135,12 @@ public sealed record EnrollmentDto
     public Guid? RefusedByTrainerId { get; init; }
 
     /// <summary>
+    /// The practical needs the participant shares for this session, for them alone, or
+    /// <see langword="null"/> when they share none.
+    /// </summary>
+    public OwnAccommodationsDto? Accommodations { get; init; }
+
+    /// <summary>
     /// The session the enrollment is for, as its participant reads it; <see langword="null"/> only
     /// on the way, between the read of the enrollment and the read of its session.
     /// </summary>

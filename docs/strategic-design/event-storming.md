@@ -332,6 +332,8 @@ flowchart LR
     M(["👤 Member"]) --> C5["🔵 Enroll in a session"]
     M --> C6["🔵 Withdraw from a session"]
     M --> C9["🔵 Change seat for one occurrence"]
+    M --> C362["🔵 Ask for accommodations or withdraw the request"]
+    C362 --> EN
     C5 --> ES["EnrollmentDomainService"]
     C6 --> ES
     C9 --> ES
@@ -409,6 +411,8 @@ flowchart LR
     AG --> E7["🟠 TrainingSessionCompletedDomainEvent"]
     E7 --> P9["🟣 Write an audit entry"]
     E7 --> P12["🟣 Publish TrainingSessionCompletedIntegrationEvent"]
+    E7 --> P19["🟣 Delete the accommodation requests,<br/>in the same transaction"]
+    P19 --> EN
     P12 --> OB
 
     E1 --> P1["🟣 Publish TrainingSessionCanceledIntegrationEvent"]
@@ -428,9 +432,9 @@ flowchart LR
     classDef invariant fill:#fecaca,stroke:#b91c1c,color:#000
 
     class E1,E2,E3,E4,E5,E6,E7,E8,E9,E10 event
-    class C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,C11,C12,C13,C14 command
+    class C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,C11,C12,C13,C14,C362 command
     class AG,CAL,DS,ES,EN,SH aggregate
-    class P1,P2,P3,P4,P5,P6,P7,P8,P9,P10,P11,P12,P13,P14,P15,P16,P17,P18 policy
+    class P1,P2,P3,P4,P5,P6,P7,P8,P9,P10,P11,P12,P13,P14,P15,P16,P17,P18,P19 policy
     class A,W,M,RW,AW actor
     class CF,AF,OB,NO external
     class INV,INV2,HIST,LEGACY invariant
@@ -695,6 +699,7 @@ the reschedule notice. The reason for the absence stays private.
 | Approve or refuse a break | `Enrollment`, decided by `EnrollmentDomainService` on the session's occurrences | The session's own trainer; the request they read, still pending; to approve, every start unchanged and ahead (ENR-68) | `ParticipationBreakDecidedDomainEvent` | Commit `ParticipationBreakDecidedIntegrationEvent`; the worker tells the participant | `PublishIntegrationEventWhenParticipationBreakDecidedDomainEventHandler` |
 | Return early from a break | `Enrollment`, decided by `EnrollmentDomainService` on the session's occurrences | An approved break; gives back the classes yet to begin, and changes nothing when none is left (ENR-72) | `ParticipantReturnedFromBreakDomainEvent` | Commit `ParticipantReturnedFromBreakIntegrationEvent`; the worker tells the trainer | `PublishIntegrationEventWhenParticipantReturnedFromBreakDomainEventHandler` |
 | Take back a request for a break | `Enrollment`, decided by `EnrollmentDomainService` | Not answered yet; a repeat changes nothing (ENR-72) | *(none)* | — | — |
+| Ask for accommodations, change or withdraw the request | `Enrollment`, read with its `TrainingSession` | A confirmed enrollment with a class left to attend, neither declined nor missed on break, needs from the closed list and an explicit consent (ENR-85, ENR-86). Withdrawing deletes | *(none, deliberately: a fact would say something about one person)* | — | — |
 | Offer a whole-session seat | `TrainingSession` | An onsite seat opens before close or the trainer authorizes a late invitation | `SeatOfferedDomainEvent` | Skip ineligible members and stage the invitation in the same commit | `PublishIntegrationEventWhenSeatOfferedDomainEventHandler` |
 | Refuse an enrollment | `TrainingSession` and `Enrollment` through `EnrollmentDomainService` | The active trainer owns the session, the enrollment is confirmed, the motive is valid and the first occurrence has yet to start | `EnrollmentRefusedDomainEvent` | Give back the seats, preserve the minimum decision and stage the participant notice without the motive | `PublishIntegrationEventWhenEnrollmentRefusedDomainEventHandler` |
 | Withdraw from a session | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | The session neither canceled nor completed, which answers first; a confirmed enrollment; the first occurrence has not started, and one postponed without a new date never did (ENR-10) | `ParticipantWithdrewDomainEvent` | Commit `ParticipantWithdrewIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantWithdrewDomainEventHandler` |
@@ -722,16 +727,17 @@ the reschedule notice. The reason for the absence stays private.
 | Cancel a session | `AttendanceSheet` | An occurrence that has begun keeps its sheet | `TrainingSessionCanceledDomainEvent` | In the cancellation transaction, open missing sheets for all started occurrences and record `Interrupted` on any occurrence cut short (ATT-15, ATT-23). Preserve marks and leave earlier occurrences to the trainer or worker | `OpenSheetsForBegunOccurrencesWhenTrainingSessionCanceledDomainEventHandler` |
 | Presume the occurrences nobody attested *(attendance worker)* | `AttendanceSheet` | An occurrence that ended seven days ago and has no outcome: an open sheet whatever its session's status, and an occurrence nobody opened only in a published session; its marks stay as they were | *(none)* | — | — |
 | Complete a session *(attendance worker)* | `TrainingSession` | Published, and every occurrence has an outcome; from then on it refuses every change, as a canceled session does | `TrainingSessionCompletedDomainEvent` | Log completion and stage the fact for the participant thank-you email | `AuditWhenTrainingSessionCompletedDomainEventHandler`, `PublishIntegrationEventWhenTrainingSessionCompletedDomainEventHandler` |
+| Complete a session *(attendance worker)* | `Enrollment` | — | `TrainingSessionCompletedDomainEvent` | Delete the accommodation requests of its enrollments, in the same save (ENR-88) | `DeleteAccommodationRequestsWhenTrainingSessionCompletedDomainEventHandler` |
 | Reconfirm attendance *(participant)* | `Enrollment` | The current holder and revision in the week before the first class (ENR-59) | — | — | — |
 | Stage an invitation *(reminder worker)* | `Enrollment` | An unanswered current revision within the window (NOT-34) | `EnrollmentReconfirmationDueIntegrationEvent` | — | — |
 | Stage the reminders owed *(reminder worker)* | *(no aggregate: a ledger)* | A confirmed enrollment with an occurrence a day away, recorded once; waived when the confirmation already announced that start | *(none: `TrainingOccurrenceReminderDueIntegrationEvent` is staged directly)* | — | — |
 | Follow up on a missing date *(reminder worker)* | *(no aggregate: a ledger)* | An occurrence still without a date fourteen days after its postponement, then seven days after the reminder; recorded once each (NOT-38) | *(none: `NewDateReminderDueIntegrationEvent` and `NewDateEscalationDueIntegrationEvent` are staged directly)* | — | — |
 
-Scheduling's seventeen domain events are answered by twenty-two handlers. Five act inside the transaction: a
+Scheduling's seventeen domain events are answered by twenty-three handlers. Six act inside the transaction: a
 canceled session ends its enrollments, and opens the sheets of the occurrences it held, in the save that
 canceled it (ADR 0135, ADR 0149), a rescheduled occurrence takes its sheet along (ADR 0150), and a completed
-session is logged. An uncovered start releases its calendar commitment. The others each
-commit an integration event to Scheduling's own outbox (ADR 0132). Reminders (ADR 0140)
+session is logged and loses its accommodation requests (ADR 0202). An uncovered start releases its calendar
+commitment. The others each commit an integration event to Scheduling's own outbox (ADR 0132). Reminders (ADR 0140)
 and confirmations that a session continues (NOT-12) go directly to that outbox
 without a domain event.
 
@@ -872,9 +878,11 @@ never states in one place:
    other.
 2. **Every reaction is a side effect the domain must not know about.** Outbox rows, audit entries,
    the emails and index updates the worker delivers — none of them is a business rule, and none of
-   them lives in an aggregate. Three reactions are the exception, and they stay in the domain: a
+   them lives in an aggregate. Four reactions are the exception, and they stay in the domain: a
    canceled session ends its enrollments through `EnrollmentDomainService`, and opens the sheet of
-   each occurrence it held through `AttendanceSheet.Open`, and a rescheduled occurrence moves its sheet through
-   `AttendanceSheet.Reschedule`, all inside the transaction (ADR 0135, ADR 0149, ADR 0150).
+   each occurrence it held through `AttendanceSheet.Open`, a rescheduled occurrence moves its sheet through
+   `AttendanceSheet.Reschedule`, and a completed session deletes the accommodation requests of its
+   participants through `Enrollment.DeleteAccommodationRequest`, all inside the transaction
+   (ADR 0135, ADR 0149, ADR 0150, ADR 0202).
 3. **The events were designed for their policies.** Carrying the old *and* the new value looks like
    redundancy until you see the two policies that would be impossible without it.

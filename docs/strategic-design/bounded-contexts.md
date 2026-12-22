@@ -161,7 +161,7 @@ holds a `Trainer` instance.
 | **Trainer** | Everything in this context, and only to their own data | Implemented — `ICurrentUserService.TrainerId` |
 | **Visitor** | Browse the public catalog, write to a trainer through it, register, then sign in | Implemented — the reading needs no account (ADR 0062, ADR 0070, ADR 0082) |
 | **Member** | Become a trainer, once, with a name and a contact address | Implemented — `POST /Auth/become-trainer`, which writes the catalog and nothing else (ADR 0126) |
-| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks and attendance times, review attendance challenges, absence justification requests and disputed teaching minutes, exclude a participant and correct an exclusion, arrange temporary teaching cover, hold one occurrence elsewhere or cancel it | Implemented — thirty endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
+| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks and attendance times, review attendance challenges, absence justification requests and disputed teaching minutes, exclude a participant and correct an exclusion, arrange temporary teaching cover, read the practical needs shared for a session, hold one occurrence elsewhere or cancel it | Implemented — thirty-one endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
 
 The administrator's row has said three different things in three commits, and the sequence is the point. It
 began by saying the permission was absent — no role was ever granted, so the rules it named could
@@ -571,6 +571,9 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **BreakOccurrence** | One occurrence named in a break | The occurrence and the start the participant was shown; one that moved since makes the request stale |
 | **BreakDecision** | The trainer's answer to a request for a break | Who answered, when and whether they approved; never before the request |
 | **ParticipationBreakStatus** | Where a break stands at an instant | `Requested`, `Lapsed`, `Retracted`, `Refused`, `Approved` or `Ended`; derived from the break and the occurrences yet to begin, never stored |
+| **AccommodationRequest** | The practical needs a participant shares in order to attend, on their enrollment alone | At least one need, each once, never without a consent; replaced whole, and deleted when the enrollment or the session ends; no event carries it ([ADR 0202](../adr/0202-keep-a-participants-practical-needs-on-their-enrollment-alone.md)) |
+| **AccommodationNeed** | One thing to arrange for a participant, never why | One of five values. A refusal does not repeat what was sent |
+| **AccommodationConsent** | The participant's agreement to share their needs | Exists only once given, with its instant |
 | **LostTeaching** | The occurrences one participant was promised and no longer has | Those canceled since they enrolled and those they declined, each counted once; owed at the end by duration |
 | **ConductMotive** | The trainer's confidential reason for refusing a seat | One of seven values. Only Other requires a trimmed explanation of 1–500 characters. Evaluations use the same list. |
 | **Reprimand** | A formal warning for a single incident during the enrollment | Records the severity, decision maker and time. The decision to exclude remains separate. |
@@ -856,6 +859,8 @@ Every one of them exists twice, once per application style.
 | Decline one moved occurrence | Participant | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction. The start answered must be the present one. The enrollment and its other seats go on (ENR-64). |
 | Cancel one occurrence, or hold it elsewhere | Trainer or administrator | `TrainingSession` and the calendar of whoever teaches it, through `TrainingSessionPlanningDomainService`. The slot confirmed must be the present one (CAN-07, SES-29). |
 | Withdraw from a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
+| Ask for accommodations, change or withdraw the request | Participant | `Enrollment`, once its session is known to have a class left that they attend. Withdrawing deletes the request (ENR-85, ENR-86). |
+| Read the accommodation requests of a session | Responsible trainer, replacement or administrator | `Enrollment`, for the classes the caller must act on, without those missed on break. A replacement reads those they teach alone (ENR-87). |
 | Reconfirm attendance | Participant | `EnrollmentDomainService` checks the current first class revision and the response window. The enrollment keeps the reply (ENR-59). |
 | Leave a session in progress | Participant | `EnrollmentDomainService` ends the enrollment and releases only remaining places. Started classes keep their attendance and evaluations (ENR-58). |
 | Read one own enrollment, or a page of them | Member | `Enrollment`, with the title it keeps and its session, whose training's present title, place on the offer and withholding are asked of the Catalog through `ITrainingTitleQuery` and `ITrainingOfferQuery` (ENR-50) |
@@ -884,7 +889,7 @@ a draft. Both outcomes preserve enrollment history
 
 And one reaction to a fact no context owns: `AccountErased` gives back the account's seats in the
 sessions that have not begun, through `EnrollmentDomainService`, and keeps its enrollments as
-history.
+history, without the accommodation requests they held (ENR-88).
 
 Each host periodically settles published sessions still awaiting a verdict after enrollment
 closes. Cancellation below the minimum releases the trainer's hours
@@ -903,7 +908,9 @@ It completes each published session whose every occurrence has an outcome. Compl
 `TrainingSessionCompletedDomainEvent`. Scheduling logs the transition and stages the session ID
 in its outbox. Notification thanks confirmed participants in their language. A thank-you
 says nothing about individual attendance or the outcome of an occurrence (NOT-29,
-[ADR 0180](../adr/0180-thank-participants-when-a-session-completes.md)).
+[ADR 0180](../adr/0180-thank-participants-when-a-session-completes.md)). The save that completes the
+session also deletes the accommodation requests of its participants
+([ADR 0202](../adr/0202-keep-a-participants-practical-needs-on-their-enrollment-alone.md)).
 
 **Teaching choices (NOT-33).** The trainer who teaches the occurrence, including a
 replacement, can adapt the methods, technologies and modules without prior approval.

@@ -12,7 +12,8 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// </summary>
 /// <remarks>
 /// The administration may have decided it, and the fact does not say who did, so the responsible
-/// trainer is always told, as they are of a cancellation.
+/// trainer is always told, as they are of a cancellation. A participant's accommodation request
+/// is only said to need checking: what it asks for, and for whom, is read on the site (ADR 0202).
 /// </remarks>
 public sealed class NotifyTrainersWhenTrainingOccurrenceVenueChangedIntegrationEventHandler(
     IParticipantAccountQuery participants,
@@ -49,7 +50,8 @@ public sealed class NotifyTrainersWhenTrainingOccurrenceVenueChangedIntegrationE
             }
 
             var notice = composer.OccurrenceVenueChangedForItsTrainer(
-                trainer.Language, $"{trainer.Firstname} {trainer.Lastname}", title, moved.Class);
+                trainer.Language, $"{trainer.Firstname} {trainer.Lastname}", title, moved.Class,
+                moved.TrainersWithRequestsToCheck.Contains(trainerId));
             await emailSender.SendAsync(new EmailMessage(trainer.EmailAddress, notice.Subject, notice.Body), cancellationToken);
         }
     }

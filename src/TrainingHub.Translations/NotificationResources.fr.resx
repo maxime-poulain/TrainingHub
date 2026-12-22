@@ -660,6 +660,9 @@
   <data name="OccurrenceVenueChangedEnrollment" xml:space="preserve">
     <value>Votre inscription, votre place et vos autres séances restent inchangées.</value>
   </data>
+  <data name="OccurrenceVenueChangedRequestsToCheck" xml:space="preserve">
+    <value>Des participants avaient demandé des aménagements avant ce changement. Connectez-vous à TrainingHub pour vérifier que le nouveau lieu leur convient toujours.</value>
+  </data>
   <data name="OccurrenceVenueChangedForItsTrainerCalendar" xml:space="preserve">
     <value>Les participants attendus en salle sont prévenus. Vos autres séances restent où elles sont.</value>
   </data>

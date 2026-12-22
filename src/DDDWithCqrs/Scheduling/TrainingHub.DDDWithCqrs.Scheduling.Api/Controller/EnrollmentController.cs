@@ -89,6 +89,7 @@ public sealed class EnrollmentController(
     /// 400 Bad Request on validation errors.
     /// </returns>
     [HttpGet("{enrollmentId:guid}")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType(typeof(EnrollmentHttpResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -112,6 +113,7 @@ public sealed class EnrollmentController(
     /// 400 Bad Request on a page or a size out of range.
     /// </returns>
     [HttpGet("mine")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType(typeof(PagedHttpResponse<EnrollmentHttpResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedHttpResponse<EnrollmentHttpResponse>>> GetMineAsync(
@@ -529,6 +531,61 @@ public sealed class EnrollmentController(
     {
         var result = await commandDispatcher.DispatchAsync(
             request.ToCommand(enrollmentId, trainingOccurrenceId), cancellationToken);
+        return result.Match<ActionResult>(NoContent, EnrollmentFailure);
+    }
+
+    /// <summary>
+    /// Shares the caller's practical needs for a session, in place of any they shared before.
+    /// </summary>
+    /// <param name="enrollmentId">The enrollment the route names.</param>
+    /// <param name="request">The needs, from a closed list, and the consent that covers them.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 204 No Content once they are shared.
+    /// 400 Bad Request without a need or a consent, on a need that is not offered, or when no class
+    /// is left to attend.
+    /// 404 Not Found when the caller has no such enrollment.
+    /// 409 Conflict when the enrollment no longer holds a seat, or another request changed it first.
+    /// </returns>
+    [HttpPut("{enrollmentId:guid}/accommodations")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> RequestAccommodationsAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromBody] RequestAccommodationsHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await commandDispatcher.DispatchAsync(request.ToCommand(enrollmentId), cancellationToken);
+        return result.Match<ActionResult>(
+            NoContent,
+            errors => errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.NotActive)
+                ? this.Problem(StatusCodes.Status409Conflict, errors)
+                : EnrollmentFailure(errors));
+    }
+
+    /// <summary>
+    /// Deletes the practical needs the caller shared for a session. The enrollment goes on.
+    /// </summary>
+    /// <param name="enrollmentId">The enrollment the route names.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 204 No Content when nothing is shared any longer, also when nothing was.
+    /// 404 Not Found when the caller has no such enrollment.
+    /// 409 Conflict when another request changed the enrollment or its session first.
+    /// </returns>
+    [HttpDelete("{enrollmentId:guid}/accommodations")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> DeleteAccommodationRequestAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await commandDispatcher.DispatchAsync(
+            HttpToApplicationMappings.ToDeleteAccommodationRequestCommand(enrollmentId), cancellationToken);
         return result.Match<ActionResult>(NoContent, EnrollmentFailure);
     }
 }

@@ -47,6 +47,15 @@ public sealed class ReplacementSlotHttpResponse
     /// <summary>The seats taken in its room, for the same callers.</summary>
     public required int OnsiteSeatsTaken { get; init; }
 
+    /// <summary>
+    /// How many participants asked for accommodations for this class, for the same callers. The
+    /// requests themselves have their own endpoint.
+    /// </summary>
+    public required int AccommodationRequests { get; init; }
+
+    /// <summary>How many of them come to a room that changed after they asked.</summary>
+    public required int AccommodationsToCheck { get; init; }
+
     /// <summary>The places it was moved to, oldest first, for its organizers alone.</summary>
     public required List<VenueChangeHttpResponse> VenueChanges { get; init; }
 

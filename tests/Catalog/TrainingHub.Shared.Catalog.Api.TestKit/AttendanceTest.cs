@@ -703,6 +703,104 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     }
 
     /// <summary>
+    /// AC-ENR-65 to AC-ENR-69. A member shares needs from the closed list with their consent, and the
+    /// organizers alone read them. A move of the class says there is something to check, and a
+    /// withdrawn request is gone for everybody.
+    /// </summary>
+    [Fact]
+    public async Task AccommodationRequest_IsSharedWithTheOrganizersAlone_UntilWithdrawn()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(weeklyRepeats: 1);
+        var route = $"/Enrollment/{enrollmentId}/accommodations";
+        var forTrainer = $"/TrainerReplacement/{sessionId}/accommodations";
+        var forCenter = $"/Administration/replacements/{sessionId}/accommodations";
+        var next = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}")).GetProperty("occurrences")[1];
+        (await member.PutAsJsonAsync($"/Enrollment/{enrollmentId}/occurrences/{next.GetProperty("id").GetGuid()}/seat",
+            new { seat = "Onsite" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        await ShouldBeRefusedWithAsync(await member.PutAsJsonAsync(route, new { needs = new[] { "LargePrint" }, consent = false }),
+            HttpStatusCode.BadRequest, "Enrollment.AccommodationConsentRequired");
+        var refused = await member.PutAsJsonAsync(route, new { needs = new[] { "I use a wheelchair" }, consent = true });
+        (await refused.Content.ReadAsStringAsync()).Should().NotContain("wheelchair", "a refusal never repeats what was written");
+        await ShouldBeRefusedWithAsync(refused, HttpStatusCode.BadRequest, "Enrollment.UnknownAccommodationNeed");
+        await ShouldBeRefusedWithAsync(await member.PutAsJsonAsync(route, new { needs = Array.Empty<string>(), consent = true }),
+            HttpStatusCode.BadRequest, "Enrollment.NoAccommodationNeed");
+        (await member.PutAsJsonAsync(route, new { needs = new[] { "LargePrint" }, consent = true, note = "Because." }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest, "there is no field to explain oneself in");
+        var stranger = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        (await stranger.PutAsJsonAsync(route, new { needs = new[] { "LargePrint" }, consent = true }))
+            .StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        (await member.PutAsJsonAsync(route, new { needs = new[] { "ExtraBreaks", "StepFreeAccess" }, consent = true }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        foreach (var item in await BothReadsOfAsync(member, enrollmentId))
+        {
+            item.GetProperty("accommodations").GetProperty("needs").EnumerateArray().Select(need => need.GetString())
+                .Should().Equal("StepFreeAccess", "ExtraBreaks");
+        }
+
+        foreach (var own in new[] { $"/Enrollment/{enrollmentId}", "/Enrollment/mine" })
+        {
+            (await member.GetAsync(own)).Headers.CacheControl!.NoStore.Should().BeTrue("{0} carries the caller's needs", own);
+        }
+
+        var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+        foreach (var (reader, address) in new[] { (trainer, forTrainer), (administrator, forCenter) })
+        {
+            var read = await reader.GetAsync(address);
+            read.Headers.CacheControl!.NoStore.Should().BeTrue();
+            var request = (await read.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("items").EnumerateArray()
+                .Should().ContainSingle().Which;
+            request.GetProperty("enrollmentId").GetGuid().Should().Be(enrollmentId);
+            request.GetProperty("needs").EnumerateArray().Select(need => need.GetString()).Should().Equal("StepFreeAccess", "ExtraBreaks");
+            request.GetProperty("classes").GetArrayLength().Should().Be(2);
+        }
+
+        (await member.GetAsync(forTrainer)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await trainer.GetAsync(forCenter)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var outsider = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        (await outsider.GetAsync(forTrainer)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        foreach (var elsewhere in new[]
+                 {
+                     $"/TrainingSession/{sessionId}/enrollments", $"/TrainingSession/{sessionId}",
+                     "/TrainerReplacement"
+                 })
+        {
+            (await trainer.GetStringAsync(elsewhere)).Should().NotContain("StepFreeAccess", "{0} is not where needs are read", elsewhere);
+        }
+
+        Factory.Clock.Advance(TimeSpan.FromMinutes(1));
+        (await trainer.PostAsJsonAsync("/TrainerReplacement/venue", new
+        {
+            trainingSessionId = sessionId,
+            occurrenceId = next.GetProperty("id").GetGuid(),
+            expectedStart = next.GetProperty("startsAt").GetDateTimeOffset(),
+            place = new { venueName = "The Annex", street = "Rue Haute 5", postalCode = "1000", city = "Brussels" },
+            onsiteCapacity = 20,
+            reason = "Burst pipe."
+        })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.GetFromJsonAsync<JsonElement>(forTrainer)).GetProperty("items")[0].GetProperty("classes").EnumerateArray()
+            .ToDictionary(day => day.GetProperty("occurrenceId").GetGuid(), day => day.GetProperty("placeChanged").GetBoolean())
+            .Should().BeEquivalentTo(new Dictionary<Guid, bool> { [dayId] = false, [next.GetProperty("id").GetGuid()] = true });
+
+        (await stranger.DeleteAsync(route)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await member.DeleteAsync(route)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await member.DeleteAsync(route)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await trainer.GetFromJsonAsync<JsonElement>(forTrainer)).GetProperty("items").GetArrayLength().Should().Be(0);
+        foreach (var item in await BothReadsOfAsync(member, enrollmentId))
+        {
+            (item.TryGetProperty("accommodations", out var left) && left.ValueKind != JsonValueKind.Null).Should().BeFalse();
+        }
+
+        (await member.PostAsync($"/Enrollment/{enrollmentId}/withdraw", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedWithAsync(await member.PutAsJsonAsync(route, new { needs = new[] { "LargePrint" }, consent = true }),
+            HttpStatusCode.Conflict, "Enrollment.NotActive");
+    }
+
+    /// <summary>
     /// AC-ENR-58. The member of a day moved after they enrolled gives that seat back and keeps the
     /// other: the answer names the start they were shown, counts once, and is theirs alone to give.
     /// </summary>

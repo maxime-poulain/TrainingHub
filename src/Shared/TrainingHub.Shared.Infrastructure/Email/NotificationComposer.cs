@@ -112,8 +112,13 @@ public sealed class NotificationComposer(
         ], travel);
 
     /// <inheritdoc />
-    public Notification OccurrenceVenueChangedForItsTrainer(string? language, string recipient, string? title, MovedClassNotice moved)
-        => OfAMovedClass(language, recipient, title, moved, ["OccurrenceVenueChangedForItsTrainerCalendar"], null);
+    public Notification OccurrenceVenueChangedForItsTrainer(
+        string? language, string recipient, string? title, MovedClassNotice moved, bool requestsToCheck)
+        => OfAMovedClass(language, recipient, title, moved,
+        [
+            .. requestsToCheck ? ["OccurrenceVenueChangedRequestsToCheck"] : Array.Empty<string>(),
+            "OccurrenceVenueChangedForItsTrainerCalendar"
+        ], null);
 
     private Notification OfAMovedClass(
         string? language, string recipient, string? title, MovedClassNotice moved, string[] next, string? travel)
