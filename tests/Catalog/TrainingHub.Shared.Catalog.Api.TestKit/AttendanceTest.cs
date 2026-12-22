@@ -921,6 +921,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         participant.GetProperty("enrollmentId").GetGuid().Should().Be(enrollmentId);
         participant.GetProperty("trainingOccurrenceId").GetGuid().Should().Be(occurrenceId);
         participant.GetProperty("seat").GetString().Should().Be("Remote");
+        participant.GetProperty("shortTrip").GetBoolean().Should().BeFalse();
         participant.TryGetProperty("remoteUrl", out _).Should().BeFalse();
         participant.TryGetProperty("address", out _).Should().BeFalse();
         (await member.GetAsync(calendar + "?pageSize=101")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -1345,6 +1346,57 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         updated.GetProperty("attendanceReviews")[0].GetProperty("accepted").GetBoolean().Should().BeTrue();
         updated.GetProperty("statement").GetProperty("occurrences")[0].GetProperty("mark").GetString().Should().Be("Present");
         updated.GetRawText().Should().NotContain(decision.reason);
+    }
+
+    /// <summary>
+    /// A missing mark belongs to the trainer for seven days. Afterwards an accepted request supplies it,
+    /// and nothing else does.
+    /// </summary>
+    [Fact]
+    public async Task PrivateReviewSuppliesAMissingMarkOnlyAfterTheTrainersWindow()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, session, day, enrollment, member) = await ADayWithAParticipantAsync();
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, session, TimeSpan.FromMinutes(25));
+        var sheet = Sheet(session, day);
+        var root = $"/Administration/attendance/occurrences/{day}/enrollments/{enrollment}";
+        const string pending = "/Administration/attendance/reviews";
+        (await trainer.PutAsync(sheet, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PostAsync($"{sheet}/close", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await member.PostAsJsonAsync($"/Enrollment/{enrollment}/occurrences/{day}/review",
+            new { requestedMark = "Present", appeal = false })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var admin = await AuthHelper.SignInAsAdministratorAsync(Factory);
+        var row = (await admin.GetFromJsonAsync<JsonElement>(pending)).GetProperty("items")[0];
+        row.GetProperty("canApprove").GetBoolean().Should().BeFalse();
+        var decision = new
+        {
+            requestedAt = row.GetProperty("requestedAt").GetDateTimeOffset(),
+            appeal = false,
+            expectedMark = "NotRecorded",
+            expectedMarkRevision = 0,
+            accepted = true,
+            reason = "Verified signature"
+        };
+        await ShouldBeRefusedWithAsync(await admin.PostAsJsonAsync($"{root}/review", decision),
+            HttpStatusCode.BadRequest, "AttendanceSheet.InvalidCorrection");
+
+        Factory.Clock.Advance(TimeSpan.FromDays(7));
+        admin = await AuthHelper.SignInAsAdministratorAsync(Factory);
+
+        (await admin.GetFromJsonAsync<JsonElement>(pending)).GetProperty("items")[0]
+            .GetProperty("canApprove").GetBoolean().Should().BeTrue();
+        await ShouldBeRefusedWithAsync(await admin.PostAsJsonAsync($"{root}/corrections",
+                new { expectedMark = "Absent", mark = "Present", reason = "No request" }),
+            HttpStatusCode.BadRequest, "AttendanceSheet.InvalidCorrection");
+        (await admin.PostAsJsonAsync($"{root}/review", decision with { expectedMark = "Absent" }))
+            .StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await admin.PostAsJsonAsync($"{root}/review", decision)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var updated = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollment}");
+        updated.GetProperty("statement").GetProperty("occurrences")[0].GetProperty("mark").GetString().Should().Be("Present");
+        updated.GetRawText().Should().NotContain(decision.reason);
+        var change = (await trainer.GetFromJsonAsync<JsonElement>(sheet)).GetProperty("entries")[0].GetProperty("corrections")[0];
+        change.GetProperty("previousMark").GetString().Should().Be("NotRecorded");
     }
 
     /// <summary>Both hosts attest observed minutes and withhold the private reasoning behind a correction.</summary>

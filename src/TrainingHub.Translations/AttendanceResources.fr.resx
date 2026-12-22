@@ -227,7 +227,10 @@
     <value>Demande refusée.</value>
   </data>
   <data name="ReviewEscalated" xml:space="preserve">
-    <value>Absence de pointage signalée à l’administration. Seul le formateur peut saisir la première présence pendant la période de pointage.</value>
+    <value>Absence de pointage signalée à l’administration. Le formateur peut saisir la présence jusqu’à 7 jours après le cours. Ensuite, l’administration décide.</value>
+  </data>
+  <data name="ReviewFirstMark" xml:space="preserve">
+    <value>Le formateur ne peut plus saisir cette présence. Accepter la demande l’enregistre avec votre motif.</value>
   </data>
   <data name="AppealPrompt" xml:space="preserve">
     <value>Choisissez une présence pour envoyer votre recours.</value>

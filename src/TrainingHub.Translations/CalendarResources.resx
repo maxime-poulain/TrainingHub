@@ -141,6 +141,9 @@
   <data name="Overlap" xml:space="preserve">
     <value>This class overlaps another commitment.</value>
   </data>
+  <data name="ShortTrip" xml:space="preserve">
+    <value>Less than 60 minutes to travel between this class and the one before or after it.</value>
+  </data>
   <data name="InvalidRange" xml:space="preserve">
     <value>Choose an end date on or after the start date.</value>
   </data>

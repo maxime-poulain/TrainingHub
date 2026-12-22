@@ -34,7 +34,7 @@ public interface IEnrollmentApplicationService
         CancellationToken cancellationToken = default);
 
     /// <summary>Gets the caller’s active request and deadline.</summary>
-    Task<WaitingEntryDto?> GetWaitingEntryAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
+    Task<WaitingListDto> GetWaitingEntryAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
 
     /// <summary>Accepts a specific invitation for the seat it offers.</summary>
     Task<Result<Guid>> EnrollFromOfferAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default,
@@ -367,8 +367,8 @@ public sealed class EnrollmentApplicationService(
     }
 
     /// <inheritdoc />
-    public Task<WaitingEntryDto?> GetWaitingEntryAsync(Guid trainingSessionId, CancellationToken cancellationToken = default)
-        => waitingEntries.GetAsync(trainingSessionId, currentUserService.UserId, timeProvider.GetUtcNow(), cancellationToken);
+    public Task<WaitingListDto> GetWaitingEntryAsync(Guid trainingSessionId, CancellationToken cancellationToken = default)
+        => waitingEntries.GetWaitingListAsync(trainingSessionId, currentUserService.UserId, timeProvider.GetUtcNow(), cancellationToken);
 
     /// <inheritdoc />
     public Task<Result> ReportAbsenceAsync(Guid enrollmentId, Guid trainingOccurrenceId, ReportAbsenceRequest request,

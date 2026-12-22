@@ -409,6 +409,41 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
         return await new AttendanceSheetRepository(context).GetByOccurrenceAsync(day);
     }
 
+    /// <summary>
+    /// The queue offers approval of a missing mark from the instant the trainer's window closes, and the
+    /// mark it supplies reloads with its author and reason.
+    /// </summary>
+    [Fact]
+    public async Task Reviews_AMissingMarkAfterTheWindow_IsApprovedAndReloaded()
+    {
+        var (session, enrollment) = await StoreASessionAsync();
+        var day = session.Occurrences.Single();
+        var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], AfterTheDay).ShouldBeSuccess();
+        sheet.RequestAttendanceReview(enrollment, enrollment.Participant, AttendanceMark.Late, false, AfterTheDay)
+            .ShouldBeSuccess();
+        await AddAsync(sheet);
+        var closed = sheet.RecordingClosesAt;
+        var administrator = UserId.Generate();
+        await using (var context = _store.OpenSession())
+        {
+            (await context.GetPendingReviewsAsync(closed.AddTicks(-1), default).SingleAsync()).CanApprove.Should().BeFalse();
+            (await context.GetPendingReviewsAsync(closed, default).SingleAsync()).CanApprove.Should().BeTrue();
+            var repository = new AttendanceSheetRepository(context);
+            var stored = (await repository.GetByOccurrenceAsync(day.Id))!;
+            stored.DecideAttendanceReview(enrollment.Id, ReviewedMark.Create("NotRecorded", 0).ShouldBeSuccess(), AfterTheDay, false,
+                true, AttendanceCorrectionReason.Create("Signed register").ShouldBeSuccess(), administrator, closed).ShouldBeSuccess();
+            repository.Update(stored);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        var entry = (await ReadAsync(day.Id))!.Entries.Single();
+        entry.Mark.Should().Be(AttendanceMark.Late);
+        var change = entry.Corrections.Should().ContainSingle().Which;
+        change.PreviousMark.Should().Be(AttendanceMark.NotRecorded);
+        change.Author.Should().Be(administrator);
+        change.Reason!.Text.Should().Be("Signed register");
+    }
+
     /// <summary>Reload a pending request and a decision. A corrupt document fails with the column name.</summary>
     [Fact]
     public async Task Reviews_RoundTripAndDisappearFromTheQueueAfterDecision()

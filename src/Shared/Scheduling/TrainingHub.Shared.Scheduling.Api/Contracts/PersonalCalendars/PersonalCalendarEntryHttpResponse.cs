@@ -38,4 +38,10 @@ public sealed class PersonalCalendarEntryHttpResponse
 
     /// <summary>Another commitment overlaps this appointment, including on another page.</summary>
     public required bool Overlaps { get; init; }
+
+    /// <summary>
+    /// Less than an hour separates this class from the commitment before or after it, held at another
+    /// address. Neither address is named.
+    /// </summary>
+    public required bool ShortTrip { get; init; }
 }

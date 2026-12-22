@@ -227,7 +227,10 @@
     <value>Rejected.</value>
   </data>
   <data name="ReviewEscalated" xml:space="preserve">
-    <value>Missing mark reported to administration. Only the trainer can record the first mark during the recording period.</value>
+    <value>Missing mark reported to administration. The trainer can record it until 7 days after class. After that, administration decides.</value>
+  </data>
+  <data name="ReviewFirstMark" xml:space="preserve">
+    <value>The trainer can no longer record this mark. Approving the request records it with your reason.</value>
   </data>
   <data name="AppealPrompt" xml:space="preserve">
     <value>Select a mark to send your appeal.</value>

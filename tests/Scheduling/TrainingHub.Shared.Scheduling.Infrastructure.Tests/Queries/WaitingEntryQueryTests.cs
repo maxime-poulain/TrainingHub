@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -53,6 +54,7 @@ public sealed class WaitingEntryQueryTests
             invitation.Should().NotBeNull();
             invitation.LateInvitation.Should().BeTrue();
             invitation.Remote.Should().BeFalse();
+            (await query.GetAsync(session.Id.Value, member.Value, close.AddHours(24))).Should().BeNull("the late offer has expired");
             LateOfferRevision.TryFrom(invitation.OfferRevision, out var revision).Should().BeTrue();
             var stored = await accept.TrainingSessions.SingleAsync();
             var enrollment = (await EnrollmentDomainService.EnrollAsync(stored, EnrollmentId.Generate(), member,
@@ -69,6 +71,68 @@ public sealed class WaitingEntryQueryTests
         audit.ApprovedBy.Should().Be(session.TrainerId);
         audit.ApprovedAt.Should().Be(close);
         audit.AcceptedAt.Should().Be(close);
+    }
+
+    /// <summary>
+    /// Closing ends the offer, not the request: both members still read theirs without a deadline and
+    /// can leave until the first class (WAI-03, WAI-07).
+    /// </summary>
+    [Fact]
+    public async Task ARequestKeptAtTheClose_CanBeReadAndLeftUntilTheFirstClass()
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var (session, _) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid(onsiteSeats: 2));
+        var offered = UserId.Generate();
+        var waiting = UserId.Generate();
+        session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
+        session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
+        foreach (var member in new[] { offered, waiting })
+        {
+            (await EnrollmentDomainService.JoinWaitingListAsync(session, member, null,
+                new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now)).ShouldBeSuccess();
+        }
+
+        var close = session.EnrollmentPeriod!.ClosesAt;
+        var start = session.FirstScheduledStart!.Value;
+        session.ReleaseSeat(DeliveryChoice.Onsite, [], close.AddHours(-1)).ShouldBeSuccess();
+        await using (var seed = store.OpenSession())
+        {
+            seed.TrainingSessions.Add(session);
+            await seed.SaveChangesAsync();
+        }
+
+        await using var read = store.OpenSession();
+        var query = new WaitingEntryQuery(read);
+        var before = await query.GetWaitingListAsync(session.Id.Value, offered.Value, close.AddTicks(-1));
+        before.EnrollmentClosed.Should().BeFalse();
+        before.Entry!.ExpiresAt.Should().Be(close);
+
+        foreach (var member in new[] { offered, waiting })
+        {
+            foreach (var now in new[] { close, start.AddTicks(-1) })
+            {
+                var after = await query.GetWaitingListAsync(session.Id.Value, member.Value, now);
+                after.EnrollmentClosed.Should().BeTrue();
+                after.Entry.Should().NotBeNull();
+                after.Entry.Id.Should().Be(session.WaitingEntries.Single(entry => entry.Member == member).Id.Value);
+                after.Entry.ExpiresAt.Should().BeNull("the ordinary offer ended with enrollment");
+                after.Entry.LateInvitation.Should().BeFalse();
+            }
+
+            (await query.GetAsync(session.Id.Value, member.Value, start)).Should().BeNull();
+        }
+
+        await using (var leave = store.OpenSession())
+        {
+            var stored = await leave.TrainingSessions.SingleAsync();
+            var kept = await query.GetAsync(session.Id.Value, offered.Value, close);
+            stored.LeaveWaitingList(offered, WaitingEntryId.Create(kept!.Id), close).ShouldBeSuccess();
+            await leave.SaveChangesAsync();
+        }
+
+        (await query.GetWaitingListAsync(session.Id.Value, offered.Value, close)).Entry.Should().BeNull();
+        (await query.GetAsync(session.Id.Value, waiting.Value, close)).Should().NotBeNull();
+        (await query.GetWaitingListAsync(Guid.NewGuid(), waiting.Value, Moments.Now)).Should().Be(new WaitingListDto(null, false));
     }
 
     /// <summary>

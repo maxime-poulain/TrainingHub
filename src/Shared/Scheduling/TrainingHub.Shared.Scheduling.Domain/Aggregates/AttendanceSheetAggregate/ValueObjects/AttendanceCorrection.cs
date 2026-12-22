@@ -3,7 +3,10 @@ using TrainingHub.Shared.Common.Results;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 
-/// <summary>A replacement of a recorded mark on one entry. The reason stays private.</summary>
+/// <summary>
+/// A replacement of the mark on one entry. The reason stays private. Only an administrative one may
+/// replace a missing mark, when it answers the participant's request (ADR 0198).
+/// </summary>
 public sealed class AttendanceCorrection : ValueObject
 {
     /// <summary>The mark being replaced.</summary>
@@ -24,6 +27,8 @@ public sealed class AttendanceCorrection : ValueObject
     /// <summary>When the change was made.</summary>
     public DateTimeOffset CorrectedAt { get; private init; }
 
+    internal const string MustReplaceARecordedMark = "A correction must replace a recorded mark with a different recorded mark.";
+
     private AttendanceCorrection(AttendanceMark previousMark, AttendanceMark newMark, UserId author,
         DateTimeOffset correctedAt, AttendanceCorrectionReason? reason)
     {
@@ -42,7 +47,10 @@ public sealed class AttendanceCorrection : ValueObject
             : Result<AttendanceCorrection>.Failure(AttendanceSheetErrorCodes.InvalidCorrection,
                 "An administrative correction carries a reason, and only an administrative one does.");
 
-    /// <summary>Replace a recorded mark, retaining the mandatory reason for an administrative correction.</summary>
+    /// <summary>
+    /// Replace a mark, retaining the mandatory reason for an administrative correction. A trainer's first
+    /// mark is not a correction, so replacing a missing one takes a reason.
+    /// </summary>
     public static Result<AttendanceCorrection> Create(AttendanceMark previousMark, AttendanceMark newMark,
         UserId author, DateTimeOffset correctedAt, AttendanceCorrectionReason? reason = null)
     {
@@ -50,10 +58,10 @@ public sealed class AttendanceCorrection : ValueObject
         ArgumentNullException.ThrowIfNull(newMark);
         ArgumentNullException.ThrowIfNull(author);
 
-        if (previousMark == newMark || previousMark == AttendanceMark.NotRecorded || newMark == AttendanceMark.NotRecorded)
+        if (previousMark == newMark || newMark == AttendanceMark.NotRecorded
+            || (previousMark == AttendanceMark.NotRecorded && reason is null))
         {
-            return Result<AttendanceCorrection>.Failure(AttendanceSheetErrorCodes.InvalidCorrection,
-                "A correction must replace a recorded mark with a different recorded mark.");
+            return Result<AttendanceCorrection>.Failure(AttendanceSheetErrorCodes.InvalidCorrection, MustReplaceARecordedMark);
         }
 
         return Result<AttendanceCorrection>.Success(

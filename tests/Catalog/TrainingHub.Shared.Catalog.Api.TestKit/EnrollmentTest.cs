@@ -113,13 +113,15 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         (await other.PostAsJsonAsync(route, invitation)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await member.PostAsJsonAsync(route, invitation)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await trainer.PostAsJsonAsync(route, invitation)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedWithAsync(await trainer.PostAsJsonAsync(route, invitation),
+            HttpStatusCode.BadRequest, "TrainingSession.AlreadyInvited");
         await ShouldBeRefusedWithAsync(await EnrollAsync(member, session, "Remote"),
             HttpStatusCode.BadRequest, "TrainingSession.EnrollmentClosed");
         var path = $"/Enrollment/waiting/{session}";
         var offer = await member.GetFromJsonAsync<JsonElement>(path);
         offer.GetProperty("remote").GetBoolean().Should().BeTrue();
         offer.GetProperty("lateInvitation").GetBoolean().Should().BeTrue();
-        (await other.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        await ShouldBeRefusedWithAsync(await other.GetAsync(path), HttpStatusCode.NotFound, "TrainingSession.EnrollmentClosed");
         var accept = $"{path}/{offer.GetProperty("id").GetGuid()}/accept";
         (await other.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         await ShouldBeRefusedWithAsync(await member.PostAsync(accept, null), HttpStatusCode.Conflict, "Enrollment.OfferChanged");
@@ -127,7 +129,33 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
             HttpStatusCode.Conflict, "Enrollment.OfferChanged");
         var revision = offer.GetProperty("offerRevision").GetString();
         (await member.PostAsync($"{accept}?offerRevision={revision}", null)).StatusCode.Should().Be(HttpStatusCode.Created);
-        (await member.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        await ShouldBeRefusedWithAsync(await member.GetAsync(path), HttpStatusCode.NotFound, "TrainingSession.EnrollmentClosed");
+    }
+
+    /// <summary>A request still waiting at the close can be read and left, then nothing can be joined.</summary>
+    [Fact]
+    public async Task WaitingAtTheClose_CanBeReadAndLeft()
+    {
+        var morning = PlanningDay.ToDateTime(new TimeOnly(8, 0));
+        using var trip = Factory.Clock.TravelTo(new DateTimeOffset(
+            morning, TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels").GetUtcOffset(morning)));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var session = await APublishedSessionOfAsync(trainer, "Waiting at the close", new SessionPlan(
+            Day: PlanningDay, StartsAt: "08:10:00", EndsAt: "08:20:00",
+            OpensOn: PlanningDay.AddDays(-1), OpensAt: "09:00:00",
+            ClosesOn: PlanningDay, ClosesAt: "08:05:00", MinimumParticipants: 1), onsiteCapacity: 1);
+        (await EnrollAsync(await AMemberCalledAsync("Alan", verified: true), session, "Onsite"))
+            .StatusCode.Should().Be(HttpStatusCode.Created);
+        var waiting = await AMemberCalledAsync("Ada", verified: true);
+        var path = $"/Enrollment/waiting/{session}";
+        (await waiting.PostAsync(path, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await AdvancePastCloseAsync(trainer, session, TimeSpan.FromMinutes(6));
+
+        var entry = await waiting.GetFromJsonAsync<JsonElement>(path);
+        entry.GetProperty("lateInvitation").GetBoolean().Should().BeFalse();
+        (await waiting.DeleteAsync($"{path}/{entry.GetProperty("id").GetGuid()}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedWithAsync(await waiting.GetAsync(path), HttpStatusCode.NotFound, "TrainingSession.EnrollmentClosed");
+        await ShouldBeRefusedWithAsync(await waiting.PostAsync(path, null), HttpStatusCode.BadRequest, "TrainingSession.EnrollmentClosed");
     }
 
     /// <summary>The participant alone can leave a class under way. A stale second request is refused.</summary>
@@ -265,6 +293,10 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
             travelAcknowledgment = warning.GetProperty("acknowledgment").GetString()
         });
         accepted.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var calendar = (await member.GetFromJsonAsync<JsonElement>("/PersonalCalendar")).GetProperty("items").EnumerateArray().ToArray();
+        calendar.Should().HaveCount(2).And.OnlyContain(item =>
+            item.GetProperty("shortTrip").GetBoolean() && !item.GetProperty("overlaps").GetBoolean());
     }
 
     /// <summary>Two sessions contend for one member even when they have separate trainers and seats.</summary>

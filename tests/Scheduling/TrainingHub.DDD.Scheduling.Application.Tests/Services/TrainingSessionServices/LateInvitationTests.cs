@@ -3,6 +3,7 @@ using TrainingHub.DDD.Scheduling.Application.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using Xunit;
@@ -28,6 +29,8 @@ public sealed class LateInvitationTests
         fixture.Now = (await fixture.ReadSessionAsync(id))!.EnrollmentPeriod!.ClosesAt;
         var request = new LateInvitationRequest(fixture.Member.Value, true);
         (await fixture.RunAsync(service => service.InviteAfterCloseAsync(id, request))).ShouldBeSuccess();
+        (await fixture.RunAsync(service => service.InviteAfterCloseAsync(id, request)))
+            .ShouldContainError(TrainingSessionErrorCodes.AlreadyInvited);
         var invited = (await fixture.ReadSessionAsync(id))!;
         invited.Occupancy.Total.Should().Be(4);
         var offer = invited.LateApprovals.Should().ContainSingle().Which;
