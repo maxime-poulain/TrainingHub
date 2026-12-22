@@ -4,6 +4,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Absenc
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectTime;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordTime;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Absences;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetPrerequisites;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetWaitingEntry;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.LeaveWaitingList;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.JoinWaitingList;
@@ -524,7 +525,8 @@ public static class HttpToApplicationMappings
             Seat = request.Seat,
             TravelAcknowledgment = request.TravelAcknowledgment,
             TransferFromEnrollmentId = request.TransferFromEnrollmentId,
-            ReviewedOffer = request.ReviewedOffer
+            ReviewedOffer = request.ReviewedOffer,
+            PrerequisitesReference = request.PrerequisitesReference
         };
     }
 
@@ -767,8 +769,20 @@ public static class HttpToApplicationMappings
 
     /// <summary>Ordinary offers are onsite. A late approval determines its own seat.</summary>
     public static EnrollInTrainingSessionCommand ToAcceptSeatOfferCommand(Guid trainingSessionId, Guid waitingEntryId,
-        string? travelAcknowledgment = null, string? offerRevision = null)
-        => new() { TrainingSessionId = trainingSessionId, WaitingEntryId = waitingEntryId, Seat = "Onsite", ReviewedOffer = offerRevision, TravelAcknowledgment = travelAcknowledgment };
+        string? travelAcknowledgment = null, string? offerRevision = null, string? prerequisitesReference = null)
+        => new()
+        {
+            TrainingSessionId = trainingSessionId,
+            WaitingEntryId = waitingEntryId,
+            Seat = "Onsite",
+            ReviewedOffer = offerRevision,
+            TravelAcknowledgment = travelAcknowledgment,
+            PrerequisitesReference = prerequisitesReference
+        };
+
+    /// <summary>Reads what the caller confirms before taking a seat in the session.</summary>
+    public static GetPrerequisitesByTrainingSessionIdQuery ToGetPrerequisitesByTrainingSessionIdQuery(Guid trainingSessionId)
+        => new() { TrainingSessionId = trainingSessionId };
 
     /// <summary>Requests a whole-session onsite place.</summary>
     public static JoinWaitingListCommand ToJoinWaitingListCommand(Guid trainingSessionId)

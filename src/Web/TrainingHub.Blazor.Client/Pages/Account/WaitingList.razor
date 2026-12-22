@@ -1,6 +1,7 @@
 @page "/waiting-list/{TrainingSessionId:guid}"
 @page "/waiting-list/{TrainingSessionId:guid}/{WaitingEntryId:guid}"
 @attribute [Authorize(Policy = SessionPolicies.Member)]
+@using TrainingHub.Blazor.Client.Components
 @using TrainingHub.Blazor.Client.Infrastructure
 @using TrainingHub.GeneratedClients
 @inject IEnrollmentClient EnrollmentClient
@@ -35,7 +36,9 @@
             @if (entry.ExpiresAt is { } deadline)
             {
                 <MudAlert Severity="Severity.Info" Class="th-offer-deadline">@L["OfferDeadline", SessionTimes.Deadline(deadline)]</MudAlert>
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => AcceptAsync(entry.Id, entry.OfferRevision))" Class="th-accept-offer">
+                <PrerequisitesConfirmation @key="_reading" @ref="_prerequisites" TrainingSessionId="TrainingSessionId" Changed="StateHasChanged" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_prerequisites is not { IsSettled: true })"
+                           OnClick="@(() => AcceptAsync(entry.Id, entry.OfferRevision, _prerequisites?.Reference))" Class="th-accept-offer">
                     @(entry.Remote ? L["AcceptRemoteOffer"] : L["AcceptOffer"])
                 </MudButton>
             }
@@ -74,6 +77,8 @@
         ? L["LateInvitation"] : L["WaitingList"];
 
     private WaitingEntryHttpResponse? _entry;
+    private PrerequisitesConfirmation? _prerequisites;
+    private int _reading;
     private bool _busy;
     private bool _failed;
     private bool _closed;
@@ -93,9 +98,17 @@
         return ReadAsync();
     }
 
-    private async Task ReadAsync()
+    // The prerequisites are read and declared afresh after every request, never carried over.
+    private void BecomeBusy()
     {
         _busy = true;
+        _reading++;
+        _prerequisites = null;
+    }
+
+    private async Task ReadAsync()
+    {
+        BecomeBusy();
         _entry = null;
         _failed = false;
         _closed = false;
@@ -135,8 +148,9 @@
 
     private Task LeaveAsync(Guid id) => ChangeAsync(_ => EnrollmentClient.LeaveWaitingListAsync(TrainingSessionId, id));
 
-    private Task AcceptAsync(Guid id, string? revision) => ChangeAsync(
-        acknowledgment => EnrollmentClient.AcceptSeatOfferAsync(TrainingSessionId, id, acknowledgment, revision), accepting: true);
+    private Task AcceptAsync(Guid id, string? revision, string? prerequisites) => ChangeAsync(
+        acknowledgment => EnrollmentClient.AcceptSeatOfferAsync(TrainingSessionId, id, acknowledgment, revision, prerequisites),
+        accepting: true);
 
     private async Task ChangeAsync(Func<string?, Task> action, bool accepting = false)
     {
@@ -145,7 +159,7 @@
             return;
         }
 
-        _busy = true;
+        BecomeBusy();
         try
         {
             if (!await TravelConfirmation.RunAsync(DialogService, L, action))

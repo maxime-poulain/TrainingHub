@@ -358,6 +358,12 @@
   <data name="Enrollment.OfferChanged" xml:space="preserve">
     <value>Условия изменились. Проверьте даты, формат и стоимость перед подтверждением.</value>
   </data>
+  <data name="Enrollment.PrerequisitesNotConfirmed" xml:space="preserve">
+    <value>Прочитайте предварительные требования курса и подтвердите их, прежде чем занять место.</value>
+  </data>
+  <data name="Enrollment.PrerequisitesChanged" xml:space="preserve">
+    <value>Предварительные требования изменились с тех пор, как вы их читали. Прочитайте текущий текст и подтвердите его.</value>
+  </data>
   <data name="TrainingSession.TravelWarning" xml:space="preserve">
     <value>Времени на дорогу может не хватить. Доступное / рекомендуемое время в минутах, время Брюсселя — {0}.</value>
   </data>

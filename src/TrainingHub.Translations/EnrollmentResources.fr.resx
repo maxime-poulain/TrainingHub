@@ -45,6 +45,24 @@
   <data name="AgreedPriceNotice" xml:space="preserve">
     <value>Vous paierez {0} € TVAC : le prix de la session aujourd'hui, quoi qu'il devienne ensuite.</value>
   </data>
+  <data name="PrerequisitesTitle" xml:space="preserve">
+    <value>Prérequis</value>
+  </data>
+  <data name="PrerequisitesDeclare" xml:space="preserve">
+    <value>J’ai lu ces prérequis et je déclare y répondre.</value>
+  </data>
+  <data name="PrerequisitesNotice" xml:space="preserve">
+    <value>C’est votre propre déclaration. Personne ne vérifie votre niveau.</value>
+  </data>
+  <data name="PrerequisitesLoadFailed" xml:space="preserve">
+    <value>Les prérequis n’ont pas pu être chargés. Vous ne pouvez pas encore les confirmer.</value>
+  </data>
+  <data name="PrerequisitesRetry" xml:space="preserve">
+    <value>Recharger les prérequis</value>
+  </data>
+  <data name="PrerequisitesConfirmedOn" xml:space="preserve">
+    <value>Prérequis que vous avez confirmés le {0}</value>
+  </data>
   <data name="BrowseCatalog" xml:space="preserve">
     <value>Parcourir le catalogue</value>
   </data>

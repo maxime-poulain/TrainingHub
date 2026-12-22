@@ -29,6 +29,8 @@ public static class EnrollmentProjections
         BreaksTaken = BreaksOf(enrollment),
         AgreedPrice = enrollment.AgreedPrice.ToPriceDto()!,
         AgreedTitle = AgreedTitleOf(enrollment),
+        ConfirmedPrerequisites = ConfirmedBy(enrollment),
+        PrerequisitesConfirmedAt = ConfirmedAt(enrollment),
         IncomingTransferId = enrollment.IncomingTransferId == null ? null : enrollment.IncomingTransferId.Value,
         OutgoingTransferId = enrollment.OutgoingTransferId == null ? null : enrollment.OutgoingTransferId.Value,
         FullRefundDue = RefundOnRefusal(enrollment),
@@ -59,6 +61,10 @@ public static class EnrollmentProjections
     private static decimal? RefundOnRefusal(Enrollment enrollment) => enrollment.RefusalRefundDue?.AmountIncludingVat;
 
     private static string? AgreedTitleOf(Enrollment enrollment) => enrollment.AgreedTitle?.Value;
+
+    private static string? ConfirmedBy(Enrollment enrollment) => enrollment.PrerequisitesDeclaration?.Text;
+
+    private static DateTimeOffset? ConfirmedAt(Enrollment enrollment) => enrollment.PrerequisitesDeclaration?.DeclaredAt;
 
     // A method rather than an initializer inside the expression: the changes are one stored
     // document on the enrollment's row, mapped through a field the expression cannot name, so the

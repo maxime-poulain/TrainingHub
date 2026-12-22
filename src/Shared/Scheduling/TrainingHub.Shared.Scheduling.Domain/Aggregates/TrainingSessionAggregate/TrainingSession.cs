@@ -975,18 +975,23 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </remarks>
     /// <param name="choice">The kind of seat asked for.</param>
     /// <param name="now">The present instant.</param>
+    /// <param name="checkAvailability">
+    /// What the enrollment still asks of the member, run once the session itself would give the seat
+    /// and before anything changes, or <see langword="null"/> when nothing is left to ask.
+    /// </param>
     /// <returns>
     /// Success, or a refusal: the session is not published, it is kept for the participants it
-    /// has, enrollment is not open, the session offers no such seat, or the room is full on one of
-    /// its occurrences.
+    /// has, enrollment is not open, the session offers no such seat, the room is full on one of
+    /// its occurrences, or the last check refused.
     /// </returns>
-    public Result ReserveSeat(DeliveryChoice choice, DateTimeOffset now)
+    public Result ReserveSeat(DeliveryChoice choice, DateTimeOffset now, Func<Result>? checkAvailability = null)
     {
         ArgumentNullException.ThrowIfNull(choice);
 
         return CheckOpenEnrollment(now)
             .Bind(() => EnsureTheSeatIsOffered(choice))
             .Bind(() => EnsureRoomForEveryOccurrence(choice, now))
+            .Bind(checkAvailability ?? Result.Success)
             .Tap(() =>
             {
                 TakeSeat(choice);

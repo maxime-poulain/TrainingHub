@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222133005_StoreParticipationBreaks";
+    public override string LastMigrationId => "20261222153245_KeepThePrerequisitesAParticipantConfirms";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -316,6 +316,20 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                         b1.Property<string>("Explanation")
                             .HasColumnType("nvarchar(max)")
                             .HasColumnName("ExclusionExplanation");
+                    });
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "PrerequisitesDeclaration", "TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Enrollment.PrerequisitesDeclaration#PrerequisitesDeclaration", b1 =>
+                    {
+                        b1.Property<DateTimeOffset>("DeclaredAt")
+                            .HasPrecision(7)
+                            .HasColumnType("datetimeoffset(7)")
+                            .HasColumnName("PrerequisitesConfirmedAt");
+
+                        b1.Property<string>("Text")
+                            .IsRequired()
+                            .HasMaxLength(500)
+                            .HasColumnType("nvarchar(500)")
+                            .HasColumnName("ConfirmedPrerequisites");
                     });
 
                 b.ComplexProperty(typeof(Dictionary<string, object>), "RefusalMotive", "TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Enrollment.RefusalMotive#ConductMotive", b1 =>

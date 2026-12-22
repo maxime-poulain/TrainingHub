@@ -23,4 +23,10 @@ public sealed class EnrollmentRequest
 
     /// <summary>Echo the private reference only after accepting the displayed travel warning.</summary>
     public string? TravelAcknowledgment { get; init; }
+
+    /// <summary>
+    /// The reference of the prerequisites the participant read and confirmed, required when the
+    /// training states any (ADR 0203).
+    /// </summary>
+    public string? PrerequisitesReference { get; init; }
 }

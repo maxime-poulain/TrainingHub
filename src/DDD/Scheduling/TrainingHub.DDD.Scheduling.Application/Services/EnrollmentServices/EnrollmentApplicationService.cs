@@ -6,6 +6,7 @@ using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
+using TrainingHub.Shared.Scheduling.Application.Factories;
 using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain;
@@ -38,7 +39,15 @@ public interface IEnrollmentApplicationService
 
     /// <summary>Accepts a specific invitation for the seat it offers.</summary>
     Task<Result<Guid>> EnrollFromOfferAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default,
-        string? travelAcknowledgment = null, string? offerRevision = null);
+        string? travelAcknowledgment = null, string? offerRevision = null, string? prerequisitesReference = null);
+
+    /// <summary>
+    /// Reads what the caller confirms before taking a seat in a published session that takes newcomers (ADR 0203).
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The prerequisites the training states now, or none; a session that is unpublished or kept for its participants is not found.</returns>
+    Task<Result<SessionPrerequisitesDto>> GetPrerequisitesAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
 
     /// <summary>Removes the caller’s request, declining any offer.</summary>
     Task<Result> LeaveWaitingListAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default);
@@ -150,6 +159,7 @@ public interface IEnrollmentApplicationService
 /// What the Catalog calls a training: kept by a new enrollment (ADR 0185) and read with the
 /// participant's enrollments (ADR 0128).
 /// </param>
+/// <param name="trainingPrerequisites">What the Catalog asks a participant to confirm (ADR 0203).</param>
 /// <param name="trainingOffers">Which trainings anybody can still open in the catalog (ADR 0185).</param>
 /// <param name="accounts">Check the participant account before an administrative read.</param>
 /// <param name="waitingEntries">The caller’s private waiting request.</param>
@@ -165,6 +175,7 @@ public sealed class EnrollmentApplicationService(
     TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork,
     ITrainingTitleQuery trainingTitles,
+    ITrainingPrerequisitesQuery trainingPrerequisites,
     ITrainingOfferQuery trainingOffers,
     IExclusionRefundQuery exclusions,
     IEnrollmentRefundQuery refunds,
@@ -182,6 +193,7 @@ public sealed class EnrollmentApplicationService(
             enrollmentRepository,
             participantVerification,
             trainingTitles,
+            trainingPrerequisites,
             unitOfWork,
             EnrollmentId.Generate(),
             request.TrainingSessionId,
@@ -191,7 +203,8 @@ public sealed class EnrollmentApplicationService(
             timeProvider.GetUtcNow(),
             cancellationToken,
             transferFromEnrollmentId: request.TransferFromEnrollmentId,
-            reviewedOffer: request.ReviewedOffer, travelAcknowledgment: request.TravelAcknowledgment);
+            reviewedOffer: request.ReviewedOffer, travelAcknowledgment: request.TravelAcknowledgment,
+            prerequisitesReference: request.PrerequisitesReference);
 
         return enrollmentResult.Match(enrollment => Result<Guid>.Success(enrollment.Id.Value), Result<Guid>.Failure);
     }
@@ -407,17 +420,34 @@ public sealed class EnrollmentApplicationService(
 
     /// <inheritdoc />
     public async Task<Result<Guid>> EnrollFromOfferAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default,
-        string? travelAcknowledgment = null, string? offerRevision = null)
+        string? travelAcknowledgment = null, string? offerRevision = null, string? prerequisitesReference = null)
     {
         var enrollmentResult = await EnrollmentChange.EnrollAsync(
-            trainingSessionRepository, enrollmentRepository, participantVerification, trainingTitles, unitOfWork,
+            trainingSessionRepository, enrollmentRepository, participantVerification, trainingTitles, trainingPrerequisites, unitOfWork,
             EnrollmentId.Generate(), trainingSessionId, "Onsite",
             UserId.Create(currentUserService.UserId),
             currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null,
             timeProvider.GetUtcNow(), cancellationToken, WaitingEntryId.Create(waitingEntryId),
-            reviewedOffer: offerRevision, travelAcknowledgment: travelAcknowledgment);
+            reviewedOffer: offerRevision, travelAcknowledgment: travelAcknowledgment,
+            prerequisitesReference: prerequisitesReference);
 
         return enrollmentResult.Match(enrollment => Result<Guid>.Success(enrollment.Id.Value), Result<Guid>.Failure);
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<SessionPrerequisitesDto>> GetPrerequisitesAsync(
+        Guid trainingSessionId, CancellationToken cancellationToken = default)
+    {
+        var session = await trainingSessionRepository.GetPublishedAsync(TrainingSessionId.Create(trainingSessionId), cancellationToken);
+        if (session is null || session.KeptForItsParticipants)
+        {
+            return Result<SessionPrerequisitesDto>.Failure(ErrorCodes.NotFound, EnrollmentChange.SessionNotFound(trainingSessionId));
+        }
+
+        var prerequisites = await StatedPrerequisitesFactory.FromTheTrainingAsync(
+            trainingPrerequisites, session.TrainingId.Value, cancellationToken);
+
+        return Result<SessionPrerequisitesDto>.Success(prerequisites.ToDto());
     }
 
     /// <inheritdoc />

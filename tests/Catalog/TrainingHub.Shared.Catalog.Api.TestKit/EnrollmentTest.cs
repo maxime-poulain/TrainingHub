@@ -50,13 +50,14 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
                 .GetProperty("offerRevision").GetString();
         }
 
-        Task<HttpResponseMessage> TransferAsync(HttpClient client, string? reviewedOffer) =>
-            client.PostAsJsonAsync("/Enrollment", new
+        async Task<HttpResponseMessage> TransferAsync(HttpClient client, string? reviewedOffer) =>
+            await client.PostAsJsonAsync("/Enrollment", new
             {
                 trainingSessionId = destination,
                 seat = "Onsite",
                 transferFromEnrollmentId = original,
-                reviewedOffer
+                reviewedOffer,
+                prerequisitesReference = await ReadPrerequisitesAsync(client, destination)
             });
 
         var previous = await ReadRevisionAsync();
@@ -128,7 +129,11 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         await ShouldBeRefusedWithAsync(await member.PostAsync($"{accept}?offerRevision=stale", null),
             HttpStatusCode.Conflict, "Enrollment.OfferChanged");
         var revision = offer.GetProperty("offerRevision").GetString();
-        (await member.PostAsync($"{accept}?offerRevision={revision}", null)).StatusCode.Should().Be(HttpStatusCode.Created);
+        await ShouldBeRefusedWithAsync(await member.PostAsync($"{accept}?offerRevision={revision}", null),
+            HttpStatusCode.BadRequest, "Enrollment.PrerequisitesNotConfirmed");
+        var prerequisites = await ReadPrerequisitesAsync(member, session);
+        (await member.PostAsync($"{accept}?offerRevision={revision}&prerequisitesReference={prerequisites}", null))
+            .StatusCode.Should().Be(HttpStatusCode.Created);
         await ShouldBeRefusedWithAsync(await member.GetAsync(path), HttpStatusCode.NotFound, "TrainingSession.EnrollmentClosed");
     }
 
@@ -291,7 +296,8 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         {
             trainingSessionId = afternoon,
             seat = "Onsite",
-            travelAcknowledgment = warning.GetProperty("acknowledgment").GetString()
+            travelAcknowledgment = warning.GetProperty("acknowledgment").GetString(),
+            prerequisitesReference = await ReadPrerequisitesAsync(member, afternoon)
         });
         accepted.StatusCode.Should().Be(HttpStatusCode.Created);
 
@@ -332,7 +338,8 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         (await member.PostAsync(path, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await seated.PostAsync($"/Enrollment/{held}/withdraw", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         var offer = await member.GetFromJsonAsync<JsonElement>(path);
-        var accept = $"{path}/{offer.GetProperty("id").GetGuid()}/accept";
+        var accept = $"{path}/{offer.GetProperty("id").GetGuid()}/accept"
+            + $"?prerequisitesReference={await ReadPrerequisitesAsync(member, second)}";
 
         await ShouldBeRefusedWithAsync(await member.PostAsync(accept, null),
             HttpStatusCode.BadRequest, "TrainingSession.CommitmentConflict");
@@ -440,6 +447,65 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         (session.TryGetProperty("trainingTitle", out var presentTitle) && presentTitle.ValueKind != JsonValueKind.Null)
             .Should().BeFalse("a deleted training has no title left to read");
         session.GetProperty("trainingIsOnOffer").GetBoolean().Should().BeFalse();
+    }
+
+    /// <summary>
+    /// AC-ENR-70 to 73. A member reads the prerequisites and declares them before the seat is taken;
+    /// a text that changed meanwhile is a conflict, and a later change leaves the record alone.
+    /// </summary>
+    [Fact]
+    public async Task ThePrerequisites_AreDeclaredBeforeASeatIsTaken_AndKeptAsTheyWereRead()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await APublishedSessionOfAsync(trainer);
+        var trainingId = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}"))
+            .GetProperty("trainingId").GetGuid();
+        var member = await AMemberCalledAsync("Ada", verified: true);
+        var prerequisites = $"/Enrollment/prerequisites/{sessionId}";
+        Task<HttpResponseMessage> DeclareAsync(string? reference)
+            => member.PostAsJsonAsync("/Enrollment",
+                new { trainingSessionId = sessionId, seat = "Onsite", prerequisitesReference = reference });
+        async Task RestateAsync(string text)
+        {
+            var edition = TrainingRequests.ValidEdition("A training to enroll in", text);
+            var version = await trainer.GetETagAsync($"/Training/{trainingId}");
+            (await trainer.PutWithIfMatchAsync($"/Training/{trainingId}", edition, version))
+                .StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        (await Factory.CreateClient().GetAsync(prerequisites)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await member.GetAsync($"/Enrollment/prerequisites/{Guid.NewGuid()}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var draft = await ASessionOfAsync(trainer, "A training still being planned");
+        (await member.GetAsync($"/Enrollment/prerequisites/{draft}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var first = await member.GetFromJsonAsync<JsonElement>(prerequisites);
+        first.GetProperty("text").GetString().Should().Be("Basic programming knowledge required");
+
+        await ShouldBeRefusedWithAsync(await DeclareAsync(null),
+            HttpStatusCode.BadRequest, "Enrollment.PrerequisitesNotConfirmed");
+        await RestateAsync("Basic SQL");
+        await ShouldBeRefusedWithAsync(await DeclareAsync(first.GetProperty("reference").GetString()),
+            HttpStatusCode.Conflict, "Enrollment.PrerequisitesChanged");
+        (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}/enrollments"))
+            .GetProperty("items").EnumerateArray().Should().BeEmpty();
+
+        var second = await member.GetFromJsonAsync<JsonElement>(prerequisites);
+        second.GetProperty("text").GetString().Should().Be("Basic SQL");
+        var enrolled = await DeclareAsync(second.GetProperty("reference").GetString());
+        enrolled.StatusCode.Should().Be(HttpStatusCode.Created);
+        var enrollmentId = await enrolled.Content.ReadFromJsonAsync<Guid>();
+        await RestateAsync("Advanced SQL");
+
+        var read = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        var listed = (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine")).GetProperty("items")[0];
+        foreach (var item in new[] { read, listed })
+        {
+            item.GetProperty("confirmedPrerequisites").GetString().Should().Be("Basic SQL");
+            item.GetProperty("prerequisitesConfirmedAt").GetDateTimeOffset()
+                .Should().Be(item.GetProperty("enrolledAt").GetDateTimeOffset());
+        }
+
+        (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}/enrollments"))
+            .GetRawText().Should().NotContain("Basic SQL", "a declaration is its participant's alone to read");
     }
 
     /// <summary>
@@ -772,9 +838,6 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         return client;
     }
 
-    private static Task<HttpResponseMessage> EnrollAsync(HttpClient member, Guid trainingSessionId, string seat)
-        => member.PostAsJsonAsync("/Enrollment", new { trainingSessionId, seat });
-
     private static Task<HttpResponseMessage> ChangeSeatAsync(HttpClient member, Guid enrollmentId, Guid trainingOccurrenceId, string seat)
         => member.PutAsJsonAsync($"/Enrollment/{enrollmentId}/occurrences/{trainingOccurrenceId}/seat", new { seat });
 
@@ -861,6 +924,9 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         var accept = $"{path}/{offerId}/accept";
         (await stranger.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await EnrollAsync(stranger, id, "Onsite")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        await ShouldBeRefusedWithAsync(await waiting.PostAsync(accept, null),
+            HttpStatusCode.BadRequest, "Enrollment.PrerequisitesNotConfirmed");
+        accept += $"?prerequisitesReference={await ReadPrerequisitesAsync(waiting, id)}";
         (await waiting.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.Created);
         (await waiting.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await waiting.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.Conflict);

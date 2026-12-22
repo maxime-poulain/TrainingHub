@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using MudBlazor;
@@ -21,7 +22,11 @@ public sealed class EnrollDialogTests : ComponentTest
     private readonly Mock<IEnrollmentClient> _enrollments = new();
 
     /// <summary>Registers the enrollment client.</summary>
-    public EnrollDialogTests() => Services.AddSingleton(_enrollments.Object);
+    public EnrollDialogTests()
+    {
+        Services.AddSingleton(_enrollments.Object);
+        Stating(null);
+    }
 
     /// <summary>
     /// A session offering both kinds asks which, and the seat chosen is the one sent; the dialog then
@@ -134,12 +139,127 @@ public sealed class EnrollDialogTests : ComponentTest
         reference.Result.IsCompleted.Should().BeFalse();
     }
 
+    /// <summary>
+    /// A training with prerequisites shows them and takes no enrollment until the member declares
+    /// them, and the declaration names the text shown (ENR-90). Taking the declaration back counts.
+    /// </summary>
+    /// <param name="transfer">Whether the member replaces a seat they hold.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Prerequisites_AreShownAndDeclared_BeforeTheEnrollmentIsSent(bool transfer)
+    {
+        Stating("Basic SQL.\nA laptop.", "first");
+        var replaced = transfer ? new EnrollmentHttpResponse { Id = Guid.CreateVersion7(), Seat = "Onsite" } : null;
+        var (dialog, reference) = await OpenAsync(OfferedSessionSamples.Offered("Onsite", onsiteLeft: 2), replaced);
+
+        dialog.Find(".th-prerequisites-text").TextContent.Should().Be("Basic SQL.\nA laptop.");
+        dialog.Find(".th-prerequisites").TextContent.Should().Contain("Nobody checks your level.");
+        dialog.Find(".th-enroll-confirm").HasAttribute("disabled").Should().BeTrue();
+
+        Declare(dialog, true);
+        Declare(dialog, false);
+        dialog.Find(".th-enroll-confirm").HasAttribute("disabled").Should().BeTrue();
+
+        Declare(dialog, true);
+        dialog.Find(".th-enroll-confirm").Click();
+
+        dialog.WaitForAssertion(() => reference.Result.IsCompleted.Should().BeTrue());
+        _enrollments.Verify(client => client.EnrollInTrainingSessionAsync(It.Is<EnrollInTrainingSessionHttpRequest>(
+            request => request.PrerequisitesReference == "first" && request.TransferFromEnrollmentId == (replaced == null ? null : replaced.Id))), Times.Once);
+    }
+
+    /// <summary>A training that states none asks nothing, and nothing is declared for the member (ENR-90).</summary>
+    [Fact]
+    public async Task NoPrerequisites_AsksNothing_AndDeclaresNothing()
+    {
+        var (dialog, _) = await OpenAsync(OfferedSessionSamples.Offered("Onsite", onsiteLeft: 2));
+
+        dialog.FindAll(".th-prerequisites, .th-prerequisites-failed").Should().BeEmpty();
+        dialog.Find(".th-enroll-confirm").Click();
+
+        dialog.WaitForAssertion(() => _enrollments.Verify(client => client.EnrollInTrainingSessionAsync(
+            It.Is<EnrollInTrainingSessionHttpRequest>(request => request.PrerequisitesReference == null)), Times.Once));
+    }
+
+    /// <summary>
+    /// A text changed since the member read it is refused, and the dialog shows the current one with
+    /// nothing declared about it (ENR-92).
+    /// </summary>
+    [Fact]
+    public async Task PrerequisitesChangedMeanwhile_ShowTheNewText_AndAskAgain()
+    {
+        _enrollments.SetupSequence(client => client.GetSessionPrerequisitesAsync(It.IsAny<Guid>()))
+            .ReturnsAsync(new SessionPrerequisitesHttpResponse { Text = "Basic SQL.", Reference = "first" })
+            .ReturnsAsync(new SessionPrerequisitesHttpResponse { Text = "Advanced SQL.", Reference = "second" });
+        _enrollments.Setup(client => client.EnrollInTrainingSessionAsync(
+            It.Is<EnrollInTrainingSessionHttpRequest>(request => request.PrerequisitesReference == "first")))
+            .ThrowsAsync(ApiExceptions.PrerequisitesChanged());
+        var (dialog, reference) = await OpenAsync(OfferedSessionSamples.Offered("Onsite", onsiteLeft: 2));
+
+        Declare(dialog, true);
+        dialog.Find(".th-enroll-confirm").Click();
+
+        dialog.WaitForAssertion(() => dialog.Find(".th-prerequisites-text").TextContent.Should().Be("Advanced SQL."));
+        dialog.Find(".th-enroll-error").TextContent.Should().Contain("The prerequisites changed since you read them.");
+        // Brought into view: the text above it can fill a phone.
+        dialog.WaitForAssertion(() => Focused().Should().Be(ReferenceTo(dialog, ".th-enroll-errors")));
+        dialog.Find(".th-enroll-confirm").HasAttribute("disabled").Should().BeTrue();
+        reference.Result.IsCompleted.Should().BeFalse();
+
+        Declare(dialog, true);
+        dialog.Find(".th-enroll-confirm").Click();
+        dialog.WaitForAssertion(() => reference.Result.IsCompleted.Should().BeTrue());
+    }
+
+    /// <summary>Prerequisites that cannot be read are never confirmed unseen: the member loads them again.</summary>
+    [Fact]
+    public async Task PrerequisitesThatCannotBeRead_HoldTheEnrollment_UntilTheyAre()
+    {
+        _enrollments.SetupSequence(client => client.GetSessionPrerequisitesAsync(It.IsAny<Guid>()))
+            .ThrowsAsync(ApiExceptions.Unreachable())
+            .ReturnsAsync(new SessionPrerequisitesHttpResponse { Text = "Basic SQL.", Reference = "first" });
+        var (dialog, _) = await OpenAsync(OfferedSessionSamples.Offered("Onsite", onsiteLeft: 2));
+
+        dialog.WaitForAssertion(() => dialog.FindAll(".th-prerequisites-failed").Should().ContainSingle());
+        dialog.Find(".th-enroll-confirm").HasAttribute("disabled").Should().BeTrue();
+
+        var step = ReferenceTo(dialog, ".th-prerequisites-step");
+        dialog.Find(".th-prerequisites-retry").Click();
+
+        dialog.WaitForAssertion(() => dialog.Find(".th-prerequisites-text").TextContent.Should().Be("Basic SQL."));
+        dialog.FindAll(".th-prerequisites-failed").Should().BeEmpty();
+        // The button pressed is gone, and the focus stays in the dialog, where Escape is heard.
+        Focused().Should().Be(step);
+        dialog.FindAll(".th-prerequisites-step").Should().ContainSingle();
+    }
+
+    // What the training states when the dialog asks; none when there is no text.
+    private void Stating(string? text, string? reference = null)
+        => _enrollments.Setup(client => client.GetSessionPrerequisitesAsync(It.IsAny<Guid>()))
+            .ReturnsAsync(new SessionPrerequisitesHttpResponse { Text = text, Reference = reference });
+
+    // The last element focused: opening the dialog moves the focus too.
+    private string Focused() => JSInterop.Invocations
+        .Last(invocation => invocation.Identifier.EndsWith("domWrapper.focus", StringComparison.Ordinal))
+        .Arguments[0].Should().BeOfType<ElementReference>().Which.Id;
+
+    private static string? ReferenceTo(IRenderedComponent<MudDialogProvider> dialog, string selector)
+        => dialog.Find(selector).GetAttribute("blazor:elementReference");
+
+    private static void Declare(IRenderedComponent<MudDialogProvider> dialog, bool declared)
+        => dialog.Find(".th-prerequisites input[type=checkbox]").Change(declared);
+
     private async Task<(IRenderedComponent<MudDialogProvider> Dialog, IDialogReference Reference)> OpenAsync(
-        OfferedSessionHttpResponse session)
+        OfferedSessionHttpResponse session, EnrollmentHttpResponse? transferFrom = null)
     {
         var dialog = Render<MudDialogProvider>();
         var dialogService = Services.GetRequiredService<IDialogService>();
         var parameters = new DialogParameters<EnrollDialog> { { component => component.Session, session } };
+        if (transferFrom is not null)
+        {
+            parameters.Add(component => component.TransferFrom, transferFrom);
+        }
 
         var reference = await dialog.InvokeAsync(() => dialogService.ShowAsync<EnrollDialog>("Enroll in this session", parameters));
 

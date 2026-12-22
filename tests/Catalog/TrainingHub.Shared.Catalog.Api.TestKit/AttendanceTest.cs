@@ -1287,7 +1287,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
             ClosesOn: today, ClosesAt: "08:05:00",
             MinimumParticipants: 1), weeklyRepeats: weeklyRepeats);
         var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
-        var enrolled = await member.PostAsJsonAsync("/Enrollment", new { trainingSessionId = sessionId, seat = "Remote" });
+        var enrolled = await SessionJourneys.EnrollAsync(member, sessionId, "Remote");
         enrolled.StatusCode.Should().Be(HttpStatusCode.Created);
         var session = await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}");
 

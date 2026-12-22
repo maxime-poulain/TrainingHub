@@ -206,6 +206,19 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
                 .IsRequired();
         });
 
+        // What was confirmed and when, together or not at all (ADR 0203).
+        builder.ComplexProperty(enrollment => enrollment.PrerequisitesDeclaration, declaration =>
+        {
+            declaration.IsRequired(false);
+            declaration.Property(value => value.Text).HasColumnName("ConfirmedPrerequisites")
+                .HasMaxLength(StatedPrerequisites.MaximumLength)
+                .HasConversion(text => text,
+                    text => StoredValue.Read(StatedPrerequisites.Create(text), "ConfirmedPrerequisites").Text)
+                .IsRequired();
+            declaration.Property(value => value.DeclaredAt).HasColumnName("PrerequisitesConfirmedAt")
+                .HasPrecision(7);
+        });
+
         // One seat per member and session among the enrollments that hold one. The use case asks
         // first; this is what settles two requests racing past the question (ADR 0127).
         builder.HasIndex(enrollment => new { enrollment.TrainingSessionId, enrollment.Participant })

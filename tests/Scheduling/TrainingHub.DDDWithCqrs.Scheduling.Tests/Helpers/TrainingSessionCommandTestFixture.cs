@@ -35,6 +35,7 @@ using TrainingHub.Shared.Common.Results;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetPrerequisites;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Absences;
@@ -66,6 +67,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.I
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetById;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetPrerequisites;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.OfferedSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetByTrainingId;
@@ -102,6 +104,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     private readonly Dictionary<Guid, SuggestedTrainingPrice> _suggestedPrices = [];
     private readonly RosterAccounts _accounts = new();
     private readonly Dictionary<Guid, string> _trainingTitles = [];
+    private readonly Dictionary<Guid, string> _prerequisites = [];
     private readonly HashSet<Guid> _trainingsOffTheOffer = [];
     private readonly HashSet<Guid> _withheldTrainings = [];
 
@@ -189,6 +192,11 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     /// <param name="title">Its title.</param>
     public void NameTraining(Guid trainingId, string title) => _trainingTitles[trainingId] = title;
 
+    /// <summary>Makes the Catalog answer what a training asks its participants to know (ADR 0203).</summary>
+    /// <param name="trainingId">The training.</param>
+    /// <param name="prerequisites">Its prerequisites, as its trainer wrote them.</param>
+    public void StatePrerequisites(Guid trainingId, string prerequisites) => _prerequisites[trainingId] = prerequisites;
+
     /// <summary>
     /// Takes a training off the catalog's offer, as its trainer withdrawing it does: the Catalog
     /// still holds it and still states its title.
@@ -216,7 +224,11 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
     /// <summary>Makes the Catalog forget a training, as its deletion does.</summary>
     /// <param name="trainingId">The training.</param>
-    public void DeleteTraining(Guid trainingId) => _trainingTitles.Remove(trainingId);
+    public void DeleteTraining(Guid trainingId)
+    {
+        _trainingTitles.Remove(trainingId);
+        _prerequisites.Remove(trainingId);
+    }
 
     /// <summary>Gives an account a name, as registration does.</summary>
     /// <param name="account">The account.</param>
@@ -323,7 +335,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 .Handle(reinstate, CancellationToken.None),
             EnrollInTrainingSessionCommand enroll => await new EnrollInTrainingSessionCommandHandler(
                 sessions, new EnrollmentRepository(context), new Verification(MemberIsVerified),
-                new TrainingTitles(_trainingTitles), member, new FixedClock(Now), unitOfWork)
+                new TrainingTitles(_trainingTitles), new TrainingPrerequisites(_prerequisites), member, new FixedClock(Now), unitOfWork)
                 .Handle(enroll, CancellationToken.None),
             RequestAttendanceReviewCommand challenge => await new RequestAttendanceReviewCommandHandler(
                 new EnrollmentRepository(context), new AttendanceSheetRepository(context), unitOfWork, member, new FixedClock(Now))
@@ -403,6 +415,17 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 .Handle(withdraw, CancellationToken.None),
             _ => throw new ArgumentOutOfRangeException(nameof(command), command.GetType().Name, "No handler is wired for that command.")
         };
+    }
+
+    /// <summary>Reads what the member confirms before taking a seat, as its query handler does.</summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <returns>What to confirm, or <see langword="null"/> when no such session is published.</returns>
+    public async Task<SessionPrerequisitesDto?> GetPrerequisitesAsync(Guid trainingSessionId)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new GetPrerequisitesByTrainingSessionIdQueryHandler(context, new TrainingPrerequisites(_prerequisites))
+            .Handle(new GetPrerequisitesByTrainingSessionIdQuery { TrainingSessionId = trainingSessionId }, CancellationToken.None);
     }
 
     /// <summary>Reads one of the member's enrollments, as its query handler does.</summary>
@@ -527,6 +550,15 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
     /// <summary>Two open sessions of the same training.</summary>
     public Task<(Guid Source, Guid Destination)> TransferSessionsAsync() => PublishedSessions.TransferSessionsAsync(_store);
+
+    /// <summary>The same, when the first is weekly and its trainer is <see cref="Caller"/>.</summary>
+    public async Task<(Guid Source, Guid Destination)> WeeklyTransferSessionsAsync()
+    {
+        var sessions = await PublishedSessions.TransferSessionsAsync(_store, weekly: true);
+        Caller = (await ReadSessionAsync(sessions.Source))!.TrainerId;
+        return sessions;
+    }
+
     /// <summary>Two appointments fifteen minutes apart in different cities.</summary>
     public Task<(Guid Morning, Guid Afternoon)> ShortTripAsync() => PublishedSessions.ShortTripAsync(_store);
 
@@ -577,6 +609,12 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     /// <returns>A task that completes once the postponement is stored.</returns>
     public Task PostponeWithoutDateAsync(Guid trainingSessionId, Guid occurrenceId)
         => PublishedSessions.PostponeWithoutDateAsync(_store, trainingSessionId, occurrenceId, Now);
+
+    /// <summary>Takes the training of a session with participants off the offer at <see cref="Now"/> (ADR 0118).</summary>
+    /// <param name="trainingSessionId">The session, kept for the participants it has.</param>
+    /// <returns>A task that completes once the session is stored kept.</returns>
+    public Task KeepForItsParticipantsAsync(Guid trainingSessionId)
+        => PublishedSessions.KeepForItsParticipantsAsync(_store, trainingSessionId, Now);
 
     /// <summary>Reads a calendar back through a session of its own.</summary>
     /// <param name="trainerId">The trainer whose calendar to read.</param>
@@ -640,6 +678,12 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlySet<Guid>>(
                 trainingIds.Where(id => titles.ContainsKey(id) && withheld.Contains(id)).ToHashSet());
+    }
+
+    private sealed class TrainingPrerequisites(Dictionary<Guid, string> prerequisites) : ITrainingPrerequisitesQuery
+    {
+        public Task<string?> FindPrerequisitesAsync(Guid trainingId, CancellationToken cancellationToken = default)
+            => Task.FromResult(prerequisites.GetValueOrDefault(trainingId));
     }
 
     private sealed class TrainingTitles(Dictionary<Guid, string> titles) : ITrainingTitleQuery

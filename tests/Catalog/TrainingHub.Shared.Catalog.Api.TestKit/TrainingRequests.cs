@@ -44,12 +44,14 @@ public static class TrainingRequests
     /// <summary>
     /// An edition request that passes every data annotation and every domain rule.
     /// </summary>
-    public static EditTrainingHttpRequest ValidEdition(string title = "Edited training title") => new()
-    {
-        Title = title,
-        Description = "An edited training description for integration testing",
-        Prerequisites = "Basic programming knowledge required",
-        AcquiredSkills = "Advanced design patterns mastery",
-        Topics = ["Programming"]
-    };
+    public static EditTrainingHttpRequest ValidEdition(
+        string title = "Edited training title", string prerequisites = "Basic programming knowledge required")
+        => new()
+        {
+            Title = title,
+            Description = "An edited training description for integration testing",
+            Prerequisites = prerequisites,
+            AcquiredSkills = "Advanced design patterns mastery",
+            Topics = ["Programming"]
+        };
 }

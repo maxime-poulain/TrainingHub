@@ -251,6 +251,8 @@ public static class SchedulingToHttpMappings
             ],
             AgreedPrice = enrollment.AgreedPrice.ToHttp(),
             AgreedTitle = enrollment.AgreedTitle,
+            ConfirmedPrerequisites = enrollment.ConfirmedPrerequisites,
+            PrerequisitesConfirmedAt = enrollment.PrerequisitesConfirmedAt,
             IncomingTransferId = enrollment.IncomingTransferId,
             OutgoingTransferId = enrollment.OutgoingTransferId,
             AttendanceReviews = [.. enrollment.AttendanceReviews.Select(item => new AttendanceReceiptHttpResponse(
@@ -624,6 +626,13 @@ public static class SchedulingToHttpMappings
             RefusalMotive = item.RefusalMotive,
             RefusalExplanation = item.RefusalExplanation
         })];
+    }
+
+    /// <summary>Maps what a member confirms before taking a seat.</summary>
+    public static SessionPrerequisitesHttpResponse ToHttp(this SessionPrerequisitesDto prerequisites)
+    {
+        ArgumentNullException.ThrowIfNull(prerequisites);
+        return new SessionPrerequisitesHttpResponse { Text = prerequisites.Text, Reference = prerequisites.Reference };
     }
 
     /// <summary>Maps the member's private waiting request.</summary>

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text.Json;
 using AwesomeAssertions;
 
 namespace TrainingHub.Shared.Catalog.Api.TestKit;
@@ -101,6 +102,29 @@ internal static class SessionJourneys
 
         return sessionId;
     }
+
+    // What a member sends back to declare that they meet the prerequisites they just read (ADR 0203).
+    // Whoever may not read them, or finds no published session, has nothing to send.
+    internal static async Task<string?> ReadPrerequisitesAsync(HttpClient member, Guid sessionId)
+    {
+        var response = await member.GetAsync($"/Enrollment/prerequisites/{sessionId}");
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        var stated = await response.Content.ReadFromJsonAsync<JsonElement>();
+        return stated.TryGetProperty("reference", out var reference) ? reference.GetString() : null;
+    }
+
+    // Enrolls the way the screen does: reads the prerequisites, then declares them.
+    internal static async Task<HttpResponseMessage> EnrollAsync(HttpClient member, Guid trainingSessionId, string seat)
+        => await member.PostAsJsonAsync("/Enrollment", new
+        {
+            trainingSessionId,
+            seat,
+            prerequisitesReference = await ReadPrerequisitesAsync(member, trainingSessionId)
+        });
 
     /// <summary>A day as the API reads it.</summary>
     /// <param name="day">The day.</param>

@@ -198,6 +198,40 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         stored.RefusalMotive.Should().BeNull();
         stored.SeatChanges.Should().BeEmpty();
         stored.AgreedTitle.Should().BeNull();
+        stored.PrerequisitesDeclaration.Should().BeNull();
+    }
+
+    /// <summary>
+    /// A declaration comes back with its text and its instant, and a withdrawal saved afterwards
+    /// leaves it on the row (ENR-93).
+    /// </summary>
+    [Fact]
+    public async Task ADeclaration_ComesBackWithItsTextAndInstant_AndOutlivesAWithdrawal()
+    {
+        var session = await APublishedSessionAsync();
+        var enrollment = await EnrollAsync(session, UserId.Generate(), prerequisites: Prerequisites.Of("Basic SQL"));
+
+        await WithdrawAsync(session, enrollment.Id);
+
+        var stored = (await ReadAsync(repository => repository.GetByIdAsync(enrollment.Id)))!;
+        stored.Status.Should().Be(EnrollmentStatus.Withdrawn);
+        stored.PrerequisitesDeclaration.Should()
+            .Be(PrerequisitesDeclaration.Create("Basic SQL", Moments.Now).ShouldBeSuccess());
+    }
+
+    /// <summary>A stored text the domain refuses fails the read and names its column.</summary>
+    [Fact]
+    public async Task AStoredDeclarationTheDomainRefuses_FailsTheRead_NamingTheColumn()
+    {
+        var session = await APublishedSessionAsync();
+        var enrollment = await EnrollAsync(session, UserId.Generate(), prerequisites: Prerequisites.Of("Basic SQL"));
+        var tooLong = new string('a', StatedPrerequisites.MaximumLength + 1);
+        await _store.ExecuteAsync($"""UPDATE "Enrollment" SET "ConfirmedPrerequisites" = {tooLong}""");
+
+        var read = () => ReadAsync(repository => repository.GetByIdAsync(enrollment.Id));
+
+        (await read.Should().ThrowAsync<InvalidOperationException>())
+            .WithMessage("The stored ConfirmedPrerequisites is one the domain refuses*");
     }
 
     /// <summary>
@@ -523,7 +557,8 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         UserId participant,
         bool askFirst = true,
         DeliveryChoice? seat = null,
-        AgreedTitle? agreedTitle = null)
+        AgreedTitle? agreedTitle = null,
+        StatedPrerequisites? prerequisites = null)
     {
         await using var context = _store.OpenSession();
         var sessions = new TrainingSessionRepository(context);
@@ -539,7 +574,9 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
             new ParticipantVerifications(),
             askFirst ? enrollments : new EnrollmentQuestions(),
             Moments.Now,
-            agreedTitle: agreedTitle)).ShouldBeSuccess();
+            agreedTitle: agreedTitle,
+            prerequisites: prerequisites,
+            confirmedPrerequisites: prerequisites?.Reference)).ShouldBeSuccess();
         sessions.Update(session);
         enrollments.Add(enrollment);
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
