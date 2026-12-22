@@ -19,6 +19,27 @@ public static partial class TrainingSessionPlanningDomainService
         return session.PostponeWithoutDate(id, calendar.Id, now, () => calendar.Release(id));
     }
 
+    /// <summary>
+    /// Calls off one occurrence and frees the trainer who was to teach it, leaving the others as
+    /// they are (ADR 0194).
+    /// </summary>
+    /// <param name="session">The session that goes on without the occurrence.</param>
+    /// <param name="calendar">The calendar of the trainer assigned to the occurrence.</param>
+    /// <param name="id">The occurrence.</param>
+    /// <param name="cancellation">Why, when and by whom.</param>
+    /// <param name="notGiven">The session's occurrences recorded as not given.</param>
+    /// <returns>Success, or the session's rule that refused it.</returns>
+    /// <exception cref="ArgumentException">The calendar is another trainer's: a defect of the caller.</exception>
+    public static Result CancelOccurrence(TrainingSession session, TrainerCalendar calendar, TrainingOccurrenceId id,
+        SessionCancellation cancellation, IReadOnlyCollection<TrainingOccurrenceId> notGiven)
+    {
+        EnsureTheCalendarIsTheAssignedTrainers(session, calendar, id);
+        ArgumentNullException.ThrowIfNull(cancellation);
+        ArgumentNullException.ThrowIfNull(notGiven);
+
+        return session.CancelOccurrence(id, cancellation, notGiven, () => calendar.Release(id));
+    }
+
     /// <summary>Release the missed slot when the deadline, rather than a user action, triggered the postponement.</summary>
     public static Result ReleasePostponed(
         TrainingSession session, TrainerCalendar calendar, TrainerReplacementChangedDomainEvent notification)
@@ -100,7 +121,7 @@ public static partial class TrainingSessionPlanningDomainService
         foreach (var item in selected)
         {
             result = result.Bind(() => calendar.CheckReservation(session.Id, item.Id, schedule ?? item.Schedule,
-                session.Delivery?.Location?.Address, pending));
+                AddressOf(session, session.Delivery, item.Id), pending));
         }
 
         return result.Bind(() => commit

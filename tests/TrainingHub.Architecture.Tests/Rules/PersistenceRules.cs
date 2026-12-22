@@ -46,6 +46,7 @@ public sealed partial class PersistenceRules
             (typeof(TrainingSession), nameof(TrainingSession.MinimumParticipants), null),
             (typeof(Enrollment), nameof(Enrollment.AgreedTitle), null),
             (typeof(Enrollment), "_seatChanges", "SeatChanges"),
+            (typeof(Enrollment), "_declinedOccurrences", "DeclinedOccurrences"),
             (typeof(TrainerCalendar), "_unavailabilities", "Unavailabilities")
         };
 
@@ -348,6 +349,28 @@ public sealed partial class PersistenceRules
         key.Properties.Select(property => property.Name).Should().BeEquivalentTo(
             [nameof(OccurrenceReminder.EnrollmentId), nameof(OccurrenceReminder.TrainingOccurrenceId), nameof(OccurrenceReminder.StartsAt)],
             "a second line for the same enrollment, occurrence and start is what the database must refuse (ADR 0140)");
+    }
+
+    /// <summary>
+    /// The follow-up ledger, is keyed by the occurrence, its postponement and whom it was for.
+    /// </summary>
+    /// <remarks>
+    /// The key is what stages each message once whichever host polls. The instant of the
+    /// postponement belongs to it because an occurrence dated and then postponed again starts a new
+    /// wait (ADR 0197).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0197", "each is recorded once per postponement in a ledger the database keys")]
+    public void ThePendingDateLedger_IsKeyedByOccurrencePostponementAndReader()
+    {
+        using var scheduling = SchedulingModelOnlyContext();
+
+        var key = scheduling.Model.FindEntityType(typeof(PendingDateFollowUp))?.FindPrimaryKey();
+
+        key.Should().NotBeNull("the follow-up ledger is a table of Scheduling's own (ADR 0197)");
+        key.Properties.Select(property => property.Name).Should().BeEquivalentTo(
+            [nameof(PendingDateFollowUp.TrainingOccurrenceId), nameof(PendingDateFollowUp.PostponedAt), nameof(PendingDateFollowUp.Escalated)],
+            "a second message about the same postponement to the same reader is what the database must refuse (ADR 0197)");
     }
 
     /// <summary>

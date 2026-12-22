@@ -52,6 +52,7 @@ public sealed class OccurrenceReminderWorker(
                 }
 
                 await InviteAsync(settings.BatchSize, stoppingToken);
+                await FollowUpAsync(settings.BatchSize, stoppingToken);
                 await timer.WaitForNextTickAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -83,6 +84,30 @@ public sealed class OccurrenceReminderWorker(
         }
 
         return 0;
+    }
+
+    // The classes postponed without a new date, on the same timer (ADR 0197).
+    private async Task FollowUpAsync(int count, CancellationToken stoppingToken)
+    {
+        try
+        {
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                using var scope = scopeFactory.CreateScope();
+                if (await scope.ServiceProvider.GetRequiredService<PendingDates>().StageDueAsync(count, stoppingToken) < count)
+                {
+                    return;
+                }
+            }
+        }
+        catch (UniqueConstraintViolationException exception)
+        {
+            logger.LogInformation(exception, "Another host followed up on these postponements first. The next poll rechecks them.");
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogError(exception, "Following up on the classes without a new date failed. The next poll retries.");
+        }
     }
 
     private async Task InviteAsync(int count, CancellationToken stoppingToken)

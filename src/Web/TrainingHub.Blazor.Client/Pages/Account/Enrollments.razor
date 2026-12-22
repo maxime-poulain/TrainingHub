@@ -106,7 +106,7 @@
                     @* One block, so that the stacked phone layout, which lays a cell's children
                        out in a row beside its label, keeps the days under one another. *@
                     <div class="th-enrollment-when">
-                        @foreach (var occurrence in context.Session?.Occurrences ?? [])
+                        @foreach (var occurrence in HeldDaysOf(context))
                         {
                             <div class="th-enrollment-day mb-2">
                                 <MudText Typo="Typo.body2" Class="th-enrollment-day-time">
@@ -123,6 +123,39 @@
                                         @L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
                                     }
                                 </MudText>
+                                @if (occurrence is { Postponed: false, AgreedStart: { } agreedStart, AgreedEnd: { } agreedEnd })
+                                {
+                                    @* Moved since the member enrolled: the slot they agreed to stays
+                                       legible, and until the new start they may decline it (ADR 0196). *@
+                                    <MudText Typo="Typo.caption" Class="d-block th-enrollment-day-agreed">
+                                        @L["OccurrenceMovedFrom"]
+                                        <span class="th-reschedule-previous">@L["OccurrenceLine", SessionTimes.Day(agreedStart), SessionTimes.Time(agreedStart), SessionTimes.Time(agreedEnd)]</span>
+                                    </MudText>
+                                }
+                                @if (CanDecline(occurrence))
+                                {
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-enrollment-day-answer-by">
+                                        @L["DeclineUntil", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt)]
+                                    </MudText>
+                                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
+                                               Class="th-enrollment-day-decline" Disabled="_isBusy"
+                                               OnClick="@(() => DeclineAsync(context, occurrence))">
+                                        @L["DeclineOccurrence"]
+                                    </MudButton>
+                                }
+                                @if (occurrence.VenueChanged && context.IsActive && occurrence.Access is { Street: { } movedTo } elsewhere)
+                                {
+                                    @* This class alone is held elsewhere, so its own line says where: the
+                                       usual place below would send its reader to the wrong door (ADR 0195). *@
+                                    <div class="th-enrollment-day-place">
+                                        <MudText Typo="Typo.body2" Color="Color.Warning">@L["OccurrenceHeldElsewhere"]</MudText>
+                                        <MudText Typo="Typo.body2">@PlaceLine(elsewhere, movedTo)</MudText>
+                                        @if (elsewhere.OnsiteInstructions is { } wayIn)
+                                        {
+                                            <MudText Typo="Typo.caption" Class="d-block">@wayIn</MudText>
+                                        }
+                                    </div>
+                                }
                                 @if (occurrence.AbsenceStatus is { } status)
                                 {
                                     <AbsenceStatus Status="@status" />
@@ -177,6 +210,36 @@
                                 }
                             </div>
                         }
+                        @foreach (var declined in (context.Session?.Occurrences ?? []).Where(day => day.DeclinedAt is not null))
+                        {
+                            @* Declined by the member, so it is no appointment of theirs, whatever date
+                               it has now (ADR 0196). *@
+                            <div class="th-enrollment-day-declined mb-2">
+                                <MudText Typo="Typo.body2" Class="th-reschedule-previous">
+                                    @L["OccurrenceLine", SessionTimes.Day(declined.StartsAt), SessionTimes.Time(declined.StartsAt), SessionTimes.Time(declined.EndsAt)]
+                                </MudText>
+                                <MudText Typo="Typo.body2">@L["OccurrenceDeclinedOn", SessionTimes.Day(declined.DeclinedAt!.Value)]</MudText>
+                                @if (StillExpectsADate(context) && !IsFree(context))
+                                {
+                                    <MudText Typo="Typo.caption" Class="d-block th-enrollment-day-share">@L["OccurrenceShareOwed"]</MudText>
+                                }
+                            </div>
+                        }
+                        @foreach (var canceled in context.Session?.CanceledOccurrences ?? [])
+                        {
+                            @* Called off for good, so it reads apart from a class that awaits a new
+                               date: its slot struck through, then why, then what is owed (ADR 0194). *@
+                            <div class="th-enrollment-day-canceled mb-2">
+                                <MudText Typo="Typo.body2" Class="th-reschedule-previous">
+                                    @L["OccurrenceLine", SessionTimes.Day(canceled.StartsAt), SessionTimes.Time(canceled.StartsAt), SessionTimes.Time(canceled.EndsAt)]
+                                </MudText>
+                                <MudText Typo="Typo.body2" Color="Color.Error">@L["OccurrenceCanceled", CauseText(canceled.Cause)]</MudText>
+                                @if (StillExpectsADate(context))
+                                {
+                                    <MudText Typo="Typo.caption" Class="d-block th-enrollment-day-share">@L["OccurrenceShareOwed"]</MudText>
+                                }
+                            </div>
+                        }
                         @if (context.Status == Confirmed && context.IsActive && context.Session?.Access is { } access)
                         {
                             @* How to get in from the seats held, which only a participant reads
@@ -200,11 +263,7 @@
                                 }
                                 @if (access.Street is { } street)
                                 {
-                                    <MudText Typo="Typo.body2" Class="th-enrollment-place">
-                                        @(access.VenueName is { } venue
-                                            ? L["PlaceLine", venue, street, access.PostalCode ?? string.Empty, access.City ?? string.Empty]
-                                            : L["PlaceLineUnnamed", street, access.PostalCode ?? string.Empty, access.City ?? string.Empty])
-                                    </MudText>
+                                    <MudText Typo="Typo.body2" Class="th-enrollment-place">@PlaceLine(access, street)</MudText>
                                     @if (access.OnsiteInstructions is { } onsiteInstructions)
                                     {
                                         <MudText Typo="Typo.caption" Class="d-block">@onsiteInstructions</MudText>
@@ -534,6 +593,42 @@
         }
     }
 
+    // A class declined is read apart: its holder attends it no longer and chooses nothing for it.
+    private static IEnumerable<EnrollmentOccurrenceHttpResponse> HeldDaysOf(EnrollmentHttpResponse enrollment) =>
+        (enrollment.Session?.Occurrences ?? []).Where(day => day.DeclinedAt is null);
+
+    // The API says whether the class may be declined; the clock only hides an offer that expired
+    // while the page stayed open.
+    private static bool CanDecline(EnrollmentOccurrenceHttpResponse day) =>
+        day.CanDecline && day.StartsAt > DateTimeOffset.UtcNow;
+
+    private static bool IsFree(EnrollmentHttpResponse enrollment) => enrollment.AgreedPrice.AmountIncludingVat == 0;
+
+    private async Task DeclineAsync(EnrollmentHttpResponse enrollment, EnrollmentOccurrenceHttpResponse day)
+    {
+        var title = TitleOf(enrollment) ?? L["TrainingNoLongerOffered"].Value;
+        var confirmed = await EnrollDialogs.ConfirmDeclineAsync(
+            DialogService,
+            L["DeclineTitle", title],
+            day,
+            [.. HeldDaysOf(enrollment)
+                .Where(other => other.Id != day.Id && !other.Postponed && other.StartsAt > DateTimeOffset.UtcNow)
+                .OrderBy(other => other.StartsAt)],
+            IsFree(enrollment));
+
+        if (confirmed)
+        {
+            // The start shown goes with the answer: a class moved again since is refused, and the
+            // list read back shows its latest slot.
+            await SendAsync(
+                _ => EnrollmentClient.DeclineOccurrenceAsync(
+                    enrollment.Id, day.Id, new DeclineOccurrenceHttpRequest { ExpectedStart = day.StartsAt }),
+                L["OccurrenceDeclined"],
+                L["DeclineNotAccepted"],
+                L["DeclineFailed"]);
+        }
+    }
+
     private static bool CanReportAbsence(EnrollmentHttpResponse enrollment, EnrollmentOccurrenceHttpResponse day) =>
         enrollment is { IsActive: true, Status: Confirmed, Session.Status: "Published" }
         && !day.Postponed && (day.InterruptedStart ?? day.StartsAt) > DateTimeOffset.UtcNow;
@@ -582,6 +677,11 @@
     private static bool StillExpectsADate(EnrollmentHttpResponse enrollment) =>
         enrollment is { Status: Confirmed, Session.Status: Published };
 
+    private string PlaceLine(SessionAccessHttpResponse access, string street) =>
+        access.VenueName is { } venue
+            ? L["PlaceLine", venue, street, access.PostalCode ?? string.Empty, access.City ?? string.Empty]
+            : L["PlaceLineUnnamed", street, access.PostalCode ?? string.Empty, access.City ?? string.Empty];
+
     private static EnrollmentSeatChangeHttpResponse? LastChangeOf(
         EnrollmentHttpResponse enrollment, EnrollmentOccurrenceHttpResponse occurrence) =>
         enrollment.SeatChanges
@@ -596,11 +696,18 @@
         var untilDay = SessionTimes.Day(occurrence.SeatChangesUntil);
         var untilTime = SessionTimes.Time(occurrence.SeatChangesUntil);
 
+        // The seat of a class held elsewhere is given up until it starts, and taken back only under
+        // the usual deadline, so the way back is not promised until then (ADR 0195).
+        var explanation = (toTheRoom, occurrence.VenueChanged) switch
+        {
+            (true, _) => L["ComeToTheRoomExplanation", day, time, untilDay, untilTime],
+            (false, true) => L["FollowRemotelyMovedExplanation", day, time],
+            _ => L["FollowRemotelyExplanation", day, time, untilDay, untilTime]
+        };
+
         var confirmed = await DialogService.ShowMessageBoxAsync(
             toTheRoom ? L["ComeToTheRoomTitle"] : L["FollowRemotelyTitle"],
-            toTheRoom
-                ? L["ComeToTheRoomExplanation", day, time, untilDay, untilTime]
-                : L["FollowRemotelyExplanation", day, time, untilDay, untilTime],
+            explanation,
             yesText: toTheRoom ? L["ComeToTheRoom"] : L["FollowRemotely"],
             cancelText: Common["Cancel"]);
 
@@ -657,7 +764,7 @@
     // they do; an enrollment whose session could not be read still says the seat enrolled in.
     private string SeatSummary(EnrollmentHttpResponse enrollment)
     {
-        string[] seats = [.. (enrollment.Session?.Occurrences ?? []).Select(occurrence => occurrence.Seat).Distinct()];
+        string[] seats = [.. HeldDaysOf(enrollment).Select(occurrence => occurrence.Seat).Distinct()];
 
         return seats.Length switch
         {

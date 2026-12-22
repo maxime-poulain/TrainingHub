@@ -1,6 +1,6 @@
 # 0182 — Prorate refunds by undelivered teaching time
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0194](0194-cancel-one-occurrence-and-go-on-with-the-others.md): an occurrence canceled after a participant enrolled still counts in what their price covers; amended by [0196](0196-let-a-participant-decline-one-moved-occurrence.md): an occurrence a participant declined counts as not delivered to them
 - **Amends:** [0173](0173-derive-full-refunds-in-scheduling.md)
 - **Date:** 2026-12-20
 

@@ -368,4 +368,25 @@
   <data name="Enrollment.ReconfirmationUnavailable" xml:space="preserve">
     <value>You can no longer reconfirm this schedule. Review your enrollment.</value>
   </data>
+  <data name="TrainingSession.OccurrenceBegun" xml:space="preserve">
+    <value>This occurrence has begun and can no longer be canceled.</value>
+  </data>
+  <data name="TrainingSession.LastOccurrence" xml:space="preserve">
+    <value>No other occurrence is given or still to come: cancel the whole session instead.</value>
+  </data>
+  <data name="TrainingSession.InvalidVenueChangeReason" xml:space="preserve">
+    <value>Say why the class moves to another place, in at most 500 characters.</value>
+  </data>
+  <data name="TrainingSession.VenueUnchanged" xml:space="preserve">
+    <value>The class is already held in this place, with this number of seats.</value>
+  </data>
+  <data name="TrainingSession.NoVenueToChange" xml:space="preserve">
+    <value>This session is remote and has no place to change.</value>
+  </data>
+  <data name="TrainingSession.VenueChangeTooLate" xml:space="preserve">
+    <value>This class has begun and can no longer move to another place.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceAwaitsNewDate" xml:space="preserve">
+    <value>This class awaits a new date. Set the date before changing the place.</value>
+  </data>
 </root>

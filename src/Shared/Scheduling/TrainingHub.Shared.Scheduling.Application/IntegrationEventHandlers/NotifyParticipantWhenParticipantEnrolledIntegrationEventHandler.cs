@@ -42,7 +42,9 @@ public sealed class NotifyParticipantWhenParticipantEnrolledIntegrationEventHand
 
         var member = read.Member;
         var access = await accessQuery.GetByEnrollmentIdAsync(integrationEvent.EnrollmentId, cancellationToken);
-        var notification = composer.EnrollmentConfirmed(member.Language, member.Addressee, read.Seat, access?.ToNotice());
+        var moved = await accessQuery.GetMovedClassesAsync(integrationEvent.EnrollmentId, cancellationToken);
+        var notification = composer.EnrollmentConfirmed(member.Language, member.Addressee, read.Seat, access?.ToNotice(),
+            [.. moved.Select(item => item.Notice)]);
 
         await emailSender.SendAsync(
             new EmailMessage(member.EmailAddress, notification.Subject, notification.Body),

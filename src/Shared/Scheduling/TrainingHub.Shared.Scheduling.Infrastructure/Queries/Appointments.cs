@@ -30,15 +30,16 @@ internal static class Appointments
                           {
                               seat.Participant,
                               seat.Seat,
-                              day.Id,
-                              day.Schedule,
+                              Day = day,
                               session.Delivery,
+                              Declined = EF.Property<List<DeclinedOccurrence>>(seat, EnrollmentConfiguration.DeclinedOccurrencesField),
                               Changes = EF.Property<List<OccurrenceSeatChange>>(seat, EnrollmentConfiguration.SeatChangesField)
                           }).ToListAsync(cancellationToken);
 
-        return rows.ConvertAll(row => (row.Participant, At(row.Schedule,
-            OccurrenceSeatChange.SeatOn(row.Changes, row.Id, row.Seat) == DeliveryChoice.Onsite
-                ? row.Delivery?.Location : null)));
+        // A declined occurrence takes its former holder nowhere (ADR 0196).
+        return [.. rows.Where(row => !row.Declined.Exists(declined => declined.TrainingOccurrenceId == row.Day.Id))
+            .Select(row => (row.Participant, At(row.Day, row.Delivery,
+                OccurrenceSeatChange.SeatOn(row.Changes, row.Day.Id, row.Seat) == DeliveryChoice.Onsite)))];
     }
 
     internal static async Task<List<(TrainerId Trainer, MemberAppointment Appointment)>> TeachingAsync(
@@ -48,12 +49,13 @@ internal static class Appointments
                           from day in session.Occurrences
                           where day.PostponedAt == null && (trainer == null || day.ReplacementTrainerId == trainer
                               || (day.ReplacementTrainerId == null && session.TrainerId == trainer))
-                          select new { session.TrainerId, day.ReplacementTrainerId, day.Schedule, session.Delivery })
+                          select new { session.TrainerId, Day = day, session.Delivery })
             .ToListAsync(cancellationToken);
 
-        return rows.ConvertAll(row => (row.ReplacementTrainerId ?? row.TrainerId, At(row.Schedule, row.Delivery?.Location)));
+        return rows.ConvertAll(row => (row.Day.ReplacementTrainerId ?? row.TrainerId, At(row.Day, row.Delivery, onsite: true)));
     }
 
-    private static MemberAppointment At(OccurrenceSchedule schedule, TrainingLocation? location) =>
-        StoredValue.Read(MemberAppointment.Create(schedule, location), "Schedule");
+    // An occurrence held elsewhere takes its members and its trainer there (ADR 0195).
+    private static MemberAppointment At(TrainingOccurrence day, DeliveryConfiguration? delivery, bool onsite) =>
+        StoredValue.Read(MemberAppointment.Create(day.Schedule, onsite ? delivery?.At(day.ReplacementVenue).Location : null), "Schedule");
 }

@@ -200,7 +200,12 @@ public sealed partial class TrainingSession
         return Math.Min(eligible, FreePlaces);
     }
 
-    private int FreePlaces => (Delivery?.OnsiteCapacity?.Seats ?? 0) - SeatsTakenAtTheFullestOccurrence();
+    // A member enrolls for every occurrence, so the one with the fewest seats left decides (ADR 0142).
+    // Each is counted in its own room (ADR 0195).
+    private int FreePlaces => _occurrences
+        .Select(occurrence => (DeliveryOf(occurrence)?.OnsiteCapacity?.Seats ?? 0) - occurrence.Occupancy.Onsite)
+        .DefaultIfEmpty(Delivery?.OnsiteCapacity?.Seats ?? 0)
+        .Min();
 
     private bool RoomForAnother(DateTimeOffset now) => FreePlaces > ProtectedPlaces(now);
 

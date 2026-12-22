@@ -22,8 +22,13 @@ public sealed class TrainingOccurrenceConfiguration : IEntityTypeConfiguration<T
     internal const string ReschedulesField = "_reschedules";
 
     /// <summary>
-    /// Maps the occurrence's identifier, its schedule, the seats taken for that occurrence and the history of
-    /// its reschedules.
+    /// The entity's private field the places it was moved to are stored through.
+    /// </summary>
+    internal const string VenueChangesField = "_venueChanges";
+
+    /// <summary>
+    /// Maps the occurrence's identifier, its schedule, the seats taken for that occurrence and the histories
+    /// of its reschedules and of its places.
     /// </summary>
     public void Configure(EntityTypeBuilder<TrainingOccurrence> builder)
     {
@@ -91,6 +96,17 @@ public sealed class TrainingOccurrenceConfiguration : IEntityTypeConfiguration<T
                 reschedules => ReschedulesDocument.Write(reschedules),
                 json => ReschedulesDocument.Read(json),
                 ValueList.Comparer<OccurrenceReschedule>())
+            .IsRequired();
+
+        // The same shape for the places it was moved to (ADR 0195).
+        builder.Ignore(occurrence => occurrence.VenueChanges);
+        builder.Ignore(occurrence => occurrence.ReplacementVenue);
+        builder.Property<List<VenueChange>>(VenueChangesField)
+            .HasColumnName("VenueChanges")
+            .HasConversion(
+                changes => VenueChangesDocument.Write(changes),
+                json => VenueChangesDocument.Read(json),
+                ValueList.Comparer<VenueChange>())
             .IsRequired();
     }
 }

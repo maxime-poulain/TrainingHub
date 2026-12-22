@@ -47,7 +47,7 @@ public sealed class PersonalCalendarQuery(
                                || (trainer != null && (slot.ReplacementTrainerId == trainer
                                    || (slot.ReplacementTrainerId == null && session.TrainerId == trainer)))
                            select new Slot(session.Id, session.TrainingId, session.TrainerId, session.Delivery,
-                               session.Cancellation, slot.Id, slot.ReplacementTrainerId,
+                               session.Cancellation, slot,
                                slot.PostponedAt != null, slot.Schedule.StartsAt, slot.Schedule.EndsAt))
             .ToListAsync(cancellationToken);
 
@@ -95,7 +95,7 @@ public sealed class PersonalCalendarQuery(
 
     private sealed record Slot(
         TrainingSessionId Session, TrainingId Training, TrainerId Responsible, DeliveryConfiguration? Delivery,
-        SessionCancellation? Cancellation, TrainingOccurrenceId Occurrence, TrainerId? Replacement,
+        SessionCancellation? Cancellation, TrainingOccurrence Occurrence,
         bool Pending, DateTimeOffset Start, DateTimeOffset End)
     {
         public IEnumerable<PersonalCalendarEntryDto> For(Enrollment? enrollment, TrainerId? trainer)
@@ -105,7 +105,7 @@ public sealed class PersonalCalendarQuery(
                 yield break;
             }
 
-            if (enrollment is not null
+            if (enrollment is not null && !enrollment.HasDeclined(Occurrence.Id)
                 && (enrollment.ExcludedAt is null || (!Pending && Start < enrollment.ExcludedAt))
                 && (enrollment.LeftAt is null || (!Pending && Start <= enrollment.LeftAt)))
             {
@@ -113,7 +113,7 @@ public sealed class PersonalCalendarQuery(
             }
 
             // An unanswered invitation leaves the current assignment in place.
-            if (trainer == (Replacement ?? Responsible))
+            if (trainer == (Occurrence.ReplacementTrainerId ?? Responsible))
             {
                 yield return Entry(null);
             }
@@ -121,17 +121,17 @@ public sealed class PersonalCalendarQuery(
 
         private PersonalCalendarEntryDto Entry(Enrollment? enrollment)
         {
-            var seat = enrollment?.SeatHeldOn(Occurrence);
+            var seat = enrollment?.SeatHeldOn(Occurrence.Id);
             return new PersonalCalendarEntryDto(
                 TrainingSessionId: Session.Value,
-                TrainingOccurrenceId: Occurrence.Value,
+                TrainingOccurrenceId: Occurrence.Id.Value,
                 EnrollmentId: enrollment?.Id.Value,
                 TrainingTitle: enrollment?.AgreedTitle?.Value,
                 Role: enrollment is null ? "Trainer" : "Participant",
                 Seat: seat?.Name,
                 Mode: Delivery?.Mode.Name,
-                City: seat == DeliveryChoice.Remote ? null : Delivery?.Location?.Address.City,
-                IsReplacement: Replacement is not null,
+                City: seat == DeliveryChoice.Remote ? null : Delivery?.At(Occurrence.ReplacementVenue).Location?.Address.City,
+                IsReplacement: Occurrence.ReplacementTrainerId is not null,
                 StartsAt: Pending ? null : Start,
                 EndsAt: Pending ? null : End,
                 Overlaps: false);

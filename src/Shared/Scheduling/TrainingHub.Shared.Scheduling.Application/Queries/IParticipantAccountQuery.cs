@@ -1,3 +1,5 @@
+using TrainingHub.Shared.Application.Notifications;
+
 namespace TrainingHub.Shared.Scheduling.Application.Queries;
 
 /// <summary>
@@ -23,6 +25,9 @@ public sealed record ParticipantAccountDto(
     /// <summary>The enrollment that ended with the session, for a cancellation notice.</summary>
     public Guid? CanceledEnrollmentId { get; init; }
 
+    /// <summary>Whether they may still decline the class a notice moves (ADR 0196).</summary>
+    public bool MayDecline { get; init; }
+
     /// <summary>
     /// Who a greeting addresses: the account holder's name, or their address when the account
     /// states no name, which a member who registered before names were asked for may not.
@@ -39,6 +44,15 @@ public sealed record OverlappingCommitmentsDto(IReadOnlyList<Guid> Participants,
     /// <summary>Short trips by recipient, for their private notices only.</summary>
     public IReadOnlyDictionary<Guid, string> Travel { get; init; } = new Dictionary<Guid, string>();
 }
+
+/// <summary>
+/// A class held in another place, and whom to tell (ADR 0195).
+/// </summary>
+/// <param name="Class">When it takes place, and where.</param>
+/// <param name="MayFollowRemotely">Whether the session also has a remote room.</param>
+/// <param name="Participants">The confirmed participants who hold a seat in the room for that class.</param>
+public sealed record VenueChangeRecipientsDto(
+    MovedClassNotice Class, bool MayFollowRemotely, IReadOnlyList<ParticipantAccountDto> Participants);
 
 /// <summary>
 /// Reads the accounts of the members who hold a seat in a session, or held one when it was
@@ -58,6 +72,25 @@ public sealed record OverlappingCommitmentsDto(IReadOnlyList<Guid> Participants,
 /// </remarks>
 public interface IParticipantAccountQuery
 {
+    /// <summary>
+    /// Reads where a class was moved to and whom to tell, as long as that change is still the one in
+    /// force (ADR 0195).
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="trainingOccurrenceId">The class that moved.</param>
+    /// <param name="changedAt">When the change to announce was confirmed.</param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    /// <returns>
+    /// The class, its place and the confirmed participants who hold a seat in its room, or
+    /// <see langword="null"/> when there is nothing left to announce: the class moved again, awaits a
+    /// new date, has started, or was called off.
+    /// </returns>
+    Task<VenueChangeRecipientsDto?> GetForVenueChangeAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        DateTimeOffset changedAt,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Check a moved appointment only while it is still current.</summary>
     Task<OverlappingCommitmentsDto> GetOverlappingCommitmentsAsync(
         Guid sessionId, Guid occurrenceId, DateTimeOffset start, DateTimeOffset end,
@@ -70,6 +103,19 @@ public interface IParticipantAccountQuery
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Reads who is told that one occurrence moved: the confirmed participants who still attend it,
+    /// each with whether they may decline its new start (ADR 0196).
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="trainingOccurrenceId">The occurrence that moved.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>Their accounts; empty when nobody attends it.</returns>
+    Task<IReadOnlyList<ParticipantAccountDto>> GetForRescheduleAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Reads confirmed accounts only while the postponed occurrence still has its original start.
     /// A retry after a dated move must not say that the new date is unknown.
     /// </summary>
@@ -77,6 +123,18 @@ public interface IParticipantAccountQuery
         Guid trainingSessionId,
         Guid trainingOccurrenceId,
         DateTimeOffset startsAt,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The confirmed accounts that had enrolled before an occurrence was called off. Whoever
+    /// enrolled since agreed to a session without it.
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="trainingOccurrenceId">The occurrence it called off.</param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    Task<IReadOnlyList<ParticipantAccountDto>> GetForOccurrenceCancellationAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
         CancellationToken cancellationToken = default);
 
     /// <summary>

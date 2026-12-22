@@ -42,8 +42,10 @@ public sealed class OccurrenceReminderQuery(SchedulingDbContext schedulingDbCont
             return null;
         }
 
-        // The occurrences in the order they take place, so the reminder can say which one this is.
-        var occurrences = session.Occurrences.OrderBy(candidate => candidate.Schedule.StartsAt).ToList();
+        // The occurrences in the order they take place, so the reminder can say which one
+        // this is among those the participant still attends (ADR 0196).
+        var occurrences = session.Occurrences.Where(candidate => !enrollment.HasDeclined(candidate.Id))
+            .OrderBy(candidate => candidate.Schedule.StartsAt).ToList();
         var index = occurrences.FindIndex(candidate => candidate.Id.Value == trainingOccurrenceId);
 
         if (index < 0 || occurrences[index].NeedsReplacement)
@@ -52,7 +54,7 @@ public sealed class OccurrenceReminderQuery(SchedulingDbContext schedulingDbCont
         }
 
         // The seat held for that occurrence, which a participant may have changed for it alone (ADR 0142).
-        var seat = enrollment.SeatHeldOn(occurrences[index].Id).Name;
+        var seat = enrollment.SeatHeldOn(occurrences[index].Id)!.Name;
 
         return new OccurrenceReminderDto(
             occurrences[index].Schedule.StartsAt,
@@ -60,6 +62,6 @@ public sealed class OccurrenceReminderQuery(SchedulingDbContext schedulingDbCont
             index + 1,
             occurrences.Count,
             seat,
-            SessionAccess.For(enrollment.Status.Name, [seat], SessionAccess.Of(session.Delivery)));
+            SessionAccess.For(enrollment.Status.Name, [seat], SessionAccess.Of(session.Delivery?.At(occurrences[index].ReplacementVenue))));
     }
 }

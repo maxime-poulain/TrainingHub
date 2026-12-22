@@ -53,6 +53,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
             "scheduling.OutboxMessage",
             "scheduling.OutboxMessageConsumer",
             "scheduling.OccurrenceReminder",
+            "scheduling.PendingDateFollowUp",
             "scheduling.AttendanceSheet",
             "scheduling.WaitingEntry",
             "scheduling.LateApproval",

@@ -693,4 +693,79 @@
   <data name="ReconfirmationCounts" xml:space="preserve">
     <value>Présences reconfirmées : {0}. Réponses en attente : {1}.</value>
   </data>
+  <data name="CancelOccurrence" xml:space="preserve">
+    <value>Annuler cette séance</value>
+  </data>
+  <data name="CancelOccurrenceTitle" xml:space="preserve">
+    <value>Annuler définitivement cette séance ?</value>
+  </data>
+  <data name="CancelOccurrenceExplanation" xml:space="preserve">
+    <value>La séance du {0} à {1} n’aura pas lieu et ne sera pas remplacée. Les autres séances sont maintenues. Les participants sont avertis immédiatement, et la part du prix de cette séance leur sera due à la fin de la session. Pour chercher une autre date, reportez plutôt la séance.</value>
+  </data>
+  <data name="KeepOccurrence" xml:space="preserve">
+    <value>Garder la séance</value>
+  </data>
+  <data name="OrganizerNoteHelper" xml:space="preserve">
+    <value>Seuls le formateur responsable de la session et l’administration lisent cette note.</value>
+  </data>
+  <data name="OrganizerNote" xml:space="preserve">
+    <value>Note : {0}</value>
+  </data>
+  <data name="OccurrenceCanceledMessage" xml:space="preserve">
+    <value>Séance annulée. Les participants en sont avertis.</value>
+  </data>
+  <data name="CanceledOccurrenceLine" xml:space="preserve">
+    <value>{0}, {1} – {2}</value>
+  </data>
+  <data name="OccurrenceCanceledOn" xml:space="preserve">
+    <value>Séance annulée le {0}. {1}.</value>
+  </data>
+  <data name="ChangeVenue" xml:space="preserve">
+    <value>Changer le lieu</value>
+  </data>
+  <data name="ChangeVenueTitle" xml:space="preserve">
+    <value>Donner cette séance dans un autre lieu</value>
+  </data>
+  <data name="ChangeVenueExplanation" xml:space="preserve">
+    <value>Seule la séance du {0} à {1} change de lieu. Les autres séances, le prix et les inscriptions restent inchangés. Les participants attendus en salle sont prévenus par e-mail dès votre confirmation.</value>
+  </data>
+  <data name="CurrentVenue" xml:space="preserve">
+    <value>Lieu actuel : {0}. Places : {1}.</value>
+  </data>
+  <data name="VenueSeatsTaken" xml:space="preserve">
+    <value>Places occupées en salle pour cette séance : {0}. La nouvelle salle doit en offrir au moins autant.</value>
+  </data>
+  <data name="VenueChangeReasonLabel" xml:space="preserve">
+    <value>Motif du changement</value>
+  </data>
+  <data name="ConfirmVenueChange" xml:space="preserve">
+    <value>Confirmer le nouveau lieu</value>
+  </data>
+  <data name="VenueChangedMessage" xml:space="preserve">
+    <value>Le lieu de cette séance a changé.</value>
+  </data>
+  <data name="VenueChangeFailed" xml:space="preserve">
+    <value>Le lieu n’a pas pu être changé. La séance reste prévue au même endroit. Réessayez dans un instant.</value>
+  </data>
+  <data name="VenueNow" xml:space="preserve">
+    <value>Donnée à cette adresse : {0}. Places : {1}.</value>
+  </data>
+  <data name="VenueChangedOn" xml:space="preserve">
+    <value>Déplacée le {0} à {1}</value>
+  </data>
+  <data name="VenueChangedOnBy" xml:space="preserve">
+    <value>Déplacée le {0} à {1} par {2}</value>
+  </data>
+  <data name="PlaceLine" xml:space="preserve">
+    <value>{0}, {1}, {2} {3}</value>
+  </data>
+  <data name="PlaceLineUnnamed" xml:space="preserve">
+    <value>{0}, {1} {2}</value>
+  </data>
+  <data name="PlaceLineWithRoom" xml:space="preserve">
+    <value>{0} (salle {1})</value>
+  </data>
+  <data name="DeclinedOn" xml:space="preserve">
+    <value>A refusé la séance du {0} à {1}</value>
+  </data>
 </root>

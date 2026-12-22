@@ -368,4 +368,25 @@
   <data name="Enrollment.ReconfirmationUnavailable" xml:space="preserve">
     <value>Cet horaire ne peut plus être reconfirmé. Consultez votre inscription.</value>
   </data>
+  <data name="TrainingSession.OccurrenceBegun" xml:space="preserve">
+    <value>Cette séance a commencé et ne peut plus être annulée.</value>
+  </data>
+  <data name="TrainingSession.LastOccurrence" xml:space="preserve">
+    <value>Aucune autre séance n’a été donnée ni ne reste à venir : annulez plutôt toute la session.</value>
+  </data>
+  <data name="TrainingSession.InvalidVenueChangeReason" xml:space="preserve">
+    <value>Indiquez pourquoi la séance change de lieu, en 500 caractères au plus.</value>
+  </data>
+  <data name="TrainingSession.VenueUnchanged" xml:space="preserve">
+    <value>La séance a déjà lieu à cet endroit, avec ce nombre de places.</value>
+  </data>
+  <data name="TrainingSession.NoVenueToChange" xml:space="preserve">
+    <value>Cette session se tient à distance : elle n’a pas de lieu à changer.</value>
+  </data>
+  <data name="TrainingSession.VenueChangeTooLate" xml:space="preserve">
+    <value>Cette séance a commencé et ne peut plus changer de lieu.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceAwaitsNewDate" xml:space="preserve">
+    <value>Cette séance attend une nouvelle date. Fixez la date avant de changer le lieu.</value>
+  </data>
 </root>

@@ -93,6 +93,9 @@ public sealed record TrainingSessionDto
     /// </summary>
     public TrainingSessionCancellationDto? Cancellation { get; init; }
 
+    /// <summary>The occurrences called off one by one, the earliest first (ADR 0194).</summary>
+    public IReadOnlyList<CanceledOccurrenceDto> CanceledOccurrences { get; init; } = [];
+
     /// <summary>
     /// The session's concurrency token. The boundary publishes it as an <c>ETag</c> and never in
     /// a body (ADR 0010), and an edit sends it back in <c>If-Match</c>.

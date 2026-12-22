@@ -34,6 +34,7 @@ public static class ParticipationProjections
         var byOccurrence = sheets.Where(sheet => sheet.TrainingSessionId.Value == enrollment.TrainingSessionId)
             .ToDictionary(sheet => sheet.TrainingOccurrenceId.Value);
         var days = session.Occurrences
+            .Where(day => day.DeclinedAt is null)
             .Where(day => enrollment.LeftAt is null || (!day.Postponed && (day.InterruptedStart ?? day.StartsAt) <= enrollment.LeftAt))
             .Where(day => enrollment.ExcludedAt is null || (day.InterruptedStart ?? day.StartsAt) <= enrollment.ExcludedAt)
             .Select(day => (Day: day, Sheet: byOccurrence.GetValueOrDefault(day.Id)))

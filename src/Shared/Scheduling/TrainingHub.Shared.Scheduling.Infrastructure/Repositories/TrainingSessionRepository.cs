@@ -2,8 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Infrastructure.Pagination;
+using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Infrastructure.Offer;
@@ -80,11 +80,12 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
     {
         ArgumentNullException.ThrowIfNull(room);
         return await schedulingDbContext.TrainingSessions.AsNoTracking()
-            .Where(session => session.Status == TrainingSessionStatus.Published && session.Id != exceptSession
-                && EF.Property<string>(session, "RoomCode") == room.Value)
-            .SelectMany(session => session.Occurrences)
-            .Where(day => day.PostponedAt == null && day.Schedule.StartsAt < until && day.Schedule.EndsAt > from)
-            .Select(day => day.Schedule)
+            .Where(session => session.Status == TrainingSessionStatus.Published && session.Id != exceptSession)
+            .SelectMany(session => session.Occurrences, (session, day) => new { Usual = EF.Property<string?>(session, "RoomCode"), Day = day })
+            // An occurrence held elsewhere books that room, and leaves its session's own (ADR 0195).
+            .Where(slot => (EF.Property<string?>(slot.Day, "RoomCode") ?? slot.Usual) == room.Value
+                && slot.Day.PostponedAt == null && slot.Day.Schedule.StartsAt < until && slot.Day.Schedule.EndsAt > from)
+            .Select(slot => slot.Day.Schedule)
             .ToListAsync(cancellationToken);
     }
 
@@ -108,19 +109,34 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
     /// <inheritdoc />
     public async Task<IReadOnlyList<OccurrenceSchedule>> GetCommitmentsAsync(
         UserId member, TrainerId? trainer, TrainingSessionId exceptSession, CancellationToken cancellationToken = default)
-        => await schedulingDbContext.TrainingSessions.AsNoTracking()
-            .Where(session => session.Status == TrainingSessionStatus.Published && session.Id != exceptSession)
-            .SelectMany(session => session.Occurrences, (session, day) => new { Session = session, Day = day })
-            .Where(item => item.Day.PostponedAt == null
-                && (schedulingDbContext.Enrollments.Any(enrollment =>
-                        enrollment.TrainingSessionId == item.Session.Id && enrollment.Participant == member
-                        && enrollment.Status == EnrollmentStatus.Confirmed)
-                    || (trainer != null
-                        && (item.Day.ReplacementTrainerId == trainer
-                            || (item.Day.ReplacementTrainerId == null && item.Session.TrainerId == trainer)))))
-            .Select(item => item.Day.Schedule)
+    {
+        var enrollments = await Appointments.Confirmed(schedulingDbContext)
+            .Where(enrollment => enrollment.Participant == member && enrollment.TrainingSessionId != exceptSession)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+        var attended = enrollments.ConvertAll(enrollment => enrollment.TrainingSessionId);
+        var days = await schedulingDbContext.TrainingSessions.AsNoTracking()
+            .Where(session => session.Status == TrainingSessionStatus.Published && session.Id != exceptSession)
+            .SelectMany(session => session.Occurrences, (session, day) => new { Session = session, Day = day })
+            .Select(item => new
+            {
+                item.Day.Id,
+                SessionId = item.Session.Id,
+                item.Day.PostponedAt,
+                item.Day.Schedule,
+                Teaches = trainer != null
+                    && (item.Day.ReplacementTrainerId == trainer
+                        || (item.Day.ReplacementTrainerId == null && item.Session.TrainerId == trainer))
+            })
+            .Where(item => item.PostponedAt == null && (item.Teaches || attended.Contains(item.SessionId)))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        // A class the member declined no longer holds their time (ADR 0196).
+        return [.. days.Where(day => day.Teaches
+                || enrollments.Exists(enrollment => enrollment.TrainingSessionId == day.SessionId && !enrollment.HasDeclined(day.Id)))
+            .Select(day => day.Schedule)];
+    }
 
     /// <summary>
     /// Finds a session by identifier, or <see langword="null"/> when there is none.

@@ -496,4 +496,67 @@
   <data name="ReconfirmationFailed" xml:space="preserve">
     <value>Envoi impossible. Réessayez.</value>
   </data>
+  <data name="OccurrenceCanceled" xml:space="preserve">
+    <value>Séance annulée, sans remplacement : {0}</value>
+  </data>
+  <data name="OccurrenceShareOwed" xml:space="preserve">
+    <value>La part du prix de cette séance vous est due. Le montant sera établi à la fin de la session.</value>
+  </data>
+  <data name="OccurrenceHeldElsewhere" xml:space="preserve">
+    <value>Dans un autre lieu, pour cette séance seulement :</value>
+  </data>
+  <data name="OccurrenceHeldIn" xml:space="preserve">
+    <value>Cette séance se tient ailleurs : {0}</value>
+  </data>
+  <data name="FollowRemotelyMovedExplanation" xml:space="preserve">
+    <value>Le {0} à {1}, votre place en salle est libérée. Vous pouvez y renoncer jusqu’au début de la séance, mais vous ne pourrez en reprendre une que jusqu’à 48 heures avant, tant qu’il en reste.</value>
+  </data>
+  <data name="OccurrenceMovedFrom" xml:space="preserve">
+    <value>Déplacée depuis votre inscription. Auparavant :</value>
+  </data>
+  <data name="DeclineUntil" xml:space="preserve">
+    <value>Si la nouvelle date ne vous convient pas, refusez cette séance avant le {0} à {1}, heure de Bruxelles. Sans réponse, vous gardez votre place.</value>
+  </data>
+  <data name="DeclineOccurrence" xml:space="preserve">
+    <value>Refuser cette séance</value>
+  </data>
+  <data name="DeclineTitle" xml:space="preserve">
+    <value>Refuser une séance déplacée de « {0} » ?</value>
+  </data>
+  <data name="DeclineAgreedSlot" xml:space="preserve">
+    <value>Date que vous aviez acceptée</value>
+  </data>
+  <data name="DeclineNewSlot" xml:space="preserve">
+    <value>Nouvelle date</value>
+  </data>
+  <data name="DeclineDeadline" xml:space="preserve">
+    <value>Vous pouvez répondre jusqu’au début de la séance, le {0} à {1}, heure de Bruxelles. Sans réponse, vous gardez votre place.</value>
+  </data>
+  <data name="DeclineConsequences" xml:space="preserve">
+    <value>Votre place à cette séance sera rendue définitivement, même si la séance est encore déplacée. Vous restez inscrit à la session et vos présences passées sont conservées.</value>
+  </data>
+  <data name="DeclineShare" xml:space="preserve">
+    <value>La part du prix de cette séance vous sera due, selon sa durée. Le montant sera établi à la fin de la session ; rien n’est versé maintenant.</value>
+  </data>
+  <data name="DeclineRemaining" xml:space="preserve">
+    <value>Séances auxquelles vous participez toujours</value>
+  </data>
+  <data name="DeclineNoneRemaining" xml:space="preserve">
+    <value>Aucune autre séance n’a de date pour le moment.</value>
+  </data>
+  <data name="KeepMySeat" xml:space="preserve">
+    <value>Garder ma place</value>
+  </data>
+  <data name="OccurrenceDeclined" xml:space="preserve">
+    <value>Séance refusée. Vous restez inscrit à la session.</value>
+  </data>
+  <data name="OccurrenceDeclinedOn" xml:space="preserve">
+    <value>Vous avez refusé cette séance le {0}.</value>
+  </data>
+  <data name="DeclineNotAccepted" xml:space="preserve">
+    <value>Cette séance n’a pas pu être refusée. Vérifiez sa dernière date ci-dessous.</value>
+  </data>
+  <data name="DeclineFailed" xml:space="preserve">
+    <value>Votre réponse ne nous est peut-être pas parvenue. Vérifiez la séance ci-dessous avant de réessayer.</value>
+  </data>
 </root>

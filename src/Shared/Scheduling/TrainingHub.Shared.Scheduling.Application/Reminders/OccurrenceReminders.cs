@@ -51,10 +51,11 @@ public sealed class OccurrenceReminders(
 
         foreach (var reminder in due)
         {
-            // Waived only when the confirmation announced this very start: the seat was taken
+            // Waived for whoever declined the occurrence (ADR 0196), and otherwise only when the confirmation announced this very start: the seat was taken
             // inside the lead time, and the occurrence has not moved since.
-            var waived = reminder.EnrolledAt > reminder.StartsAt - leadTime
-                         && !(reminder.MovedAt > reminder.EnrolledAt);
+            var waived = reminder.Declined
+                         || (reminder.EnrolledAt > reminder.StartsAt - leadTime
+                             && !(reminder.MovedAt > reminder.EnrolledAt));
 
             ledger.Record(reminder, waived, now);
 

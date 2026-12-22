@@ -40,7 +40,7 @@ public sealed class PublishIntegrationEventWhenParticipantChangedSeatDomainEvent
         var session = await sessionRepository.GetPublishedAsync(notification.TrainingSessionId, cancellationToken);
         var occurrence = session?.Occurrences.SingleOrDefault(candidate => candidate.Id == change.TrainingOccurrenceId);
 
-        if (session is null || occurrence is null || session.Delivery?.OnsiteCapacity is not { } room)
+        if (session is null || occurrence is null || session.Delivery?.At(occurrence.ReplacementVenue).OnsiteCapacity is not { } room)
         {
             throw new InvalidOperationException(
                 $"A seat changed for occurrence {change.TrainingOccurrenceId.Value} of session "

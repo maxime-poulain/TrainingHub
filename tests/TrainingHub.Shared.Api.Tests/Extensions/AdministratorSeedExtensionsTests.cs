@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using TrainingHub.Shared.Api.Identity;
+using TrainingHub.Shared.Application.Notifications;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using Xunit;
 using TrainingHub.Shared.Api.Authorization;
@@ -226,6 +228,40 @@ public sealed class AdministratorSeedExtensionsTests
         await world.Host.EnsureAdministratorAsync();
 
         (await world.RolesOfAsync(Username)).Should().Equal(IdentityRoles.Administrator);
+    }
+
+    /// <summary>
+    /// NOT-38. The administration is every account that holds the role, with the language it reads
+    /// in; an ordinary account is not told.
+    /// </summary>
+    /// <param name="language">The language the account chose, or none.</param>
+    [Theory]
+    [InlineData("fr")]
+    [InlineData(null)]
+    public async Task TheAdministrationsAccounts_AreThoseThatHoldTheRole(string? language)
+    {
+        await using var world = await World.CreateAsync(username: Username, withAccount: true);
+        (await AskAsync()).Should().BeEmpty("the account holds no role yet");
+        await world.Host.EnsureAdministratorAsync();
+        using (var scope = world.Host.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<TrainingIdentityDbContext>();
+            if (language is not null)
+            {
+                context.Add(new AccountLanguage((await context.Users.SingleAsync()).Id, language));
+            }
+
+            context.Users.Add(new IdentityUser<Guid> { Id = Guid.NewGuid(), UserName = "member", Email = "member@example.com" });
+            await context.SaveChangesAsync();
+        }
+
+        (await AskAsync()).Should().Equal(new AdministrationAccountDto($"{Username}@example.com", language));
+
+        async Task<IReadOnlyList<AdministrationAccountDto>> AskAsync()
+        {
+            using var scope = world.Host.Services.CreateScope();
+            return await new AdministrationAccountQuery(scope.ServiceProvider.GetRequiredService<TrainingIdentityDbContext>()).GetAllAsync();
+        }
     }
 
     /// <summary>

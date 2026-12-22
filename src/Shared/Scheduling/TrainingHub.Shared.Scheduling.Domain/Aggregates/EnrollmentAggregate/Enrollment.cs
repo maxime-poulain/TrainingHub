@@ -36,6 +36,7 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     public IReadOnlyCollection<AbsenceReport> AbsenceReports => _absenceReports.AsReadOnly();
 
     private readonly List<OccurrenceSeatChange> _seatChanges = [];
+    private readonly List<DeclinedOccurrence> _declinedOccurrences = [];
     private readonly List<Reprimand> _reprimands = [];
     private readonly List<CorrectedExclusion> _correctedExclusions = [];
 
@@ -79,6 +80,18 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     /// the changes, and what the seat held on a given occurrence is read from.
     /// </summary>
     public IReadOnlyCollection<OccurrenceSeatChange> SeatChanges => _seatChanges.AsReadOnly();
+
+    /// <summary>
+    /// The occurrences the participant declined once they were moved, oldest first. They hold no
+    /// seat for those and keep one for every other (ADR 0196).
+    /// </summary>
+    public IReadOnlyCollection<DeclinedOccurrence> DeclinedOccurrences => _declinedOccurrences.AsReadOnly();
+
+    /// <summary>Whether the participant declined an occurrence, for good.</summary>
+    /// <param name="trainingOccurrenceId">The occurrence.</param>
+    /// <returns>Whether they hold no seat for it any longer.</returns>
+    internal bool HasDeclined(TrainingOccurrenceId trainingOccurrenceId)
+        => _declinedOccurrences.Exists(declined => declined.TrainingOccurrenceId == trainingOccurrenceId);
 
     /// <summary>
     /// What the session cost when the participant enrolled, frozen here: every refund is computed
@@ -384,27 +397,19 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     /// </remarks>
     internal Result ChangeSeat(TrainingOccurrenceId trainingOccurrenceId, DeliveryChoice seat, DateTimeOffset now)
     {
-        if (Status != EnrollmentStatus.Confirmed)
-        {
-            return NotActive();
-        }
-
         var held = SeatOn(trainingOccurrenceId);
 
-        if (held == seat)
-        {
-            return Result.Success();
-        }
+        return EnsureTheOccurrenceIsHeld(trainingOccurrenceId).Bind(() => held == seat
+            ? Result.Success()
+            : OccurrenceSeatChange.Create(trainingOccurrenceId, held, seat, now).Match(
+                change =>
+                {
+                    _seatChanges.Add(change);
+                    AddDomainEvent(new ParticipantChangedSeatDomainEvent(Id, TrainingSessionId, Participant, change));
 
-        return OccurrenceSeatChange.Create(trainingOccurrenceId, held, seat, now).Match(
-            change =>
-            {
-                _seatChanges.Add(change);
-                AddDomainEvent(new ParticipantChangedSeatDomainEvent(Id, TrainingSessionId, Participant, change));
-
-                return Result.Success();
-            },
-            Result.Failure);
+                    return Result.Success();
+                },
+                Result.Failure));
     }
 
     /// <summary>
@@ -412,6 +417,42 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     /// </summary>
     internal DeliveryChoice SeatOn(TrainingOccurrenceId trainingOccurrenceId)
         => OccurrenceSeatChange.SeatOn(_seatChanges, trainingOccurrenceId, Seat);
+
+    /// <summary>The seat to give back for one occurrence, or none once it was declined.</summary>
+    internal DeliveryChoice? SeatStillHeldOn(TrainingOccurrenceId trainingOccurrenceId)
+        => HasDeclined(trainingOccurrenceId) ? null : SeatOn(trainingOccurrenceId);
+
+    /// <summary>
+    /// Records that the participant declined an occurrence moved since they enrolled.
+    /// </summary>
+    /// <remarks>
+    /// Internal, for <see cref="EnrollmentDomainService.DeclineOccurrence"/> alone, which has given
+    /// the seat back first. An absence reported for that occurrence goes with the seat: nobody
+    /// expects its holder there any longer.
+    /// </remarks>
+    /// <param name="declined">The occurrence, the start declined and when.</param>
+    /// <returns>Success, or a refusal when the enrollment holds no seat or none for that occurrence.</returns>
+    internal Result DeclineOccurrence(DeclinedOccurrence declined)
+        => EnsureTheOccurrenceIsHeld(declined.TrainingOccurrenceId).Tap(() =>
+        {
+            _declinedOccurrences.Add(declined);
+            _absenceReports.RemoveAll(report => report.TrainingOccurrenceId == declined.TrainingOccurrenceId);
+            AddDomainEvent(new ParticipantDeclinedOccurrenceDomainEvent(Id, TrainingSessionId, Participant, declined));
+        });
+
+    /// <summary>Refuses an enrollment that holds no seat at all, or none for that occurrence.</summary>
+    internal Result EnsureTheOccurrenceIsHeld(TrainingOccurrenceId trainingOccurrenceId)
+    {
+        if (Status != EnrollmentStatus.Confirmed)
+        {
+            return NotActive();
+        }
+
+        return HasDeclined(trainingOccurrenceId) ? AlreadyDeclined() : Result.Success();
+    }
+
+    private static Result AlreadyDeclined()
+        => Result.Failure(EnrollmentErrorCodes.OccurrenceDeclined, "You already declined this class. Your seat for it was given back.");
 
     /// <summary>
     /// Records that the session was canceled while the participant held a seat in it.
@@ -446,7 +487,8 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
         ArgumentNullException.ThrowIfNull(session);
         var day = session.Occurrences.SingleOrDefault(item => item.Id == occurrenceId);
         if (Participant != participant || TrainingSessionId != session.Id || Status != EnrollmentStatus.Confirmed
-            || session.Status != TrainingSessionStatus.Published || day is null || day.AwaitsNewDate || now >= day.FirstStart)
+            || session.Status != TrainingSessionStatus.Published || day is null || day.AwaitsNewDate
+            || HasDeclined(occurrenceId) || now >= day.FirstStart)
         {
             return InvalidAbsence();
         }

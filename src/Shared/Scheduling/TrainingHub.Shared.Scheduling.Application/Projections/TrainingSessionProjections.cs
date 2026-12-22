@@ -40,6 +40,7 @@ public static class TrainingSessionProjections
             EnrollmentSettled = session.EnrollmentSettled,
             KeptForItsParticipants = session.KeptForItsParticipants,
             Cancellation = CancellationOf(session.Cancellation),
+            CanceledOccurrences = session.CanceledOccurrences.ToDtos(),
             RowVersion = session.RowVersion
         };
 
@@ -65,15 +66,7 @@ public static class TrainingSessionProjections
             : new TrainingSessionDeliveryDto
             {
                 Mode = delivery.Mode.Name,
-                Place = delivery.Location is null ? null : new TrainingSessionPlaceDto
-                {
-                    VenueName = delivery.Location.VenueName?.Value,
-                    RoomCode = delivery.Location.RoomCode?.Value,
-                    Street = delivery.Location.Address.Street,
-                    PostalCode = delivery.Location.Address.PostalCode,
-                    City = delivery.Location.Address.City,
-                    AccessInstructions = delivery.Location.Instructions?.Value
-                },
+                Place = delivery.Location is null ? null : PlaceOf(delivery.Location),
                 OnsiteCapacity = delivery.OnsiteCapacity?.Seats,
                 RemoteRoom = delivery.RemoteAccess is null ? null : new TrainingSessionRemoteRoomDto
                 {
@@ -81,6 +74,43 @@ public static class TrainingSessionProjections
                     Instructions = delivery.RemoteAccess.Instructions?.Value
                 }
             };
+
+    private static TrainingSessionPlaceDto PlaceOf(TrainingLocation location) => new()
+    {
+        VenueName = location.VenueName?.Value,
+        RoomCode = location.RoomCode?.Value,
+        Street = location.Address.Street,
+        PostalCode = location.Address.PostalCode,
+        City = location.Address.City,
+        AccessInstructions = location.Instructions?.Value
+    };
+
+    /// <summary>
+    /// Where an occurrence is held onsite, for its organizers.
+    /// </summary>
+    /// <param name="delivery">How it is delivered, its own place included.</param>
+    /// <returns>The venue, or <see langword="null"/> when it is remote.</returns>
+    public static OccurrenceVenueDto? ToVenueDto(this DeliveryConfiguration? delivery)
+        => delivery is { Location: { } location, OnsiteCapacity: { } capacity }
+            ? new OccurrenceVenueDto(PlaceOf(location), capacity.Seats)
+            : null;
+
+    /// <summary>
+    /// The places an occurrence was moved to, for its organizers.
+    /// </summary>
+    /// <param name="changes">The changes, oldest first.</param>
+    /// <param name="nameOf">Names an account, when the reader asks for names.</param>
+    /// <returns>The read models, in the same order.</returns>
+    public static IReadOnlyList<VenueChangeDto> ToDtos(this IEnumerable<VenueChange> changes, Func<Guid, string?>? nameOf = null)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+
+        return [.. changes.Select(change => new VenueChangeDto(
+            VenueOf(change.PreviousVenue), VenueOf(change.NewVenue), change.Reason.Value, change.ChangedAt,
+            nameOf?.Invoke(change.ChangedBy.Value)))];
+    }
+
+    private static OccurrenceVenueDto VenueOf(OccurrenceVenue venue) => new(PlaceOf(venue.Location), venue.Capacity.Seats);
 
     private static int? CountOf(MinimumParticipants? minimumParticipants) => minimumParticipants?.Count;
 
@@ -115,6 +145,29 @@ public static class TrainingSessionProjections
                 ByTheSystem = cancellation.CanceledBy is null,
                 Note = cancellation.Note?.Value
             };
+
+    /// <summary>
+    /// Maps the occurrences a session called off, for its organizers.
+    /// </summary>
+    /// <param name="occurrences">The stored document, read whole.</param>
+    /// <returns>The read models, the earliest first.</returns>
+    public static IReadOnlyList<CanceledOccurrenceDto> ToDtos(this IReadOnlyCollection<CanceledOccurrence> occurrences)
+    {
+        ArgumentNullException.ThrowIfNull(occurrences);
+
+        return
+        [
+            .. occurrences.OrderBy(occurrence => occurrence.Schedule.StartsAt).Select(occurrence => new CanceledOccurrenceDto
+            {
+                Id = occurrence.TrainingOccurrenceId.Value,
+                StartsAt = occurrence.Schedule.StartsAt,
+                EndsAt = occurrence.Schedule.EndsAt,
+                Cause = occurrence.Cancellation.Cause.Name,
+                CanceledAt = occurrence.Cancellation.CanceledAt,
+                Note = occurrence.Cancellation.Note?.Value
+            })
+        ];
+    }
 
     /// <summary>
     /// Maps an occurrence to the read model, its history of moves included.
@@ -156,6 +209,7 @@ public static class TrainingSessionProjections
                     PostponedAt = reschedule.PostponedAt,
                     Note = reschedule.Note?.Value
                 })
-            ]
+            ],
+            VenueChanges = occurrence.VenueChanges.ToDtos()
         };
 }

@@ -85,6 +85,71 @@ public sealed class SessionCancellationStorageTests : IAsyncLifetime
         (await ReadAsync(session.Id)).Cancellation.Should().BeNull();
     }
 
+    /// <summary>
+    /// A class called off alone comes back with everything it went through: its moves in time and
+    /// place, its postponement and why it was called off (CAN-07, SES-29).
+    /// </summary>
+    [Fact]
+    public async Task ACanceledClass_IsReadBackWithItsWholeHistory()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var day = session.Occurrences.First();
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, day.Id, Moments.ScheduleIn(40),
+            RescheduleReason.Unforeseen, Cancellations.Trainer, Moments.Now).ShouldBeSuccess();
+        foreach (var street in new[] { "Rue Haute 3", "Rue Basse 4" })
+        {
+            TrainingSessionPlanningDomainService.ChangeVenue(session, calendar, day.Id, Deliveries.Elsewhere(street: street, room: "B12"),
+                Deliveries.BurstPipe(), Cancellations.Trainer, Moments.Now).ShouldBeSuccess();
+        }
+
+        await StoreAsync(calendar, session);
+        var moved = (await ReadAsync(session.Id)).Occurrences.Single(item => item.Id == day.Id);
+        moved.VenueChanges.Should().Equal(day.VenueChanges);
+        moved.ReplacementVenue!.Location.Address.Street.Should().Be("Rue Basse 4");
+        await using (var context = _store.OpenSession())
+        {
+            var stored = (await new TrainingSessionRepository(context).GetByIdAsync(session.Id))!;
+            var storedCalendar = (await new TrainerCalendarRepository(context).GetByTrainerIdAsync(session.TrainerId))!;
+            TrainingSessionPlanningDomainService.PostponeWithoutDate(stored, storedCalendar, day.Id, Moments.Now).ShouldBeSuccess();
+            TrainingSessionPlanningDomainService.CancelOccurrence(
+                stored, storedCalendar, day.Id, Cancellations.ByTheTrainer(Moments.Now), []).ShouldBeSuccess();
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        var read = await ReadAsync(session.Id);
+
+        read.Occurrences.Should().ContainSingle();
+        var canceled = read.CanceledOccurrences.Should().ContainSingle().Which;
+        canceled.TrainingOccurrenceId.Should().Be(day.Id);
+        canceled.Schedule.Should().Be(Moments.ScheduleIn(40));
+        canceled.Cancellation.Should().Be(Cancellations.ByTheTrainer(Moments.Now));
+        canceled.PostponedAt.Should().Be(Moments.Now);
+        canceled.Reschedules.Should().Equal(day.Reschedules);
+        canceled.VenueChanges.Should().Equal(day.VenueChanges);
+    }
+
+    /// <summary>A stored history the domain would refuse fails the read and names its column.</summary>
+    [Fact]
+    public async Task ARefusedHistoryOfAClass_FailsTheReadAndNamesItsColumn()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var days = session.Occurrences.ToArray();
+        TrainingSessionPlanningDomainService.ChangeVenue(session, calendar, days[0].Id, Deliveries.Elsewhere(),
+            Deliveries.BurstPipe(), Cancellations.Trainer, Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.CancelOccurrence(
+            session, calendar, days[1].Id, Cancellations.ByTheTrainer(Moments.Now), []).ShouldBeSuccess();
+        await StoreAsync(calendar, session);
+        var read = () => ReadAsync(session.Id);
+
+        await _store.ExecuteAsync($"""UPDATE "TrainingOccurrence" SET "VenueChanges" = replace("VenueChanges", 'A pipe burst.', '')""");
+        (await read.Should().ThrowAsync<InvalidOperationException>()).WithMessage("The stored VenueChanges is one the domain refuses*");
+
+        await _store.ExecuteAsync($"""UPDATE "TrainingOccurrence" SET "VenueChanges" = '[]'""");
+        await _store.ExecuteAsync(
+            $"""UPDATE "TrainingSession" SET "CanceledOccurrences" = replace("CanceledOccurrences", '"Cause":"', '"Cause":"Not')""");
+        (await read.Should().ThrowAsync<InvalidOperationException>()).WithMessage("The stored CanceledOccurrences is one the domain refuses*");
+    }
+
     private async Task<TrainingSession> StoreCanceledAsync(SessionCancellation cancellation)
     {
         var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());

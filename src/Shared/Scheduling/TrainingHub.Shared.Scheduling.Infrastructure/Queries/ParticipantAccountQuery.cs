@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Application.Notifications;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using TrainingHub.Shared.Scheduling.Application.Projections;
@@ -25,7 +26,8 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 public sealed class ParticipantAccountQuery(
     SchedulingDbContext schedulingDbContext,
     TrainingIdentityDbContext identityContext,
-    ITrainerAccountQuery trainers)
+    ITrainerAccountQuery trainers,
+    TimeProvider timeProvider)
     : IParticipantAccountQuery
 {
     /// <inheritdoc />
@@ -37,11 +39,11 @@ public sealed class ParticipantAccountQuery(
         var movedDay = TrainingOccurrenceId.Create(occurrenceId);
         var published = Appointments.Published(schedulingDbContext);
         var days = await published.Where(session => session.Id == movedSession)
-            .SelectMany(session => session.Occurrences, (session, day) => new { day.Id, day.Schedule, day.PostponedAt, session.Delivery })
-            .Where(day => day.PostponedAt == null)
+            .SelectMany(session => session.Occurrences, (session, day) => new { Day = day, session.Delivery })
+            .Where(item => item.Day.PostponedAt == null)
             .ToListAsync(cancellationToken);
-        var current = days.SingleOrDefault(day => day.Id == movedDay
-            && day.Schedule.StartsAt == start && day.Schedule.EndsAt == end);
+        var current = days.SingleOrDefault(item => item.Day.Id == movedDay
+            && item.Day.Schedule.StartsAt == start && item.Day.Schedule.EndsAt == end);
         if (current is null)
         {
             return new OverlappingCommitmentsDto([], []);
@@ -51,36 +53,36 @@ public sealed class ParticipantAccountQuery(
                            where session.Id != movedSession
                            from day in session.Occurrences
                            where day.PostponedAt == null && day.Schedule.StartsAt < end && day.Schedule.EndsAt > start
-                           select new { session.Id, session.TrainerId, day.ReplacementTrainerId };
+                           select new { session.Id, DayId = day.Id, session.TrainerId, day.ReplacementTrainerId };
+        var slots = await simultaneous.ToListAsync(cancellationToken);
+        var sessions = slots.Select(slot => slot.Id).Distinct().ToList();
         var seats = Appointments.Confirmed(schedulingDbContext);
-        var participants = await seats
-            .Where(seat => seat.TrainingSessionId == movedSession
-                && seats.Any(other => other.Participant == seat.Participant
-                    && simultaneous.Any(slot => slot.Id == other.TrainingSessionId)))
-            .Select(seat => seat.Participant)
+        var others = sessions.Count == 0 ? [] : await seats
+            .Where(other => sessions.Contains(other.TrainingSessionId)
+                && seats.Any(seat => seat.TrainingSessionId == movedSession && seat.Participant == other.Participant))
             .ToListAsync(cancellationToken);
-        var assignments = await simultaneous.Select(slot => new { slot.TrainerId, slot.ReplacementTrainerId })
-            .Distinct().ToListAsync(cancellationToken);
-        return new OverlappingCommitmentsDto(participants.ConvertAll(member => member.Value),
-            [.. assignments.Select(slot => (slot.ReplacementTrainerId ?? slot.TrainerId).Value).Distinct()])
+        return new OverlappingCommitmentsDto(
+            [.. others.Where(other => slots.Exists(slot => slot.Id == other.TrainingSessionId && !other.HasDeclined(slot.DayId)))
+                .Select(other => other.Participant.Value).Distinct()],
+            [.. slots.Select(slot => (slot.ReplacementTrainerId ?? slot.TrainerId).Value).Distinct()])
         {
-            Travel = current.Delivery?.Location is { } location
-                ? await TravelWarningsAsync(movedSession, movedDay, current.Schedule, location,
-                    [.. days.Where(day => day.Id != movedDay).Select(day => day.Schedule)], cancellationToken)
+            Travel = current.Delivery is { Location: not null } delivery
+                ? await TravelWarningsAsync(movedSession, movedDay, delivery, [.. days.Select(item => item.Day)], cancellationToken)
                 : []
         };
     }
 
     private async Task<Dictionary<Guid, string>> TravelWarningsAsync(
-        TrainingSessionId sessionId, TrainingOccurrenceId dayId, OccurrenceSchedule schedule,
-        TrainingLocation location, OccurrenceSchedule[] otherDates, CancellationToken cancellationToken)
+        TrainingSessionId sessionId, TrainingOccurrenceId dayId, DeliveryConfiguration delivery,
+        TrainingOccurrence[] days, CancellationToken cancellationToken)
     {
+        var schedule = days.Single(day => day.Id == dayId).Schedule;
         var warnings = new Dictionary<Guid, string>();
         var seats = Appointments.Confirmed(schedulingDbContext);
         var participants = await seats.Where(seat => seat.TrainingSessionId == sessionId).ToListAsync(cancellationToken);
         var onsite = participants.Where(seat => seat.SeatHeldOn(dayId) == DeliveryChoice.Onsite)
-            .Select(seat => seat.Participant).ToArray();
-        if (onsite.Length == 0)
+            .ToDictionary(seat => seat.Participant);
+        if (onsite.Count == 0)
         {
             return warnings;
         }
@@ -92,7 +94,7 @@ public sealed class ParticipantAccountQuery(
             .Where(session => session.Id != sessionId && session.Occurrences.Any(day =>
                 day.PostponedAt == null && day.Schedule.StartsAt < until && day.Schedule.EndsAt > from));
         var attendance = await Appointments.AttendanceAsync(nearby,
-            seats.Where(seat => onsite.Contains(seat.Participant)), cancellationToken);
+            seats.Where(seat => onsite.Keys.Contains(seat.Participant)), cancellationToken);
         var teaching = await Appointments.TeachingAsync(nearby, null, cancellationToken);
         if (teaching.Count != 0)
         {
@@ -108,9 +110,11 @@ public sealed class ParticipantAccountQuery(
         }
 
         var commitments = attendance.ToLookup(row => row.Member, row => row.Appointment);
-        foreach (var member in onsite)
+        foreach (var (member, enrollment) in onsite)
         {
-            var result = MemberCommitments.CheckAttendance([schedule], location, [.. commitments[member]], otherDates: otherDates);
+            var places = days.Where(day => !enrollment.HasDeclined(day.Id)).ToLookup(day => day.Id == dayId, day => (day.Schedule,
+                enrollment.SeatHeldOn(day.Id) == DeliveryChoice.Onsite ? delivery.At(day.ReplacementVenue).Location : null));
+            var result = MemberCommitments.CheckAttendance(places[true], [.. commitments[member]], otherDates: places[false]);
             result.Switch(() => { }, errors =>
             {
                 if (errors[0].ErrorCode == TrainingSessionErrorCodes.TravelWarning)
@@ -121,6 +125,44 @@ public sealed class ParticipantAccountQuery(
         }
 
         return warnings;
+    }
+
+    /// <inheritdoc />
+    public async Task<VenueChangeRecipientsDto?> GetForVenueChangeAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        DateTimeOffset changedAt,
+        CancellationToken cancellationToken = default)
+    {
+        var sessionId = TrainingSessionId.Create(trainingSessionId);
+        var occurrenceId = TrainingOccurrenceId.Create(trainingOccurrenceId);
+        var read = await Appointments.Published(schedulingDbContext)
+            .Where(session => session.Id == sessionId)
+            .SelectMany(session => session.Occurrences, (session, day) => new { Day = day, session.Delivery })
+            .SingleOrDefaultAsync(item => item.Day.Id == occurrenceId, cancellationToken)
+            .ConfigureAwait(false);
+
+        // A later change has its own notice, and a class that awaits a date or has started has no
+        // journey left to plan.
+        if (read is not { Day: { AwaitsNewDate: false } day, Delivery: { } delivery }
+            || day.VenueChanges.LastOrDefault() is not { } change || change.ChangedAt != changedAt
+            || day.FirstStart <= timeProvider.GetUtcNow())
+        {
+            return null;
+        }
+
+        var enrollments = await Appointments.Confirmed(schedulingDbContext)
+            .Where(enrollment => enrollment.TrainingSessionId == sessionId)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        List<Guid> onsite = [.. enrollments.Where(enrollment => enrollment.SeatHeldOn(occurrenceId) == DeliveryChoice.Onsite)
+            .Select(enrollment => enrollment.Participant.Value)];
+
+        return new VenueChangeRecipientsDto(
+            new MovedClassNotice(new NoticeSchedule(day.Schedule.StartsAt, day.Schedule.EndsAt),
+                SessionAccess.OnsiteAt(change.NewVenue.Location).ToNotice()),
+            delivery.RemoteAccess is not null,
+            onsite.Count == 0 ? [] : await AccountsOfAsync(onsite, cancellationToken).ConfigureAwait(false));
     }
 
     /// <inheritdoc />
@@ -160,7 +202,7 @@ public sealed class ParticipantAccountQuery(
         var sessionId = TrainingSessionId.Create(trainingSessionId);
         var occurrenceId = TrainingOccurrenceId.Create(trainingOccurrenceId);
 
-        var confirmed = await schedulingDbContext.Enrollments
+        var enrolled = await schedulingDbContext.Enrollments
             .AsNoTracking()
             .Where(enrollment => enrollment.TrainingSessionId == sessionId
                                  && enrollment.Status == EnrollmentStatus.Confirmed
@@ -169,14 +211,79 @@ public sealed class ParticipantAccountQuery(
                                      && session.Occurrences.Any(occurrence =>
                                          occurrence.Id == occurrenceId && occurrence.PostponedAt != null
                                          && occurrence.Schedule.StartsAt == startsAt)))
-            .Select(enrollment => enrollment.Participant)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        List<Guid> expected = [.. enrolled.Where(enrollment => !enrollment.HasDeclined(occurrenceId))
+            .Select(enrollment => enrollment.Participant.Value)];
+
+        return expected.Count == 0 ? [] : await AccountsOfAsync(expected, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ParticipantAccountDto>> GetForRescheduleAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        CancellationToken cancellationToken = default)
+    {
+        var sessionId = TrainingSessionId.Create(trainingSessionId);
+        var occurrenceId = TrainingOccurrenceId.Create(trainingOccurrenceId);
+        var enrolled = (await Appointments.Confirmed(schedulingDbContext)
+                .Where(enrollment => enrollment.TrainingSessionId == sessionId)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false))
+            .FindAll(enrollment => !enrollment.HasDeclined(occurrenceId));
+        if (enrolled.Count == 0)
+        {
+            return [];
+        }
+
+        var day = await Appointments.Published(schedulingDbContext)
+            .Where(session => session.Id == sessionId)
+            .SelectMany(session => session.Occurrences)
+            .SingleOrDefaultAsync(occurrence => occurrence.Id == occurrenceId, cancellationToken)
+            .ConfigureAwait(false);
+
+        // Offered as the move stands when the notice leaves: a class moved again, begun or back at
+        // the hour its participant agreed to asks for no answer (ADR 0196).
+        var answerable = day is { AwaitsNewDate: false, InterruptedStart: null } && day.Schedule.StartsAt > timeProvider.GetUtcNow()
+            ? enrolled.Where(enrollment => OccurrenceReschedule.SlotLeftSince(enrollment.EnrolledAt, day.Reschedules, day.Schedule) is not null)
+                .Select(enrollment => enrollment.Participant.Value).ToHashSet()
+            : [];
+        var accounts = await AccountsOfAsync(enrolled.ConvertAll(enrollment => enrollment.Participant.Value), cancellationToken)
+            .ConfigureAwait(false);
+
+        return [.. accounts.Select(account => account with { MayDecline = answerable.Contains(account.AccountId) })];
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ParticipantAccountDto>> GetForOccurrenceCancellationAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        CancellationToken cancellationToken = default)
+    {
+        var sessionId = TrainingSessionId.Create(trainingSessionId);
+        var occurrenceId = TrainingOccurrenceId.Create(trainingOccurrenceId);
+        var canceled = await schedulingDbContext.TrainingSessions
+            .AsNoTracking()
+            .Where(session => session.Id == sessionId && session.Status == TrainingSessionStatus.Published)
+            .Select(session => session.CanceledOccurrences)
+            .SingleOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (canceled?.FirstOrDefault(occurrence => occurrence.TrainingOccurrenceId == occurrenceId) is not { } occurrence)
+        {
+            return [];
+        }
+
+        var enrolled = await schedulingDbContext.Enrollments
+            .AsNoTracking()
+            .Where(enrollment => enrollment.TrainingSessionId == sessionId && enrollment.Status == EnrollmentStatus.Confirmed)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return confirmed.Count == 0
-            ? []
-            : await AccountsOfAsync(confirmed.ConvertAll(member => member.Value), cancellationToken)
-                .ConfigureAwait(false);
+        return await AccountsOfAsync(
+                [.. enrolled.Where(item => occurrence.WasPromisedTo(item.EnrolledAt) && !item.HasDeclined(occurrenceId)).Select(item => item.Participant.Value)],
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <inheritdoc />

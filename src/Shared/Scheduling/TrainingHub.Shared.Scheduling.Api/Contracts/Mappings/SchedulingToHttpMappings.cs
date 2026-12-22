@@ -112,7 +112,8 @@ public static class SchedulingToHttpMappings
                             PostponedAt = reschedule.PostponedAt,
                             Note = reschedule.Note
                         })
-                    ]
+                    ],
+                    VenueChanges = occurrence.VenueChanges.ToHttp()
                 })
             ],
             Delivery = trainingSession.Delivery?.ToHttp(),
@@ -127,6 +128,7 @@ public static class SchedulingToHttpMappings
             EnrollmentHasBegun = trainingSession.HasEverHadAnEnrollment,
             EnrollmentSettled = trainingSession.EnrollmentSettled,
             KeptForItsParticipants = trainingSession.KeptForItsParticipants,
+            CanceledOccurrences = trainingSession.CanceledOccurrences.ToHttp(),
             Cancellation = trainingSession.Cancellation is null ? null : new TrainingSessionCancellationHttpResponse
             {
                 Cause = trainingSession.Cancellation.Cause,
@@ -137,19 +139,79 @@ public static class SchedulingToHttpMappings
         };
     }
 
+    /// <summary>
+    /// Maps the occurrences a session called off to their contract.
+    /// </summary>
+    /// <param name="occurrences">The read models.</param>
+    /// <returns>The contracts, in the same order.</returns>
+    public static List<CanceledOccurrenceHttpResponse> ToHttp(this IEnumerable<CanceledOccurrenceDto> occurrences) =>
+    [
+        .. occurrences.Select(occurrence => new CanceledOccurrenceHttpResponse
+        {
+            Id = occurrence.Id,
+            StartsAt = occurrence.StartsAt,
+            EndsAt = occurrence.EndsAt,
+            Cause = occurrence.Cause,
+            CanceledAt = occurrence.CanceledAt,
+            Note = occurrence.Note
+        })
+    ];
+
+    /// <summary>
+    /// Publishes where one class is held onsite.
+    /// </summary>
+    /// <param name="venue">The read model.</param>
+    /// <returns>The contract.</returns>
+    public static OccurrenceVenueHttpResponse ToHttp(this OccurrenceVenueDto venue)
+    {
+        ArgumentNullException.ThrowIfNull(venue);
+
+        return new OccurrenceVenueHttpResponse { Place = venue.Place.ToHttp(), OnsiteCapacity = venue.OnsiteCapacity };
+    }
+
+    /// <summary>
+    /// Publishes the places one class was moved to, in the order they were read.
+    /// </summary>
+    /// <param name="changes">The read models.</param>
+    /// <returns>The contracts.</returns>
+    public static List<VenueChangeHttpResponse> ToHttp(this IEnumerable<VenueChangeDto> changes) =>
+    [
+        .. changes.Select(change => new VenueChangeHttpResponse
+        {
+            PreviousVenue = change.PreviousVenue.ToHttp(),
+            NewVenue = change.NewVenue.ToHttp(),
+            Reason = change.Reason,
+            ChangedAt = change.ChangedAt,
+            ChangedBy = change.ChangedBy
+        })
+    ];
+
+    private static TrainingSessionPlaceHttpResponse ToHttp(this TrainingSessionPlaceDto place) => new()
+    {
+        VenueName = place.VenueName,
+        RoomCode = place.RoomCode,
+        Street = place.Street,
+        PostalCode = place.PostalCode,
+        City = place.City,
+        AccessInstructions = place.AccessInstructions
+    };
+
+    private static SessionAccessHttpResponse ToHttp(this SessionAccessDto access) => new()
+    {
+        VenueName = access.VenueName,
+        Street = access.Street,
+        PostalCode = access.PostalCode,
+        City = access.City,
+        OnsiteInstructions = access.OnsiteInstructions,
+        RemoteUrl = access.RemoteUrl,
+        RemoteInstructions = access.RemoteInstructions
+    };
+
     private static TrainingSessionDeliveryHttpResponse ToHttp(this TrainingSessionDeliveryDto delivery)
         => new()
         {
             Mode = delivery.Mode,
-            Place = delivery.Place is null ? null : new TrainingSessionPlaceHttpResponse
-            {
-                VenueName = delivery.Place.VenueName,
-                RoomCode = delivery.Place.RoomCode,
-                Street = delivery.Place.Street,
-                PostalCode = delivery.Place.PostalCode,
-                City = delivery.Place.City,
-                AccessInstructions = delivery.Place.AccessInstructions
-            },
+            Place = delivery.Place?.ToHttp(),
             OnsiteCapacity = delivery.OnsiteCapacity,
             RemoteRoom = delivery.RemoteRoom is null ? null : new TrainingSessionRemoteRoomHttpResponse
             {
@@ -248,6 +310,17 @@ public static class SchedulingToHttpMappings
                 TrainingIsWithheld = enrollment.Session.TrainingIsWithheld,
                 Status = enrollment.Session.Status,
                 CancellationCause = enrollment.Session.CancellationCause,
+                CanceledOccurrences =
+                [
+                    .. enrollment.Session.CanceledOccurrences.Select(occurrence => new EnrollmentCanceledOccurrenceHttpResponse
+                    {
+                        Id = occurrence.Id,
+                        StartsAt = occurrence.StartsAt,
+                        EndsAt = occurrence.EndsAt,
+                        Cause = occurrence.Cause,
+                        CanceledAt = occurrence.CanceledAt
+                    })
+                ],
                 Mode = enrollment.Session.Mode,
                 City = enrollment.Session.City,
                 Occurrences =
@@ -262,19 +335,16 @@ public static class SchedulingToHttpMappings
                         InterruptedStart = occurrence.InterruptedStart,
                         Seat = occurrence.Seat ?? enrollment.Seat,
                         AbsenceStatus = occurrence.AbsenceStatus,
-                        SeatChangesUntil = occurrence.SeatChangesUntil
+                        SeatChangesUntil = occurrence.SeatChangesUntil,
+                        VenueChanged = occurrence.VenueChanged,
+                        AgreedStart = occurrence.AgreedStart,
+                        AgreedEnd = occurrence.AgreedEnd,
+                        CanDecline = occurrence.CanDecline,
+                        DeclinedAt = occurrence.DeclinedAt,
+                        Access = occurrence.Access?.ToHttp()
                     })
                 ],
-                Access = enrollment.Session.Access is not { } access ? null : new SessionAccessHttpResponse
-                {
-                    VenueName = access.VenueName,
-                    Street = access.Street,
-                    PostalCode = access.PostalCode,
-                    City = access.City,
-                    OnsiteInstructions = access.OnsiteInstructions,
-                    RemoteUrl = access.RemoteUrl,
-                    RemoteInstructions = access.RemoteInstructions
-                }
+                Access = enrollment.Session.Access?.ToHttp()
             }
         };
     }
@@ -328,6 +398,7 @@ public static class SchedulingToHttpMappings
                         Seat = changed.Seat
                     })
                 ],
+                DeclinedOccurrences = participant.DeclinedOccurrences,
                 CanRefuse = participant.CanRefuse,
                 Discipline = participant.Discipline?.ToHttp(),
                 EnrolledAt = participant.EnrolledAt
@@ -405,7 +476,14 @@ public static class SchedulingToHttpMappings
     // An occurrence's times, as a visitor reads them on an offered session, and whether they are
     // a former slot awaiting a new date.
     private static SessionOccurrenceHttpResponse ToHttp(this SessionOccurrenceDto occurrence)
-        => new() { StartsAt = occurrence.StartsAt, EndsAt = occurrence.EndsAt, Postponed = occurrence.Postponed };
+        => new()
+        {
+            StartsAt = occurrence.StartsAt,
+            EndsAt = occurrence.EndsAt,
+            Postponed = occurrence.Postponed,
+            MovedToCity = occurrence.MovedToCity,
+            MovedToVenue = occurrence.MovedToVenue
+        };
 
     // One translation of a price, for the session's, an offered session's and an enrollment's.
     private static TrainingSessionPriceHttpResponse ToHttp(this TrainingSessionPriceDto price)

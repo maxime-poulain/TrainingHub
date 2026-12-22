@@ -7,7 +7,9 @@ using TrainingHub.Shared.Scheduling.Application.Queries;
 namespace TrainingHub.DDD.Scheduling.Application.Services.TrainerReplacementServices;
 
 /// <inheritdoc />
-public sealed class TrainerReplacementApplicationService(TrainerReplacementChange change, IReplacementScheduleQuery schedule)
+public sealed class TrainerReplacementApplicationService(
+    TrainerReplacementChange change, OccurrenceCancellationChange cancellation, OccurrenceVenueChange venue,
+    IReplacementScheduleQuery schedule)
     : ITrainerReplacementApplicationService
 {
     /// <inheritdoc />
@@ -21,6 +23,14 @@ public sealed class TrainerReplacementApplicationService(TrainerReplacementChang
     /// <inheritdoc />
     public Task<Result> PostponeAsync(PostponeOccurrenceRequest request, bool administration, CancellationToken cancellationToken)
         => change.PostponeAsync(request, administration, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> CancelOccurrenceAsync(CancelOccurrenceRequest request, bool administration, CancellationToken cancellationToken)
+        => cancellation.CancelAsync(request, administration, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> ChangeOccurrenceVenueAsync(ChangeOccurrenceVenueRequest request, bool administration, CancellationToken cancellationToken)
+        => venue.ChangeAsync(request, administration, cancellationToken);
 
     /// <inheritdoc />
     public Task<Result> AnswerAsync(Guid trainingSessionId, Guid invitationId, bool accept, CancellationToken cancellationToken)

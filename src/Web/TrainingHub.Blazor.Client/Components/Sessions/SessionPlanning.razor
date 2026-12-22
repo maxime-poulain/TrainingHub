@@ -121,8 +121,11 @@
                     }
                 </div>
             }
+            <VenueChanges Changes="occurrence.VenueChanges" />
         </MudPaper>
     }
+
+    <CanceledOccurrences Occurrences="Session.CanceledOccurrences" />
 
     @if (Editable)
     {

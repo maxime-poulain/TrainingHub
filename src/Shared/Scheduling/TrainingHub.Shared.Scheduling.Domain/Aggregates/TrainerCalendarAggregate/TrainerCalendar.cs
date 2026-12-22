@@ -176,15 +176,31 @@ public sealed class TrainerCalendar : AggregateRoot<TrainerId>
                 Result.Failure);
     }
 
-    internal Result ChangePlace(TrainingSessionId sessionId, PostalAddress? address, DateTimeOffset now)
+    internal Result ChangePlace(TrainingSessionId sessionId, Func<TrainingOccurrenceId, PostalAddress?> addressOf, DateTimeOffset now)
     {
         var proposed = _commitments.ConvertAll(commitment =>
             commitment.TrainingSessionId == sessionId && commitment.Schedule.EndsAt > now
-                ? commitment.At(address)
+                ? commitment.At(addressOf(commitment.TrainingOccurrenceId))
                 : commitment);
 
         return Accept(proposed, commitment => commitment.TrainingSessionId == sessionId, now);
     }
+
+    /// <summary>
+    /// Moves a single occurrence to another place, and leaves the hours it holds alone (ADR 0195).
+    /// </summary>
+    /// <remarks>
+    /// An occurrence whose substitute left holds no hours here. It changes nothing then, and the
+    /// colleague who takes it over is judged on the new place.
+    /// </remarks>
+    /// <param name="occurrenceId">The occurrence.</param>
+    /// <param name="address">Where it will be held.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success, or a refusal when a journey becomes too short.</returns>
+    internal Result ChangeOccurrencePlace(TrainingOccurrenceId occurrenceId, PostalAddress address, DateTimeOffset now)
+        => Accept(
+            _commitments.ConvertAll(commitment => commitment.TrainingOccurrenceId == occurrenceId ? commitment.At(address) : commitment),
+            commitment => commitment.TrainingOccurrenceId == occurrenceId, now);
 
     internal Result CheckPublication(TrainingSessionId sessionId, DateTimeOffset now)
     {

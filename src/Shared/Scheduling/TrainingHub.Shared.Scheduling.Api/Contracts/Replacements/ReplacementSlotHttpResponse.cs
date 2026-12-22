@@ -1,3 +1,5 @@
+using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
+
 namespace TrainingHub.Shared.Scheduling.Api.Contracts.Replacements;
 
 /// <summary>Occurrence-level replacement details.</summary>
@@ -29,6 +31,24 @@ public sealed class ReplacementSlotHttpResponse
 
     /// <summary>Whether this organizer can declare the appointment impossible now.</summary>
     public required bool CanPostpone { get; init; }
+
+    /// <summary>Whether this organizer can call the class off for good while the session goes on.</summary>
+    public required bool CanCancel { get; init; }
+
+    /// <summary>Whether this organizer can move the class to another place.</summary>
+    public required bool CanChangeVenue { get; init; }
+
+    /// <summary>
+    /// Where the class is held onsite, or <see langword="null"/> when it is remote or the caller
+    /// neither organizes nor teaches it.
+    /// </summary>
+    public OccurrenceVenueHttpResponse? Venue { get; init; }
+
+    /// <summary>The seats taken in its room, for the same callers.</summary>
+    public required int OnsiteSeatsTaken { get; init; }
+
+    /// <summary>The places it was moved to, oldest first, for its organizers alone.</summary>
+    public required List<VenueChangeHttpResponse> VenueChanges { get; init; }
 
     /// <summary>Whether this caller teaches the occurrence and can read advance absence reports.</summary>
     public required bool CanViewAbsences { get; init; }

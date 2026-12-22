@@ -24,12 +24,7 @@ public static class OfferedSessionProjections
             Id = session.Id.Value,
             Occurrences = session.Occurrences
                 .OrderBy(occurrence => occurrence.Schedule.StartsAt)
-                .Select(occurrence => new SessionOccurrenceDto
-                {
-                    StartsAt = occurrence.Schedule.StartsAt,
-                    EndsAt = occurrence.Schedule.EndsAt,
-                    Postponed = occurrence.PostponedAt != null
-                })
+                .Select(occurrence => OccurrenceOf(occurrence))
                 .ToList(),
             Mode = ModeOf(session.Delivery),
             VenueName = VenueNameOf(session.Delivery),
@@ -39,8 +34,8 @@ public static class OfferedSessionProjections
             EnrollmentClosesAt = session.EnrollmentPeriod == null ? default : session.EnrollmentPeriod.ClosesAt,
             OnsiteSeatsLeft = OnsiteSeatsLeft(
                 session.Delivery,
-                (session.Occurrences.Max(occurrence => (int?)occurrence.Occupancy.Onsite) ?? 0)
-                + session.WaitingEntries.Count(entry => entry.ExpiresAt == null || entry.ExpiresAt > now))
+                session.Occurrences.Select(occurrence => RoomOf(occurrence)).ToList(),
+                session.WaitingEntries.Count(entry => entry.ExpiresAt == null || entry.ExpiresAt > now))
         };
 
     private static TrainingSessionPriceDto PriceOf(Price? price) => price.ToPriceDto() ?? throw Unpublished();
@@ -55,8 +50,27 @@ public static class OfferedSessionProjections
     // every occurrence (ADR 0142), or none when the session has no room. Never below zero: the capacity
     // is never lowered under the seats taken. A remote room has no capacity, so nothing is left to
     // count for it (ADR 0141).
-    private static int? OnsiteSeatsLeft(DeliveryConfiguration? delivery, int takenAtTheFullestOccurrence)
-        => delivery?.OnsiteCapacity is { } capacity ? Math.Max(0, capacity.Seats - takenAtTheFullestOccurrence) : null;
+    private static int? OnsiteSeatsLeft(DeliveryConfiguration? delivery, List<RoomUse> rooms, int protectedPlaces)
+        => delivery?.OnsiteCapacity is { } capacity
+            ? Math.Max(0, rooms.Select(room => (room.Seats ?? capacity.Seats) - room.Taken).DefaultIfEmpty(capacity.Seats).Min() - protectedPlaces)
+            : null;
+
+    // The seats taken for one occurrence, and those of its room when it is held elsewhere (ADR 0195).
+    private static RoomUse RoomOf(TrainingOccurrence occurrence)
+        => new(occurrence.Occupancy.Onsite, occurrence.ReplacementVenue?.Capacity.Seats);
+
+    // A method rather than an initializer inside the expression: the place an occurrence moved to is
+    // read from one stored document, as in TrainingSessionProjections.
+    private static SessionOccurrenceDto OccurrenceOf(TrainingOccurrence occurrence) => new()
+    {
+        StartsAt = occurrence.Schedule.StartsAt,
+        EndsAt = occurrence.Schedule.EndsAt,
+        Postponed = occurrence.AwaitsNewDate,
+        MovedToCity = occurrence.ReplacementVenue?.Location.Address.City,
+        MovedToVenue = occurrence.ReplacementVenue?.Location.VenueName?.Value
+    };
+
+    private sealed record RoomUse(int Taken, int? Seats);
 
     private static InvalidOperationException Unpublished()
         => new("Only a published session is offered, and a published session has a delivery and a price.");

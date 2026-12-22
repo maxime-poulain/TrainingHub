@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222100734_MapSchedulingValues";
+    public override string LastMigrationId => "20261222123932_FollowUpOnPendingDates";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -327,6 +327,21 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                             .HasColumnName("RefusalMotive");
                     });
 
+                b.ComplexCollection(typeof(List<Dictionary<string, object>>), "_declinedOccurrences", "TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Enrollment._declinedOccurrences#DeclinedOccurrence", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<DateTimeOffset>("DeclinedAt");
+
+                        b1.Property<DateTimeOffset>("DeclinedStart");
+
+                        b1.Property<Guid>("TrainingOccurrenceId");
+
+                        b1
+                            .ToJson("DeclinedOccurrences")
+                            .HasColumnType("nvarchar(max)");
+                    });
+
                 b.ComplexCollection(typeof(List<Dictionary<string, object>>), "_seatChanges", "TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Enrollment._seatChanges#OccurrenceSeatChange", b1 =>
                     {
                         b1.IsRequired();
@@ -543,6 +558,12 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("ReplacementTrainerId")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<string>("RoomCode")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)")
+                    .HasComputedColumnSql("CASE WHEN ISJSON([VenueChanges]) = 1 AND [VenueChanges] <> N'[]' THEN COALESCE(CONVERT(nvarchar(40), JSON_VALUE([VenueChanges], '$[0].NewVenue.Location.RoomCode')), N'') END");
+
                 b.Property<Guid>("TrainingSessionId")
                     .HasColumnType("uniqueidentifier");
 
@@ -550,6 +571,11 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("nvarchar(max)")
                     .HasColumnName("Reschedules");
+
+                b.Property<string>("_venueChanges")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)")
+                    .HasColumnName("VenueChanges");
 
                 b.ComplexProperty(typeof(Dictionary<string, object>), "Occupancy", "TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingOccurrence.Occupancy#SeatOccupancy", b1 =>
                     {
@@ -593,6 +619,11 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("CanceledOccurrences")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)")
+                    .HasColumnName("CanceledOccurrences");
 
                 b.Property<string>("Cancellation")
                     .HasColumnType("nvarchar(max)");
@@ -766,6 +797,27 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("EnrollmentId", "TrainingOccurrenceId", "StartsAt");
 
                 b.ToTable("OccurrenceReminder", "scheduling");
+            });
+
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Infrastructure.Reminders.PendingDateFollowUp", b =>
+            {
+                b.Property<Guid>("TrainingOccurrenceId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("PostponedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<bool>("Escalated")
+                    .HasColumnType("bit");
+
+                b.Property<DateTimeOffset>("RecordedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.HasKey("TrainingOccurrenceId", "PostponedAt", "Escalated");
+
+                b.ToTable("PendingDateFollowUp", "scheduling");
             });
 
         modelBuilder.Entity("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessageConsumer", b =>

@@ -69,6 +69,11 @@ public sealed record EnrollmentSessionDto
     public required IReadOnlyList<EnrollmentOccurrenceDto> Occurrences { get; init; }
 
     /// <summary>
+    /// The occurrences called off since the participant enrolled, the earliest first (ADR 0194).
+    /// </summary>
+    public IReadOnlyList<EnrollmentCanceledOccurrenceDto> CanceledOccurrences { get; init; } = [];
+
+    /// <summary>
     /// How the enrollment's holder gets in from the seats they hold, or <see langword="null"/> when
     /// they no longer take part (ADR 0138): the place, the remote room, or both for a participant
     /// who follows some occurrences in the room and others remotely.

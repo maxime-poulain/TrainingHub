@@ -54,6 +54,38 @@ public sealed class TrainerReplacementAdministrationController(ICommandDispatche
         return result.Match<ActionResult>(NoContent, Refused);
     }
 
+    /// <summary>
+    /// Hold one class in another place. Its date and the other classes stay as they are, and the
+    /// participants expected in the room are told.
+    /// </summary>
+    [HttpPost("venue")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> ChangeOccurrenceVenueForAdministrationAsync(
+        [FromBody] ChangeOccurrenceVenueHttpRequest request, CancellationToken cancellationToken = default)
+    {
+        var result = await commands.DispatchAsync(request.ToCommand(true), cancellationToken);
+        return result.Match<ActionResult>(NoContent, Refused);
+    }
+
+    /// <summary>
+    /// Call off one class for good. The session goes on with its other classes, and its participants
+    /// are told.
+    /// </summary>
+    [HttpPost("cancel")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> CancelOccurrenceForAdministrationAsync(
+        [FromBody] CancelOccurrenceHttpRequest request, CancellationToken cancellationToken = default)
+    {
+        var result = await commands.DispatchAsync(request.ToCommand(true), cancellationToken);
+        return result.Match<ActionResult>(NoContent, Refused);
+    }
+
     private ActionResult Refused(IReadOnlyErrorCollection errors)
         => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound)
             ? NotFound()

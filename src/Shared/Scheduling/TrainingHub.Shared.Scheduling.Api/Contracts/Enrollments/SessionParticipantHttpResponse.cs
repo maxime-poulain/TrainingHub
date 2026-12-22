@@ -36,6 +36,12 @@ public sealed class SessionParticipantHttpResponse
     /// </summary>
     public required IReadOnlyList<ParticipantSeatHttpResponse> ChangedSeats { get; init; }
 
+    /// <summary>
+    /// The occurrences the participant declined after they moved: they hold no seat for them and
+    /// are not expected there. Empty for almost everybody.
+    /// </summary>
+    public required IReadOnlyList<Guid> DeclinedOccurrences { get; init; }
+
     /// <summary>When the participant enrolled.</summary>
     public required DateTimeOffset EnrolledAt { get; init; }
 }

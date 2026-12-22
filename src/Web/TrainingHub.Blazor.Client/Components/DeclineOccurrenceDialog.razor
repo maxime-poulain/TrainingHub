@@ -1,0 +1,66 @@
+@using TrainingHub.Blazor.Client.Components.Sessions
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<EnrollmentResources> L
+
+@* Everything the participant needs before declining one moved class: the slot they agreed to, the
+   one proposed, until when they may answer, what they are owed and what they still attend
+   (ADR 0196). It only asks: the page sends the answer and shows a refusal beside the latest slot. *@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2">
+            @if (Day is { AgreedStart: { } agreedStart, AgreedEnd: { } agreedEnd })
+            {
+                <MudText Typo="Typo.subtitle2" Class="th-cue-label">@L["DeclineAgreedSlot"]</MudText>
+                <MudText Class="th-decline-agreed th-reschedule-previous">
+                    @L["OccurrenceLine", SessionTimes.Day(agreedStart), SessionTimes.Time(agreedStart), SessionTimes.Time(agreedEnd)]
+                </MudText>
+            }
+            <MudText Typo="Typo.subtitle2" Class="th-cue-label">@L["DeclineNewSlot"]</MudText>
+            <DayTicket StartsAt="Day.StartsAt" EndsAt="Day.EndsAt" Class="th-decline-new" />
+            <MudText Class="th-decline-deadline">
+                @L["DeclineDeadline", SessionTimes.Day(Day.StartsAt), SessionTimes.Time(Day.StartsAt)]
+            </MudText>
+            <MudText Class="th-decline-consequences">@L["DeclineConsequences"]</MudText>
+            <MudText Class="th-decline-share">@(IsFree ? L["FreeSession"] : L["DeclineShare"])</MudText>
+            <MudText Typo="Typo.subtitle2" Class="th-cue-label">@L["DeclineRemaining"]</MudText>
+            @if (Remaining.Count == 0)
+            {
+                <MudText Class="th-decline-none">@L["DeclineNoneRemaining"]</MudText>
+            }
+            @foreach (var other in Remaining)
+            {
+                <MudText Class="th-decline-remaining">
+                    @L["OccurrenceLine", SessionTimes.Day(other.StartsAt), SessionTimes.Time(other.StartsAt), SessionTimes.Time(other.EndsAt)]
+                </MudText>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Class="th-decline-keep">@L["KeepMySeat"]</MudButton>
+        <MudButton Color="Color.Error" Variant="Variant.Filled" OnClick="Confirm" Class="th-decline-confirm">
+            @L["DeclineOccurrence"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>The moved class, with the slot agreed to and the one proposed.</summary>
+    [Parameter, EditorRequired]
+    public EnrollmentOccurrenceHttpResponse Day { get; set; } = null!;
+
+    /// <summary>The dated classes the participant still attends once this one is declined.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<EnrollmentOccurrenceHttpResponse> Remaining { get; set; } = [];
+
+    /// <summary>Whether the seat cost nothing, so that no share of a price is owed.</summary>
+    [Parameter]
+    public bool IsFree { get; set; }
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Confirm() => MudDialog.Close(DialogResult.Ok(true));
+}

@@ -84,6 +84,26 @@ public sealed class EnrollmentRules
                 $"step or disagree; go through {nameof(EnrollmentDomainService)}.{nameof(EnrollmentDomainService.ChangeSeat)}")
             .ShouldHold();
 
+    /// <summary>
+    /// No code declines an occurrence for a participant except the enrollments' domain service.
+    /// </summary>
+    /// <remarks>
+    /// The refusal has two sides, as a change of seat has: the session gives back the seat of that
+    /// day alone, and the enrollment remembers why it holds none. Either called alone compiles, and
+    /// leaves a seat nobody may take or an enrollment expected in a room that no longer counts it.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0196",
+        "a participant may decline one occurrence moved since they enrolled, until its new start, and their enrollment goes on for the others")]
+    public void NoCode_DeclinesAnOccurrenceExceptTheEnrollmentsDomainService()
+        => CallsFromOutsideTheDomainService(
+                (nameof(TrainingSession), "ReleaseOccurrenceSeat"),
+                (nameof(Enrollment), "DeclineOccurrence"))
+            .Select(call =>
+                $"{call.Caller} calls {call.Called}. The seat given back and the refusal are one step; go through " +
+                $"{nameof(EnrollmentDomainService)}.{nameof(EnrollmentDomainService.DeclineOccurrence)}")
+            .ShouldHold();
+
     // Who calls one of the named behaviors without being the enrollments' domain service, read off
     // the compiled bodies because the question is a call rather than a dependency. Every behavior
     // named has to be called by somebody: one that nothing calls would be checked by nothing.
@@ -108,8 +128,8 @@ public sealed class EnrollmentRules
     /// a remote room.
     /// </summary>
     /// <remarks>
-    /// Read off the types: the domain declares one property of type <see cref="Capacity"/>, the
-    /// room's, and no property of the backend names a capacity or seats left for a remote room. A
+    /// Read off the types: the domain declares a <see cref="Capacity"/> for the session's room and one
+    /// for the room a single occurrence moved to (ADR 0195), and no property of the backend names a capacity or seats left for a remote room. A
     /// remote capacity brought back as a field would compile, and would refuse a member a seat for a
     /// limit nothing imposes (ADR 0141).
     /// </remarks>
@@ -127,8 +147,11 @@ public sealed class EnrollmentRules
             .ToList();
 
         capacities.Should().Equal(
-            [$"{nameof(DeliveryConfiguration)}.{nameof(DeliveryConfiguration.OnsiteCapacity)}"],
-            "the room's capacity is the only one a session has (ADR 0141)");
+            [
+                $"{nameof(DeliveryConfiguration)}.{nameof(DeliveryConfiguration.OnsiteCapacity)}",
+                $"{nameof(OccurrenceVenue)}.{nameof(OccurrenceVenue.Capacity)}"
+            ],
+            "a room's capacity is the only one a session or an occurrence has (ADR 0141, ADR 0195)");
 
         Solution.Backend.DeclaredTypes()
             .SelectMany(type => type.GetProperties(declared).Select(property => (Type: type, Property: property)))

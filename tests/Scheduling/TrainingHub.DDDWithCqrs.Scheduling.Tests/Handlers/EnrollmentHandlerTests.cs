@@ -7,6 +7,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.C
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.DeclineOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Leave;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Reconfirm;
@@ -122,6 +123,52 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
             item.IsActive.Should().BeFalse();
             item.Session!.Access.Should().BeNull();
         }
+    }
+
+    /// <summary>AC-ENR-58. One moved class is declined at the start shown, and the enrollment goes on.</summary>
+    [Fact]
+    public async Task DeclineOccurrence_GivesOneSeatBack_AndBothReadsAgree()
+    {
+        var session = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = session, Seat = "Onsite" };
+        _fixture.Now = Moments.Now.AddMinutes(-1);
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        _fixture.Now = Moments.Now;
+        var agreed = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!.Session!.Occurrences[0];
+        (await _fixture.SendAsync(AWeekLater(session, agreed.Id))).ShouldBeSuccess();
+        var moved = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!.Session!.Occurrences.Single(day => day.Id == agreed.Id);
+        moved.Should().BeEquivalentTo(new { AgreedStart = agreed.StartsAt, AgreedEnd = agreed.EndsAt, CanDecline = true });
+        var decline = new DeclineOccurrenceCommand(enroll.EnrollmentId, agreed.Id, moved.StartsAt);
+
+        (await _fixture.SendAsync(new DeclineOccurrenceCommand(enroll.EnrollmentId, agreed.Id, agreed.StartsAt)))
+            .ShouldContainError(EnrollmentErrorCodes.ProposalChanged);
+        (await _fixture.SendAsync(decline)).ShouldBeSuccess();
+        (await _fixture.SendAsync(decline)).ShouldContainError(EnrollmentErrorCodes.OccurrenceDeclined);
+
+        foreach (var read in new[]
+                 {
+                     (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!,
+                     (await _fixture.GetMemberEnrollmentsAsync()).Items.Single()
+                 })
+        {
+            read.Status.Should().Be("Confirmed");
+            read.IsActive.Should().BeTrue();
+            read.Session!.Occurrences.Single(day => day.Id == agreed.Id).Should().BeEquivalentTo(
+                new { DeclinedAt = _fixture.Now, CanDecline = false, AgreedStart = agreed.StartsAt });
+            read.Session.Occurrences.Single(day => day.Id != agreed.Id).DeclinedAt.Should().BeNull();
+        }
+
+        (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!.Participation!.Pending.Should().Be(1, "nobody waits for a class declined");
+    }
+
+    /// <summary>A message that names no enrollment or no class is refused before its handler.</summary>
+    [Fact]
+    public void DeclineOccurrence_RefusesAnEmptyIdentifier()
+    {
+        var validator = new DeclineOccurrenceCommandValidator();
+
+        validator.Validate(new DeclineOccurrenceCommand(Guid.Empty, Guid.Empty, _fixture.Now)).Errors.Should().HaveCount(2);
+        validator.Validate(new DeclineOccurrenceCommand(Guid.NewGuid(), Guid.NewGuid(), _fixture.Now)).IsValid.Should().BeTrue();
     }
 
     /// <summary>The owner's counts reflect current marks, even when there is no printable evidence.</summary>

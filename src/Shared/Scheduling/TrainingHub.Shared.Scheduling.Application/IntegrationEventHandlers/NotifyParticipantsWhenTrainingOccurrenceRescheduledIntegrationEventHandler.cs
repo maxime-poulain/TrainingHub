@@ -6,7 +6,7 @@ using TrainingHub.Shared.Scheduling.Application.Queries;
 namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 
 /// <summary>
-/// Tells each participant of a session that one of its occurrences has been moved.
+/// Tells each participant who attends an occurrence that it has been moved.
 /// </summary>
 /// <remarks>
 /// The notice writes both schedules and the category of the move, never its note, which may say
@@ -35,8 +35,9 @@ public sealed class NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrati
     {
         ArgumentNullException.ThrowIfNull(integrationEvent);
 
-        var participants = await participantQuery.GetByTrainingSessionIdAsync(
+        var participants = await participantQuery.GetForRescheduleAsync(
             integrationEvent.TrainingSessionId,
+            integrationEvent.TrainingOccurrenceId,
             cancellationToken);
 
         if (participants.Count == 0)
@@ -58,7 +59,7 @@ public sealed class NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrati
             affected.UnionWith(accounts.Values);
         }
 
-        foreach (var participant in participants.Where(account => account.CanceledEnrollmentId is null))
+        foreach (var participant in participants)
         {
             var notification = composer.OccurrenceRescheduled(
                 participant.Language,
@@ -68,7 +69,8 @@ public sealed class NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrati
                 moved,
                 integrationEvent.Reason,
                 affected.Contains(participant.AccountId),
-                overlaps.Travel.GetValueOrDefault(participant.AccountId));
+                overlaps.Travel.GetValueOrDefault(participant.AccountId),
+                participant.MayDecline);
 
             await emailSender.SendAsync(
                 new EmailMessage(participant.EmailAddress, notification.Subject, notification.Body),

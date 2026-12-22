@@ -1,0 +1,30 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<SessionResources> L
+
+@* The places one class was to be held in, kept as its former hours are: struck through rather than
+   erased, then why it moved, when and on whose word (ADR 0195). *@
+@if (Changes is { Count: > 0 })
+{
+    <div class="th-reschedule-history th-venue-history">
+        <MudText Typo="Typo.body2" Class="th-venue-now">@L["VenueNow", SessionPlaces.Line(Changes[^1].NewVenue.Place, L), Changes[^1].NewVenue.OnsiteCapacity]</MudText>
+        @foreach (var change in Changes.Reverse())
+        {
+            <div class="th-venue-change">
+                <MudText Typo="Typo.body2" Class="th-reschedule-previous">@SessionPlaces.Line(change.PreviousVenue.Place, L)</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">
+                    @(change.ChangedBy is { } author
+                        ? L["VenueChangedOnBy", SessionTimes.Day(change.ChangedAt), SessionTimes.Time(change.ChangedAt), author]
+                        : L["VenueChangedOn", SessionTimes.Day(change.ChangedAt), SessionTimes.Time(change.ChangedAt)])
+                </MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-venue-change-reason">@L["OrganizerNote", change.Reason]</MudText>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>The moves, the oldest first. Nothing is written when there is none.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<VenueChangeHttpResponse>? Changes { get; set; }
+}

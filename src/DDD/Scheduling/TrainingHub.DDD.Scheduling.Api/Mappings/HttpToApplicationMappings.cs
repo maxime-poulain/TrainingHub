@@ -280,6 +280,22 @@ public static class HttpToApplicationMappings
         };
     }
 
+    /// <summary>Carry the class to move, with the start the organizer confirmed, its new place and their reason.</summary>
+    public static ChangeOccurrenceVenueRequest ToApplicationRequest(this ChangeOccurrenceVenueHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new ChangeOccurrenceVenueRequest(request.TrainingSessionId, request.OccurrenceId, request.ExpectedStart,
+            request.Place.ToParts(), request.OnsiteCapacity, request.Reason);
+    }
+
+    /// <summary>Carry the class to call off, with the start the organizer confirmed and their reason.</summary>
+    public static CancelOccurrenceRequest ToApplicationRequest(this CancelOccurrenceHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new CancelOccurrenceRequest(
+            request.TrainingSessionId, request.OccurrenceId, request.ExpectedStart, request.Cause, request.Note);
+    }
+
     /// <summary>Carry the confirmed appointment through to Scheduling.</summary>
     public static PostponeOccurrenceRequest ToApplicationRequest(this PostponeOccurrenceHttpRequest request)
     {

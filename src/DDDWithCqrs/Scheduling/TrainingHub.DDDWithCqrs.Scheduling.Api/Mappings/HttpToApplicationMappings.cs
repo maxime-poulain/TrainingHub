@@ -10,6 +10,8 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.JoinWa
 using TrainingHub.Shared.Scheduling.Api.Contracts.Replacements;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Propose;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Cancel;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.ChangeVenue;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Postpone;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Answer;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Get;
@@ -29,6 +31,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.G
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordObservation;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.ChangeSeat;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.DeclineOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
@@ -543,6 +546,19 @@ public static class HttpToApplicationMappings
         };
     }
 
+    /// <summary>Builds the command that declines one occurrence at the start the caller was shown.</summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <param name="enrollmentId">The enrollment the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <returns>The command.</returns>
+    public static DeclineOccurrenceCommand ToDeclineOccurrenceCommand(
+        this DeclineOccurrenceHttpRequest request, Guid enrollmentId, Guid trainingOccurrenceId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new DeclineOccurrenceCommand(enrollmentId, trainingOccurrenceId, request.ExpectedStart);
+    }
+
     /// <summary>Builds a command to leave a session after it starts.</summary>
     public static LeaveEnrollmentCommand ToLeaveEnrollmentCommand(Guid enrollmentId) =>
         new(enrollmentId);
@@ -789,6 +805,26 @@ public static class HttpToApplicationMappings
     /// <summary>Look up reviewable teaching time by Brussels day.</summary>
     public static GetTeachingTimesByDayQuery ToTeachingTimesQuery(DateOnly day, PaginationHttpRequest? pagination) =>
         new() { Day = day, Paging = pagination.ToPageRequest() };
+
+    /// <summary>Carry the class to move. Only the center endpoint supplies administrative scope.</summary>
+    public static ChangeOccurrenceVenueCommand ToCommand(this ChangeOccurrenceVenueHttpRequest request, bool administration)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new ChangeOccurrenceVenueCommand(
+            new ChangeOccurrenceVenueRequest(request.TrainingSessionId, request.OccurrenceId, request.ExpectedStart,
+                request.Place.ToParts(), request.OnsiteCapacity, request.Reason),
+            administration);
+    }
+
+    /// <summary>Carry the class to call off. Only the center endpoint supplies administrative scope.</summary>
+    public static CancelOccurrenceCommand ToCommand(this CancelOccurrenceHttpRequest request, bool administration)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new CancelOccurrenceCommand(
+            new CancelOccurrenceRequest(
+                request.TrainingSessionId, request.OccurrenceId, request.ExpectedStart, request.Cause, request.Note),
+            administration);
+    }
 
     /// <summary>Only the policy-protected center endpoint can supply administrative scope.</summary>
     public static PostponeOccurrenceCommand ToCommand(this PostponeOccurrenceHttpRequest request, bool administration)

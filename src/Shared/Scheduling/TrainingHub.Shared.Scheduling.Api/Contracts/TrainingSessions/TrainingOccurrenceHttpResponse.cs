@@ -50,4 +50,10 @@ public sealed class TrainingOccurrenceHttpResponse
     /// somebody enrolled.
     /// </summary>
     public required List<OccurrenceRescheduleHttpResponse> Reschedules { get; init; }
+
+    /// <summary>
+    /// The places the occurrence was moved to, oldest first and the last one in force; empty while it
+    /// is held in the session's usual place.
+    /// </summary>
+    public required List<VenueChangeHttpResponse> VenueChanges { get; init; }
 }

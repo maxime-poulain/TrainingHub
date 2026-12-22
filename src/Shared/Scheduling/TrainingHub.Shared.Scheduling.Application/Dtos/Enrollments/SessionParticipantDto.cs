@@ -37,6 +37,9 @@ public sealed class SessionParticipantDto
     /// </summary>
     public IReadOnlyList<ParticipantSeatDto> ChangedSeats { get; init; } = [];
 
+    /// <summary>The occurrences the participant declined after they moved, which they no longer hold a seat for (ADR 0196).</summary>
+    public IReadOnlyList<Guid> DeclinedOccurrences { get; init; } = [];
+
     /// <summary>When the participant enrolled.</summary>
     public required DateTimeOffset EnrolledAt { get; init; }
 }

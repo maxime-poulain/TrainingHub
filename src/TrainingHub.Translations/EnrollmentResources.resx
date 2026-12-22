@@ -496,4 +496,67 @@
   <data name="ReconfirmationFailed" xml:space="preserve">
     <value>Could not send your reply. Try again.</value>
   </data>
+  <data name="OccurrenceCanceled" xml:space="preserve">
+    <value>Class canceled, with no replacement: {0}</value>
+  </data>
+  <data name="OccurrenceShareOwed" xml:space="preserve">
+    <value>Its share of the price is owed to you. The amount is established when the session ends.</value>
+  </data>
+  <data name="OccurrenceHeldElsewhere" xml:space="preserve">
+    <value>Held in another place, for this class only:</value>
+  </data>
+  <data name="OccurrenceHeldIn" xml:space="preserve">
+    <value>This class is held elsewhere: {0}</value>
+  </data>
+  <data name="FollowRemotelyMovedExplanation" xml:space="preserve">
+    <value>On {0} at {1}, your seat in the room is given back to the session. You can give it up until the class starts, but you can take a seat in the room again only up to 48 hours before it, while one is free.</value>
+  </data>
+  <data name="OccurrenceMovedFrom" xml:space="preserve">
+    <value>Moved since you enrolled. Previously:</value>
+  </data>
+  <data name="DeclineUntil" xml:space="preserve">
+    <value>If the new date does not suit you, decline this class before {0} at {1}, Brussels time. Without an answer, you keep your seat.</value>
+  </data>
+  <data name="DeclineOccurrence" xml:space="preserve">
+    <value>Decline this class</value>
+  </data>
+  <data name="DeclineTitle" xml:space="preserve">
+    <value>Decline a moved class of “{0}”?</value>
+  </data>
+  <data name="DeclineAgreedSlot" xml:space="preserve">
+    <value>Date you agreed to</value>
+  </data>
+  <data name="DeclineNewSlot" xml:space="preserve">
+    <value>New date</value>
+  </data>
+  <data name="DeclineDeadline" xml:space="preserve">
+    <value>You can answer until the class starts, on {0} at {1}, Brussels time. Without an answer, you keep your seat.</value>
+  </data>
+  <data name="DeclineConsequences" xml:space="preserve">
+    <value>Your seat in this class will be given back for good, even if the class moves again. You stay enrolled in the session, and your past attendance is kept.</value>
+  </data>
+  <data name="DeclineShare" xml:space="preserve">
+    <value>This class’s share of the price will be owed to you, based on its duration. The amount is established when the session ends; nothing is paid now.</value>
+  </data>
+  <data name="DeclineRemaining" xml:space="preserve">
+    <value>Classes you still attend</value>
+  </data>
+  <data name="DeclineNoneRemaining" xml:space="preserve">
+    <value>No other class has a date yet.</value>
+  </data>
+  <data name="KeepMySeat" xml:space="preserve">
+    <value>Keep my seat</value>
+  </data>
+  <data name="OccurrenceDeclined" xml:space="preserve">
+    <value>Class declined. You stay enrolled in the session.</value>
+  </data>
+  <data name="OccurrenceDeclinedOn" xml:space="preserve">
+    <value>You declined this class on {0}.</value>
+  </data>
+  <data name="DeclineNotAccepted" xml:space="preserve">
+    <value>This class could not be declined. Check its latest date below.</value>
+  </data>
+  <data name="DeclineFailed" xml:space="preserve">
+    <value>Your answer may not have reached us. Check the class below before trying again.</value>
+  </data>
 </root>

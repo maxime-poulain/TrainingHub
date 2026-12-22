@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Infrastructure.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Replacements;
+using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -13,7 +15,8 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 
 /// <summary>Only the invited trainer sees the answer controls. No reason for absence is read.</summary>
 public sealed class ReplacementScheduleQuery(
-    SchedulingDbContext context, ICurrentUserService caller, ITrainingTitleQuery titles, TimeProvider clock)
+    SchedulingDbContext context, ICurrentUserService caller, ITrainingTitleQuery titles, TimeProvider clock,
+    IAccountNameStore accounts)
     : IReplacementScheduleQuery
 {
     /// <inheritdoc />
@@ -42,8 +45,16 @@ public sealed class ReplacementScheduleQuery(
             .ThenBy(item => item.Occurrences.Min(slot => slot.PostponedAt))
             .ThenBy(item => item.Id).ToPagedResultAsync(paging, cancellationToken);
         var names = await titles.FindTitlesAsync([.. page.Items.Select(item => item.TrainingId.Value).Distinct()], cancellationToken);
+        var authors = page.Items.Where(session => administration || session.TrainerId == trainer)
+            .SelectMany(session => session.Occurrences).SelectMany(item => item.VenueChanges)
+            .Select(change => change.ChangedBy.Value).Distinct().ToList();
+        var people = authors.Count == 0
+            ? new Dictionary<Guid, AccountHolderName>()
+            : await accounts.FindManyAsync(authors, cancellationToken);
+
         return page.Map(session =>
         {
+            var organizes = administration || session.TrainerId == trainer;
             var slots = new List<ReplacementSlotDto>();
             foreach (var item in session.Occurrences.OrderBy(slot => slot.Schedule.StartsAt))
             {
@@ -57,18 +68,30 @@ public sealed class ReplacementScheduleQuery(
 
                 slots.Add(new ReplacementSlotDto(item.Id.Value, assigned.Value, item.Schedule.StartsAt, item.Schedule.EndsAt,
                     item.NeedsReplacement, item.AwaitsNewDate, item.PostponedAt,
-                    session.Status == TrainingSessionStatus.Published && invitation is null && (administration || session.TrainerId == trainer) && (item.FirstStart > now || item.NeedsReplacement),
-                    session.Status == TrainingSessionStatus.Published && (administration || session.TrainerId == trainer)
+                    session.Status == TrainingSessionStatus.Published && invitation is null && organizes && (item.FirstStart > now || item.NeedsReplacement),
+                    session.Status == TrainingSessionStatus.Published && organizes
                         && item.PostponedAt is null && item.FirstStart > now,
+                    session.Status == TrainingSessionStatus.Published && organizes && session.Occurrences.Count > 1
+                        && item.InterruptedStart is null && (item.AwaitsNewDate || item.FirstStart > now),
+                    session.Status == TrainingSessionStatus.Published && organizes && session.Delivery?.Location is not null
+                        && !item.AwaitsNewDate && item.FirstStart > now,
                     assigned == trainer && !item.NeedsReplacement && !item.AwaitsNewDate
                         && session.Status != TrainingSessionStatus.Canceled,
                     assigned == trainer && !item.NeedsReplacement && item.FirstStart <= now,
                     trainer is not null && invitation?.CandidateId == trainer ? invitation.Id.Value : null,
                     invitation?.CandidateId.Value, invitation?.ProposedSchedule?.StartsAt, invitation?.ProposedSchedule?.EndsAt,
-                    invitation?.ExpiresAt));
+                    invitation?.ExpiresAt)
+                {
+                    Venue = organizes || assigned == trainer ? session.Delivery?.At(item.ReplacementVenue).ToVenueDto() : null,
+                    OnsiteSeatsTaken = organizes || assigned == trainer ? item.Occupancy.Onsite : 0,
+                    VenueChanges = organizes
+                        ? item.VenueChanges.ToDtos(author => people.GetValueOrDefault(author) is { } name ? $"{name.Firstname} {name.Lastname}" : null)
+                        : []
+                });
             }
 
             return new ReplacementSessionDto(session.Id.Value, names.GetValueOrDefault(session.TrainingId.Value), slots,
+                organizes ? session.CanceledOccurrences.ToDtos() : [],
                 trainer is not null && DisciplineAuthority.CanAct(session, trainer, now));
         });
     }

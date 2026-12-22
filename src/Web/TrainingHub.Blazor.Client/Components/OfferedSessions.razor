@@ -59,6 +59,12 @@
                                     ? L["OccurrenceFormerSlotPending", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
                                     : L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)])
                             </MudText>
+                            @if (occurrence.MovedToCity is { } movedTo)
+                            {
+                                <MudText Typo="Typo.body2" Color="Color.Warning" Class="th-offered-moved">
+                                    @L["OccurrenceHeldIn", occurrence.MovedToVenue is { } venue ? $"{venue}, {movedTo}" : movedTo]
+                                </MudText>
+                            }
                         }
 
                         <MudText Typo="Typo.body1" Class="mt-2 th-offered-price">

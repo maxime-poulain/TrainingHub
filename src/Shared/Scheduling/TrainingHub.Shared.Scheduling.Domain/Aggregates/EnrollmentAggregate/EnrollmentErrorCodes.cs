@@ -72,6 +72,18 @@ public static class EnrollmentErrorCodes
     /// <summary>A change of seat was built that takes the participant to the seat they already hold.</summary>
     public static readonly ErrorCode SeatUnchanged = new("Enrollment.SeatUnchanged");
 
+    /// <summary>The participant already declined this occurrence and no longer holds a seat for it.</summary>
+    public static readonly ErrorCode OccurrenceDeclined = new("Enrollment.OccurrenceDeclined");
+
+    /// <summary>The start the participant answered is no longer the occurrence's.</summary>
+    public static readonly ErrorCode ProposalChanged = new("Enrollment.ProposalChanged");
+
+    /// <summary>The occurrence is held when the participant agreed to, or began before it moved.</summary>
+    public static readonly ErrorCode NothingToDecline = new("Enrollment.NothingToDecline");
+
+    /// <summary>The occurrence has started and can no longer be declined.</summary>
+    public static readonly ErrorCode DeclineTooLate = new("Enrollment.DeclineTooLate");
+
     /// <summary>The title an enrollment was asked to keep is blank or longer than a title may be.</summary>
     public static readonly ErrorCode InvalidAgreedTitle = new("Enrollment.InvalidAgreedTitle");
 

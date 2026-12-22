@@ -44,6 +44,7 @@ public sealed class RefundEntitlement : ValueObject
     /// <param name="sessionStatus">The session's status.</param>
     /// <param name="cancellation">The session's cancellation, if any.</param>
     /// <param name="occurrences">Every occurrence and its recorded outcome, if any.</param>
+    /// <param name="lost">What this participant lost apart from those outcomes, if anything.</param>
     /// <returns>The decision for this enrollment at cancellation or completion.</returns>
     public static Result<RefundEntitlement> Create(
         EnrollmentStatus enrollmentStatus,
@@ -51,7 +52,8 @@ public sealed class RefundEntitlement : ValueObject
         DateTimeOffset? canceledAt,
         TrainingSessionStatus sessionStatus,
         SessionCancellation? cancellation,
-        IReadOnlyCollection<(TrainingOccurrence Occurrence, OccurrenceOutcome? Outcome)> occurrences)
+        IReadOnlyCollection<(TrainingOccurrence Occurrence, OccurrenceOutcome? Outcome)> occurrences,
+        LostTeaching? lost = null)
     {
         ArgumentNullException.ThrowIfNull(enrollmentStatus);
         ArgumentNullException.ThrowIfNull(agreedPrice);
@@ -67,11 +69,12 @@ public sealed class RefundEntitlement : ValueObject
             return Result<RefundEntitlement>.Success(None);
         }
 
-        decimal totalTicks = 0;
+        var missed = lost ?? LostTeaching.None;
+        decimal totalTicks = missed.Canceled.Ticks;
         decimal deliveredTicks = 0;
         foreach (var (occurrence, outcome) in occurrences)
         {
-            var delivered = DeliveredDuration(occurrence, outcome, canceledAt);
+            var delivered = missed.Declined(occurrence.Id) ? TimeSpan.Zero : DeliveredDuration(occurrence, outcome, canceledAt);
             if (delivered is null)
             {
                 return Result<RefundEntitlement>.Success(Pending);

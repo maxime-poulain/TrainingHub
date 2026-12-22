@@ -612,4 +612,115 @@
   <data name="ReconfirmationAction" xml:space="preserve">
     <value>В разделе «Мои записи» выберите «Повторно подтвердить участие», чтобы помочь преподавателю подготовиться. Место сохранится за вами и без ответа. Чтобы освободить его, отмените запись.</value>
   </data>
+  <data name="OccurrenceCanceledSubject" xml:space="preserve">
+    <value>Одно занятие вашей учебной сессии отменено</value>
+  </data>
+  <data name="OccurrenceCanceledBody" xml:space="preserve">
+    <value>Занятие курса «{0}», запланированное на {1} в {2} по брюссельскому времени, отменено. Замены не будет.</value>
+  </data>
+  <data name="OccurrenceCanceledBodyUntitled" xml:space="preserve">
+    <value>Ваше занятие, запланированное на {0} в {1} по брюссельскому времени, отменено. Замены не будет.</value>
+  </data>
+  <data name="OccurrenceCanceledBecauseTrainerUnavailable" xml:space="preserve">
+    <value>К сожалению, преподаватель не может провести это занятие.</value>
+  </data>
+  <data name="OccurrenceCanceledBecauseVenueUnavailable" xml:space="preserve">
+    <value>Место проведения или инструмент видеоконференции для этого занятия недоступны.</value>
+  </data>
+  <data name="OccurrenceCanceledBecauseTooFewParticipants" xml:space="preserve">
+    <value>На это занятие ожидалось слишком мало участников.</value>
+  </data>
+  <data name="OccurrenceCanceledEnrollment" xml:space="preserve">
+    <value>Ваша запись и остальные занятия остаются в силе. Оставшиеся даты указаны в разделе «Мои записи».</value>
+  </data>
+  <data name="OccurrenceCanceledRefund" xml:space="preserve">
+    <value>Вам полагается возврат части согласованной стоимости за это занятие. Сумма будет определена по окончании сессии.</value>
+  </data>
+  <data name="OccurrenceCanceledText" xml:space="preserve">
+    <value>TrainingHub — {0} Не приезжайте и не подключайтесь. Остальные занятия состоятся.</value>
+  </data>
+  <data name="OccurrenceCanceledForItsTrainerSubject" xml:space="preserve">
+    <value>Одно из ваших занятий отменено</value>
+  </data>
+  <data name="OccurrenceCanceledForItsTrainerCalendar" xml:space="preserve">
+    <value>Участники тоже получают уведомление. Это время снова свободно, остальные занятия сессии состоятся.</value>
+  </data>
+  <data name="OccurrenceVenueChangedSubject" xml:space="preserve">
+    <value>Ваше занятие {0} пройдёт в другом месте</value>
+  </data>
+  <data name="OccurrenceVenueChangedBody" xml:space="preserve">
+    <value>Занятие «{0}» {1}, с {2} до {3} по брюссельскому времени, пройдёт в другом месте. Дата и время не меняются.</value>
+  </data>
+  <data name="OccurrenceVenueChangedBodyUntitled" xml:space="preserve">
+    <value>Занятие {0}, с {1} до {2} по брюссельскому времени, пройдёт в другом месте. Дата и время не меняются.</value>
+  </data>
+  <data name="OccurrenceVenueChangedRemote" xml:space="preserve">
+    <value>Если вы не можете туда добраться, вы можете участвовать в этом занятии дистанционно: измените место в разделе «Мои записи» до его начала.</value>
+  </data>
+  <data name="OccurrenceVenueChangedEnrollment" xml:space="preserve">
+    <value>Ваша запись, ваше место и остальные занятия остаются без изменений.</value>
+  </data>
+  <data name="OccurrenceVenueChangedForItsTrainerCalendar" xml:space="preserve">
+    <value>Участники, которых ждут в аудитории, предупреждены. Остальные ваши занятия пройдут там же, где и раньше.</value>
+  </data>
+  <data name="EnrollmentConfirmedMovedClass" xml:space="preserve">
+    <value>Занятие {0} в {1} по брюссельскому времени пройдёт в другом месте.</value>
+  </data>
+  <data name="SeatChangeConfirmedMoved" xml:space="preserve">
+    <value>Это занятие пройдёт не там, где обычно.</value>
+  </data>
+  <data name="OccurrenceRescheduledDecline" xml:space="preserve">
+    <value>Если это время вам не подходит, вы можете отказаться от этого занятия в разделе «Мои записи» до его начала, сохранив остальные. Тогда вам полагается возврат части стоимости за него. Если вы не ответите, запись на него сохранится.</value>
+  </data>
+  <data name="OccurrenceDeclinedForTheTrainerSubject" xml:space="preserve">
+    <value>Участник отказался от вашего занятия {0}</value>
+  </data>
+  <data name="OccurrenceDeclinedForTheTrainerBody" xml:space="preserve">
+    <value>{0} отказывается от вашего занятия курса «{1}», перенесённого на {2}, с {3} до {4} по брюссельскому времени.</value>
+  </data>
+  <data name="OccurrenceDeclinedForTheTrainerBodyUntitled" xml:space="preserve">
+    <value>{0} отказывается от вашего занятия, перенесённого на {1}, с {2} до {3} по брюссельскому времени.</value>
+  </data>
+  <data name="OccurrenceDeclinedForTheTrainerOthers" xml:space="preserve">
+    <value>Место на этом занятии снова свободно. Участник остаётся записан на остальные занятия и не появится в этом листе посещаемости.</value>
+  </data>
+  <data name="OccurrenceDeclineConfirmedSubject" xml:space="preserve">
+    <value>Вы отказались от занятия {0}</value>
+  </data>
+  <data name="OccurrenceDeclineConfirmedBody" xml:space="preserve">
+    <value>Вы отказались от занятия курса «{0}», перенесённого на {1}, с {2} до {3} по брюссельскому времени.</value>
+  </data>
+  <data name="OccurrenceDeclineConfirmedBodyUntitled" xml:space="preserve">
+    <value>Вы отказались от занятия, перенесённого на {0}, с {1} до {2} по брюссельскому времени.</value>
+  </data>
+  <data name="OccurrenceDeclineConfirmedOthers" xml:space="preserve">
+    <value>Вы остаётесь записаны на остальные занятия. Это решение окончательное, даже если занятие снова перенесут.</value>
+  </data>
+  <data name="OccurrenceDeclineConfirmedRefund" xml:space="preserve">
+    <value>Вам полагается возврат части согласованной стоимости за это занятие. Сумма будет определена по окончании сессии.</value>
+  </data>
+  <data name="NewDatePending" xml:space="preserve">
+    <value>Занятие «{0}», назначенное на {1} в {2} по брюссельскому времени, было отложено {3}. Новая дата до сих пор не назначена.</value>
+  </data>
+  <data name="NewDatePendingUntitled" xml:space="preserve">
+    <value>Занятие, назначенное на {0} в {1} по брюссельскому времени, было отложено {2}. Новая дата до сих пор не назначена.</value>
+  </data>
+  <data name="NewDateReminderSubject" xml:space="preserve">
+    <value>Отложенному занятию нужна новая дата</value>
+  </data>
+  <data name="NewDateReminderAction" xml:space="preserve">
+    <value>Участники ждут. Назначьте новую дату или отмените занятие: {0}</value>
+  </data>
+  <data name="NewDateReminderNext" xml:space="preserve">
+    <value>Если новой даты не будет в течение недели, мы сообщим администрации. Автоматически ничего не отменяется.</value>
+  </data>
+  <data name="NewDateEscalationSubject" xml:space="preserve">
+    <value>Отложенное занятие по-прежнему без даты</value>
+  </data>
+  <data name="NewDateEscalationReminded" xml:space="preserve">
+    <value>Преподаватель получил напоминание неделю назад. Места участников сохраняются, автоматически ничего не отменяется.</value>
+  </data>
+  <data name="NewDateEscalationAction" xml:space="preserve">
+    <value>Рассмотрите занятие и решите вместе с преподавателем, назначить дату или отменить его: {0}</value>
+  </data>
 </root>

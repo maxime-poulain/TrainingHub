@@ -132,6 +132,30 @@ public sealed class EnrollmentFactTranslationTests
             enrollment.Participant.Value, start));
     }
 
+    /// <summary>A declined class is published as it stood when declined, to its session's trainer (NOT-37).</summary>
+    [Fact]
+    public async Task ADeclinedClass_IsPublishedWithTheScheduleDeclined()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var enrollment = PublishedSessions.Enroll(session, UserId.Create(Guid.NewGuid()));
+        var day = session.Occurrences.First();
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, day.Id, Moments.ScheduleIn(40),
+            RescheduleReason.Planned, UserId.Generate(), Moments.Now.AddMinutes(1)).ShouldBeSuccess();
+        EnrollmentDomainService.DeclineOccurrence(session, enrollment, day.Id, day.Schedule.StartsAt, Moments.Now.AddHours(1))
+            .ShouldBeSuccess();
+        var declined = enrollment.DomainEvents.OfType<ParticipantDeclinedOccurrenceDomainEvent>().Single();
+        var handler = new PublishIntegrationEventWhenParticipantDeclinedOccurrenceDomainEventHandler(_sessions.Object, _publisher.Object);
+
+        var unknown = async () => await handler.Handle(declined, CancellationToken.None);
+        await unknown.Should().ThrowAsync<InvalidOperationException>();
+        Serves(session);
+        await handler.Handle(declined, CancellationToken.None);
+
+        _published.Should().Be(new ParticipantDeclinedOccurrenceIntegrationEvent(
+            enrollment.Id.Value, session.Id.Value, day.Id.Value, session.TrainingId.Value, session.TrainerId.Value,
+            enrollment.Participant.Value, day.Schedule.StartsAt, day.Schedule.EndsAt));
+    }
+
     /// <summary>
     /// A withdrawal, is published with the seats its kind has left taken once the seat went back.
     /// </summary>

@@ -1,6 +1,6 @@
 # 0117 — Change a session and its trainer's calendar through one domain service
 
-- **Status:** Accepted — amended by [0178](0178-keep-unavailability-on-the-trainers-own-calendar.md) for private intervals, delivery and publication — amended by [0183](0183-confirm-temporary-teaching-per-occurrence.md) for temporary teaching assignments
+- **Status:** Accepted — amended by [0178](0178-keep-unavailability-on-the-trainers-own-calendar.md) for private intervals, delivery and publication — amended by [0183](0183-confirm-temporary-teaching-per-occurrence.md) for temporary teaching assignments; amended by [0194](0194-cancel-one-occurrence-and-go-on-with-the-others.md): a single occurrence is canceled through the same service, which frees whoever was to teach it
 - **Date:** 2026-12-14
 - **Amends:** [0036](0036-model-the-decision-that-has-no-home-as-a-domain-service.md)
 

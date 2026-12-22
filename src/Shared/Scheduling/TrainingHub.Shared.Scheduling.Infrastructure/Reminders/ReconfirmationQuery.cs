@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Application.Reminders;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
@@ -54,6 +55,7 @@ public sealed class ReconfirmationQuery(SchedulingDbContext context) : IReconfir
                 && row.Enrollment.InvitedScheduleId == revision, cancellationToken);
 
         return item?.Session.FirstScheduledStart is { } start
+            && !item.Session.Occurrences.Any(day => day.Schedule.StartsAt == start && item.Enrollment.HasDeclined(day.Id))
             && !item.Session.Occurrences.Any(day => !day.NeedsReplacement && day.InterruptedStart <= now)
             ? new ReconfirmationDto(item.Enrollment.Participant.Value, item.Enrollment.AgreedTitle?.Value, start)
             : null;

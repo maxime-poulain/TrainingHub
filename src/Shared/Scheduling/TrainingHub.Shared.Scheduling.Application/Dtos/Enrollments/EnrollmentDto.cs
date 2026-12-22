@@ -132,6 +132,9 @@ public sealed record EnrollmentDto
     /// <summary>Absence declarations by occurrence, for this participant only.</summary>
     internal IReadOnlyDictionary<Guid, string> AbsenceStatuses { get; init; } = new Dictionary<Guid, string>();
 
+    /// <summary>When each occurrence the participant declined was declined, by occurrence.</summary>
+    internal IReadOnlyDictionary<Guid, DateTimeOffset> DeclinedOccurrences { get; init; } = new Dictionary<Guid, DateTimeOffset>();
+
     /// <summary>The last reply, compared with the current schedule before publication.</summary>
     public Guid? ReconfirmedScheduleId { get; init; }
 }

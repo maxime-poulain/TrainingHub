@@ -26,16 +26,31 @@ public static class SessionAccess
     public static SessionAccessDto? Of(DeliveryConfiguration? delivery) =>
         delivery is null
             ? null
-            : new SessionAccessDto
+            : (delivery.Location is { } location ? OnsiteAt(location) : new SessionAccessDto()) with
             {
-                VenueName = delivery.Location?.VenueName?.Value,
-                Street = delivery.Location?.Address.Street,
-                PostalCode = delivery.Location?.Address.PostalCode,
-                City = delivery.Location?.Address.City,
-                OnsiteInstructions = delivery.Location?.Instructions?.Value,
                 RemoteUrl = delivery.RemoteAccess?.Url.AbsoluteUri,
                 RemoteInstructions = delivery.RemoteAccess?.Instructions?.Value
             };
+
+    /// <summary>
+    /// How to get into one place, whether it is the session's own or the one an occurrence was moved
+    /// to (ADR 0195).
+    /// </summary>
+    /// <param name="location">The place.</param>
+    /// <returns>Its address and what to know to get in.</returns>
+    public static SessionAccessDto OnsiteAt(TrainingLocation location)
+    {
+        ArgumentNullException.ThrowIfNull(location);
+
+        return new SessionAccessDto
+        {
+            VenueName = location.VenueName?.Value,
+            Street = location.Address.Street,
+            PostalCode = location.Address.PostalCode,
+            City = location.Address.City,
+            OnsiteInstructions = location.Instructions?.Value
+        };
+    }
 
     /// <summary>
     /// The access as a notice writes it, already narrowed to the enrollment's seat.

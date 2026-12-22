@@ -693,4 +693,79 @@
   <data name="ReconfirmationCounts" xml:space="preserve">
     <value>Участие подтвердили повторно: {0}. Пока не ответили: {1}.</value>
   </data>
+  <data name="CancelOccurrence" xml:space="preserve">
+    <value>Отменить занятие</value>
+  </data>
+  <data name="CancelOccurrenceTitle" xml:space="preserve">
+    <value>Отменить занятие окончательно?</value>
+  </data>
+  <data name="CancelOccurrenceExplanation" xml:space="preserve">
+    <value>Занятие {0} в {1} не состоится, замены не будет. Остальные занятия сохраняются. Участники сразу получат уведомление, а по окончании сессии им полагается возврат стоимости этого занятия. Чтобы подобрать другую дату, перенесите занятие.</value>
+  </data>
+  <data name="KeepOccurrence" xml:space="preserve">
+    <value>Оставить занятие</value>
+  </data>
+  <data name="OrganizerNoteHelper" xml:space="preserve">
+    <value>Эту заметку видят только ответственный преподаватель и администрация.</value>
+  </data>
+  <data name="OrganizerNote" xml:space="preserve">
+    <value>Заметка: {0}</value>
+  </data>
+  <data name="OccurrenceCanceledMessage" xml:space="preserve">
+    <value>Занятие отменено. Участники получают уведомление.</value>
+  </data>
+  <data name="CanceledOccurrenceLine" xml:space="preserve">
+    <value>{0}, {1} – {2}</value>
+  </data>
+  <data name="OccurrenceCanceledOn" xml:space="preserve">
+    <value>Занятие отменено {0}. {1}.</value>
+  </data>
+  <data name="ChangeVenue" xml:space="preserve">
+    <value>Изменить место</value>
+  </data>
+  <data name="ChangeVenueTitle" xml:space="preserve">
+    <value>Провести занятие в другом месте</value>
+  </data>
+  <data name="ChangeVenueExplanation" xml:space="preserve">
+    <value>Место изменится только для занятия {0} в {1}. Остальные занятия, цена и записи не изменятся. Участники, которых ждут в зале, получат письмо сразу после подтверждения.</value>
+  </data>
+  <data name="CurrentVenue" xml:space="preserve">
+    <value>Текущее место: {0}. Мест: {1}.</value>
+  </data>
+  <data name="VenueSeatsTaken" xml:space="preserve">
+    <value>Занято мест в зале на этом занятии: {0}. В новом зале должно быть не меньше.</value>
+  </data>
+  <data name="VenueChangeReasonLabel" xml:space="preserve">
+    <value>Причина изменения</value>
+  </data>
+  <data name="ConfirmVenueChange" xml:space="preserve">
+    <value>Подтвердить новое место</value>
+  </data>
+  <data name="VenueChangedMessage" xml:space="preserve">
+    <value>Место занятия изменено.</value>
+  </data>
+  <data name="VenueChangeFailed" xml:space="preserve">
+    <value>Не удалось изменить место. Занятие пройдёт там же, где планировалось. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="VenueNow" xml:space="preserve">
+    <value>Место проведения: {0}. Мест: {1}.</value>
+  </data>
+  <data name="VenueChangedOn" xml:space="preserve">
+    <value>Место изменено {0} в {1}</value>
+  </data>
+  <data name="VenueChangedOnBy" xml:space="preserve">
+    <value>Место изменено {0} в {1}, автор: {2}</value>
+  </data>
+  <data name="PlaceLine" xml:space="preserve">
+    <value>{0}, {1}, {2} {3}</value>
+  </data>
+  <data name="PlaceLineUnnamed" xml:space="preserve">
+    <value>{0}, {1} {2}</value>
+  </data>
+  <data name="PlaceLineWithRoom" xml:space="preserve">
+    <value>{0} (зал {1})</value>
+  </data>
+  <data name="DeclinedOn" xml:space="preserve">
+    <value>Отказ от занятия {0} в {1}</value>
+  </data>
 </root>

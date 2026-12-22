@@ -1,4 +1,6 @@
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Answer;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Cancel;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.ChangeVenue;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Get;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Postpone;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Propose;
@@ -19,6 +21,16 @@ public sealed class TrainerReplacementHandlerTests : TrainerReplacementChangeTes
     protected override Task<Result> PostponeAsync(SchedulingDbContext context, PostponeOccurrenceRequest request, bool administration)
         => new PostponeOccurrenceCommandHandler(Change(context))
             .Handle(new PostponeOccurrenceCommand(request, administration), CancellationToken.None).AsTask();
+
+    /// <inheritdoc />
+    protected override Task<Result> CancelAsync(SchedulingDbContext context, CancelOccurrenceRequest request, bool administration)
+        => new CancelOccurrenceCommandHandler(Cancellation(context))
+            .Handle(new CancelOccurrenceCommand(request, administration), CancellationToken.None).AsTask();
+
+    /// <inheritdoc />
+    protected override Task<Result> MoveAsync(SchedulingDbContext context, ChangeOccurrenceVenueRequest request, bool administration)
+        => new ChangeOccurrenceVenueCommandHandler(Venue(context))
+            .Handle(new ChangeOccurrenceVenueCommand(request, administration), CancellationToken.None).AsTask();
 
     /// <inheritdoc />
     protected override Task<Result> ProposeAsync(SchedulingDbContext context, ReplacementProposalRequest request, bool administration)

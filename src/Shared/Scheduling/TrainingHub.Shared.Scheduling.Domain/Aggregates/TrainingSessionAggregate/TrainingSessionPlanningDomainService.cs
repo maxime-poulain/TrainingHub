@@ -95,7 +95,7 @@ public static partial class TrainingSessionPlanningDomainService
         ArgumentNullException.ThrowIfNull(schedule);
 
         return trainingSession.ChangeOccurrenceSchedule(occurrenceId, schedule, now,
-            () => trainerCalendar.Move(trainingSession.Id, occurrenceId, schedule, trainingSession.Delivery?.Location?.Address, now));
+            () => trainerCalendar.Move(trainingSession.Id, occurrenceId, schedule, AddressOf(trainingSession, trainingSession.Delivery, occurrenceId), now));
     }
 
     /// <summary>
@@ -147,7 +147,7 @@ public static partial class TrainingSessionPlanningDomainService
         ArgumentNullException.ThrowIfNull(rescheduledBy);
 
         return trainingSession.RescheduleOccurrence(occurrenceId, newSchedule, reason, rescheduledBy, now, note,
-            () => trainerCalendar.Move(trainingSession.Id, occurrenceId, newSchedule, trainingSession.Delivery?.Location?.Address, now));
+            () => trainerCalendar.Move(trainingSession.Id, occurrenceId, newSchedule, AddressOf(trainingSession, trainingSession.Delivery, occurrenceId), now));
     }
 
     /// <summary>
@@ -274,7 +274,56 @@ public static partial class TrainingSessionPlanningDomainService
         ArgumentNullException.ThrowIfNull(delivery);
 
         return trainingSession.ChangeDelivery(delivery, now,
-            () => trainerCalendar.ChangePlace(trainingSession.Id, delivery.Location?.Address, now));
+            () => trainerCalendar.ChangePlace(trainingSession.Id, id => AddressOf(trainingSession, delivery, id), now));
+    }
+
+    /// <summary>
+    /// Holds one occurrence of a published session in another place, and checks the journeys of
+    /// whoever teaches it (ADR 0195).
+    /// </summary>
+    /// <param name="trainingSession">The session.</param>
+    /// <param name="assignedCalendar">The calendar of the trainer assigned to the occurrence.</param>
+    /// <param name="occurrenceId">The occurrence that moves.</param>
+    /// <param name="venue">Where it will be held.</param>
+    /// <param name="reason">Why.</param>
+    /// <param name="changedBy">The account confirming the move.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success, or the rule of the session or of the calendar that refused it.</returns>
+    public static Result ChangeVenue(
+        TrainingSession trainingSession,
+        TrainerCalendar assignedCalendar,
+        TrainingOccurrenceId occurrenceId,
+        OccurrenceVenue venue,
+        VenueChangeReason reason,
+        UserId changedBy,
+        DateTimeOffset now)
+    {
+        EnsureTheCalendarIsTheAssignedTrainers(trainingSession, assignedCalendar, occurrenceId);
+        ArgumentNullException.ThrowIfNull(venue);
+        ArgumentNullException.ThrowIfNull(reason);
+        ArgumentNullException.ThrowIfNull(changedBy);
+
+        return trainingSession.ChangeVenue(occurrenceId, venue, reason, changedBy, now,
+            () => assignedCalendar.ChangeOccurrencePlace(occurrenceId, venue.Location.Address, now));
+    }
+
+    // Where one occurrence takes its trainer under a delivery: the place it was moved to, or the
+    // session's own (ADR 0195).
+    private static PostalAddress? AddressOf(TrainingSession session, DeliveryConfiguration? delivery, TrainingOccurrenceId occurrenceId)
+        => delivery?.At(session.Occurrences.FirstOrDefault(item => item.Id == occurrenceId)?.ReplacementVenue).Location?.Address;
+
+    private static void EnsureTheCalendarIsTheAssignedTrainers(
+        TrainingSession session, TrainerCalendar calendar, TrainingOccurrenceId occurrenceId)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(calendar);
+        ArgumentNullException.ThrowIfNull(occurrenceId);
+
+        if (session.Occurrences.FirstOrDefault(item => item.Id == occurrenceId) is { } occurrence
+            && calendar.Id != (occurrence.ReplacementTrainerId ?? session.TrainerId))
+        {
+            throw new ArgumentException("The calendar is not the one of the trainer assigned to this occurrence.", nameof(calendar));
+        }
     }
 
     /// <summary>Checks the trainer's journeys and availability before offering a session.</summary>

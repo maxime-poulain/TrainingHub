@@ -22,11 +22,7 @@ internal static class CancellationDocument
     /// <param name="cancellation">The cancellation.</param>
     /// <returns>The JSON document.</returns>
     public static string Write(SessionCancellation cancellation)
-        => StoredDocument.Write(new StoredCancellation(
-            cancellation.Cause.Name,
-            cancellation.CanceledAt,
-            cancellation.CanceledBy?.Value,
-            cancellation.Note?.Value));
+        => StoredDocument.Write(StoredCancellation.From(cancellation));
 
     /// <summary>
     /// Rebuilds a cancellation from the document its column holds.
@@ -34,19 +30,5 @@ internal static class CancellationDocument
     /// <param name="json">The JSON document.</param>
     /// <returns>The cancellation.</returns>
     public static SessionCancellation Read(string json)
-    {
-        var stored = StoredDocument.Read<StoredCancellation>(json, Column);
-
-        return stored.CanceledBy is null
-            ? SessionCancellation.ByTheSystem(CancellationCause.FromName(stored.Cause), stored.CanceledAt)
-            : StoredValue.Read(
-                SessionCancellation.Create(
-                    StoredValue.Read(CancellationCause.ChosenByTheTrainer(stored.Cause), Column),
-                    UserId.Create(stored.CanceledBy.Value),
-                    stored.CanceledAt,
-                    stored.Note is null ? null : StoredValue.Read(CancellationNote.Create(stored.Note), Column)),
-                Column);
-    }
-
-    private sealed record StoredCancellation(string Cause, DateTimeOffset CanceledAt, Guid? CanceledBy, string? Note);
+        => StoredValue.Read(StoredDocument.Read<StoredCancellation>(json, Column).ToCancellation(Column), Column);
 }

@@ -41,6 +41,7 @@ public static class EnrollmentSessionProjections
             Mode = ModeOf(session.Delivery),
             City = CityOf(session.Delivery),
             EveryAccess = SessionAccess.Of(session.Delivery),
+            CanceledOccurrences = CanceledIn(session.CanceledOccurrences),
             Occurrences = session.Occurrences
                 .OrderBy(occurrence => occurrence.Schedule.StartsAt)
                 .Select(occurrence => OccurrenceOf(occurrence))
@@ -56,8 +57,25 @@ public static class EnrollmentSessionProjections
         EndsAt = occurrence.Schedule.EndsAt,
         Postponed = occurrence.AwaitsNewDate,
         NeedsReplacement = occurrence.NeedsReplacement,
-        InterruptedStart = occurrence.InterruptedStart
+        InterruptedStart = occurrence.InterruptedStart,
+        Schedule = occurrence.Schedule,
+        Moves = occurrence.Reschedules,
+        VenueChanged = occurrence.ReplacementVenue is not null,
+        Access = occurrence.ReplacementVenue is { } venue ? SessionAccess.OnsiteAt(venue.Location) : null
     };
+
+    // The cause is told, never the note, as for a session canceled whole.
+    private static IReadOnlyList<EnrollmentCanceledOccurrenceDto> CanceledIn(IReadOnlyCollection<CanceledOccurrence> occurrences) =>
+    [
+        .. occurrences.OrderBy(occurrence => occurrence.Schedule.StartsAt).Select(occurrence => new EnrollmentCanceledOccurrenceDto
+        {
+            Id = occurrence.TrainingOccurrenceId.Value,
+            StartsAt = occurrence.Schedule.StartsAt,
+            EndsAt = occurrence.Schedule.EndsAt,
+            Cause = occurrence.Cancellation.Cause.Name,
+            CanceledAt = occurrence.Cancellation.CanceledAt
+        })
+    ];
 
     // Compiled once for the lifetime of the process, for the stack that maps aggregates.
     private static readonly Func<TrainingSession, EnrollmentSessionDto> Compiled =
@@ -220,15 +238,28 @@ public static class EnrollmentSessionProjections
         var departureResult = status.CheckDeparture(sessionStatus, begun,
             session.Occurrences.Any(day => day.NeedsReplacement || day.EndsAt > now));
         var canLeave = departureResult.Match(() => true, _ => false);
-        List<EnrollmentOccurrenceDto> occurrences = [.. session.Occurrences.Select(day => day with
-        {
-            Seat = SeatOn(enrollment, day.Id),
-            AffectedByDeparture = canLeave && (day.NeedsReplacement || (day.InterruptedStart ?? day.StartsAt) > now)
-        })];
-        List<EnrollmentOccurrenceDto> scheduled = [.. occurrences.Where(occurrence => !occurrence.Postponed)];
+        var mayDecline = status == EnrollmentStatus.Confirmed && sessionStatus == TrainingSessionStatus.Published;
+        List<EnrollmentOccurrenceDto> occurrences = [.. session.Occurrences
+            .Select(day => day with
+            {
+                Seat = SeatOn(enrollment, day.Id),
+                DeclinedAt = enrollment.DeclinedOccurrences.TryGetValue(day.Id, out var declinedAt) ? declinedAt : null
+            })
+            .Select(day => WithItsAgreedSlot(day, enrollment.EnrolledAt, mayDecline, now))
+            .Select(day => day with
+            {
+                AffectedByDeparture = canLeave && day.DeclinedAt is null
+                    && (day.NeedsReplacement || (day.InterruptedStart ?? day.StartsAt) > now)
+            })];
+
+        // Only what they still expect to attend keeps an enrollment active (ADR 0196).
+        List<EnrollmentOccurrenceDto> expected = [.. occurrences.Where(occurrence => occurrence.DeclinedAt is null)];
+        List<EnrollmentOccurrenceDto> scheduled = [.. expected.Where(occurrence => !occurrence.Postponed)];
         var firstStart = scheduled.Min(day => (DateTimeOffset?)day.StartsAt);
         var eligible = status == EnrollmentStatus.Confirmed && sessionStatus == TrainingSessionStatus.Published
-            && !begun && firstStart > now && firstStart <= now + EnrollmentDomainService.ReconfirmationLeadTime;
+            && !begun && firstStart > now
+            && firstStart == occurrences.Where(day => !day.Postponed).Min(day => (DateTimeOffset?)day.StartsAt)
+            && firstStart <= now + EnrollmentDomainService.ReconfirmationLeadTime;
         var replied = eligible && enrollment.ReconfirmedScheduleId == session.FirstScheduleId;
         var lastScheduledEnd = scheduled.Max(occurrence => (DateTimeOffset?)occurrence.EndsAt);
         var active = status.IsActiveAt(sessionStatus, lastScheduledEnd, now);
@@ -254,7 +285,7 @@ public static class EnrollmentSessionProjections
                 && !begun && session.OpensAt <= now && now < session.ClosesAt,
             Reconfirmed = replied,
             ReconfirmationScheduleId = eligible && !replied ? session.FirstScheduleId : null,
-            AwaitsNewDates = status.AwaitsNewDatesAt(sessionStatus, lastScheduledEnd, scheduled.Count < occurrences.Count, now),
+            AwaitsNewDates = status.AwaitsNewDatesAt(sessionStatus, lastScheduledEnd, scheduled.Count < expected.Count, now),
             FullRefundDue = enrollment.FullRefundDue ?? refund?.FullRefundDue,
             PartialRefundDue = refund?.PartialRefundDue,
             RefundPending = refund?.RefundPending ?? false,
@@ -262,13 +293,37 @@ public static class EnrollmentSessionProjections
             RefusedByTrainerId = enrollment.RefusedAt.HasValue ? session.TrainerId : null,
             Session = session with
             {
-                Occurrences = occurrences,
+                // A place an occurrence moved to is read as the usual one is: by whoever sits in it.
+                Occurrences = [.. occurrences.Select(occurrence => occurrence with
+                {
+                    Access = active && !occurrence.Postponed && occurrence.DeclinedAt is null && enrollment.Status == EnrollmentStatus.Confirmed.Name
+                        && occurrence.Seat == DeliveryChoice.Onsite.Name ? occurrence.Access : null
+                })],
+                // Whoever enrolled since never expected these classes.
+                CanceledOccurrences = [.. session.CanceledOccurrences.Where(day => enrollment.EnrolledAt <= day.CanceledAt)],
                 Access = active
-                    ? SessionAccess.For(enrollment.Status, [.. scheduled.Select(occurrence => occurrence.Seat!).Distinct()], session.EveryAccess)
+                    ? SessionAccess.For(enrollment.Status, [.. scheduled
+                        .Where(occurrence => !occurrence.VenueChanged || occurrence.Seat == DeliveryChoice.Remote.Name)
+                        .Select(occurrence => occurrence.Seat!).Distinct()], session.EveryAccess)
                     : null,
                 EveryAccess = null
             }
         };
+    }
+
+    // What the participant agreed to and lost, and whether they may still answer the new start: the
+    // rule EnrollmentDomainService.DeclineOccurrence holds (ADR 0196).
+    private static EnrollmentOccurrenceDto WithItsAgreedSlot(
+        EnrollmentOccurrenceDto day, DateTimeOffset enrolledAt, bool mayDecline, DateTimeOffset now)
+    {
+        return day.Schedule is null || OccurrenceReschedule.SlotLeftSince(enrolledAt, day.Moves, day.Schedule) is not { } agreed
+            ? day
+            : day with
+            {
+                AgreedStart = agreed.StartsAt,
+                AgreedEnd = agreed.EndsAt,
+                CanDecline = mayDecline && day.DeclinedAt is null && !day.Postponed && day.InterruptedStart is null && now < day.StartsAt
+            };
     }
 
     // The domain's rule, read from what the enrollment's read model carries: the seat of the last

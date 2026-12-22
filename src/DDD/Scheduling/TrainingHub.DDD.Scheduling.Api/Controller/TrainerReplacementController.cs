@@ -72,6 +72,40 @@ public sealed class TrainerReplacementController(ITrainerReplacementApplicationS
         return result.Match<ActionResult>(NoContent, Refused);
     }
 
+    /// <summary>
+    /// Hold one class in another place. Its date and the other classes stay as they are, and the
+    /// participants expected in the room are told.
+    /// </summary>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPost("venue")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> ChangeOccurrenceVenueAsync(
+        [FromBody] ChangeOccurrenceVenueHttpRequest request, CancellationToken cancellationToken = default)
+    {
+        var result = await service.ChangeOccurrenceVenueAsync(request.ToApplicationRequest(), false, cancellationToken);
+        return result.Match<ActionResult>(NoContent, Refused);
+    }
+
+    /// <summary>
+    /// Call off one class for good. The session goes on with its other classes, and its participants
+    /// are told.
+    /// </summary>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPost("cancel")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> CancelOccurrenceAsync(
+        [FromBody] CancelOccurrenceHttpRequest request, CancellationToken cancellationToken = default)
+    {
+        var result = await service.CancelOccurrenceAsync(request.ToApplicationRequest(), false, cancellationToken);
+        return result.Match<ActionResult>(NoContent, Refused);
+    }
+
     private ActionResult Refused(IReadOnlyErrorCollection errors)
         => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound)
             ? NotFound()

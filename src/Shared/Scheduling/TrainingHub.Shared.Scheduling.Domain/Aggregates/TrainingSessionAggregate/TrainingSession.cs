@@ -24,7 +24,8 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// it stays frozen even if that seat is later given back: somebody was promised these dates. The
 /// room's capacity may still rise and the remote room's address may still change. From then on an
 /// occurrence moves only through <see cref="RescheduleOccurrence"/>, which keeps a trace, and the
-/// session ends only through <see cref="Cancel"/>.
+/// session ends only through <see cref="Cancel"/>. One occurrence that has not begun can be called
+/// off through <see cref="CancelOccurrence"/>, and the session goes on with the others (ADR 0194).
 /// </para>
 /// <para>
 /// <b>Time is a parameter.</b> A rule that depends on the present instant receives it: the
@@ -44,11 +45,11 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// occurrence and forget the calendar: there is no public way to do the first alone.
 /// </para>
 /// <para>
-/// <b>It announces three things, each with its handler.</b> A cancellation, whichever road reached
-/// it, a moved occurrence, and a remote room changed once somebody holds a seat (ADR 0139), each
+/// <b>Whatever it announces has a handler.</b> A cancellation, whichever road reached
+/// it, a moved or canceled occurrence, and a remote room changed once somebody holds a seat (ADR 0139), each
 /// translated into a fact Scheduling publishes from an outbox of its own and told to the people it
 /// concerns (ADR 0132). A domain event nobody handles is a decision that was never finished
-/// (ADR 0002), so a fourth arrives with its first handler.
+/// (ADR 0002), so another arrives with its first handler.
 /// </para>
 /// </remarks>
 public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
@@ -339,7 +340,8 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
             return FinalSession();
         }
 
-        if ((HasEverHadAnEnrollment || HasReplacementActivity) && (delivery.Mode != Delivery?.Mode || delivery.Location != Delivery?.Location))
+        if ((HasEverHadAnEnrollment || HasReplacementActivity || _occurrences.Exists(occurrence => occurrence.ReplacementVenue is not null))
+            && (delivery.Mode != Delivery?.Mode || delivery.Location != Delivery?.Location))
         {
             return Result.Failure(TrainingSessionErrorCodes.DeliveryFrozen,
                 "Somebody has enrolled: the delivery mode and the place can no longer change.");
@@ -347,7 +349,9 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
 
         var errors = new ErrorCollection();
 
-        if ((delivery.OnsiteCapacity?.Seats ?? 0) < SeatsTakenAtTheFullestOccurrence() + ProtectedPlaces(now))
+        // An occurrence moved elsewhere fills the room it moved to, not this one.
+        if (_occurrences.Exists(occurrence => occurrence.ReplacementVenue is null
+                && (delivery.OnsiteCapacity?.Seats ?? 0) < occurrence.Occupancy.Onsite + ProtectedPlaces(now)))
         {
             errors.Add(TrainingSessionErrorCodes.CapacityBelowOccupancy,
                 "The room's capacity cannot fall below the seats already taken in it.");
@@ -1003,18 +1007,22 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     /// gives that one back (ADR 0142). Empty for a participant who changed nothing.
     /// </param>
     /// <param name="now">The instant the seat is given back.</param>
+    /// <param name="alreadyGivenBack">
+    /// The occurrences the participant declined, whose seat was given back then (ADR 0196).
+    /// </param>
     /// <returns>
     /// Success, or a refusal: the session is not published, or no seat of that kind is taken.
     /// </returns>
     public Result ReleaseSeat(
         DeliveryChoice choice,
         IReadOnlyCollection<TrainingOccurrenceId> occurrencesInTheOtherSeat,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        IReadOnlyCollection<TrainingOccurrenceId>? alreadyGivenBack = null)
     {
         ArgumentNullException.ThrowIfNull(choice);
         ArgumentNullException.ThrowIfNull(occurrencesInTheOtherSeat);
 
-        return CheckSeatHeld(choice, id => occurrencesInTheOtherSeat.Contains(id) ? choice.Other : choice)
+        return CheckSeatHeld(choice, SeatOn)
             .Bind(EnsurePublished)
             .Tap(() =>
             {
@@ -1026,17 +1034,36 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
                 }
 
                 Occupancy = Occupancy.WithOneFewer(choice);
-                _occurrences.ForEach(occurrence => occurrence.GiveSeatBack(SeatOn(occurrence)));
+                GiveSeatsBack(_occurrences, SeatOn);
                 AdvanceWaitingList(now);
             });
 
-        DeliveryChoice SeatOn(TrainingOccurrence occurrence)
-            => occurrencesInTheOtherSeat.Contains(occurrence.Id) ? choice.Other : choice;
+        DeliveryChoice? SeatOn(TrainingOccurrenceId id)
+        {
+            if (alreadyGivenBack?.Contains(id) == true)
+            {
+                return null;
+            }
+
+            return occurrencesInTheOtherSeat.Contains(id) ? choice.Other : choice;
+        }
     }
 
-    internal Result CheckSeatHeld(DeliveryChoice choice, Func<TrainingOccurrenceId, DeliveryChoice> seatOn)
-        => Occupancy.TakenFor(choice) == 0
-            || _occurrences.Exists(day => day.Occupancy.TakenFor(seatOn(day.Id)) == 0)
+    // A declined occurrence answers no seat: it was given back when it was declined (ADR 0196).
+    private static void GiveSeatsBack(List<TrainingOccurrence> days, Func<TrainingOccurrenceId, DeliveryChoice?> seatOn)
+        => days.ForEach(day =>
+        {
+            if (seatOn(day.Id) is { } seat)
+            {
+                day.GiveSeatBack(seat);
+            }
+        });
+
+    private static bool LacksASeat(TrainingOccurrence day, Func<TrainingOccurrenceId, DeliveryChoice?> seatOn)
+        => seatOn(day.Id) is { } seat && day.Occupancy.TakenFor(seat) == 0;
+
+    internal Result CheckSeatHeld(DeliveryChoice choice, Func<TrainingOccurrenceId, DeliveryChoice?> seatOn)
+        => Occupancy.TakenFor(choice) == 0 || _occurrences.Exists(day => LacksASeat(day, seatOn))
                 ? Result.Failure(TrainingSessionErrorCodes.NoSeatToRelease, "No seat of that kind is taken in this session.")
                 : Result.Success();
 
@@ -1045,19 +1072,42 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     /// place to the waiting list or change the seat counts of classes that already began.
     /// </summary>
     internal Result ReleaseRemainingSeats(
-        DeliveryChoice choice, Func<TrainingOccurrenceId, DeliveryChoice> seatOn, DateTimeOffset now)
+        DeliveryChoice choice, Func<TrainingOccurrenceId, DeliveryChoice?> seatOn, DateTimeOffset now)
     {
         var remaining = _occurrences.FindAll(day => day.NeedsReplacement || day.FirstStart > now);
-        if (Occupancy.TakenFor(choice) == 0
-            || remaining.Exists(day => day.Occupancy.TakenFor(seatOn(day.Id)) == 0))
+        if (Occupancy.TakenFor(choice) == 0 || remaining.Exists(day => LacksASeat(day, seatOn)))
         {
             return Result.Failure(TrainingSessionErrorCodes.NoSeatToRelease,
                 "No seat of that kind is taken in this session.");
         }
 
         Occupancy = Occupancy.WithOneFewer(choice);
-        remaining.ForEach(day => day.GiveSeatBack(seatOn(day.Id)));
+        GiveSeatsBack(remaining, seatOn);
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Gives back the seat one participant held for one occurrence, whose others they still attend.
+    /// </summary>
+    /// <remarks>
+    /// The session keeps its number of participants, as after <see cref="MoveSeat"/>: only the
+    /// occurrence's own count moves (ADR 0196).
+    /// </remarks>
+    /// <param name="occurrenceId">The occurrence.</param>
+    /// <param name="choice">The kind of seat held for it.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success, or a refusal: the session is not published, or no such seat is taken.</returns>
+    internal Result ReleaseOccurrenceSeat(TrainingOccurrenceId occurrenceId, DeliveryChoice choice, DateTimeOffset now)
+    {
+        var publishedResult = EnsurePublished();
+        var occurrence = _occurrences.Find(day => day.Id == occurrenceId);
+        return occurrence is null
+            ? publishedResult.Bind(UnknownOccurrence)
+            : publishedResult.Bind(() => EnsureASeatIsHeld(occurrence, choice)).Tap(() =>
+            {
+                occurrence.GiveSeatBack(choice);
+                AdvanceWaitingList(now);
+            });
     }
 
     /// <summary>
@@ -1088,7 +1138,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     /// the notice, or the room is full for that occurrence.
     /// </returns>
     public Result MoveSeat(TrainingOccurrenceId occurrenceId, DeliveryChoice from, DeliveryChoice to, DateTimeOffset now,
-        Func<OccurrenceSchedule, Result>? checkTravel = null)
+        Func<TrainingOccurrence, Result>? checkTravel = null)
     {
         ArgumentNullException.ThrowIfNull(occurrenceId);
         ArgumentNullException.ThrowIfNull(from);
@@ -1107,10 +1157,10 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
             .Bind(() => to == from
                 ? Result.Success()
                 : EnsureASeatIsHeld(occurrence, from)
-                    .Bind(() => EnsureTheSeatMayStillChange(occurrence, now))
+                    .Bind(() => EnsureTheSeatMayStillChange(occurrence, to, now))
                     .Bind(() => EnsureTheRoomSeats(occurrence, to, now))
                     .Bind(() => to == DeliveryChoice.Onsite && occurrence.PostponedAt is null && checkTravel is not null
-                        ? checkTravel(occurrence.Schedule)
+                        ? checkTravel(occurrence)
                         : Result.Success())
                     .Tap(() =>
                     {
@@ -1366,20 +1416,23 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
             : Result.Success();
 
     private Result EnsureTheRoomSeats(TrainingOccurrence occurrence, DeliveryChoice choice, DateTimeOffset now)
-        => choice == DeliveryChoice.Onsite && occurrence.Occupancy.Onsite + ProtectedPlaces(now) >= (Delivery?.OnsiteCapacity?.Seats ?? 0)
+        => choice == DeliveryChoice.Onsite && occurrence.Occupancy.Onsite + ProtectedPlaces(now) >= (DeliveryOf(occurrence)?.OnsiteCapacity?.Seats ?? 0)
             ? Result.Failure(TrainingSessionErrorCodes.SeatsExhausted, "Every seat in the room is taken for that occurrence.")
             : Result.Success();
 
-    // The busiest occurrence sets the minimum room capacity (ADR 0142).
-    private int SeatsTakenAtTheFullestOccurrence()
-        => _occurrences.Select(occurrence => occurrence.Occupancy.Onsite).DefaultIfEmpty(0).Max();
-
-    private static Result EnsureTheSeatMayStillChange(TrainingOccurrence occurrence, DateTimeOffset now)
+    private static Result EnsureTheSeatMayStillChange(TrainingOccurrence occurrence, DeliveryChoice to, DateTimeOffset now)
     {
         if (occurrence.FirstStart <= now)
         {
             return Result.Failure(TrainingSessionErrorCodes.OccurrenceStarted,
                 "The seat can no longer change because this occurrence has begun.");
+        }
+
+        // Whoever cannot reach the new place may still follow the class remotely, however late the
+        // place changed (ADR 0195).
+        if (to == DeliveryChoice.Remote && occurrence.ReplacementVenue is not null)
+        {
+            return Result.Success();
         }
 
         return now > occurrence.Schedule.StartsAt - SeatChangeNotice
@@ -1405,7 +1458,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     private static Result CanceledSession()
         => Result.Failure(TrainingSessionErrorCodes.Canceled, "This session is canceled and no longer changes.");
 
-    private static Result UnknownOccurrence()
+    internal static Result UnknownOccurrence()
         => Result.Failure(TrainingSessionErrorCodes.UnknownOccurrence, "This session has no such occurrence.");
 
     private static Result EnrollmentClosesAfterTheFirstOccurrence()
