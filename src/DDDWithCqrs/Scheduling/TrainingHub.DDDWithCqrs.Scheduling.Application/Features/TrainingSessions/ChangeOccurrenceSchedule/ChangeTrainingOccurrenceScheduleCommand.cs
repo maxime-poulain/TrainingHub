@@ -91,6 +91,7 @@ public sealed class ChangeTrainingOccurrenceScheduleCommandHandler(
                     (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
                         trainingSession, trainerCalendar, occurrenceId, schedule, now),
                     RoomReservation.ForDate(schedule, occurrenceId),
+                    (UserId.Create(currentUserService.UserId), attended => MemberCommitments.Check([schedule], attended)),
                     cancellationToken))
                 .Match(_ => Result.Success(), Result.Failure),
             Result.FailureAsync);

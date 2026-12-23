@@ -599,6 +599,7 @@ public sealed class TrainingSessionApplicationService(
             (session, calendar) => TrainingSessionPlanningDomainService.AddOccurrences(
                 session, calendar, schedules, now),
             RoomReservation.ForSelection(schedules),
+            (UserId.Create(currentUserService.UserId), attended => MemberCommitments.CheckSelection(schedules, attended)),
             cancellationToken);
     }
 
@@ -623,6 +624,7 @@ public sealed class TrainingSessionApplicationService(
                     (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.PlanOccurrence(
                         trainingSession, trainerCalendar, occurrenceId, schedule, now),
                     RoomReservation.ForDate(schedule),
+                    (UserId.Create(currentUserService.UserId), attended => MemberCommitments.Check([schedule], attended)),
                     cancellationToken))
                 .Match(_ => Result<Guid>.Success(occurrenceId.Value), Result<Guid>.Failure),
             Result<Guid>.FailureAsync);
@@ -647,6 +649,7 @@ public sealed class TrainingSessionApplicationService(
                 delivery => TrainingSessionPlanningDomainService.ChangeDelivery(
                     trainingSession, trainerCalendar, delivery, now), Result.Failure),
             RoomReservation.ForDelivery(deliveryResult),
+            attendance: null,
             cancellationToken);
     }
 
@@ -782,6 +785,7 @@ public sealed class TrainingSessionApplicationService(
                 (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
                     trainingSession, trainerCalendar, TrainingOccurrenceId.Create(trainingOccurrenceId), schedule, now),
                 RoomReservation.ForDate(schedule, TrainingOccurrenceId.Create(trainingOccurrenceId)),
+                (UserId.Create(currentUserService.UserId), attended => MemberCommitments.Check([schedule], attended)),
                 cancellationToken),
             Result.FailureAsync);
     }
@@ -801,6 +805,7 @@ public sealed class TrainingSessionApplicationService(
             (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.RemoveOccurrence(
                 trainingSession, trainerCalendar, TrainingOccurrenceId.Create(trainingOccurrenceId), now),
             room: null,
+            attendance: null,
             cancellationToken);
     }
 
@@ -867,6 +872,7 @@ public sealed class TrainingSessionApplicationService(
         byte[] expectedVersion,
         Func<TrainingSession, TrainerCalendar, Result> edit,
         RoomReservation? room,
+        (UserId Account, Func<IReadOnlyList<OccurrenceSchedule>, Result> Check)? attendance,
         CancellationToken cancellationToken)
     {
         var editResult = await OwnTrainingSessionChange.EditWithTheCalendarAsync(
@@ -878,6 +884,7 @@ public sealed class TrainingSessionApplicationService(
             expectedVersion,
             edit,
             room,
+            attendance,
             cancellationToken);
 
         return editResult.Match(_ => Result.Success(), Result.Failure);

@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -105,6 +106,30 @@ public sealed class MemberCommitmentsTests
         var afternoon = OccurrenceSchedule.Create(noon, noon.AddHours(2)).ShouldBeSuccess();
 
         MemberCommitments.Check([afternoon], [morning]).ShouldBeSuccess();
+    }
+
+    /// <summary>
+    /// Each conflicting date of a selection is reported where the trainer entered it. A line that
+    /// could not be read shifts no position, and a date that touches a commitment is free.
+    /// </summary>
+    [Fact]
+    public void CheckSelection_ReportsEveryConflictAtItsPosition()
+    {
+        var unreadableResult = OccurrenceSchedule.Create(Moments.ScheduleIn(33).EndsAt, Moments.ScheduleIn(33).StartsAt);
+        unreadableResult.ShouldBeFailure();
+        Result<OccurrenceSchedule>[] selection =
+        [
+            Result<OccurrenceSchedule>.Success(Moments.ScheduleIn(31, hours: 1)),
+            unreadableResult,
+            Result<OccurrenceSchedule>.Success(Moments.ScheduleIn(30, hours: 3)),
+            Result<OccurrenceSchedule>.Success(Moments.ScheduleIn(30, hours: 2))
+        ];
+
+        var errors = MemberCommitments.CheckSelection(selection, [Moments.ScheduleIn(30), Moments.ScheduleIn(31)]).ShouldBeFailure();
+
+        errors.Should().OnlyContain(error => error.ErrorCode == TrainingSessionErrorCodes.CommitmentConflict);
+        errors.Select(error => error.ItemIndex).Should().Equal(0, 3);
+        MemberCommitments.CheckSelection(selection, []).ShouldBeSuccess();
     }
 
     private static TravelAcknowledgment Accepting(Error warning)

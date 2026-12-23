@@ -708,7 +708,7 @@ the reschedule notice. The reason for the absence stays private.
 | Command | Aggregate | Rule it must satisfy | Event raised | Policy | Handler |
 |---|---|---|---|---|---|
 | Create a session | `TrainingSession` | The caller owns the training, asked of the catalog through `ITrainingOwnerQuery`; somebody else's and an unknown one are refused alike. The session starts from the price its training suggests | *(none)* | — | — |
-| Plan an occurrence | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Neither canceled nor completed; nobody has enrolled yet; it starts in the future and overlaps no other occurrence of its session; once published, enrollment still closes no later than the first occurrence; the trainer is free | *(none)* | — | — |
+| Plan an occurrence | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Neither canceled nor completed; nobody has enrolled yet; it starts in the future and overlaps no other occurrence of its session; once published, enrollment still closes no later than the first occurrence, and the trainer attends no other class then (USR-18); the trainer is free | *(none)* | — | — |
 | Move an occurrence | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | The same as planning one; once published, the occurrence has not begun (RES-12) and no replacement holds its session (SES-35) | `TrainerReplacementChangedDomainEvent`, for a request left unanswered past its deadline | Stage `TrainerReplacementChangedIntegrationEvent`; the worker tells the requester | `PublishIntegrationEventWhenTrainerReplacementChangedDomainEventHandler` |
 | Remove an occurrence | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Neither canceled nor completed; nobody has enrolled yet; a published session keeps at least one, and every occurrence that has begun (RES-13) | *(none)* | — | — |
 | Declare, change or remove unavailability | `TrainerCalendar` | The trainer edits their own private interval on the version read. Show affected occurrences without moving them. | *(none)* | — | — |
@@ -890,7 +890,8 @@ without a date release the affected reservations. A new date must pass the same 
 ### Preventing commitment conflicts
 
 Scheduling serializes confirmations for one account and checks all dated occurrences
-before saving (USR-17). Waiting list entries and unanswered invitations reserve no time.
+before saving (USR-17). Adding or moving an occurrence of a published session passes the
+same check (USR-18). Waiting list entries and unanswered invitations reserve no time.
 Withdrawal, cancellation and undated postponement release the affected appointments.
 If a trainer moves a class into another participant commitment, the participant keeps
 the seat and receives a warning in the existing reschedule notice. The trainer learns
