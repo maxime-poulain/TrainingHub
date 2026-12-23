@@ -33,10 +33,14 @@ public sealed class MakeUpRequestController(ICommandDispatcher commands, IQueryD
         return Ok(page.ToHttp(items => items.ToHttp()));
     }
 
-    /// <summary>Designates a class of one of the caller's sessions as equivalent. No place is held until the participant confirms.</summary>
+    /// <summary>
+    /// Designates a class of one of the caller's sessions as equivalent, and holds its place for the three days the
+    /// participant has to answer: in the room while it has one, and otherwise remotely.
+    /// </summary>
     /// <returns>
-    /// 204 once the participant is asked, 400 when the class cannot host them or has no free place, 404 for an
-    /// unknown request or another trainer's session, 409 when the request was answered meanwhile.
+    /// 204 once the participant is asked, 400 when the class cannot host them, has no free place, would leave
+    /// fewer places than its minimum or belongs to a session whose enrollment has not opened, 404 for an unknown
+    /// request or another trainer's session, 409 when the request was answered meanwhile.
     /// </returns>
     [Authorize(Policy = ActiveTrainerPolicy.Name)]
     [HttpPost("{makeUpId:guid}/proposal")]

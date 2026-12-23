@@ -8,8 +8,8 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.D
 namespace TrainingHub.Shared.Scheduling.Application.EventHandlers;
 
 /// <summary>
-/// Asks the participants who make up a class again once it has moved, and gives their places back until
-/// they answer (ADR 0200).
+/// Asks the participants who make up a class again once it has moved, and keeps their places until they
+/// answer (ADR 0211).
 /// </summary>
 /// <param name="makeUps">Where the proposals and the bookings are found.</param>
 /// <param name="sessions">Where the session that moved the class is found.</param>

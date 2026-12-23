@@ -26,6 +26,9 @@ public static class MakeUpErrorCodes
     /// <summary>The class named belongs to another training, or to a session the participant is enrolled in.</summary>
     public static readonly ErrorCode InvalidHost = new("MakeUp.InvalidHost");
 
+    /// <summary>The participant already has a make-up place in the class named, for another absence.</summary>
+    public static readonly ErrorCode PlaceAlreadyHeld = new("MakeUp.PlaceAlreadyHeld");
+
     /// <summary>The request, the proposal or the date of the class is no longer the one that was read.</summary>
     public static readonly ErrorCode Changed = new("MakeUp.Changed");
 
@@ -34,4 +37,7 @@ public static class MakeUpErrorCodes
 
     /// <summary>The make-up class has started and can no longer be canceled.</summary>
     public static readonly ErrorCode ClassStarted = new("MakeUp.ClassStarted");
+
+    /// <summary>The three proposals of this missed class have been used.</summary>
+    public static readonly ErrorCode NoProposalLeft = new("MakeUp.NoProposalLeft");
 }

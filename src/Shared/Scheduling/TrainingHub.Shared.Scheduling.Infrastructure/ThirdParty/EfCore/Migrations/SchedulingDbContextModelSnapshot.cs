@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222173015_StoreRoomClosures";
+    public override string LastMigrationId => "20261223204221_HoldMakeUpPlaces";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -499,6 +499,10 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(7)
                     .HasColumnType("datetime2(7)");
 
+                b.Property<DateTimeOffset?>("MovedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
                 b.Property<DateTimeOffset?>("PlaceLostAt")
                     .HasPrecision(7)
                     .HasColumnType("datetimeoffset(7)");
@@ -520,6 +524,10 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Seat")
                     .HasMaxLength(10)
                     .HasColumnType("nvarchar(10)");
+
+                b.Property<int>("SpentProposals")
+                    .HasColumnType("int")
+                    .HasColumnName("ProposalsSpent");
 
                 b.Property<string>("Status")
                     .IsRequired()
@@ -832,13 +840,17 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(max)")
                     .HasColumnName("VenueChanges");
 
-                b.ComplexProperty(typeof(Dictionary<string, object>), "Occupancy", "TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingOccurrence.Occupancy#SeatOccupancy", b1 =>
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Occupancy", "TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingOccurrence.Occupancy#OccurrenceOccupancy", b1 =>
                     {
                         b1.IsRequired();
 
                         b1.Property<int>("Onsite")
                             .HasColumnType("int")
                             .HasColumnName("OnsiteSeatsTaken");
+
+                        b1.Property<int>("OnsiteGuests")
+                            .HasColumnType("int")
+                            .HasColumnName("OnsiteGuestSeats");
 
                         b1.Property<int>("Remote")
                             .HasColumnType("int")

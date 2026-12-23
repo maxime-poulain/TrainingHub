@@ -273,8 +273,8 @@ public sealed class EnrollmentNoticeConsumerTests
         var enrollment = Guid.CreateVersion7();
         var (host, deadline, last) = (StartsAt.AddDays(6), StartsAt.AddDays(2), StartsAt.AddDays(90));
         var fact = new MakeUpChangedIntegrationEvent(
-            Guid.CreateVersion7(), enrollment, TrainingId, ParticipantId, TrainerId, step, StartsAt, host, deadline, last);
-        var notice = new MakeUpNotice("Advanced C#", step, StartsAt, host, deadline, last);
+            Guid.CreateVersion7(), enrollment, TrainingId, ParticipantId, TrainerId, step, StartsAt, host, deadline, last, "Remote");
+        var notice = new MakeUpNotice("Advanced C#", step, StartsAt, host, deadline, last, "Remote");
         _composer.Setup(composer => composer.MakeUpChanged(member.Language, "Ada Lovelace", notice, enrollment))
             .Returns(new Notification("Yours", "Participant"));
         _composer.Setup(composer => composer.MakeUpChangedForTheTrainer("fr", "Alan Turing", "Ada Lovelace", notice))

@@ -19,7 +19,8 @@ public static class MakeUpRefusals
         MakeUpErrorCodes.AlreadyMadeUp,
         MakeUpErrorCodes.Changed,
         MakeUpErrorCodes.ProposalExpired,
-        MakeUpErrorCodes.ClassStarted
+        MakeUpErrorCodes.ClassStarted,
+        MakeUpErrorCodes.NoProposalLeft
     ];
 
     /// <summary>Answers a refusal: 404 for what is not the caller's, 409 for what changed meanwhile, 400 otherwise.</summary>

@@ -7,7 +7,7 @@
 @* One question, which class the participant would like, with a first answer that leaves it to the
    trainer. The classes come from the API, soonest first, and naming one is a wish: nothing here
    promises a place (ADR 0200). *@
-<MudDialog>
+<MudDialog ActionsClass="th-make-up-actions">
     <DialogContent>
         <MudStack Spacing="3">
             <MudText Typo="Typo.subtitle2">@L["ChooseWish"]</MudText>
@@ -52,17 +52,10 @@
                 <li>@L["NoteOneClass"]</li>
                 <li>@L["NoteAbsenceStays"]</li>
             </ul>
-            @foreach (var error in _errors)
-            {
-                <MudAlert Severity="Severity.Error" Dense="true" Class="th-make-up-error">@error</MudAlert>
-            }
-            @if (_stale)
-            {
-                <MudText Typo="Typo.body2" Class="th-make-up-stale">@L["StaleHint"]</MudText>
-            }
         </MudStack>
     </DialogContent>
     <DialogActions>
+        <MakeUpRefusal Errors="_errors" Hint="@(_stale ? L["StaleHint"].Value : null)" />
         <MudButton OnClick="Cancel" Class="th-make-up-dismiss">@(_stale ? L["Close"] : Common["Cancel"])</MudButton>
         @if (!_stale)
         {
@@ -102,7 +95,7 @@
 
     /// <summary>Has the page behind read the enrollment again.</summary>
     [Parameter, EditorRequired]
-    public Func<Task> Changed { get; set; } = null!;
+    public EventCallback Changed { get; set; }
 
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = null!;
@@ -173,7 +166,7 @@
 
         if (_stale || _errors.Count == 0)
         {
-            await Changed();
+            await Changed.InvokeAsync();
         }
     }
 }

@@ -26,12 +26,15 @@ public sealed class MakeUpRequestsTests : ComponentTest
         Services.AddSingleton(_sessions.Object);
     }
 
-    /// <summary>ENR-76. Each request says who, which class and until when, and only one that waits is answered.</summary>
+    /// <summary>
+    /// ENR-76, ENR-103. Each request says who, which class, until when and how many proposals are left, and only one that
+    /// waits is answered.
+    /// </summary>
     [Theory]
-    [InlineData("en", "A proposal holds no place", "Missed class 2:", "The participant can confirm until", "expected as a guest")]
-    [InlineData("fr", "Une proposition ne réserve aucune place", "Séance 2 manquée :", "Le participant peut confirmer jusqu’au", "en tant qu’invité")]
-    [InlineData("ru", "Предложение не закрепляет место", "Пропущенное занятие № 2:", "Участник может подтвердить до", "как гость")]
-    public void EveryRequest_IsReadWithWhatItWaitsFor(string culture, string intro, string missed, string proposed, string booked)
+    [InlineData("en", "A proposal holds one place for the participant for three days at most", "Missed class 2:", "Proposed, with a place held. The participant can confirm until", "expected as a guest", "Proposals left for this missed class: 2 of 3.")]
+    [InlineData("fr", "Une proposition réserve une place au participant pendant trois jours au plus", "Séance 2 manquée :", "Proposée, avec une place réservée. Le participant peut confirmer jusqu’au", "en tant qu’invité", "Propositions restantes pour cette séance manquée : 2 sur 3.")]
+    [InlineData("ru", "Предложение закрепляет место за участником не более чем на три дня", "Пропущенное занятие № 2:", "Предложено, место закреплено. Участник может подтвердить до", "как гость", "Осталось предложений для этого пропущенного занятия: 2 из 3.")]
+    public void EveryRequest_IsReadWithWhatItWaitsFor(string culture, string intro, string missed, string proposed, string booked, string left)
     {
         var previous = CultureInfo.CurrentUICulture;
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
@@ -52,6 +55,7 @@ public sealed class MakeUpRequestsTests : ComponentTest
             cards[2].QuerySelector(".th-make-up-standing")!.TextContent.Should().Contain(booked);
             cards[2].QuerySelector(".th-make-up-participant")!.TextContent.Should().NotBeNullOrWhiteSpace();
             cards.Select(card => card.QuerySelectorAll(".th-make-up-propose, .th-make-up-refuse").Length).Should().Equal(2, 0, 0);
+            cards.Select(card => card.QuerySelector(".th-make-up-proposals")?.TextContent.Trim()).Should().Equal(left, left, null);
         }
         finally
         {
@@ -76,9 +80,9 @@ public sealed class MakeUpRequestsTests : ComponentTest
 
     /// <summary>ENR-77. The trainer reads that a proposal was not confirmed in time, and may answer again.</summary>
     [Theory]
-    [InlineData("en", "The proposal was not confirmed in time. Propose a class again, or refuse.")]
-    [InlineData("fr", "La proposition n’a pas été confirmée à temps. Proposez de nouveau une séance, ou refusez.")]
-    [InlineData("ru", "Предложение не подтвердили вовремя. Предложите занятие ещё раз или откажите.")]
+    [InlineData("en", "The proposal was not confirmed in time and its place was released. Propose a class again, or refuse.")]
+    [InlineData("fr", "La proposition n’a pas été confirmée à temps et la place a été libérée. Proposez de nouveau une séance, ou refusez.")]
+    [InlineData("ru", "Предложение не подтвердили вовремя, и место освобождено. Предложите занятие ещё раз или откажите.")]
     public void ALapsedProposal_SaysSo_AndMayBeAnsweredAgain(string culture, string standing)
     {
         var previous = CultureInfo.CurrentUICulture;
@@ -117,7 +121,10 @@ public sealed class MakeUpRequestsTests : ComponentTest
         page.FindAll(".th-make-up-propose, .th-make-up-refuse").Should().BeEmpty();
     }
 
-    /// <summary>The proposal lists the trainer's published classes in time, from every page, soonest first.</summary>
+    /// <summary>
+    /// ENR-104. The proposal lists the trainer's published classes in time, from every page, soonest first, and none of a
+    /// session whose enrollment has not opened.
+    /// </summary>
     [Fact]
     public async Task AProposal_ChoosesAmongTheTrainersOwnClassesInTime()
     {
@@ -128,11 +135,13 @@ public sealed class MakeUpRequestsTests : ComponentTest
         var request = ARequest("Requested", AHost(5, wished.Id));
         Listing(request);
         Giving(1, 2, ASession("Published", wished, AClass(200)), ASession("Draft", AClass(6)));
-        Giving(2, 2, ASession("Published", AClass(-1), soonest, postponed));
+        var unopened = ASession("Published", AClass(4));
+        unopened.EnrollmentOpensAt = DateTimeOffset.UtcNow.AddDays(1);
+        Giving(2, 2, ASession("Published", AClass(-1), soonest, postponed), unopened);
 
         var (page, dialogs) = await OpenAsync(".th-make-up-propose");
         dialogs.WaitForAssertion(() => dialogs.FindAll(".th-propose-class").Should().HaveCount(2));
-        dialogs.Find(".th-propose-holds-nothing").TextContent.Should().Contain("A proposal holds no place.").And.Contain("the waiting list comes first");
+        dialogs.Find(".th-propose-holds").TextContent.Should().Contain("holds one place on that date for three days").And.Contain("uses one of three");
         var choices = dialogs.FindAll(".th-propose-class");
         choices[0].TextContent.Should().Contain(SessionTimes.Day(soonest.StartsAt)).And.Contain("Seats taken in the room: 4 of 12");
         choices[1].QuerySelectorAll(".th-propose-considered").Should().ContainSingle();
@@ -184,6 +193,59 @@ public sealed class MakeUpRequestsTests : ComponentTest
         _requests.Verify(client => client.GetMakeUpRequestsAsync(1, null), Times.Exactly(stale ? 2 : 1));
         dialogs.Find(".th-make-up-dismiss").Click();
         dialogs.WaitForAssertion(() => dialogs.FindAll(".mud-dialog").Should().BeEmpty());
+    }
+
+    /// <summary>
+    /// ENR-76. What a proposal costs and holds is read before the classes, and a refusal beside the buttons, so that
+    /// neither is lost under a long list.
+    /// </summary>
+    [Fact]
+    public async Task ALongList_HidesNeitherTheConsequenceNorTheRefusal()
+    {
+        var days = Enumerable.Range(2, 9).Select(inDays => AClass(inDays)).ToArray();
+        Listing(ARequest("Requested", AHost(2, days[0].Id)));
+        Giving(1, 1, ASession("Published", days));
+        _requests.Setup(client => client.ProposeMakeUpAsync(It.IsAny<Guid>(), It.IsAny<MakeUpClassHttpRequest>()))
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, "Every seat in the room is taken."));
+
+        var (_, dialogs) = await OpenAsync(".th-make-up-propose");
+        dialogs.WaitForAssertion(() => dialogs.FindAll(".th-propose-class").Should().HaveCount(9));
+        dialogs.Find(".th-propose-send").Click();
+
+        dialogs.WaitForAssertion(() => dialogs.FindAll(".th-make-up-error").Should().ContainSingle());
+        dialogs.FindAll(".th-propose-holds, .th-propose-classes, .th-make-up-error").Select(part => part.ClassList.First(name => name.StartsWith("th-", StringComparison.Ordinal)))
+            .Should().Equal("th-propose-holds", "th-propose-classes", "th-make-up-error");
+        dialogs.Find(".mud-dialog-actions [role=alert] .th-make-up-error").TextContent.Should().Contain("Every seat in the room is taken.");
+    }
+
+    /// <summary>
+    /// ENR-76. After each answer the page behind the dialog reads the requests again and shows them once that read answers,
+    /// without anything else to click.
+    /// </summary>
+    [Theory]
+    [InlineData("propose", "Proposed", "Proposal sent.")]
+    [InlineData("propose too late", "Booked", null)]
+    [InlineData("refuse", "Booked", "Request refused.")]
+    public async Task ThePageBehind_ShowsTheRequestsAgain_OnceTheyAreRead(string action, string status, string? told)
+    {
+        var day = AClass(5);
+        var request = ARequest("Requested", AHost(5, day.Id));
+        Giving(1, 1, ASession("Published", day));
+        _requests.Setup(client => client.ProposeMakeUpAsync(request.Id, It.IsAny<MakeUpClassHttpRequest>())).Returns(() => told is null
+            ? Task.FromException(ApiExceptions.RefusedWithDomainErrors(409, "Already answered."))
+            : Task.CompletedTask);
+        var reread = new TaskCompletionSource<PagedHttpResponseOfMakeUpRequestHttpResponse>();
+        _requests.SetupSequence(client => client.GetMakeUpRequestsAsync(1, null)).ReturnsAsync(APage(1, 1, request)).Returns(reread.Task);
+
+        var (page, dialogs) = await OpenAsync(action == "refuse" ? ".th-make-up-refuse" : ".th-make-up-propose");
+        dialogs.WaitForAssertion(() => dialogs.FindAll("button").Single(button =>
+            button.TextContent.Trim() == (action == "refuse" ? "Refuse" : "Send the proposal")).Click());
+        page.WaitForAssertion(() => _requests.Verify(client => client.GetMakeUpRequestsAsync(1, null), Times.Exactly(2)));
+        await page.InvokeAsync(() => reread.SetResult(APage(1, 1, ARequest(status, AHost(4)))));
+
+        page.WaitForAssertion(() => page.FindAll(".th-make-up-status").Should().ContainSingle().Which.TextContent.Trim().Should().Be(status));
+        page.FindAll(".th-make-up-propose, .th-make-up-requests-loading").Should().BeEmpty();
+        Shown().Should().HaveCount(told is null ? 0 : 1).And.OnlyContain(shown => shown.Message!.StartsWith(told!, StringComparison.Ordinal));
     }
 
     /// <summary>No class in time says so, and sessions that cannot be read are asked for again.</summary>
@@ -312,6 +374,7 @@ public sealed class MakeUpRequestsTests : ComponentTest
         Firstname = "Ada",
         Lastname = "Lovelace",
         Status = status,
+        ProposalsLeft = 2,
         MissedStart = DateTimeOffset.UtcNow.AddDays(-10),
         MissedNumber = 2,
         RequestedAt = DateTimeOffset.UtcNow.AddDays(-1),
@@ -343,6 +406,7 @@ public sealed class MakeUpRequestsTests : ComponentTest
         Id = Guid.CreateVersion7(),
         TrainingId = _trainingId,
         Status = status,
+        EnrollmentOpensAt = DateTimeOffset.UtcNow.AddDays(-1),
         Delivery = new TrainingSessionDeliveryHttpResponse { Mode = "Onsite", OnsiteCapacity = 12 },
         Occurrences = [.. classes]
     };

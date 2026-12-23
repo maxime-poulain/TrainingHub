@@ -2,6 +2,7 @@ using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate.DomainEvents;
 
@@ -13,6 +14,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate.Domain
 /// <param name="Host">The class named, or lost, by this step.</param>
 /// <param name="Dates">When the class was missed, and how long is left.</param>
 /// <param name="Step">What happened.</param>
+/// <param name="Seat">The seat held in that class, or <see langword="null"/> while none is.</param>
 public sealed record MakeUpChangedDomainEvent(
     MakeUpId MakeUpId,
     EnrollmentId EnrollmentId,
@@ -20,4 +22,5 @@ public sealed record MakeUpChangedDomainEvent(
     TrainingSessionId MissedSessionId,
     HostClass? Host,
     MakeUpDates Dates,
-    MakeUpStep Step) : IDomainEvent;
+    MakeUpStep Step,
+    DeliveryChoice? Seat) : IDomainEvent;

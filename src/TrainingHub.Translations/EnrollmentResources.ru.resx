@@ -477,6 +477,12 @@
   <data name="TransferComplete" xml:space="preserve">
     <value>Вы перешли в другую группу. Новые даты появились в календаре.</value>
   </data>
+  <data name="FullExceptHeldPlace" xml:space="preserve">
+    <value>Очно: мест нет, кроме закреплённого за вами для отработки</value>
+  </data>
+  <data name="EnrollingReleasesHeldPlace" xml:space="preserve">
+    <value>При записи место, закреплённое за вами для отработки, освободится, и ни одно из трёх предложений не будет использовано.</value>
+  </data>
   <data name="TransferNotice" xml:space="preserve">
     <value>Вы перейдёте в другую группу по той же цене. Доступ и напоминания будут действовать для новых дат. Посещаемость и оценки останутся в прежней группе. В случае отказа вы сохраните своё место.</value>
   </data>

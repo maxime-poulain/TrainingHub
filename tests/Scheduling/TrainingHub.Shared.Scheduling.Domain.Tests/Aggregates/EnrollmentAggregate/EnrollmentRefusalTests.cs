@@ -29,7 +29,7 @@ public sealed class EnrollmentRefusalTests
         EnrollmentDomainService.Refuse(session, enrollment, Motive, now).ShouldBeSuccess();
 
         session.Occupancy.Should().Be(SeatOccupancy.Empty);
-        session.Occurrences.Should().OnlyContain(day => day.Occupancy == SeatOccupancy.Empty);
+        session.Occurrences.Should().OnlyContain(day => day.Occupancy == OccurrenceOccupancy.Empty);
         session.HasEverHadAnEnrollment.Should().BeTrue();
         enrollment.SeatChanges.Should().ContainSingle();
         enrollment.Status.Should().Be(EnrollmentStatus.Refused);

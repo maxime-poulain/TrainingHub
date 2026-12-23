@@ -137,6 +137,10 @@
         {
             <MudAlert Severity="Severity.Info" Class="my-3 th-session-guest">@L["GuestNotice"]</MudAlert>
         }
+        else if (IsPublished && AGuestTakesASeat)
+        {
+            <MudAlert Severity="Severity.Info" Class="my-3 th-session-guest-seat">@L["GuestSeatNotice"]</MudAlert>
+        }
 
         @if (IsEditable && HasMovedOccurrence)
         {
@@ -281,6 +285,13 @@
 
     // Either one freezes part of a session nobody ever enrolled in.
     private bool HasGuest => _session is not null && SessionFreezes.HasGuest(_session);
+
+    // More people expected in a class than participants in the session: the others are guests (ENR-83). A class
+    // that began keeps the seats of whoever left since, even if it was moved after that, so it proves nothing.
+    private bool AGuestTakesASeat => _session?.Occurrences.Any(day =>
+        (day.Postponed || day.StartsAt > DateTimeOffset.UtcNow)
+        && day.Reschedules.All(move => move.PostponedAt is not null || move.RescheduledAt < move.PreviousStartsAt)
+        && day.OnsiteSeatsTaken + day.RemoteSeatsTaken > _session.OnsiteSeatsTaken + _session.RemoteSeatsTaken) == true;
 
     private bool HasMovedOccurrence => _session is not null && SessionFreezes.HasMovedOccurrence(_session);
 

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Moq;
 using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.Settlements;
@@ -97,11 +98,18 @@ public sealed class EnrollmentSettlementWorkerTests
                 return [];
             });
 
+        var makeUps = new Mock<IMakeUpRepository>();
+        makeUps
+            .Setup(repository => repository.GetHostsOfLapsedProposalsAsync(It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
         return new ServiceCollection()
             .AddSingleton(TimeProvider.System)
             .AddScoped(_ => sessions.Object)
             .AddScoped(_ => Mock.Of<ITrainerCalendarRepository>())
             .AddScoped(_ => Mock.Of<ISchedulingUnitOfWork>())
+            .AddScoped(_ => makeUps.Object)
+            .AddScoped<MakeUpSettlement>()
             .AddScoped<EnrollmentSettlement>()
             .BuildServiceProvider(validateScopes: true);
     }

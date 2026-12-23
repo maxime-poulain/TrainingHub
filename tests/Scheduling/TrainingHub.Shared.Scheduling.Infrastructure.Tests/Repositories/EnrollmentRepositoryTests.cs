@@ -394,7 +394,7 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         change.NewSeat.Should().Be(DeliveryChoice.Onsite);
         change.ChangedAt.Should().Be(changedAt);
         var storedSession = await ReadSessionAsync(session);
-        SeatsOf(storedSession.Occupancy).Should().Be((0, 1));
+        (storedSession.Occupancy.Onsite, storedSession.Occupancy.Remote).Should().Be((0, 1));
         SeatsOf(storedSession.Occurrences.Single(day => day.Id == firstDay).Occupancy).Should().Be((1, 0));
         SeatsOf(storedSession.Occurrences.Single(day => day.Id == secondDay).Occupancy).Should().Be((0, 1));
     }
@@ -458,7 +458,7 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
 
         var storedSession = await ReadSessionAsync(session);
         storedSession.Occupancy.Should().Be(SeatOccupancy.Empty);
-        storedSession.Occurrences.Should().OnlyContain(day => day.Occupancy == SeatOccupancy.Empty);
+        storedSession.Occurrences.Should().OnlyContain(day => day.Occupancy == OccurrenceOccupancy.Empty);
         (await ReadAsync(repository => repository.GetByIdAsync(enrollment.Id)))!.SeatChanges.Should().ContainSingle();
     }
 
@@ -529,7 +529,7 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         return (await new TrainingSessionRepository(context).GetPublishedAsync(sessionId))!;
     }
 
-    private static (int Onsite, int Remote) SeatsOf(SeatOccupancy occupancy) => (occupancy.Onsite, occupancy.Remote);
+    private static (int Onsite, int Remote) SeatsOf(OccurrenceOccupancy occupancy) => (occupancy.Onsite, occupancy.Remote);
 
     private async Task ChangeSeatAsync(
         TrainingSessionId sessionId,

@@ -48,6 +48,26 @@ public sealed class MakeUpRepository(SchedulingDbContext schedulingDbContext) : 
             .ConfigureAwait(false);
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<MakeUp>> GetProposedToAsync(
+        UserId participant, TrainingSessionId hostSessionId, CancellationToken cancellationToken = default)
+        => await schedulingDbContext.MakeUps
+            .Where(makeUp => makeUp.Status == MakeUpStatus.Proposed && makeUp.Host!.TrainingSessionId == hostSessionId
+                             && schedulingDbContext.Enrollments.Any(
+                                 enrollment => enrollment.Id == makeUp.EnrollmentId && enrollment.Participant == participant))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<TrainingSessionId>> GetHostsOfLapsedProposalsAsync(
+        DateTimeOffset now, CancellationToken cancellationToken = default)
+        => await schedulingDbContext.MakeUps
+            .Where(makeUp => makeUp.Status == MakeUpStatus.Proposed && makeUp.ConfirmBy <= now)
+            .Select(makeUp => makeUp.Host!.TrainingSessionId)
+            .Distinct()
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    /// <inheritdoc />
     public void Add(MakeUp makeUp) => schedulingDbContext.MakeUps.Add(makeUp);
 
     /// <inheritdoc />

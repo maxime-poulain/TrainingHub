@@ -477,6 +477,12 @@
   <data name="TransferComplete" xml:space="preserve">
     <value>You changed sessions. Your new dates are in your calendar.</value>
   </data>
+  <data name="FullExceptHeldPlace" xml:space="preserve">
+    <value>On site: full, except for the place held for your make-up class</value>
+  </data>
+  <data name="EnrollingReleasesHeldPlace" xml:space="preserve">
+    <value>Enrolling releases the place held for your make-up class and uses none of your three proposals.</value>
+  </data>
   <data name="TransferNotice" xml:space="preserve">
     <value>Your new seat replaces your current seat at the same price. Access and reminders switch to the new dates. Attendance and evaluations stay with the original session. If the transfer is refused, you keep your current seat.</value>
   </data>

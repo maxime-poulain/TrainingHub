@@ -124,6 +124,22 @@ public interface IEnrollmentRepository
     Task<bool> WasRefusedAsync(TrainingSessionId trainingSessionId, UserId participant, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Whether a member already has a make-up place in one class, for whichever absence: confirmed, or proposed
+    /// and still theirs to confirm.
+    /// </summary>
+    /// <remarks>
+    /// Asked before a class is proposed (ADR 0211). Two proposals of one class at the same moment meet on the row
+    /// version of its session, which both write.
+    /// </remarks>
+    /// <param name="occurrenceId">The class.</param>
+    /// <param name="participant">The member.</param>
+    /// <param name="now">The present instant, from which a proposal nobody answered in time holds nothing.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns><see langword="true"/> when one of their make-ups names that class.</returns>
+    Task<bool> HoldsAMakeUpPlaceAsync(
+        TrainingOccurrenceId occurrenceId, UserId participant, DateTimeOffset now, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Stages a new enrollment.
     /// </summary>
     /// <param name="enrollment">The enrollment.</param>

@@ -6,6 +6,7 @@ using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Infrastructure.Pagination;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
@@ -138,6 +139,22 @@ public sealed class EnrollmentRepository(SchedulingDbContext schedulingDbContext
                 enrollment => enrollment.TrainingSessionId == trainingSessionId
                               && enrollment.Participant == participant
                               && enrollment.Status == EnrollmentStatus.Refused,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<bool> HoldsAMakeUpPlaceAsync(
+        TrainingOccurrenceId occurrenceId,
+        UserId participant,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
+        => await schedulingDbContext.MakeUps
+            .AnyAsync(
+                makeUp => makeUp.Host!.TrainingOccurrenceId == occurrenceId
+                          && (makeUp.Status == MakeUpStatus.Booked
+                              || (makeUp.Status == MakeUpStatus.Proposed && makeUp.ConfirmBy > now))
+                          && schedulingDbContext.Enrollments.Any(
+                              enrollment => enrollment.Id == makeUp.EnrollmentId && enrollment.Participant == participant),
                 cancellationToken)
             .ConfigureAwait(false);
 

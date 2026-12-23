@@ -568,10 +568,11 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **AccessInstructions** | What a participant needs to know to get in | At most 500 characters |
 | **RemoteAccess** | How the remote part is joined | An absolute HTTPS address, and what to know before opening it |
 | **Capacity** | How many seats a room offers | At least one; a remote room has none |
-| **MinimumParticipants** | The number below which a session is not worth delivering | Required to publish; at least one, and never above the room's capacity in a session held in a room alone, nor set above that of an occurrence held elsewhere; held to once, when the enrollment closes |
+| **MinimumParticipants** | The number below which a session is not worth delivering | Required to publish; at least one, and never above the room's capacity in a session held in a room alone, nor set above that of an occurrence held elsewhere; until enrollment is settled, the places of guests leave it within reach there; held to once, when the enrollment closes |
 | **Price** | What a seat in a session costs, in euros | An amount excluding VAT, from 0 to 100,000 euros, to the cent, and a Belgian rate of 0, 6, 12 or 21 %; the session's, not the training's; required to publish, frozen by the first enrollment ([ADR 0124](../adr/0124-price-a-session-not-a-training.md)) |
 | **EnrollmentPeriod** | When a session can be enrolled in | Closes after it opens; at publication and afterwards, closes no later than the first occurrence starts and has not closed yet; frozen by the first enrollment |
-| **SeatOccupancy** | How many seats are taken, in the room and in the remote room | Kept by the session for its participants and by each occurrence for its own seats; moved by the session alone, when `EnrollmentDomainService` asks; on no occurrence above the room's capacity for the seats in the room |
+| **SeatOccupancy** | How many seats are taken, in the room and in the remote room | Kept by the session for its participants; moved by the session alone, when `EnrollmentDomainService` asks |
+| **OccurrenceOccupancy** | How many seats are taken at one occurrence, and how many of those in the room are guests' | Kept by each occurrence, guests and places held for a make-up proposal included; moved with the guest's own count, so neither drifts from the other; never above the room's capacity for the seats in the room ([ADR 0211](../adr/0211-hold-a-place-for-a-make-up-class-from-its-proposal.md)) |
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | A session and occurrence ID, a schedule and the physical address when known. Only the calendar reserves a commitment. |
 | **Unavailability** | A private period when a trainer cannot teach | Identified by `UnavailabilityId`, with its start included and end excluded. Existing commitments remain until the trainer moves them. |
 | **RefundEntitlement** | What a participant is owed for undelivered teaching at cancellation or completion | Weight each occurrence once by duration. Round the undelivered share of the agreed price including VAT up to the cent. An absence changes nothing. Insufficient evidence leaves the amount pending, unless the session is free (FIN-02, FIN-07–13, FIN-16, ADR 0182) |
@@ -589,9 +590,10 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **AccommodationRequest** | The practical needs a participant shares in order to attend, on their enrollment alone | At least one need, each once, never without a consent; replaced whole, and deleted when the enrollment or the session ends; no event carries it ([ADR 0202](../adr/0202-keep-a-participants-practical-needs-on-their-enrollment-alone.md)) |
 | **AccommodationNeed** | One thing to arrange for a participant, never why | One of five values. A refusal does not repeat what was sent |
 | **AccommodationConsent** | The participant's agreement to share their needs | Exists only once given, with its instant |
-| **MakeUp** | One absence followed up in one class of another session of the same training | Aggregate root; names the enrollment and never the account; one open per absence, which a filtered unique index settles; the place itself is counted by the host occurrence ([ADR 0200](../adr/0200-make-up-a-missed-class-as-a-guest-of-another-session.md)) |
+| **MakeUp** | One absence followed up in one class of another session of the same training | Aggregate root; names the enrollment and never the account; one open per absence, which a filtered unique index settles; the place itself is counted by the host occurrence, from the proposal on ([ADR 0200](../adr/0200-make-up-a-missed-class-as-a-guest-of-another-session.md), [ADR 0211](../adr/0211-hold-a-place-for-a-make-up-class-from-its-proposal.md)) |
 | **HostClass** | The class proposed or booked to make up another | Its session, its occurrence and the start the participant was shown; one that moved since asks for a new confirmation |
-| **MakeUpDates** | The instants a make-up lives by | The missed start, ninety days after which no class may start, and the end of the twenty-four hours to confirm, never past the class's start |
+| **MakeUpDates** | The instants a make-up lives by | The missed start, ninety days after which no class may start, and the end of the three days to confirm, never past the class's start |
+| **SpentProposals** | What one absence has used of its three make-up proposals | From 0 to 3; carried from one request to the next; what the trainer or the calendar decides uses none (ENR-103) |
 | **MakeUpStatus** | Where a make-up stands | `Requested`, `Proposed` or `Booked` while open; `Refused`, `Canceled`, `Closed` or `Missed` once over |
 | **MakeUpStep** | What just happened to a make-up | What a notice is about, such as `Moved` or `Reopened`, which the status alone would not tell |
 | **LostTeaching** | The occurrences one participant was promised and no longer has | Those canceled since they enrolled and those they declined, each counted once; owed at the end by duration |
@@ -608,7 +610,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **HandoverStep** | What staff attest about handing over an exclusion | `InPerson` or `Video` for the meeting, `Refused` when the participant does not sign, `Handwritten` or `Electronic` for the signature |
 | **CorrectedExclusion** | The original decision and its administrative correction | Retains the decision maker, grounds and time together with the administrator and the correction time. |
 | **EnrollmentStatus** | Where an enrollment stands | `Confirmed`, `Withdrawn`, `Left`, `Refused`, `Excluded` or `Canceled` with its session. Confirmation survives the last occurrence and carries no attendance verdict. |
-| **EnrollmentDomainService** | The one way a seat is taken, changed for an occurrence or given back | Domain service; refuses the session's own trainer, an address not verified and a second seat, then asks the session for the seat and starts the enrollment; changes the seat of one occurrence until forty-eight hours before it starts; withdraws only before the first occurrence starts, and gives each occurrence's seat back ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)); gives back an erased account's seat without announcing it, and ends an enrollment as `Canceled` when its session is ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)); takes and gives back the place of a guest for one occurrence ([ADR 0200](../adr/0200-make-up-a-missed-class-as-a-guest-of-another-session.md)) |
+| **EnrollmentDomainService** | The one way a seat is taken, changed for an occurrence or given back | Domain service; refuses the session's own trainer, an address not verified and a second seat, then asks the session for the seat and starts the enrollment; changes the seat of one occurrence until forty-eight hours before it starts; withdraws only before the first occurrence starts, and gives each occurrence's seat back ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)); gives back an erased account's seat without announcing it, and ends an enrollment as `Canceled` when its session is ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)); takes the place of a guest for one occurrence when it is proposed, keeps or exchanges it at the confirmation, and gives it back, once its time to answer is over included ([ADR 0200](../adr/0200-make-up-a-missed-class-as-a-guest-of-another-session.md), [ADR 0211](../adr/0211-hold-a-place-for-a-make-up-class-from-its-proposal.md)) |
 | **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session, withdraws its training or its trainer, and settles its enrollment at the close; asks the session first, the calendar second, and changes both or neither |
 | **TrainingWithdrawal** | How a training left the trainer who planned its sessions | `Final` for a deletion or a transfer, `Reversible` for an unpublication or a withholding. A published session with occupied seats stays open only to its current participants |
 | **TrainerWithdrawal** | How the trainer of a session was taken away from it | `Final` for a deletion with the account, `Reversible` for a suspension. Either cancels published sessions unless already over. Suspension preserves all drafts |
@@ -671,7 +673,7 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - The first enrollment also freezes the delivery's mode and place, the enrollment period, the
   minimum of participants and the price, and they stay frozen even if that seat is released. The
   room's capacity and the remote room's address and instructions still change. With nobody ever
-  enrolled, a guest who holds a place freezes the schedule, the mode and the place, and an
+  enrolled, a place held for a guest freezes the schedule, the mode and the place, and an
   occurrence once held elsewhere freezes the mode and the place (SES-16, SES-17).
 - A room's capacity never drops below the seats already taken in it at the occurrence with the highest onsite occupancy, and a
   minimum never exceeds what the delivery can seat, and is never set above what it can seat at an
@@ -697,6 +699,13 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   stays recorded, and is made up once at most
   ([ENR-74 to ENR-84](../functional/scheduling-rules.md#8-enrollment-and-withdrawal),
   [ADR 0200](../adr/0200-make-up-a-missed-class-as-a-guest-of-another-session.md)).
+- That place is held from the trainer's proposal, for three days and never past the start of the class.
+  A participant has one make-up place in a class at most, whichever absence it is for.
+  A missed class gives three proposals at most, and only what the participant decides uses one. In a
+  session held in a room alone, the capacity less the guests of a date stays at or above the minimum
+  until enrollment is settled
+  ([ENR-100 to ENR-104](../functional/scheduling-rules.md#8-enrollment-and-withdrawal),
+  [ADR 0211](../adr/0211-hold-a-place-for-a-make-up-class-from-its-proposal.md)).
 - A reservation changes the session and calendar together. A trainer can declare an
   unavailable period independently. It prevents new bookings and flags commitments that
   need to move. The calendar requires 60 free minutes between physical locations and
@@ -741,7 +750,7 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - A session's occupancy is the count of the enrollments that hold a seat in it, and of those its
   cancellation ended: a seat is taken or given back
   by `EnrollmentDomainService` alone, with the enrollment it belongs to. Each occurrence counts the
-  seats held for that occurrence, a guest's included, and the room's capacity is judged per occurrence: a participant changes seat for
+  seats held for that occurrence, a guest's and one held for a proposal included, and the room's capacity is judged per occurrence: a participant changes seat for
   one occurrence, toward the room only while it has a seat left for that occurrence
   ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)). A member holds one seat
   per session, which a filtered unique index settles when two requests race; they do not enroll in
@@ -919,8 +928,8 @@ Every one of them exists twice, once per application style.
 | Reconfirm attendance | Participant | `EnrollmentDomainService` checks the current first class revision and the response window. The enrollment keeps the reply (ENR-59). |
 | Leave a session in progress | Participant | `EnrollmentDomainService` ends the enrollment and releases only remaining places. Started classes keep their attendance and evaluations (ENR-58). |
 | Ask to make up a missed class, or take it back | Participant | `MakeUp`, through `EnrollmentDomainService`, against the sheet of the missed class and the absence report made before it (ENR-74, ENR-82) |
-| Propose a class, or refuse | Trainer | `MakeUp`, through `EnrollmentDomainService`. Only the host session's own trainer proposes (ENR-76) |
-| Confirm the class | Participant | The host `TrainingSession` and `MakeUp`, through `EnrollmentDomainService`, in one transaction. The session's version settles the last place (ENR-79) |
+| Propose a class, or refuse | Trainer | The host `TrainingSession` and `MakeUp`, through `EnrollmentDomainService`, in one transaction. Only the host session's own trainer proposes (ENR-76), and the proposal takes the place (ENR-100). The session's version settles the last one (ENR-79) |
+| Confirm the class | Participant | The host `TrainingSession` and `MakeUp`, through `EnrollmentDomainService`, in one transaction. The place held is kept, or exchanged for the other kind of seat (ENR-79) |
 | Read the requests that await an answer | Trainer | `MakeUp`, for the trainings of their published sessions, each participant named by their account |
 | Read one own enrollment, or a page of them | Member | `Enrollment`, with the title it keeps and its session, whose training's present title, place on the offer and withholding are asked of the Catalog through `ITrainingTitleQuery` and `ITrainingOfferQuery` (ENR-50). A refused one names the trainer to write to only while `ITrainerPublicPageQuery` says they have a public page (ENR-107) |
 | Read a training's offered sessions | Anybody | `TrainingSession`, published, open to newcomers, enrollment not closed, closing soonest first |
@@ -958,6 +967,11 @@ A confirmed session is not a status: its trainer reads it as a published session
 is settled, beside the seats taken, whether anybody ever enrolled, and whether it is kept for its
 participants.
 
+Before that settlement, the same worker gives back the places of the make-up proposals nobody
+answered in time, one host session per save, to the waiting list first. It raises no event and sends
+no email: both sides read it on their screens (ENR-100, NOT-41,
+[ADR 0211](../adr/0211-hold-a-place-for-a-make-up-class-from-its-proposal.md)).
+
 And one reaction inside the transaction: a canceled session ends the enrollments that still held a
 seat in it, as `Canceled`, in the save that canceled it, whoever canceled it
 ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)).
@@ -988,9 +1002,11 @@ to the new schedule, in the save that moved it, and its marks stay
 ([ADR 0150](../adr/0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md)).
 
 Make-ups follow inside the transaction too. A host class canceled, with its session or alone, or
-declared not given opens the request again. A host class that moves asks the participant to confirm its new date. An
-absence corrected or an enrollment ended closes what is still open and gives an unused place back
-([ADR 0200](../adr/0200-make-up-a-missed-class-as-a-guest-of-another-session.md)).
+declared not given opens the request again. A host class that moves keeps the place and asks the participant to
+confirm its new date within three days. An absence corrected or an enrollment ended closes what is
+still open and gives an unused place back
+([ADR 0200](../adr/0200-make-up-a-missed-class-as-a-guest-of-another-session.md),
+[ADR 0211](../adr/0211-hold-a-place-for-a-make-up-class-from-its-proposal.md)).
 
 And one reminder nobody asks for: a second worker finds each confirmed enrollment with an
 occurrence a day away, records it in a ledger so that it is sent once, and stages the fact a
@@ -1022,8 +1038,7 @@ determines the full refund due (FIN-23). The decision survives expiry of the mot
   sessions under the usual enrollment rules ([ADR 0172](../adr/0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md)).
   An offer lasts three days or until enrollment closes ([ADR 0210](../adr/0210-hold-an-offered-seat-for-three-days-while-enrollment-is-open.md)).
   Decided and not built yet: members who never got a seat enroll in the next session of the training
-  ten days before everybody (WAI-12 to WAI-14), and a make-up proposal then holds a place for
-  three days (ENR-100 to ENR-104).
+  ten days before everybody (WAI-12 to WAI-14).
 - **Exclusion.** Scheduling holds the decision, reprimands and correction history on one
   enrollment. The session continues. Earlier marks and evaluations survive, while future
   sheets, access and reminders omit that participant. A correction belongs to administration.

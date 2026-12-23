@@ -117,6 +117,10 @@
                         }
                     </ol>
                 }
+                @if (ProposalsOf(day) is { } proposals)
+                {
+                    <MudText Typo="Typo.body2" Class="mt-2 th-make-up-proposals">@proposals</MudText>
+                }
                 @if (day.Opportunity is { } opportunity)
                 {
                     <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="2" Class="mt-2">
@@ -148,7 +152,7 @@
 
     /// <summary>Has the page read the enrollment again.</summary>
     [Parameter, EditorRequired]
-    public Func<Task> Changed { get; set; } = null!;
+    public EventCallback Changed { get; set; }
 
     /// <inheritdoc />
     protected override void OnParametersSet()
@@ -175,6 +179,16 @@
         ? L["MissedOn", SessionTimes.Day(start), SessionTimes.Time(start)]
         : L["MarkedAbsent"];
 
+    // The latest request carries what the absence has used, those before it included (ENR-103). The
+    // number is said while there is still something to answer or to ask for.
+    private string? ProposalsOf(MissedDay day) => day.MakeUps.FirstOrDefault() switch
+    {
+        null or { Attended: true } => null,
+        { ProposalsLeft: 0 } => L["NoProposalLeft"],
+        { Status: MakeUps.Requested or MakeUps.Proposed or MakeUps.Booked } latest => L["ProposalsLeft", latest.ProposalsLeft],
+        var latest => day.Opportunity is null ? null : L["ProposalsLeft", latest.ProposalsLeft].Value
+    };
+
     // The API's own answer decides; the clock only withdraws a choice whose time has passed.
     private static bool MayConfirm(MakeUpHttpResponse makeUp) =>
         makeUp is { Status: MakeUps.Proposed, Class.AwaitsNewDate: false } && DateTimeOffset.UtcNow < makeUp.ConfirmBy;
@@ -196,6 +210,7 @@
         { Status: MakeUps.Refused } => L["RefusedStanding"],
         { Status: MakeUps.Canceled } => L["CanceledStanding"],
         { Status: MakeUps.Missed } => L["MissedStanding"],
+        { Status: MakeUps.Closed, ConfirmBy: not null, ProposalsLeft: 0 } => L["LastProposalLapsed"],
         _ => L["ClosedStanding"]
     };
 
@@ -240,7 +255,7 @@
     {
         var key = CancelKeyOf(makeUp);
         string explanation = makeUp is { Class: { } named, Status: not MakeUps.Requested }
-            ? L[$"{key}Explanation", SessionTimes.Day(named.StartsAt), SessionTimes.Time(named.StartsAt)]
+            ? L[named.AwaitsNewDate ? $"{key}FreeExplanation" : $"{key}Explanation", SessionTimes.Day(named.StartsAt), SessionTimes.Time(named.StartsAt)]
             : L["TakeBackExplanation"];
         if (await DialogService.ShowMessageBoxAsync(L[$"{key}Title"], explanation,
             yesText: L[key], cancelText: Common["Cancel"]) != true)
@@ -273,6 +288,6 @@
             _busy = false;
         }
 
-        await Changed();
+        await Changed.InvokeAsync();
     }
 }

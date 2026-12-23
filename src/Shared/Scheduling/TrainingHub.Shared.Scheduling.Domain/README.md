@@ -15,7 +15,8 @@ stacks are compared at equal business scope.
   price its training suggests,
   [ADR 0124](../../../../docs/adr/0124-price-a-session-not-a-training.md),
   [ADR 0125](../../../../docs/adr/0125-start-a-session-from-the-price-its-training-suggests.md))
-  and how many seats are taken (`SeatOccupancy`), for the session and on each occurrence. A draft is published
+  and how many seats are taken, for the session (`SeatOccupancy`) and on each occurrence, its guests
+  included (`OccurrenceOccupancy`). A draft is published
   with all of them at once, only for a training on offer, and only while its enrollment has not
   closed. A published session may return to draft before its first start if empty and not kept for
   its participants. The minimum is judged once at the close. A departure at or after the close
@@ -108,6 +109,8 @@ stacks are compared at equal business scope.
   replaces it. It names the enrollment marked absent, and only `EnrollmentDomainService` changes it,
   because the place of a guest is counted by the class that hosts them
   ([ADR 0200](../../../../docs/adr/0200-make-up-a-missed-class-as-a-guest-of-another-session.md)).
+  A proposal holds that place for three days, and `SpentProposals` counts the three an absence may use
+  (ADR 0211).
 - **`RoomClosure`** holds the rooms nobody can book for whole days, who closed them and who opened
   them again. It never touches the classes already booked there
   ([ADR 0205](../../../../docs/adr/0205-close-a-room-without-moving-the-classes-already-booked-in-it.md)).

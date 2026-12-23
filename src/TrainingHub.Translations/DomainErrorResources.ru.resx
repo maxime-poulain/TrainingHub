@@ -87,6 +87,9 @@
   <data name="MakeUp.InvalidHost" xml:space="preserve">
     <value>Выберите занятие того же курса в сессии, на которую участник не записан.</value>
   </data>
+  <data name="MakeUp.PlaceAlreadyHeld" xml:space="preserve">
+    <value>У участника уже есть место для отработки на этом занятии. Выберите другое.</value>
+  </data>
   <data name="MakeUp.Changed" xml:space="preserve">
     <value>Этот запрос изменился или на него уже ответили. Просмотрите его снова.</value>
   </data>
@@ -95,6 +98,9 @@
   </data>
   <data name="MakeUp.ClassStarted" xml:space="preserve">
     <value>Это занятие уже началось. Преподаватель отмечает ваше присутствие.</value>
+  </data>
+  <data name="MakeUp.NoProposalLeft" xml:space="preserve">
+    <value>Все три предложения отработки для этого пропуска использованы.</value>
   </data>
   <data name="Enrollment.BreakAlreadyOpen" xml:space="preserve">
     <value>У вас уже есть перерыв. Отзовите запрос или вернитесь, прежде чем просить о другом.</value>
@@ -248,6 +254,9 @@
   </data>
   <data name="TrainingSession.EnrollmentHasBegun" xml:space="preserve">
     <value>На эту сессию уже записывались. Её нельзя вернуть в черновики или удалить.</value>
+  </data>
+  <data name="TrainingSession.GuestsLeaveTooFewSeats" xml:space="preserve">
+    <value>Из-за мест, закреплённых для отработок, осталось бы меньше мест, чем минимальное число участников.</value>
   </data>
   <data name="TrainingSession.HasParticipants" xml:space="preserve">
     <value>На эту сессию кто-то записан: её больше нельзя вернуть в черновик.</value>

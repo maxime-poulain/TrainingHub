@@ -79,9 +79,10 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
     /// </summary>
     /// <remarks>
     /// A participant enrolls in a kind of seat for the whole session and may then change it for
-    /// one occurrence. The room must have enough seats for each occurrence (ADR 0142).
+    /// one occurrence. The room must have enough seats for each occurrence (ADR 0142). The guests who
+    /// make up a class there are counted too, from the proposal on (ADR 0211).
     /// </remarks>
-    public SeatOccupancy Occupancy { get; private set; } = SeatOccupancy.Empty;
+    public OccurrenceOccupancy Occupancy { get; private set; } = OccurrenceOccupancy.Empty;
 
     private TrainingOccurrence(TrainingOccurrenceId id) : base(id)
     {
@@ -142,6 +143,16 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
     /// Counts one participant in the other kind of seat for that occurrence.
     /// </summary>
     internal void MoveSeat(DeliveryChoice from, DeliveryChoice to) => Occupancy = Occupancy.WithOneMoved(from, to);
+
+    /// <summary>
+    /// Counts a seat for a participant of another session, who comes for that occurrence alone.
+    /// </summary>
+    internal void SeatAGuest(DeliveryChoice choice) => Occupancy = Occupancy.WithAGuest(choice);
+
+    /// <summary>
+    /// Counts a guest's seat no longer.
+    /// </summary>
+    internal void ReleaseAGuest(DeliveryChoice choice) => Occupancy = Occupancy.WithoutAGuest(choice);
 
     /// <summary>
     /// Holds the occurrence in another place, and keeps the trace of it.

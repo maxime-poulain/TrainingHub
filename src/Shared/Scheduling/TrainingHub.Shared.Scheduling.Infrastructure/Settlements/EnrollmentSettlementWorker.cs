@@ -4,12 +4,14 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Scheduling.Application.Settlements;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Settlements;
 
 /// <summary>
-/// A hosted service that holds, on a timer, the sessions whose enrollment has closed to their
-/// minimum of participants (ADR 0121).
+/// A hosted service that gives back, on a timer, the places nobody confirmed for a make-up class in
+/// time, then holds the sessions whose enrollment has closed to their minimum of participants
+/// (ADR 0121, ADR 0211).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -18,6 +20,12 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Settlements;
 /// would, and the domain decides. Two hosts settling the same batch at once meet on the sessions'
 /// versions; the one that loses has nothing left to do at its next poll, so the lost race is
 /// expected and noted, not reported as a failure.
+/// </para>
+/// <para>
+/// The lapsed places come first, so that a place given back can still be offered to the waiting list
+/// before its enrollment is settled. Each session that holds one has a scope and a save of its own:
+/// one that fails is noted and waits for the next poll, and neither the others nor the closed
+/// enrollments wait with it.
 /// </para>
 /// <para>
 /// The loop survives everything except shutdown: a failing poll is logged and retried at the next
@@ -35,7 +43,7 @@ public sealed class EnrollmentSettlementWorker(
     ILogger<EnrollmentSettlementWorker> logger) : BackgroundService
 {
     /// <summary>
-    /// Polls until the host shuts down: settle what is due, sleep one interval, repeat.
+    /// Polls until the host shuts down: give back what lapsed, settle what is due, sleep one interval, repeat.
     /// </summary>
     /// <param name="stoppingToken">Signaled when the host is shutting down.</param>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -46,7 +54,8 @@ public sealed class EnrollmentSettlementWorker(
         {
             do
             {
-                await SettleDueAsync(stoppingToken);
+                await ReleaseLapsedPlacesAsync(stoppingToken);
+                await AttemptAsync("Settling the closed enrollments", SettleDueAsync, stoppingToken);
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));
         }
@@ -57,21 +66,48 @@ public sealed class EnrollmentSettlementWorker(
         }
     }
 
+    private async Task ReleaseLapsedPlacesAsync(CancellationToken stoppingToken)
+    {
+        const string step = "Giving back the places nobody confirmed";
+        IReadOnlyList<TrainingSessionId> hosts = [];
+        await AttemptAsync(step, async token => hosts = await InAScopeAsync(settlement => settlement.FindDueAsync(token)), stoppingToken);
+
+        foreach (var host in hosts)
+        {
+            await AttemptAsync(step, token => InAScopeAsync(async settlement =>
+            {
+                await settlement.SettleAsync(host, token);
+                return true;
+            }), stoppingToken);
+        }
+    }
+
+    private async Task<T> InAScopeAsync<T>(Func<MakeUpSettlement, Task<T>> work)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+
+        return await work(scope.ServiceProvider.GetRequiredService<MakeUpSettlement>());
+    }
+
     private async Task SettleDueAsync(CancellationToken stoppingToken)
     {
         var batchSize = options.Value.BatchSize;
+        int settled;
+        do
+        {
+            using var scope = scopeFactory.CreateScope();
+            var settlement = scope.ServiceProvider.GetRequiredService<EnrollmentSettlement>();
 
+            settled = await settlement.SettleDueAsync(batchSize, stoppingToken);
+        }
+        while (settled == batchSize);
+    }
+
+    private async Task AttemptAsync(string step, Func<CancellationToken, Task> work, CancellationToken stoppingToken)
+    {
         try
         {
-            int settled;
-            do
-            {
-                using var scope = scopeFactory.CreateScope();
-                var settlement = scope.ServiceProvider.GetRequiredService<EnrollmentSettlement>();
-
-                settled = await settlement.SettleDueAsync(batchSize, stoppingToken);
-            }
-            while (settled == batchSize);
+            await work(stoppingToken);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
@@ -87,7 +123,7 @@ public sealed class EnrollmentSettlementWorker(
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Settling the closed enrollments failed; the next poll retries.");
+            logger.LogError(exception, "{Step} failed; the next poll retries.", step);
         }
     }
 }

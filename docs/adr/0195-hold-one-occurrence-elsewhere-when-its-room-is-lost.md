@@ -1,6 +1,6 @@
 # 0195 — Hold one occurrence elsewhere when its room is lost
 
-- **Status:** Accepted — amended by [0205](0205-close-a-room-without-moving-the-classes-already-booked-in-it.md): a class is held elsewhere only in a room that is open
+- **Status:** Accepted — amended by [0205](0205-close-a-room-without-moving-the-classes-already-booked-in-it.md): a class is held elsewhere only in a room that is open; amended by [0211](0211-hold-a-place-for-a-make-up-class-from-its-proposal.md): until enrollment is settled, the new room must also leave the minimum within reach beside the guests
 - **Amends:** [0138](0138-give-each-participant-the-way-in-from-their-own-seat.md), [0141](0141-give-only-the-room-a-capacity.md), [0142](0142-let-a-participant-change-seat-for-one-occurrence.md)
 - **Date:** 2026-12-22
 

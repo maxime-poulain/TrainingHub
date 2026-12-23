@@ -53,7 +53,8 @@ public static class MakeUpMappings
             ConfirmBy = request.ConfirmBy,
             Class = request.Class is null ? null : ToHttp(request.Class),
             Reopened = request.Reopened,
-            Seat = request.Seat
+            Seat = request.Seat,
+            ProposalsLeft = request.ProposalsLeft
         })];
     }
 
@@ -72,6 +73,7 @@ public static class MakeUpMappings
             Class = makeUp.Class is null ? null : ToHttp(makeUp.Class),
             Reopened = makeUp.Reopened,
             Seat = makeUp.Seat,
+            ProposalsLeft = makeUp.ProposalsLeft,
             Access = makeUp.Access?.ToHttp(),
             Attended = makeUp.Attended,
             CanCancel = makeUp.CanCancel

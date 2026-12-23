@@ -4,12 +4,13 @@
 @inject IStringLocalizer<MakeUpResources> L
 
 @* The class another session gives, read the same way by the participant and by the trainer. A class
-   that awaits a new date, or that can no longer serve, is no appointment: its slot is struck
-   through and never drawn as a ticket (ADR 0186, ADR 0200). *@
+   that awaits a new date, or that can no longer serve, is no appointment: its slot is never drawn
+   as a ticket (ADR 0186, ADR 0200). It is not struck through either, because its participant may
+   attend that class since they enrolled in its session (ADR 0211). *@
 <div class="th-make-up-class">
     @if (Lost)
     {
-        <MudText Typo="Typo.body2" Class="th-reschedule-previous th-make-up-lost">
+        <MudText Typo="Typo.body2" Class="th-make-up-aside th-make-up-lost">
             @L["ClassLost", SessionTimes.Day(Class.StartsAt), SessionTimes.Time(Class.StartsAt)]
         </MudText>
     }

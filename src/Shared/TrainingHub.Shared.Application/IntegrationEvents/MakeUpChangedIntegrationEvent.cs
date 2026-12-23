@@ -17,6 +17,10 @@ namespace TrainingHub.Shared.Application.IntegrationEvents;
 /// <param name="HostStart">When the class named, or lost, by this step starts.</param>
 /// <param name="ConfirmBy">When the proposal expires, for a proposal.</param>
 /// <param name="ClosesAt">The last start a make-up class may have.</param>
+/// <param name="Seat">
+/// The kind of seat held in that class, <c>Onsite</c> or <c>Remote</c>, or <see langword="null"/> when none is. A fact
+/// stored before it was told has none either.
+/// </param>
 public sealed record MakeUpChangedIntegrationEvent(
     Guid MakeUpId,
     Guid EnrollmentId,
@@ -27,4 +31,5 @@ public sealed record MakeUpChangedIntegrationEvent(
     DateTimeOffset MissedStart,
     DateTimeOffset? HostStart,
     DateTimeOffset? ConfirmBy,
-    DateTimeOffset ClosesAt) : IntegrationEvent;
+    DateTimeOffset ClosesAt,
+    string? Seat = null) : IntegrationEvent;

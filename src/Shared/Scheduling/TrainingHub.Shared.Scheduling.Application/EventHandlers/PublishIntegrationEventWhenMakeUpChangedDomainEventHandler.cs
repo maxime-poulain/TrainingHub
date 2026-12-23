@@ -48,7 +48,8 @@ public sealed class PublishIntegrationEventWhenMakeUpChangedDomainEventHandler(
                 notification.Dates.MissedStart,
                 notification.Host?.StartsAt,
                 notification.Dates.ConfirmBy,
-                notification.Dates.ClosesAt),
+                notification.Dates.ClosesAt,
+                notification.Seat?.Name),
             cancellationToken);
     }
 }

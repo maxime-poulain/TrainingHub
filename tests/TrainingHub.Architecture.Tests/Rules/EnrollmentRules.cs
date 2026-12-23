@@ -28,7 +28,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// <summary>
 /// What keeps a session's seats and its enrollments telling the same story, and who hears of them
 /// (ADR 0127, ADR 0135, ADR 0136, ADR 0141, ADR 0142, ADR 0143, ADR 0172, ADR 0200,
-/// ADR 0207, ADR 0209, ADR 0210).
+/// ADR 0207, ADR 0209, ADR 0210, ADR 0211).
 /// </summary>
 /// <remarks>
 /// Two aggregates hold one fact between them: the session counts the seats taken, each enrollment
@@ -39,6 +39,9 @@ public sealed class EnrollmentRules
 {
     private const string MakeUpDecision =
         "a participant marked absent catches up in one class of another session of the same training, as a guest who holds a place on that date alone, and the absence stays recorded";
+
+    private const string HeldPlaceDecision =
+        "a make-up proposal holds one place on that date for three days, counted by the host occurrence like a guest's, and a missed class gives three such proposals at most";
 
     /// <summary>
     /// No code takes or gives back a seat except the enrollment's domain service.
@@ -186,21 +189,68 @@ public sealed class EnrollmentRules
     /// No code gives a participant of another session a place except the enrollments' domain service.
     /// </summary>
     /// <remarks>
-    /// The booking and the place are two sides of one step, on two aggregates. A place taken without a
-    /// booking is held for nobody, and a booking without its place promises a seat the room may not have.
+    /// The make-up and the place are two sides of one step, on two aggregates, from the proposal on. A place
+    /// taken without a proposal is held for nobody, one given back on a single side is given back twice or
+    /// never, and a booking without its place promises a seat the room may not have.
     /// </remarks>
     [Fact]
     [ArchitectureRule("0200", MakeUpDecision)]
+    [ArchitectureRule("0211", HeldPlaceDecision)]
     public void NoCode_SeatsAGuestExceptTheEnrollmentsDomainService()
         => CallsFromOutsideTheDomainService(
                 (nameof(TrainingSession), "SeatAGuest"),
+                (nameof(TrainingSession), "MoveAGuest"),
+                (nameof(TrainingSession), "ReleaseAGuest"),
+                (nameof(TrainingSession), "SeatInPlaceOfTheirHolds"),
                 (nameof(MakeUp), "Propose"),
+                (nameof(MakeUp), "Lapse"),
                 (nameof(MakeUp), "Book"),
-                (nameof(MakeUp), "Move"))
+                (nameof(MakeUp), "Move"),
+                (nameof(MakeUp), "GiveWayToTheirEnrollment"))
             .Select(call =>
-                $"{call.Caller} calls {call.Called}. The booking and the place it holds are one step; go through " +
+                $"{call.Caller} calls {call.Called}. The make-up and the place held for it are one step; go through " +
                 $"{nameof(EnrollmentDomainService)}")
             .ShouldHold();
+
+    /// <summary>
+    /// A proposal, holds one place for three days, and the third one is the last.
+    /// </summary>
+    /// <remarks>
+    /// Asked of the compiled domain in a room of ten: the place is counted from the proposal, given back
+    /// when nobody answered, and refused while it would put a minimum of ten out of reach. A proposal that
+    /// held nothing again would compile, and would let the room fill up while the participant answers.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0211", HeldPlaceDecision)]
+    public async Task AProposal_HoldsOnePlaceForThreeDays_AndTheThirdIsTheLast()
+    {
+        var (session, enrollment, sheet) = AMissedClass(reported: true);
+        var host = AHostOfTen(session, minimum: 9);
+        var day = host.Occurrences.Single();
+        List<MakeUp> earlier = [];
+        for (var proposal = 1; proposal <= 3; proposal++)
+        {
+            var asked = sheet.Schedule.EndsAt.AddMinutes(proposal);
+            var makeUp = (await RequestMakeUpAsync(session, enrollment, sheet, earlier, asked)).ShouldBeSuccess();
+            earlier.Add(makeUp);
+            (await ProposeAsync(host, makeUp, enrollment, asked)).ShouldBeSuccess();
+
+            makeUp.ConfirmBy.Should().Be(asked.AddDays(3), "the participant has three days to answer (ADR 0211)");
+            day.Occupancy.Onsite.Should().Be(1, "the place is held from the proposal on (ADR 0211)");
+            (proposal == 3
+                ? EnrollmentDomainService.LapseMakeUp(host, makeUp, asked.AddDays(3))
+                : EnrollmentDomainService.CancelMakeUp(host, makeUp, asked)).ShouldBeSuccess();
+            day.Occupancy.Onsite.Should().Be(0, "a place declined or left without an answer is given back (ADR 0211)");
+        }
+
+        (await RequestMakeUpAsync(session, enrollment, sheet, earlier, sheet.Schedule.EndsAt.AddDays(4)))
+            .ShouldContainError(MakeUpErrorCodes.NoProposalLeft);
+
+        var (other, absent, otherSheet) = AMissedClass(reported: true);
+        var request = (await RequestMakeUpAsync(other, absent, otherSheet, [], otherSheet.Schedule.EndsAt)).ShouldBeSuccess();
+        (await ProposeAsync(AHostOfTen(other, minimum: 10), request, absent, otherSheet.Schedule.EndsAt))
+            .ShouldContainError(TrainingSessionErrorCodes.GuestsLeaveTooFewSeats);
+    }
 
     /// <summary>
     /// A make-up names the enrollment marked absent, and never the account behind it.
@@ -268,6 +318,22 @@ public sealed class EnrollmentRules
 
     private static Task<Result<MakeUp>> RequestMakeUpAsync(bool reported)
     {
+        var (session, enrollment, sheet) = AMissedClass(reported);
+
+        return RequestMakeUpAsync(session, enrollment, sheet, [], sheet.Schedule.EndsAt);
+    }
+
+    private static Task<Result<MakeUp>> RequestMakeUpAsync(
+        TrainingSession session, Enrollment enrollment, AttendanceSheet sheet, IReadOnlyCollection<MakeUp> earlier, DateTimeOffset now)
+        => EnrollmentDomainService.RequestMakeUpAsync(
+            MakeUpId.Generate(), session, enrollment, sheet, earlier, [], null, new EnrollmentQuestions(), now);
+
+    private static Task<Result> ProposeAsync(TrainingSession host, MakeUp makeUp, Enrollment enrollment, DateTimeOffset now)
+        => EnrollmentDomainService.ProposeMakeUpAsync(
+            host, host.Occurrences.Single().Id, makeUp, enrollment, host.TrainerId, new EnrollmentQuestions(), now);
+
+    private static (TrainingSession Session, Enrollment Enrollment, AttendanceSheet Sheet) AMissedClass(bool reported)
+    {
         var (session, _) = Sessions.PublishedWeekly();
         var enrollment = PublishedSessions.Enroll(session, UserId.Generate());
         var missed = session.Occurrences.MinBy(day => day.Schedule.StartsAt)!;
@@ -280,8 +346,17 @@ public sealed class EnrollmentRules
         sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, UserId.Generate(), missed.Schedule.StartsAt).ShouldBeSuccess();
         sheet.Close(missed.Schedule.EndsAt).ShouldBeSuccess();
 
-        return EnrollmentDomainService.RequestMakeUpAsync(MakeUpId.Generate(), session, enrollment, sheet, [], [], null,
-            new EnrollmentQuestions(), missed.Schedule.EndsAt);
+        return (session, enrollment, sheet);
+    }
+
+    // Another session of the same training, in a room of ten alone, with nobody enrolled.
+    private static TrainingSession AHostOfTen(TrainingSession session, int minimum)
+    {
+        var (host, calendar) = Sessions.ReadyDraft(Deliveries.Onsite(10), session.TrainingId, Moments.ScheduleIn(days: 40));
+        host.ChangeMinimumParticipants(MinimumParticipants.Create(minimum).ShouldBeSuccess()).ShouldBeSuccess();
+        host.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
+
+        return host;
     }
 
     // Who calls one of the named behaviors without being the enrollments' domain service, read off

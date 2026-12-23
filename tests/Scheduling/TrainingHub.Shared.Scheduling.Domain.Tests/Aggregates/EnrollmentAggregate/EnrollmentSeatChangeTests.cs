@@ -275,7 +275,7 @@ public sealed class EnrollmentSeatChangeTests
         var result = EnrollmentDomainService.ChangeSeat(session, enrollment, firstDay.Id, DeliveryChoice.Remote, Moments.Now);
 
         result.ShouldContainError(EnrollmentErrorCodes.NotActive);
-        firstDay.Occupancy.Should().Be(SeatOccupancy.Empty);
+        firstDay.Occupancy.Should().Be(OccurrenceOccupancy.Empty);
     }
 
     /// <summary>
@@ -496,6 +496,8 @@ public sealed class EnrollmentSeatChangeTests
     }
 
     private static (int Onsite, int Remote) Seats(int onsite, int remote) => (onsite, remote);
+
+    private static (int Onsite, int Remote) Counted(OccurrenceOccupancy occupancy) => (occupancy.Onsite, occupancy.Remote);
 
     private static (int Onsite, int Remote) Counted(SeatOccupancy occupancy) => (occupancy.Onsite, occupancy.Remote);
 

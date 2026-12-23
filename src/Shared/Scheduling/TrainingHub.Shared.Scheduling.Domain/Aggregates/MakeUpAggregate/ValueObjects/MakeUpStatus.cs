@@ -8,7 +8,7 @@ public sealed class MakeUpStatus : ValueObject
     /// <summary>The participant asked, and the trainer has to designate a class.</summary>
     public static readonly MakeUpStatus Requested = new("Requested");
 
-    /// <summary>The trainer designated a class, and the participant has to confirm it. No place is held.</summary>
+    /// <summary>The trainer designated a class, whose place is held until the participant answers (ADR 0211).</summary>
     public static readonly MakeUpStatus Proposed = new("Proposed");
 
     /// <summary>The participant holds a place for that one class.</summary>
@@ -20,7 +20,7 @@ public sealed class MakeUpStatus : ValueObject
     /// <summary>The participant gave the request or the place up.</summary>
     public static readonly MakeUpStatus Canceled = new("Canceled");
 
-    /// <summary>The absence was corrected, the enrollment ended or the ninety days passed.</summary>
+    /// <summary>The absence was corrected, the enrollment ended, the ninety days passed or the three proposals were used.</summary>
     public static readonly MakeUpStatus Closed = new("Closed");
 
     /// <summary>The class was given without the participant, who asked again.</summary>
@@ -53,6 +53,12 @@ public sealed class MakeUpStatus : ValueObject
 
         return now < closesAt ? Requested : Closed;
     }
+
+    /// <summary>Whether nobody answered a proposal in time. Its place is given back by whoever finds it first (ADR 0211).</summary>
+    /// <param name="confirmBy">When the proposal expires, that instant excluded.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns><see langword="true"/> while the lapsed place has not been given back.</returns>
+    public bool HasLapsed(DateTimeOffset? confirmBy, DateTimeOffset now) => this == Proposed && now >= confirmBy;
 
     /// <summary>Finds a status by its stored name.</summary>
     /// <param name="name">The name.</param>

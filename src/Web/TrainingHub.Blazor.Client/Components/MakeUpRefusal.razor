@@ -1,0 +1,25 @@
+@* Why a make-up answer was refused, read beside the buttons that sent it. It stands outside the part of
+   the dialog that scrolls, so a long list of classes never hides it, and it is announced as it appears. *@
+@if (Errors.Count > 0)
+{
+    <div role="alert" class="th-make-up-refusal">
+        @foreach (var error in Errors)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="th-make-up-error">@error</MudAlert>
+        }
+        @if (Hint is not null)
+        {
+            <MudText Typo="Typo.body2" Class="th-make-up-stale">@Hint</MudText>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>The reasons, in the reader's language. Nothing is drawn without one.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> Errors { get; set; } = [];
+
+    /// <summary>What to do once nothing is left to answer there, or null while the choice can still change.</summary>
+    [Parameter]
+    public string? Hint { get; set; }
+}

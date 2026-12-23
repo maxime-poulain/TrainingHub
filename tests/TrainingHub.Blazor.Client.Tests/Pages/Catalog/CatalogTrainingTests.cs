@@ -39,6 +39,7 @@ public sealed class CatalogTrainingTests : ComponentTest
             .Setup(client => client.GetOfferedSessionsByTrainingAsync(It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()))
             .ReturnsAsync(new PagedHttpResponseOfOfferedSessionHttpResponse());
         Services.AddSingleton(sessions.Object);
+        Services.AddSingleton(new Mock<IEnrollmentClient>().Object);
         AddAuthorization();
     }
 

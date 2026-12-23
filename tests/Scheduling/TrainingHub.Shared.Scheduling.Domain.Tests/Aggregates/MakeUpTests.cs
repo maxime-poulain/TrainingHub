@@ -23,7 +23,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates;
 /// ENR-74 to ENR-84. A participant catches up on one class they missed, in one class of another session
 /// of the same training (ADR 0200).
 /// </summary>
-public sealed class MakeUpTests
+public sealed partial class MakeUpTests
 {
     private readonly TrainingSession _session;
     private readonly Enrollment _enrollment;
@@ -57,7 +57,7 @@ public sealed class MakeUpTests
         makeUp.Host.Should().Be(HostClass.Create(host.Session.Id, Day(host).Id, Day(host).Schedule.StartsAt).ShouldBeSuccess());
         makeUp.ClosesAt.Should().Be(_missed.Schedule.StartsAt.AddDays(90));
         Step(makeUp).Should().Be(MakeUpStep.Requested);
-        Day(host).Occupancy.Should().Be(SeatOccupancy.Empty);
+        Day(host).Occupancy.Should().Be(OccurrenceOccupancy.Empty);
         (await RequestAsync(earlier: [makeUp])).ShouldContainError(MakeUpErrorCodes.AlreadyOpen);
     }
 
@@ -194,12 +194,12 @@ public sealed class MakeUpTests
         makeUp.DomainEvents.Should().BeEmpty();
     }
 
-    /// <summary>The participant has twenty-four hours, and never past the start of the class.</summary>
+    /// <summary>The participant has three days, and never past the start of the class.</summary>
     [Theory]
-    [InlineData(48, 24)]
-    [InlineData(24, 24)]
+    [InlineData(120, 72)]
+    [InlineData(48, 48)]
     [InlineData(5, 5)]
-    public async Task Proposal_GivesADayToConfirm_AndNeverPastTheStart(int hoursBeforeStart, int hoursToConfirm)
+    public async Task Proposal_HoldsThePlaceForThreeDays_AndNeverPastTheStart(int hoursBeforeStart, int hoursToConfirm)
     {
         var makeUp = (await RequestAsync()).ShouldBeSuccess();
         var host = Host(_asked.AddHours(hoursBeforeStart));
@@ -209,9 +209,10 @@ public sealed class MakeUpTests
         makeUp.Status.Should().Be(MakeUpStatus.Proposed);
         makeUp.ConfirmBy.Should().Be(_asked.AddHours(hoursToConfirm));
         Step(makeUp).Should().Be(MakeUpStep.Proposed);
-        Day(host).Occupancy.Should().Be(SeatOccupancy.Empty, "a proposal holds no place");
+        Day(host).Occupancy.Onsite.Should().Be(1, "the place is held until the participant answers");
         (await ProposeAsync(host, makeUp)).ShouldContainError(MakeUpErrorCodes.Changed);
-        EnrollmentDomainService.RefuseMakeUp(makeUp, _asked).ShouldContainError(MakeUpErrorCodes.Changed);
+        EnrollmentDomainService.RefuseMakeUp(host.Session, makeUp, _asked).ShouldContainError(MakeUpErrorCodes.Changed);
+        Day(host).Occupancy.Onsite.Should().Be(1);
     }
 
     /// <summary>The place is taken for that date only, and the host session counts nobody more.</summary>
@@ -245,16 +246,17 @@ public sealed class MakeUpTests
     {
         var host = Host();
         var makeUp = await ProposedAsync(host);
-        var now = _asked.AddHours(24).AddTicks(ticks);
+        var now = _asked.AddDays(3).AddTicks(ticks);
 
         ExpectOrRefuse(await ConfirmAsync(host, makeUp, now: now), accepted, MakeUpErrorCodes.ProposalExpired);
 
         makeUp.Status.At(makeUp.ConfirmBy, makeUp.ClosesAt, now).Should().Be(accepted ? MakeUpStatus.Booked : MakeUpStatus.Requested);
-        Day(host).Occupancy.Total.Should().Be(accepted ? 1 : 0);
+        Day(host).Occupancy.Total.Should().Be(1);
         if (!accepted)
         {
-            EnrollmentDomainService.RefuseMakeUp(makeUp, now).ShouldBeSuccess();
+            EnrollmentDomainService.RefuseMakeUp(host.Session, makeUp, now).ShouldBeSuccess();
             Step(makeUp).Should().Be(MakeUpStep.Refused);
+            Day(host).Occupancy.Should().Be(OccurrenceOccupancy.Empty, "the answer of the trainer gives the lapsed place back");
         }
     }
 
@@ -270,7 +272,7 @@ public sealed class MakeUpTests
             DeliveryChoice.Onsite, [], null, new EnrollmentQuestions(), _asked)).ShouldContainError(MakeUpErrorCodes.Changed);
 
         makeUp.Status.Should().Be(MakeUpStatus.Proposed);
-        Day(host).Occupancy.Should().Be(SeatOccupancy.Empty);
+        Day(host).Occupancy.Total.Should().Be(1, "a refused confirmation keeps the place held");
     }
 
     /// <summary>An overlap refuses the class, and a short trip asks to be accepted first.</summary>
@@ -286,7 +288,7 @@ public sealed class MakeUpTests
         (await ConfirmAsync(host, makeUp, appointments: [overlapping])).ShouldBeFailure();
         var warning = (await ConfirmAsync(host, makeUp, appointments: [justBefore])).ShouldBeFailure().Single();
         warning.ErrorCode.Should().Be(TrainingSessionErrorCodes.TravelWarning);
-        Day(host).Occupancy.Should().Be(SeatOccupancy.Empty);
+        makeUp.Status.Should().Be(MakeUpStatus.Proposed);
 
         TravelAcknowledgment.TryFrom(warning.Acknowledgment, out var accepted).Should().BeTrue();
         (await ConfirmAsync(host, makeUp, appointments: [justBefore], acknowledgment: accepted)).ShouldBeSuccess();
@@ -294,7 +296,7 @@ public sealed class MakeUpTests
 
     /// <summary>A seat reserved for the waiting list is not free, and one given up by a guest is.</summary>
     [Fact]
-    public async Task Confirmation_NeverTakesAPlaceReservedForTheWaitingList()
+    public async Task Proposal_NeverTakesAPlaceReservedForTheWaitingList()
     {
         var host = Host(delivery: Deliveries.Onsite(seats: 2));
         Enroll(host.Session, UserId.Generate());
@@ -306,33 +308,34 @@ public sealed class MakeUpTests
         host.Session.WaitingEntries.Single().ExpiresAt.Should().NotBeNull("the freed seat is offered to the first in line");
         var makeUp = (await RequestAsync()).ShouldBeSuccess();
 
-        (await ProposeAsync(host, makeUp)).ShouldBeFailure();
+        (await ProposeAsync(host, makeUp)).ShouldContainError(TrainingSessionErrorCodes.SeatsExhausted);
 
         makeUp.Status.Should().Be(MakeUpStatus.Requested);
         Day(host).Occupancy.Total.Should().Be(1);
     }
 
-    /// <summary>A place taken since the proposal refuses the confirmation, and remote seats never run out.</summary>
+    /// <summary>The place held is kept against whoever comes next, and moving to a remote seat frees it.</summary>
     [Fact]
-    public async Task Confirmation_OnceTheRoomIsFull_IsRefusedOnsiteAndAcceptedRemotely()
+    public async Task Confirmation_KeepsThePlaceHeld_OrLeavesItForARemoteSeat()
     {
         var host = Host(delivery: Deliveries.Hybrid(onsiteSeats: 1));
         var makeUp = await ProposedAsync(host);
-        Enroll(host.Session, UserId.Generate());
-
-        (await ConfirmAsync(host, makeUp)).ShouldBeFailure();
-        makeUp.Status.Should().Be(MakeUpStatus.Proposed);
-        Day(host).Occupancy.Total.Should().Be(1);
+        (await EnrollmentDomainService.EnrollAsync(host.Session, EnrollmentId.Generate(), UserId.Generate(), null, DeliveryChoice.Onsite,
+            new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now)).ShouldContainError(TrainingSessionErrorCodes.SeatsExhausted);
 
         (await ConfirmAsync(host, makeUp, seat: DeliveryChoice.Remote)).ShouldBeSuccess();
-        Day(host).Occupancy.Remote.Should().Be(1);
+
+        makeUp.Seat.Should().Be(DeliveryChoice.Remote);
+        (Day(host).Occupancy.Onsite, Day(host).Occupancy.OnsiteGuests, Day(host).Occupancy.Remote).Should().Be((0, 0, 1));
+        Enroll(host.Session, UserId.Generate());
     }
 
     /// <summary>A guest holds the last place on that date against a new enrollment and another guest.</summary>
     [Fact]
     public async Task Booking_OfTheLastPlace_RefusesTheNextEnrollment()
     {
-        var host = Host(delivery: Deliveries.Onsite(seats: 2));
+        var host = Host(delivery: Deliveries.Onsite(seats: 3));
+        Enroll(host.Session, UserId.Generate());
         Enroll(host.Session, UserId.Generate());
         var makeUp = await ProposedAsync(host);
         (await ConfirmAsync(host, makeUp)).ShouldBeSuccess();
@@ -375,16 +378,20 @@ public sealed class MakeUpTests
         EnrollmentDomainService.CancelMakeUp(null, request, _asked).ShouldBeSuccess();
         request.DomainEvents.Should().BeEmpty();
 
-        var proposal = await ProposedAsync(Host());
-        EnrollmentDomainService.CancelMakeUp(null, proposal, _asked).ShouldBeSuccess();
+        var host = Host();
+        var proposal = await ProposedAsync(host);
+        EnrollmentDomainService.CancelMakeUp(host.Session, proposal, _asked).ShouldBeSuccess();
         Step(proposal).Should().Be(MakeUpStep.Canceled);
 
-        EnrollmentDomainService.RefuseMakeUp((await RequestAsync()).ShouldBeSuccess(), _asked).ShouldBeSuccess();
+        EnrollmentDomainService.RefuseMakeUp(null, (await RequestAsync()).ShouldBeSuccess(), _asked).ShouldBeSuccess();
         EnrollmentDomainService.CloseMakeUp(null, proposal, _asked).ShouldBeSuccess();
         proposal.Status.Should().Be(MakeUpStatus.Canceled);
     }
 
-    /// <summary>A moved class gives the place back and asks again, and one moved too far goes back to the trainer.</summary>
+    /// <summary>
+    /// ENR-83. A moved class keeps the place and asks again for three days, and one moved too far gives it back and goes
+    /// back to the trainer.
+    /// </summary>
     [Theory]
     [InlineData(20, true)]
     [InlineData(100, false)]
@@ -399,11 +406,12 @@ public sealed class MakeUpTests
 
         EnrollmentDomainService.MoveMakeUp(host.Session, makeUp, _asked).ShouldBeSuccess();
 
-        Day(host).Occupancy.Total.Should().Be(0);
-        makeUp.Seat.Should().BeNull();
+        Day(host).Occupancy.Total.Should().Be(withinTheWindow ? 1 : 0);
+        makeUp.Seat.Should().Be(withinTheWindow ? DeliveryChoice.Onsite : null);
+        makeUp.BookedAt.Should().BeNull();
         makeUp.PlaceLostAt.Should().Be(_asked);
         makeUp.Status.Should().Be(withinTheWindow ? MakeUpStatus.Proposed : MakeUpStatus.Requested);
-        makeUp.ConfirmBy.Should().Be(withinTheWindow ? _asked.AddHours(24) : null);
+        makeUp.ConfirmBy.Should().Be(withinTheWindow ? _asked.AddDays(3) : null);
         Step(makeUp).Should().Be(withinTheWindow ? MakeUpStep.Moved : MakeUpStep.Reopened);
         if (withinTheWindow)
         {
@@ -414,24 +422,23 @@ public sealed class MakeUpTests
     }
 
     /// <summary>
-    /// Only a proposal nobody confirmed leaves its deadline on an open request. A lost class clears it, before or
-    /// after that instant.
+    /// Only a proposal nobody confirmed leaves its deadline on an open request. A class lost before that instant
+    /// clears it.
     /// </summary>
     [Theory]
-    [InlineData(false, 1)]
-    [InlineData(false, 24)]
-    [InlineData(true, 1)]
-    public async Task ReopenedRequest_KeepsNoDeadline(bool booked, int hoursLater)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReopenedRequest_KeepsNoDeadline(bool booked)
     {
         var host = Host();
         var makeUp = booked ? await BookedAsync(host) : await ProposedAsync(host);
-        var now = _asked.AddHours(hoursLater);
+        var now = _asked.AddHours(1);
 
-        EnrollmentDomainService.ReopenMakeUp(makeUp, now).ShouldBeSuccess();
+        EnrollmentDomainService.ReopenMakeUp(host.Session, makeUp, now).ShouldBeSuccess();
 
         makeUp.Status.At(makeUp.ConfirmBy, makeUp.ClosesAt, now).Should().Be(MakeUpStatus.Requested);
         makeUp.ReopenedAt.Should().Be(now);
-        makeUp.PlaceLostAt.Should().Be(booked ? now : null, "a proposal never gave a place to lose");
+        makeUp.PlaceLostAt.Should().Be(booked ? now : null, "nobody had confirmed a place to lose");
         makeUp.ConfirmBy.Should().BeNull();
     }
 
@@ -443,7 +450,7 @@ public sealed class MakeUpTests
     {
         var host = Host();
         var makeUp = await ProposedAsync(host);
-        var now = _asked.AddHours(24);
+        var now = _asked.AddDays(3);
         var newStart = Day(host).Schedule.StartsAt.AddDays(daysLater);
         TrainingSessionPlanningDomainService.RescheduleOccurrence(host.Session, host.Calendar, Day(host).Id,
             OccurrenceSchedule.Create(newStart, newStart.AddHours(3)).ShouldBeSuccess(), RescheduleReason.Planned, UserId.Generate(), now)
@@ -454,6 +461,7 @@ public sealed class MakeUpTests
         makeUp.Status.At(makeUp.ConfirmBy, makeUp.ClosesAt, now).Should().Be(MakeUpStatus.Requested);
         makeUp.ConfirmBy.Should().Be(now);
         makeUp.ReopenedAt.Should().BeNull();
+        Day(host).Occupancy.Should().Be(OccurrenceOccupancy.Empty);
     }
 
     /// <summary>A lost class sends the request back to the trainer, who designates another one.</summary>
@@ -463,7 +471,7 @@ public sealed class MakeUpTests
         var host = Host();
         var makeUp = await BookedAsync(host);
 
-        EnrollmentDomainService.ReopenMakeUp(makeUp, _asked).ShouldBeSuccess();
+        EnrollmentDomainService.ReopenMakeUp(host.Session, makeUp, _asked).ShouldBeSuccess();
 
         makeUp.Status.Should().Be(MakeUpStatus.Requested);
         makeUp.ReopenedAt.Should().Be(_asked);
@@ -490,6 +498,29 @@ public sealed class MakeUpTests
         makeUp.Status.Should().Be(started ? MakeUpStatus.Booked : MakeUpStatus.Closed);
         Day(host).Occupancy.Total.Should().Be(started ? 1 : 0);
         makeUp.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>ENR-78, ATT-34. A place held is no appointment: whoever had not confirmed when the class starts is not on its sheet.</summary>
+    [Fact]
+    public async Task HostSheet_NamesOnlyTheGuestsWhoConfirmed()
+    {
+        var host = Host();
+        var confirmed = await BookedAsync(host);
+        var hesitant = Enroll(_session, UserId.Generate());
+        hesitant.ChangeAbsence(_session, _missed.Id, hesitant.Participant, false, Moments.Now).ShouldBeSuccess();
+        var sheet = AttendanceSheet.Open(_session, _missed.Id, [hesitant], _missed.Schedule.StartsAt).ShouldBeSuccess();
+        sheet.RecordMark(hesitant.Id, AttendanceMark.Absent, UserId.Generate(), _missed.Schedule.StartsAt).ShouldBeSuccess();
+        sheet.Close(_missed.Schedule.EndsAt).ShouldBeSuccess();
+        var unanswered = (await EnrollmentDomainService.RequestMakeUpAsync(MakeUpId.Generate(), _session, hesitant, sheet, [], [], null,
+            new EnrollmentQuestions(), _asked)).ShouldBeSuccess();
+        (await EnrollmentDomainService.ProposeMakeUpAsync(host.Session, Day(host).Id, unanswered, hesitant, host.Session.TrainerId,
+            new EnrollmentQuestions(), _asked)).ShouldBeSuccess();
+        Day(host).Occupancy.OnsiteGuests.Should().Be(2);
+
+        var opened = AttendanceSheet.Open(host.Session, Day(host).Id, [], Day(host).Schedule.StartsAt, [confirmed, unanswered]).ShouldBeSuccess();
+
+        opened.Entries.Should().ContainSingle().Which.EnrollmentId.Should().Be(_enrollment.Id);
+        unanswered.Status.Should().Be(MakeUpStatus.Proposed, "the settlement has not come yet");
     }
 
     /// <summary>
@@ -569,15 +600,20 @@ public sealed class MakeUpTests
             .Which.Should().Be(new EnrollmentEndedDomainEvent(_enrollment.Id));
         (await RequestAsync()).ShouldContainError(EnrollmentErrorCodes.NotActive);
         (await ConfirmAsync(host, makeUp)).ShouldContainError(EnrollmentErrorCodes.NotActive);
-        Day(host).Occupancy.Should().Be(SeatOccupancy.Empty);
+        makeUp.Status.Should().Be(MakeUpStatus.Proposed);
     }
 
-    /// <summary>A session that only hosts a guest changes its dates by a reschedule and cannot go back to a draft.</summary>
-    [Fact]
-    public async Task HostSession_KeepsItsPromisesToAGuest()
+    /// <summary>
+    /// A session that only hosts a guest changes its dates by a reschedule and cannot go back to a draft, from the
+    /// proposal on (SES-16, SES-17, LIF-05).
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task HostSession_KeepsItsPromisesToAGuest(bool confirmed)
     {
         var host = Host();
-        var makeUp = await BookedAsync(host);
+        var makeUp = confirmed ? await BookedAsync(host) : await ProposedAsync(host);
 
         TrainingSessionPlanningDomainService.RemoveOccurrence(host.Session, host.Calendar, Day(host).Id, _asked)
             .ShouldContainError(TrainingSessionErrorCodes.ScheduleFrozen);
@@ -701,9 +737,9 @@ public sealed class MakeUpTests
         => EnrollmentDomainService.RequestMakeUpAsync(MakeUpId.Generate(), _session, _enrollment, useDefaultSheet ? _sheet : sheet,
             earlier ?? [], hostSheets ?? [], wish is null ? null : (wish, wish.Occurrences.Single().Id), new EnrollmentQuestions(), now ?? _asked);
 
-    private Task<Result> ProposeAsync(PlannedSession host, MakeUp makeUp)
+    private Task<Result> ProposeAsync(PlannedSession host, MakeUp makeUp, DateTimeOffset? now = null)
         => EnrollmentDomainService.ProposeMakeUpAsync(host.Session, Day(host).Id, makeUp, _enrollment, host.Session.TrainerId,
-            new EnrollmentQuestions(), _asked);
+            new EnrollmentQuestions(), now ?? _asked);
 
     private async Task<MakeUp> ProposedAsync(PlannedSession host)
     {

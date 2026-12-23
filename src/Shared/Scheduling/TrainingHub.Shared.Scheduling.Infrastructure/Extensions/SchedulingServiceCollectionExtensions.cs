@@ -131,6 +131,9 @@ public static class SchedulingServiceCollectionExtensions
             // Whether a session's training is on offer, asked by the session and passed on to the
             // Catalog through the port no context owns (ADR 0119).
             .AddScoped<ITrainingOffer, TrainingOffer>()
+            // The places held for make-up classes nobody confirmed in time, given back by the same
+            // worker just before it settles the closed enrollments (ADR 0211).
+            .AddScoped<MakeUpSettlement>()
             // The settlement of closed enrollments: the batch a scope runs, and the worker each
             // host runs on a timer to call it (ADR 0121).
             .AddScoped<EnrollmentSettlement>()

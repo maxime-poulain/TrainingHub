@@ -100,7 +100,7 @@ public static class PublishedSessions
 
     /// <summary>
     /// A member marked absent from the first of two weekly classes, which was given, and another trainer's
-    /// session of the same training six days later (ADR 0200).
+    /// session of the same training six days later (ADR 0200), open to enrollment until the day before.
     /// </summary>
     /// <param name="store">The store.</param>
     /// <param name="member">The absent member.</param>
@@ -131,6 +131,8 @@ public static class PublishedSessions
                 host.Session, host.Calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 50), Moments.Now).ShouldBeSuccess();
         }
 
+        host.Session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now.AddDays(-7), hostClass.Schedule.StartsAt.AddDays(-1)).ShouldBeSuccess(),
+            Moments.Now).ShouldBeSuccess();
         host.Session.PublishOnOffer(host.Calendar, Moments.Now).ShouldBeSuccess();
         host.Session.ClearDomainEvents();
         session.ClearDomainEvents();
@@ -149,6 +151,80 @@ public static class PublishedSessions
 
         return new MakeUpScene(enrollment.Id.Value, session.Id.Value, missed.Id.Value, missed.Schedule, session.TrainingId.Value,
             host.Session.Id.Value, hostClass.Id.Value, hostClass.Schedule, host.Session.TrainerId);
+    }
+
+    /// <summary>A session of the same training by yet another trainer, with one class and nobody in it.</summary>
+    /// <param name="store">The store.</param>
+    /// <param name="scene">The missed class.</param>
+    /// <param name="days">How many days after <see cref="Moments.Now"/> its class starts.</param>
+    /// <param name="delivery">How it is given, in a room of ten and remotely when omitted. Its minimum is two.</param>
+    /// <param name="opensInDays">How many days after <see cref="Moments.Now"/> its enrollment opens, a week before when omitted.</param>
+    /// <returns>The missed class, with that session as its host.</returns>
+    public static async Task<MakeUpScene> AnotherHostAsync(
+        SchedulingStore store, MakeUpScene scene, int days = 50, DeliveryConfiguration? delivery = null, int opensInDays = -7)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(scene);
+        var (session, calendar) = Sessions.ReadyDraft(delivery ?? Deliveries.Hybrid(), TrainingId.Create(scene.Training), Moments.ScheduleIn(days));
+        var day = session.Occurrences.Single();
+        session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now.AddDays(opensInDays), day.Schedule.StartsAt.AddDays(-1)).ShouldBeSuccess(), Moments.Now)
+            .ShouldBeSuccess();
+        session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
+        session.ClearDomainEvents();
+
+        await using var context = store.OpenSession();
+        new TrainerCalendarRepository(context).Add(calendar);
+        new TrainingSessionRepository(context).Add(session);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+
+        return scene with { Host = session.Id.Value, HostClass = day.Id.Value, HostSchedule = day.Schedule, HostTrainer = session.TrainerId };
+    }
+
+    /// <summary>The member reports and misses the second class of their session as well.</summary>
+    /// <param name="store">The store.</param>
+    /// <param name="scene">The first class they missed.</param>
+    /// <param name="member">The absent member.</param>
+    /// <returns>The same scene, with the second class missed.</returns>
+    public static async Task<MakeUpScene> MissTheNextClassAsync(SchedulingStore store, MakeUpScene scene, UserId member)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(scene);
+        await using var context = store.OpenSession();
+        var enrollments = new EnrollmentRepository(context);
+        var session = (await new TrainingSessionRepository(context).GetByIdAsync(TrainingSessionId.Create(scene.Session)))!;
+        var enrollment = (await enrollments.GetByIdAsync(EnrollmentId.Create(scene.Enrollment)))!;
+        var next = session.Occurrences.MaxBy(day => day.Schedule.StartsAt)!;
+        enrollment.ChangeAbsence(session, next.Id, member, false, Moments.Now).ShouldBeSuccess();
+        enrollments.Update(enrollment);
+        var sheet = AttendanceSheet.Open(session, next.Id, [enrollment], next.Schedule.StartsAt).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, UserId.Generate(), next.Schedule.StartsAt).ShouldBeSuccess();
+        sheet.Close(next.Schedule.EndsAt).ShouldBeSuccess();
+        new AttendanceSheetRepository(context).Add(sheet);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+
+        return scene with { Missed = next.Id.Value, MissedSchedule = next.Schedule };
+    }
+
+    /// <summary>
+    /// The proposal made before places were held (ADR 0211), so that nothing kept its session, which went back to a
+    /// draft and was discarded.
+    /// </summary>
+    /// <param name="store">The store.</param>
+    /// <param name="scene">The missed class and the host session, whose class is proposed.</param>
+    public static async Task DiscardTheHostOfAnOldProposalAsync(SchedulingStore store, MakeUpScene scene)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(scene);
+        await store.ExecuteAsync($"UPDATE [MakeUp] SET [Seat] = NULL");
+        await store.ExecuteAsync($"UPDATE [TrainingOccurrence] SET [OnsiteSeatsTaken] = 0, [OnsiteGuestSeats] = 0 WHERE [OnsiteGuestSeats] = 1");
+        await using var context = store.OpenSession();
+        var sessions = new TrainingSessionRepository(context);
+        var host = (await sessions.GetByIdAsync(TrainingSessionId.Create(scene.Host)))!;
+        var calendar = (await new TrainerCalendarRepository(context).GetByTrainerIdAsync(scene.HostTrainer))!;
+        host.Unpublish(scene.Asked).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.Discard(host, calendar).ShouldBeSuccess();
+        sessions.Delete(host);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
     }
 
     /// <summary>
@@ -227,7 +303,7 @@ public static class PublishedSessions
             "GivenUp" => EnrollmentDomainService.CancelMakeUp(host, makeUp, scene.Asked),
             "Canceled" or "ProposedThenCanceled" => TrainingSessionPlanningDomainService.CancelOccurrence(
                     host, calendar, hostClass, Cancellations.ByTheTrainer(scene.Asked), [])
-                .Bind(() => EnrollmentDomainService.ReopenMakeUp(makeUp, scene.Asked)),
+                .Bind(() => EnrollmentDomainService.ReopenMakeUp(host, makeUp, scene.Asked)),
             _ => throw new ArgumentOutOfRangeException(nameof(step), step, "No such step.")
         }).ShouldBeSuccess();
         await context.SaveChangesAsync();

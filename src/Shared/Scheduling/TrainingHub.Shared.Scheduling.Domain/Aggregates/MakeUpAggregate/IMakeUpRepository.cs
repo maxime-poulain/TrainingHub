@@ -38,6 +38,20 @@ public interface IMakeUpRepository
     /// <returns>The make-ups.</returns>
     Task<IReadOnlyList<MakeUp>> GetByHostSessionAsync(TrainingSessionId hostSessionId, CancellationToken cancellationToken = default);
 
+    /// <summary>Finds what one session holds for a participant until they answer.</summary>
+    /// <param name="participant">The absent member.</param>
+    /// <param name="hostSessionId">The session that gives the classes proposed.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The proposals, those whose time to answer is over included.</returns>
+    Task<IReadOnlyList<MakeUp>> GetProposedToAsync(
+        UserId participant, TrainingSessionId hostSessionId, CancellationToken cancellationToken = default);
+
+    /// <summary>Finds the sessions that hold a place nobody confirmed in time.</summary>
+    /// <param name="now">The present instant: a proposal due at or before it has lapsed.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The sessions, each once.</returns>
+    Task<IReadOnlyList<TrainingSessionId>> GetHostsOfLapsedProposalsAsync(DateTimeOffset now, CancellationToken cancellationToken = default);
+
     /// <summary>Stages a new make-up.</summary>
     /// <param name="makeUp">The make-up.</param>
     void Add(MakeUp makeUp);

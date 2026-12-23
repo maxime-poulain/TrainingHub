@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using TrainingHub.Blazor.Client.Components;
 using TrainingHub.Blazor.Client.Components.Sessions;
@@ -11,6 +12,7 @@ namespace TrainingHub.Blazor.Client.Infrastructure;
 /// <remarks>
 /// Each dialog sends its own request, so a refusal is read where the choice can still change. When the
 /// make-up itself moved on, the dialog has the page behind it read again and offers nothing but to close.
+/// That page is told through an <see cref="EventCallback"/>: a plain delegate would read it without drawing it.
 /// </remarks>
 internal static class MakeUps
 {
@@ -45,7 +47,7 @@ internal static class MakeUps
 
     /// <summary>Asks which class the participant would like, or none, and sends the request.</summary>
     internal static Task<bool> RequestAsync(
-        IDialogService dialogs, string title, Guid enrollmentId, Guid missedOccurrenceId, Func<Task> changed) =>
+        IDialogService dialogs, string title, Guid enrollmentId, Guid missedOccurrenceId, EventCallback changed) =>
         ShowAsync<RequestMakeUpDialog>(dialogs, title, new()
         {
             { dialog => dialog.EnrollmentId, enrollmentId },
@@ -53,9 +55,9 @@ internal static class MakeUps
             { dialog => dialog.Changed, changed }
         });
 
-    /// <summary>Shows the class proposed, asks for the seat and takes the place.</summary>
+    /// <summary>Shows the class proposed, asks for the seat and keeps the place held for it.</summary>
     internal static Task<bool> ConfirmAsync(
-        IDialogService dialogs, string title, MakeUpHttpResponse makeUp, Func<Task> changed) =>
+        IDialogService dialogs, string title, MakeUpHttpResponse makeUp, EventCallback changed) =>
         ShowAsync<ConfirmMakeUpDialog>(dialogs, title, new()
         {
             { dialog => dialog.MakeUp, makeUp },
@@ -64,7 +66,7 @@ internal static class MakeUps
 
     /// <summary>Asks which of the trainer's classes is equivalent, and proposes it.</summary>
     internal static Task<bool> ProposeAsync(
-        IDialogService dialogs, string title, MakeUpRequestHttpResponse request, Func<Task> changed) =>
+        IDialogService dialogs, string title, MakeUpRequestHttpResponse request, EventCallback changed) =>
         ShowAsync<ProposeMakeUpDialog>(dialogs, title, new()
         {
             { dialog => dialog.Request, request },
@@ -73,7 +75,7 @@ internal static class MakeUps
 
     private static async Task<bool> ShowAsync<TDialog>(
         IDialogService dialogs, string title, DialogParameters<TDialog> parameters)
-        where TDialog : Microsoft.AspNetCore.Components.ComponentBase
+        where TDialog : ComponentBase
     {
         var dialog = await dialogs.ShowAsync<TDialog>(title, parameters, Options);
         var result = await dialog.Result;

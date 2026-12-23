@@ -777,13 +777,13 @@
     <value>A make-up class is proposed to you</value>
   </data>
   <data name="MakeUpProposedBody" xml:space="preserve">
-    <value>The trainer proposes a class of another session to make up for the one you missed. No place is held until you confirm.</value>
+    <value>The trainer proposes a class of another session to make up for the one you missed. A place is held for you until you answer. Refusing it, or leaving it unanswered, uses one of the three proposals of the missed class, unless the class proposed has no date or no trainer by then.</value>
   </data>
   <data name="MakeUpMovedSubject" xml:space="preserve">
     <value>Your make-up class has a new date</value>
   </data>
   <data name="MakeUpMovedBody" xml:space="preserve">
-    <value>The class proposed to you has moved. Any place you held was given back, so confirm again if the new date suits you.</value>
+    <value>The class proposed to you has moved. A place is held for you at the new date, so confirm again if it suits you. Refusing the new date, or leaving it unanswered, uses none of your three proposals.</value>
   </data>
   <data name="MakeUpBookedSubject" xml:space="preserve">
     <value>Your make-up class is booked</value>
@@ -812,8 +812,14 @@
   <data name="MakeUpHostClass" xml:space="preserve">
     <value>Other class: {0} at {1}, Brussels time</value>
   </data>
+  <data name="MakeUpHeldSeatOnsite" xml:space="preserve">
+    <value>The place held for you is in the room.</value>
+  </data>
+  <data name="MakeUpHeldSeatRemote" xml:space="preserve">
+    <value>The place held for you is in the remote room.</value>
+  </data>
   <data name="MakeUpConfirmBy" xml:space="preserve">
-    <value>Confirm before {0} at {1}, Brussels time. After that, the trainer will have to propose it again.</value>
+    <value>Confirm before {0} at {1}, Brussels time. After that, the place is released.</value>
   </data>
   <data name="MakeUpEnrollmentLink" xml:space="preserve">
     <value>Your enrollment: {0}</value>

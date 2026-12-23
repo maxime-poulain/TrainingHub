@@ -21,7 +21,8 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 /// </para>
 /// <para>
 /// Every behavior is reached through <see cref="EnrollmentDomainService"/>, which holds the host
-/// session: its place for that date moves with the booking or not at all.
+/// session: the place it keeps for that date is taken, moved and given back with the make-up or not at
+/// all, from the proposal on (ADR 0211).
 /// </para>
 /// </remarks>
 public sealed class MakeUp : AggregateRoot<MakeUpId>
@@ -29,8 +30,8 @@ public sealed class MakeUp : AggregateRoot<MakeUpId>
     /// <summary>How long after the missed class a make-up class may still start, that instant included.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromDays(90);
 
-    /// <summary>How long a participant has to confirm a proposal, unless its class starts sooner.</summary>
-    public static readonly TimeSpan ConfirmationDelay = TimeSpan.FromHours(24);
+    /// <summary>How long a place is held for the participant to answer, unless its class starts sooner.</summary>
+    public static readonly TimeSpan ConfirmationDelay = TimeSpan.FromDays(3);
 
     /// <summary>The enrollment marked absent.</summary>
     public EnrollmentId EnrollmentId { get; private set; }
@@ -56,11 +57,20 @@ public sealed class MakeUp : AggregateRoot<MakeUpId>
     /// </summary>
     public HostClass? Host { get; private set; }
 
-    /// <summary>When the proposal expires, that instant excluded, or <see langword="null"/> outside a proposal.</summary>
+    /// <summary>
+    /// When the proposal expires, that instant excluded. An open request keeps it once nobody answered in time,
+    /// and it is <see langword="null"/> otherwise.
+    /// </summary>
     public DateTimeOffset? ConfirmBy { get; private set; }
 
-    /// <summary>The seat held for that class, or <see langword="null"/> while none is.</summary>
+    /// <summary>The seat held for that class while the participant answers or once they did, or <see langword="null"/> while none is.</summary>
     public DeliveryChoice? Seat { get; private set; }
+
+    /// <summary>What this absence has used of its three proposals, those of the earlier requests included.</summary>
+    public SpentProposals SpentProposals { get; private set; } = SpentProposals.None;
+
+    /// <summary>When the trainer last moved the class proposed, or <see langword="null"/> once the participant answered.</summary>
+    public DateTimeOffset? MovedAt { get; private set; }
 
     /// <summary>When the participant asked.</summary>
     public DateTimeOffset RequestedAt { get; private set; }
@@ -83,6 +93,10 @@ public sealed class MakeUp : AggregateRoot<MakeUpId>
     /// <summary>The last start a make-up class may have.</summary>
     public DateTimeOffset ClosesAt => MissedStart + Window;
 
+    // The participant answers a class the trainer designated. One the trainer moved since asks nothing
+    // of the three proposals (ENR-103), nor does one from before places were held.
+    private bool AnAnswerCounts => Seat is not null && MovedAt is null;
+
     private MakeUp(MakeUpId id, EnrollmentId enrollmentId, TrainingId trainingId, TrainingSessionId missedSessionId,
         TrainingOccurrenceId missedOccurrenceId) : base(id)
     {
@@ -98,26 +112,63 @@ public sealed class MakeUp : AggregateRoot<MakeUpId>
         TrainingId trainingId,
         AttendanceSheet missed,
         HostClass? wish,
+        SpentProposals spent,
         DateTimeOffset now)
     {
         var makeUp = new MakeUp(id, enrollmentId, trainingId, missed.TrainingSessionId, missed.TrainingOccurrenceId)
         {
             MissedStart = missed.Schedule.StartsAt.ToUniversalTime(),
             Host = wish,
+            SpentProposals = spent,
             RequestedAt = now.ToUniversalTime()
         };
 
         return makeUp.Announce(MakeUpStep.Requested).Match(() => Result<MakeUp>.Success(makeUp), Result<MakeUp>.Failure);
     }
 
-    internal Result Propose(HostClass host, DateTimeOffset now)
-        => EnsureItAwaitsTheTrainer(now).Bind(() =>
-        {
-            PlaceLostAt = null;
-            Designate(host, now);
+    internal bool HasLapsed(DateTimeOffset now) => Status.HasLapsed(ConfirmBy, now);
 
-            return Announce(MakeUpStep.Proposed);
-        });
+    // A class left without a date or a trainer could not be confirmed, so its silence costs nothing.
+    internal bool SilenceCounts(TrainingSession? host, DateTimeOffset now)
+        => HasLapsed(now) && AnAnswerCounts && host?.CouldWelcomeAt(Host!.TrainingOccurrenceId, ConfirmBy!.Value) == true;
+
+    /// <summary>What the absence has used once the class booked was given without the participant.</summary>
+    public SpentProposals SpentOnceMissed => SpentProposals.WithOneMore();
+
+    // A request open again has a proposal left: the third one that lapses closes it, which its trainer reads as such.
+    internal Result EnsureItAwaitsTheTrainer(DateTimeOffset now)
+        => Status == MakeUpStatus.Requested && now < ClosesAt ? Result.Success()
+            : Status == MakeUpStatus.Closed ? EnsureAProposalIsLeft(SpentProposals).Bind(AlreadyAnswered)
+            : AlreadyAnswered();
+
+    internal static Result EnsureAProposalIsLeft(SpentProposals spent)
+        => spent.Left > 0
+            ? Result.Success()
+            : Result.Failure(MakeUpErrorCodes.NoProposalLeft, "The three make-up proposals of this absence have been used.");
+
+    // The place is already taken in the host session, for as long as this proposal stands.
+    internal Result Propose(HostClass host, DeliveryChoice seat, DateTimeOffset now)
+    {
+        PlaceLostAt = null;
+        MovedAt = null;
+        Seat = seat;
+        Designate(host, now);
+
+        return Announce(MakeUpStep.Proposed);
+    }
+
+    // Nobody answered. The deadline stays, so that both sides read why the request is open again. The
+    // third proposal leaves nothing to ask for.
+    internal Result Lapse(TrainingSession? host, DateTimeOffset now)
+    {
+        SpentProposals = SpentProposals.At(this, host, now);
+        Seat = null;
+        MovedAt = null;
+        Status = SpentProposals.Left > 0 ? MakeUpStatus.Requested : MakeUpStatus.Closed;
+        EndedAt = SpentProposals.Left > 0 ? null : ConfirmBy;
+
+        return Result.Success();
+    }
 
     internal Result Refuse(DateTimeOffset now)
         => EnsureItAwaitsTheTrainer(now)
@@ -149,28 +200,29 @@ public sealed class MakeUp : AggregateRoot<MakeUpId>
         Seat = seat;
         BookedAt = now.ToUniversalTime();
         PlaceLostAt = null;
+        MovedAt = null;
         ConfirmBy = null;
 
         return Announce(MakeUpStep.Booked);
     }
 
-    internal Result Cancel(DateTimeOffset now)
+    // Whoever gives up a class that lost its date or its trainer lost it already, which costs nothing.
+    internal Result Cancel(TrainingSession? host, DateTimeOffset now)
     {
         // Nobody was asked for anything yet: the trainer simply stops reading the request.
         var wasDesignated = Status != MakeUpStatus.Requested;
+        SpentProposals = AnAnswerCounts && host?.IsReadyToBeTaught(Host!.TrainingOccurrenceId) == true
+            ? SpentProposals.WithOneMore()
+            : SpentProposals;
 
         return End(MakeUpStatus.Canceled, now).Bind(() => wasDesignated ? Announce(MakeUpStep.Canceled) : Result.Success());
     }
 
-    // The class moved. Its new start needs a new answer, unless the ninety days no longer reach it.
+    // The class moved. Its new start needs a new answer, and the place stays held for it meanwhile.
     internal Result Move(DateTimeOffset newStart, DateTimeOffset now)
     {
-        if (newStart > ClosesAt)
-        {
-            return Reopen(now);
-        }
-
-        LoseThePlace(now);
+        LoseTheBooking(now);
+        MovedAt = now.ToUniversalTime();
         Designate(Host!.MovedTo(newStart), now);
 
         return Announce(MakeUpStep.Moved);
@@ -179,23 +231,33 @@ public sealed class MakeUp : AggregateRoot<MakeUpId>
     // The class designated is lost, and stays named so that the participant reads which one it was.
     internal Result Reopen(DateTimeOffset now)
     {
-        LoseThePlace(now);
-        Status = MakeUpStatus.Requested;
-        ConfirmBy = null;
-        ReopenedAt = now.ToUniversalTime();
+        LoseTheBooking(now);
+        GoBackToTheTrainer(now);
 
         return Announce(MakeUpStep.Reopened);
     }
 
+    // The participant enrolled in the session proposed, which can no longer host them as a guest. Nothing
+    // was lost, so nobody is told by email: both sides read the open request, as after a lapse.
+    internal Result GiveWayToTheirEnrollment(DateTimeOffset now)
+    {
+        GoBackToTheTrainer(now);
+
+        return Result.Success();
+    }
+
     internal Result Close(DateTimeOffset now) => End(MakeUpStatus.Closed, now);
 
-    internal Result FindMissed(DateTimeOffset now) => End(MakeUpStatus.Missed, now);
+    // Whoever confirmed the class and did not come has used it.
+    internal Result FindMissed(DateTimeOffset now)
+    {
+        SpentProposals = SpentOnceMissed;
+
+        return End(MakeUpStatus.Missed, now);
+    }
 
     internal static Result AlreadyAnswered()
         => Result.Failure(MakeUpErrorCodes.Changed, "This request changed or was already answered. Review it again.");
-
-    private Result EnsureItAwaitsTheTrainer(DateTimeOffset now)
-        => Status.At(ConfirmBy, ClosesAt, now) == MakeUpStatus.Requested ? Result.Success() : AlreadyAnswered();
 
     private void Designate(HostClass host, DateTimeOffset now)
     {
@@ -206,10 +268,18 @@ public sealed class MakeUp : AggregateRoot<MakeUpId>
         ConfirmBy = (deadline < host.StartsAt ? deadline : host.StartsAt).ToUniversalTime();
     }
 
-    private void LoseThePlace(DateTimeOffset now)
+    private void GoBackToTheTrainer(DateTimeOffset now)
+    {
+        Seat = null;
+        MovedAt = null;
+        Status = MakeUpStatus.Requested;
+        ConfirmBy = null;
+        ReopenedAt = now.ToUniversalTime();
+    }
+
+    private void LoseTheBooking(DateTimeOffset now)
     {
         PlaceLostAt = BookedAt is null ? PlaceLostAt : now.ToUniversalTime();
-        Seat = null;
         BookedAt = null;
     }
 
@@ -217,6 +287,8 @@ public sealed class MakeUp : AggregateRoot<MakeUpId>
     {
         Status = status;
         ConfirmBy = null;
+        MovedAt = null;
+        Seat = BookedAt is null ? null : Seat;
         EndedAt = now.ToUniversalTime();
 
         return Result.Success();
@@ -227,7 +299,7 @@ public sealed class MakeUp : AggregateRoot<MakeUpId>
         => MakeUpDates.Create(MissedStart, ConfirmBy).Match(
             dates =>
             {
-                AddDomainEvent(new MakeUpChangedDomainEvent(Id, EnrollmentId, TrainingId, MissedSessionId, Host, dates, step));
+                AddDomainEvent(new MakeUpChangedDomainEvent(Id, EnrollmentId, TrainingId, MissedSessionId, Host, dates, step, Seat));
 
                 return Result.Success();
             },

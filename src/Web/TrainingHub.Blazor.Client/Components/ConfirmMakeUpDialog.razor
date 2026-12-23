@@ -7,9 +7,9 @@
 @inject IStringLocalizer<CommonResources> Common
 
 @* What the participant agrees to: one class, one seat, until a deadline. The start they read goes
-   with the answer, so a class moved since is refused (ENR-77), and a full room is read here, where
-   the other seat can still be chosen (ADR 0200). *@
-<MudDialog>
+   with the answer, so a class moved since is refused (ENR-77). The seat held for them is chosen
+   first, and only the other one can turn out to be taken (ADR 0211). *@
+<MudDialog ActionsClass="th-make-up-actions">
     <DialogContent>
         <MudStack Spacing="3">
             @if (MakeUp.Class is { } proposed)
@@ -33,24 +33,21 @@
                 </MudAlert>
             }
             <ul class="pl-4 th-make-up-notes">
-                @if (_seats.Contains(MakeUps.Onsite))
+                @if (MakeUp.Seat is not null)
                 {
-                    <li>@L["NotePlaceChecked"]</li>
+                    <li>@L["NotePlaceHeld"]</li>
+                }
+                @if (_seats.Count > 1)
+                {
+                    <li>@L["NoteOtherSeat"]</li>
                 }
                 <li>@L["NoteOneClass"]</li>
                 <li>@L["NoteAbsenceStays"]</li>
             </ul>
-            @foreach (var error in _errors)
-            {
-                <MudAlert Severity="Severity.Error" Dense="true" Class="th-make-up-error">@error</MudAlert>
-            }
-            @if (_stale)
-            {
-                <MudText Typo="Typo.body2" Class="th-make-up-stale">@L["StaleHint"]</MudText>
-            }
         </MudStack>
     </DialogContent>
     <DialogActions>
+        <MakeUpRefusal Errors="_errors" Hint="@(_stale ? L["StaleHint"].Value : null)" />
         <MudButton OnClick="Cancel" Class="th-make-up-dismiss">@(_stale ? L["Close"] : Common["Cancel"])</MudButton>
         @if (!_stale)
         {
@@ -79,7 +76,7 @@
 
     /// <summary>Has the page behind read the enrollment again.</summary>
     [Parameter, EditorRequired]
-    public Func<Task> Changed { get; set; } = null!;
+    public EventCallback Changed { get; set; }
 
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = null!;
@@ -93,7 +90,7 @@
             { } mode => [mode],
             null => []
         };
-        _seat ??= _seats.FirstOrDefault();
+        _seat ??= _seats.Find(seat => seat == MakeUp.Seat) ?? _seats.FirstOrDefault();
     }
 
     private void Cancel() => MudDialog.Cancel();
@@ -140,7 +137,7 @@
 
         if (done || _stale)
         {
-            await Changed();
+            await Changed.InvokeAsync();
         }
     }
 }

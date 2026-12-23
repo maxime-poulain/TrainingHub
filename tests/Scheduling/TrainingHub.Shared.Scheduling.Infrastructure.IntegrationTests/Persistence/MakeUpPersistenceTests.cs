@@ -2,11 +2,13 @@ using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -16,12 +18,13 @@ using Xunit;
 namespace TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests.Persistence;
 
 /// <summary>
-/// ENR-79. The last place of a room on one date, disputed on SQL Server: the version of the host session lets
-/// one commit through, whoever the other one is (ADR 0200).
+/// ENR-79, ENR-100. The last place of a room on one date, disputed on SQL Server from the proposal that holds it: the
+/// version of the host session lets one commit through, whoever the other one is (ADR 0200, ADR 0211).
 /// </summary>
 public sealed class MakeUpPersistenceTests(SchedulingDatabase database) : IClassFixture<SchedulingDatabase>
 {
     private static readonly DateTimeOffset Asked = Moments.ScheduleIn(days: 31).StartsAt;
+    private static readonly DateTimeOffset Deadline = Asked + MakeUp.ConfirmationDelay;
 
     /// <summary>A guest and a participant who comes to the room for that day want the same place.</summary>
     [Theory]
@@ -32,9 +35,9 @@ public sealed class MakeUpPersistenceTests(SchedulingDatabase database) : IClass
         var host = Host();
         Enroll(host, DeliveryChoice.Onsite);
         var remote = Enroll(host, DeliveryChoice.Remote);
-        var guest = await StoreAsync(host, Asked, remote);
+        var guest = await StoreAsync(host, remote);
 
-        await RaceAsync(host, guestFirst, scope => ConfirmAsync(scope, guest, Asked), async scope =>
+        await RaceAsync(host, guestFirst, scope => ProposeAsync(scope, guest, host.Id, Asked), async scope =>
         {
             var session = await SessionAsync(scope, host.Id);
             var enrollment = (await Get<IEnrollmentRepository>(scope).GetByIdAsync(remote.Id))!;
@@ -53,15 +56,16 @@ public sealed class MakeUpPersistenceTests(SchedulingDatabase database) : IClass
     {
         var host = Host();
         Enroll(host, DeliveryChoice.Onsite);
-        var first = await StoreAsync(host, Asked);
-        var second = await StoreAsync(null, Asked, designated: host);
+        var first = await StoreAsync(host);
+        var second = await StoreAsync(null);
 
-        await RaceAsync(host, true, scope => ConfirmAsync(scope, first, Asked), scope => ConfirmAsync(scope, second, Asked));
+        await RaceAsync(host, true, scope => ProposeAsync(scope, first, host.Id, Asked), scope => ProposeAsync(scope, second, host.Id, Asked),
+            rivalIsAGuest: true);
     }
 
     /// <summary>
-    /// The member first in line accepts the reserved place just before the offer ends, a guest confirms just
-    /// after: whichever commits second decided on a count that is no longer true.
+    /// The member first in line accepts the reserved place just before the offer ends, a trainer proposes it to a guest
+    /// just after: whichever commits second decided on a count that is no longer true.
     /// </summary>
     [Theory]
     [InlineData(true)]
@@ -77,13 +81,14 @@ public sealed class MakeUpPersistenceTests(SchedulingDatabase database) : IClass
         EnrollmentDomainService.Withdraw(host, leaving, Asked).ShouldBeSuccess();
         var offer = host.WaitingEntries.Single();
         var deadline = offer.ExpiresAt!.Value;
-        var guest = await StoreAsync(host, deadline.AddMinutes(-1), leaving);
+        var guest = await StoreAsync(host, leaving);
         await using (var scope = database.OpenScope())
         {
-            (await ConfirmAsync(scope, guest, deadline.AddTicks(-1))).ShouldBeFailure();
+            (await ProposeAsync(scope, guest, host.Id, deadline.AddTicks(-1))).ShouldBeSuccess();
+            (await Get<IMakeUpRepository>(scope).GetByIdAsync(guest))!.Seat.Should().Be(DeliveryChoice.Remote, "the place is reserved");
         }
 
-        await RaceAsync(host, guestFirst, scope => ConfirmAsync(scope, guest, deadline), async scope =>
+        await RaceAsync(host, guestFirst, scope => ProposeAsync(scope, guest, host.Id, deadline), async scope =>
         {
             var session = await SessionAsync(scope, host.Id);
             var enrolledResult = await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), waiting, null,
@@ -93,6 +98,117 @@ public sealed class MakeUpPersistenceTests(SchedulingDatabase database) : IClass
 
             return enrolledResult.Match(_ => Result.Success(), Result.Failure);
         });
+    }
+
+    /// <summary>
+    /// The participant confirms just before the deadline, the settlement gives the place back just after. One of them
+    /// commits, and the next poll leaves what it finds as it is.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AConfirmationAndTheSettlement_OnlyOneDecides(bool confirmationFirst)
+    {
+        var host = Host();
+        Enroll(host, DeliveryChoice.Onsite);
+        var guest = await StoreAsync(host);
+        await using (var proposing = database.OpenScope())
+        {
+            (await ProposeAsync(proposing, guest, host.Id, Asked)).ShouldBeSuccess();
+            await Get<ISchedulingUnitOfWork>(proposing).SaveChangesAsync();
+        }
+
+        await using var member = database.OpenScope();
+        await using var worker = database.OpenScope();
+        (await ConfirmAsync(member, guest, Deadline.AddTicks(-1))).ShouldBeSuccess();
+        await LapseAsync(worker, guest);
+        var (winner, loser) = confirmationFirst ? (member, worker) : (worker, member);
+
+        await Get<ISchedulingUnitOfWork>(winner).SaveChangesAsync();
+        var late = () => Get<ISchedulingUnitOfWork>(loser).SaveChangesAsync();
+        await late.Should().ThrowAsync<ConcurrencyConflictException>();
+
+        await using (var nextPoll = database.OpenScope())
+        {
+            var settlement = new MakeUpSettlement(Get<IMakeUpRepository>(nextPoll), Get<ITrainingSessionRepository>(nextPoll),
+                Get<ISchedulingUnitOfWork>(nextPoll), new ClockAt(Deadline.AddMinutes(1)));
+            (await settlement.FindDueAsync()).Should().NotContain(host.Id);
+            await settlement.SettleAsync(host.Id);
+        }
+
+        await using var again = database.OpenScope();
+        var makeUp = (await Get<IMakeUpRepository>(again).GetByIdAsync(guest))!;
+        makeUp.Status.Should().Be(confirmationFirst ? MakeUpStatus.Booked : MakeUpStatus.Requested);
+        makeUp.SpentProposals.Count.Should().Be(confirmationFirst ? 0 : 1);
+        var occupancy = (await SessionAsync(again, host.Id)).Occurrences.Single().Occupancy;
+        (occupancy.Onsite, occupancy.OnsiteGuests).Should().Be(confirmationFirst ? (2, 1) : (1, 0));
+    }
+
+    /// <summary>
+    /// The participant enrolls in the session that holds a place for them and answers the proposal at the same moment.
+    /// One of them commits, and the place is counted once whichever it is.
+    /// </summary>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task AnEnrollmentAndTheirAnswer_OnlyOneDecides(bool enrollmentFirst, bool confirms)
+    {
+        var host = Host();
+        Enroll(host, DeliveryChoice.Onsite);
+        var guest = await StoreAsync(host);
+        await using (var proposing = database.OpenScope())
+        {
+            (await ProposeAsync(proposing, guest, host.Id, Asked)).ShouldBeSuccess();
+            await Get<ISchedulingUnitOfWork>(proposing).SaveChangesAsync();
+        }
+
+        await using var enrolling = database.OpenScope();
+        await using var answering = database.OpenScope();
+        (await EnrollThemAsync(enrolling, guest, host.Id)).ShouldBeSuccess();
+        (confirms ? await ConfirmAsync(answering, guest, Asked) : await CancelAsync(answering, guest)).ShouldBeSuccess();
+        var (winner, loser) = enrollmentFirst ? (enrolling, answering) : (answering, enrolling);
+
+        await Get<ISchedulingUnitOfWork>(winner).SaveChangesAsync();
+        var late = () => Get<ISchedulingUnitOfWork>(loser).SaveChangesAsync();
+        await late.Should().ThrowAsync<ConcurrencyConflictException>();
+
+        await using var again = database.OpenScope();
+        var makeUp = (await Get<IMakeUpRepository>(again).GetByIdAsync(guest))!;
+        makeUp.Status.Should().Be(enrollmentFirst ? MakeUpStatus.Requested : confirms ? MakeUpStatus.Booked : MakeUpStatus.Canceled);
+        makeUp.SpentProposals.Count.Should().Be(enrollmentFirst || confirms ? 0 : 1);
+        var stored = await SessionAsync(again, host.Id);
+        stored.Occupancy.Onsite.Should().Be(enrollmentFirst ? 2 : 1);
+        var places = stored.Occurrences.Single().Occupancy;
+        (places.Onsite, places.OnsiteGuests).Should().Be(enrollmentFirst ? (2, 0) : confirms ? (2, 1) : (1, 0));
+    }
+
+    /// <summary>Two hosts poll at the same moment. The place is given back, and the proposal counted, once.</summary>
+    [Fact]
+    public async Task TwoSettlements_GiveThePlaceBackOnce()
+    {
+        var host = Host();
+        Enroll(host, DeliveryChoice.Onsite);
+        var guest = await StoreAsync(host);
+        await using (var proposing = database.OpenScope())
+        {
+            (await ProposeAsync(proposing, guest, host.Id, Asked)).ShouldBeSuccess();
+            await Get<ISchedulingUnitOfWork>(proposing).SaveChangesAsync();
+        }
+
+        await using var first = database.OpenScope();
+        await using var second = database.OpenScope();
+        await LapseAsync(first, guest);
+        await LapseAsync(second, guest);
+
+        await Get<ISchedulingUnitOfWork>(first).SaveChangesAsync();
+        var late = () => Get<ISchedulingUnitOfWork>(second).SaveChangesAsync();
+        await late.Should().ThrowAsync<ConcurrencyConflictException>();
+
+        await using var again = database.OpenScope();
+        (await Get<IMakeUpRepository>(again).GetByIdAsync(guest))!.SpentProposals.Count.Should().Be(1);
+        (await SessionAsync(again, host.Id)).Occurrences.Single().Occupancy.Onsite.Should().Be(1);
     }
 
     /// <summary>Two requests for one absence both read that nothing is open. The index stores one.</summary>
@@ -123,7 +239,8 @@ public sealed class MakeUpPersistenceTests(SchedulingDatabase database) : IClass
 
     // Both decide on what they read before either commits.
     private async Task RaceAsync(
-        TrainingSession host, bool guestFirst, Func<AsyncServiceScope, Task<Result>> guest, Func<AsyncServiceScope, Task<Result>> rival)
+        TrainingSession host, bool guestFirst, Func<AsyncServiceScope, Task<Result>> guest, Func<AsyncServiceScope, Task<Result>> rival,
+        bool rivalIsAGuest = false)
     {
         await using var guestScope = database.OpenScope();
         await using var rivalScope = database.OpenScope();
@@ -137,7 +254,60 @@ public sealed class MakeUpPersistenceTests(SchedulingDatabase database) : IClass
 
         await using var again = database.OpenScope();
         (await SessionAsync(again, host.Id)).Occurrences.Single().Occupancy.Onsite.Should().Be(2, "the room has two seats");
-        (await (guestFirst ? rival : guest)(again)).ShouldBeFailure();
+
+        // The other one reads again, and finds the room full. A guest is then offered a remote seat (ENR-102).
+        (await (guestFirst ? rival : guest)(again)).Match(() => true, _ => false).Should().Be(!guestFirst || rivalIsAGuest);
+        (await SessionAsync(again, host.Id)).Occurrences.Single().Occupancy.Onsite.Should().Be(2);
+    }
+
+    private static async Task<Result> ProposeAsync(AsyncServiceScope scope, MakeUpId id, TrainingSessionId hostId, DateTimeOffset now)
+    {
+        var makeUp = (await Get<IMakeUpRepository>(scope).GetByIdAsync(id))!;
+        var enrollment = (await Get<IEnrollmentRepository>(scope).GetByIdAsync(makeUp.EnrollmentId))!;
+        var host = await SessionAsync(scope, hostId);
+        var result = await EnrollmentDomainService.ProposeMakeUpAsync(
+            host, host.Occurrences.Single().Id, makeUp, enrollment, host.TrainerId, new EnrollmentQuestions(), now);
+        Get<IMakeUpRepository>(scope).Update(makeUp);
+        Get<ITrainingSessionRepository>(scope).Update(host);
+
+        return result;
+    }
+
+    // What the settlement does, before it commits.
+    private static async Task LapseAsync(AsyncServiceScope scope, MakeUpId id)
+    {
+        var makeUp = (await Get<IMakeUpRepository>(scope).GetByIdAsync(id))!;
+        var host = await SessionAsync(scope, makeUp.Host!.TrainingSessionId);
+        EnrollmentDomainService.LapseMakeUp(host, makeUp, Deadline).ShouldBeSuccess();
+        Get<IMakeUpRepository>(scope).Update(makeUp);
+        Get<ITrainingSessionRepository>(scope).Update(host);
+    }
+
+    private static async Task<Result> EnrollThemAsync(AsyncServiceScope scope, MakeUpId id, TrainingSessionId hostId)
+    {
+        var makeUps = Get<IMakeUpRepository>(scope);
+        var absent = (await Get<IEnrollmentRepository>(scope).GetByIdAsync((await makeUps.GetByIdAsync(id))!.EnrollmentId))!;
+        var proposals = await makeUps.GetProposedToAsync(absent.Participant, hostId);
+        var host = await SessionAsync(scope, hostId);
+        var enrolledResult = await EnrollmentDomainService.EnrollAsync(host, EnrollmentId.Generate(), absent.Participant, null,
+            DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentQuestions(), Asked, proposals: proposals);
+        Get<ITrainingSessionRepository>(scope).Update(host);
+        proposals.Should().ContainSingle().Which.Id.Should().Be(id);
+        makeUps.Update(proposals.Single());
+        enrolledResult.Switch(Get<IEnrollmentRepository>(scope).Add, _ => { });
+
+        return enrolledResult.Match(_ => Result.Success(), Result.Failure);
+    }
+
+    private static async Task<Result> CancelAsync(AsyncServiceScope scope, MakeUpId id)
+    {
+        var makeUp = (await Get<IMakeUpRepository>(scope).GetByIdAsync(id))!;
+        var host = await SessionAsync(scope, makeUp.Host!.TrainingSessionId);
+        var result = EnrollmentDomainService.CancelMakeUp(host, makeUp, Asked);
+        Get<IMakeUpRepository>(scope).Update(makeUp);
+        Get<ITrainingSessionRepository>(scope).Update(host);
+
+        return result;
     }
 
     private static async Task<Result> ConfirmAsync(AsyncServiceScope scope, MakeUpId id, DateTimeOffset now)
@@ -153,15 +323,11 @@ public sealed class MakeUpPersistenceTests(SchedulingDatabase database) : IClass
         return result;
     }
 
-    // One absence with a class of the host session proposed for it. The host is stored with the first of them.
-    private async Task<MakeUpId> StoreAsync(
-        TrainingSession? host, DateTimeOffset proposed, Enrollment? enrolled = null, TrainingSession? designated = null)
+    // One absence whose request awaits the trainer. The host is stored with the first of them.
+    private async Task<MakeUpId> StoreAsync(TrainingSession? host, Enrollment? enrolled = null)
     {
         var (session, enrollment, sheet) = Missed();
         var makeUp = await RequestAsync(session, enrollment, sheet);
-        var target = designated ?? host!;
-        (await EnrollmentDomainService.ProposeMakeUpAsync(target, target.Occurrences.Single().Id, makeUp, enrollment, target.TrainerId,
-            new EnrollmentQuestions(), proposed)).ShouldBeSuccess();
 
         await using var scope = database.OpenScope();
         var sessions = Get<ITrainingSessionRepository>(scope);
@@ -223,6 +389,11 @@ public sealed class MakeUpPersistenceTests(SchedulingDatabase database) : IClass
 
     private static async Task<TrainingSession> SessionAsync(AsyncServiceScope scope, TrainingSessionId id)
         => (await Get<ITrainingSessionRepository>(scope).GetByIdAsync(id))!;
+
+    private sealed class ClockAt(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
 
     private static T Get<T>(AsyncServiceScope scope) where T : notnull => scope.ServiceProvider.GetRequiredService<T>();
 }

@@ -196,8 +196,9 @@ public sealed partial class TrainingSession
         => _waitingEntries.Count(entry => entry.ExpiresAt > now &&
             !_lateApprovals.Exists(item => item.OfferId == entry.Id && item.Seat == DeliveryChoice.Remote));
 
-    // Until a late worker advances the list, a waiting successor already has priority over a walk-in.
-    private int ProtectedPlaces(DateTimeOffset now)
+    // Until a late worker advances the list, a waiting successor already has priority over a walk-in. Whoever takes the
+    // place held for them in the room follows only the offers made and the requests before their own (ENR-103).
+    private int ProtectedPlaces(DateTimeOffset now, UserId? holder = null)
     {
         if (_waitingEntries.Count == 0 || EnrollmentPeriod is null)
         {
@@ -209,7 +210,10 @@ public sealed partial class TrainingSession
             return ReservedOnsite(now);
         }
 
-        var eligible = _waitingEntries.Count(entry => entry.ExpiresAt is null || entry.ExpiresAt > now);
+        var own = holder is null ? null : _waitingEntries.Find(entry => entry.Member == holder && entry.ExpiresAt is null);
+        var eligible = _waitingEntries.Count(entry => entry.ExpiresAt is null
+            ? own is null || entry.Position < own.Position
+            : entry.ExpiresAt > now);
         return Math.Min(eligible, FreePlaces);
     }
 
@@ -220,7 +224,7 @@ public sealed partial class TrainingSession
         .DefaultIfEmpty(Delivery?.OnsiteCapacity?.Seats ?? 0)
         .Min();
 
-    private bool RoomForAnother(DateTimeOffset now) => FreePlaces > ProtectedPlaces(now);
+    private bool RoomForAnother(DateTimeOffset now, UserId? holder = null) => FreePlaces > ProtectedPlaces(now, holder);
 
     private void AdvanceWaitingList(DateTimeOffset now)
     {

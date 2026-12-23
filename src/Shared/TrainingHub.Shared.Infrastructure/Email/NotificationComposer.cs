@@ -700,6 +700,10 @@ public sealed class NotificationComposer(
                 localizer["EnrollmentNoticeGreeting", recipient],
                 localizer[$"MakeUp{changed.Step}Body"],
                 ClassesOf(changed, culture),
+                // Only while the place waits for an answer: whoever confirmed chose their seat.
+                .. changed is { Step: "Proposed" or "Moved", Seat: { } seat }
+                    ? new string[] { localizer[seat == Remote ? "MakeUpHeldSeatRemote" : "MakeUpHeldSeatOnsite"] }
+                    : [],
                 .. changed.ConfirmBy is { } deadline
                     ? new string[] { localizer["MakeUpConfirmBy", Day(deadline, culture), Time(deadline, culture)] }
                     : [],
