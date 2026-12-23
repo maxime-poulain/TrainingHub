@@ -670,7 +670,9 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   and is no longer removed, so a session that has begun stays begun (LIF-05, RES-12, RES-13).
 - The first enrollment also freezes the delivery's mode and place, the enrollment period, the
   minimum of participants and the price, and they stay frozen even if that seat is released. The
-  room's capacity and the remote room's address and instructions still change.
+  room's capacity and the remote room's address and instructions still change. With nobody ever
+  enrolled, a guest who holds a place freezes the schedule, the mode and the place, and an
+  occurrence once held elsewhere freezes the mode and the place (SES-16, SES-17).
 - A room's capacity never drops below the seats already taken in it at the occurrence with the highest onsite occupancy, and a
   minimum never exceeds what the delivery can seat, and is never set above what it can seat at an
   occurrence held elsewhere.

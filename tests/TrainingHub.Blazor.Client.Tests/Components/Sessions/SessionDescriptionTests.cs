@@ -263,16 +263,45 @@ public sealed class SessionDescriptionTests : ComponentTest
         description.FindAll(".th-period-save, .th-minimum-save, .th-price-save").Should().BeEmpty();
     }
 
+    /// <summary>
+    /// SES-17. A guest or an occurrence moved elsewhere freezes the mode and the place: the room, the
+    /// period, the minimum and the price stay open.
+    /// </summary>
+    [Theory]
+    [InlineData("Onsite", new[] { "onsite-capacity" })]
+    [InlineData("Remote", new[] { "remote-url", "remote-instructions" })]
+    [InlineData("Hybrid", new[] { "onsite-capacity", "remote-url", "remote-instructions" })]
+    public void AFrozenPlace_KeepsTheModeAndThePlaceAlone(string mode, string[] open)
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7());
+        session.Delivery!.Mode = mode;
+
+        var description = RenderDescription(session, editable: true, placeFrozen: true);
+
+        OpenDeliveryFields(description).Should().BeEquivalentTo(open);
+        description.FindAll(OtherOpenFields).Should().HaveSameCount(RenderDescription(session, editable: true).FindAll(OtherOpenFields))
+            .And.NotBeEmpty();
+        description.FindAll(".th-delivery-save, .th-period-save, .th-minimum-save, .th-price-save").Should().HaveCount(4);
+    }
+
     /// <summary>The frozen mode and place go back as they were read, on the version read.</summary>
     [Fact]
-    public void SavingTheRoom_AfterTheFirstEnrollment_SendsTheModeAndThePlaceUnchanged()
+    public void SavingTheRoom_AfterTheFirstEnrollment_SendsTheModeAndThePlaceUnchanged() =>
+        SavesTheRoomAlone(seatsTaken: 1, editable: false, placeFrozen: false);
+
+    /// <summary>They go back unchanged too when a guest or a moved occurrence froze them.</summary>
+    [Fact]
+    public void SavingTheRoom_WithAFrozenPlace_SendsTheModeAndThePlaceUnchanged() =>
+        SavesTheRoomAlone(seatsTaken: 0, editable: true, placeFrozen: true);
+
+    private void SavesTheRoomAlone(int seatsTaken, bool editable, bool placeFrozen)
     {
-        var session = TrainingSessionSamples.Published(Guid.CreateVersion7(), seatsTaken: 1);
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7(), seatsTaken);
         var place = session.Delivery!.Place!;
         place.VenueName = "Salle Horta";
         place.RoomCode = "BXL-A";
         place.AccessInstructions = "Second floor.";
-        var description = RenderDescription(session, editable: false, roomEditable: true);
+        var description = RenderDescription(session, editable, roomEditable: !editable, placeFrozen);
 
         description.Find(".th-delivery-onsite-capacity input").Change("20");
         description.Find(".th-delivery-remote-url input").Change("https://meet.example.com/room-2");
@@ -340,10 +369,11 @@ public sealed class SessionDescriptionTests : ComponentTest
         DeliveryFields.Where(field => description
             .FindAll($".th-delivery-{field} input:not([disabled]), .th-delivery-{field} textarea:not([disabled])").Count > 0);
 
-    private IRenderedComponent<SessionDescription> RenderDescription(TrainingSessionHttpResponse session, bool editable, bool roomEditable = false) =>
+    private IRenderedComponent<SessionDescription> RenderDescription(TrainingSessionHttpResponse session, bool editable, bool roomEditable = false, bool placeFrozen = false) =>
         Render<SessionDescription>(parameters => parameters
             .Add(view => view.Session, session)
             .Add(view => view.Version, "\"v1\"")
             .Add(view => view.Editable, editable)
-            .Add(view => view.RoomEditable, roomEditable));
+            .Add(view => view.RoomEditable, roomEditable)
+            .Add(view => view.PlaceFrozen, placeFrozen));
 }
