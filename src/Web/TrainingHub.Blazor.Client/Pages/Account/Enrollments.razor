@@ -253,7 +253,7 @@
                                     @L["OccurrenceLine", SessionTimes.Day(canceled.StartsAt), SessionTimes.Time(canceled.StartsAt), SessionTimes.Time(canceled.EndsAt)]
                                 </MudText>
                                 <MudText Typo="Typo.body2" Color="Color.Error">@L["OccurrenceCanceled", CauseText(canceled.Cause)]</MudText>
-                                @if (StillExpectsADate(context))
+                                @if (StillExpectsADate(context) && !IsFree(context))
                                 {
                                     <MudText Typo="Typo.caption" Class="d-block th-enrollment-day-share">@L["OccurrenceShareOwed"]</MudText>
                                 }
@@ -382,11 +382,16 @@
                         }
                         @if (context.Status == Excluded)
                         {
-                            <MudText Typo="Typo.body2" Class="th-enrollment-refund">
-                                @(context.ExclusionRefundDue is { } due
-                                    ? L["ExclusionRefundDue", SessionTimes.Euros(due)]
-                                    : L["ExclusionRefundPending"])
-                            </MudText>
+                            @* A price with nothing left to refund prints no amount: only the agreed
+                               price says that a session was free (FIN-02, FIN-24). *@
+                            @if (IsFree(context) || context.ExclusionRefundDue is not 0)
+                            {
+                                <MudText Typo="Typo.body2" Class="th-enrollment-refund">
+                                    @(IsFree(context) ? L["FreeSession"]
+                                        : context.ExclusionRefundDue is { } due ? L["ExclusionRefundDue", SessionTimes.Euros(due)]
+                                        : L["ExclusionRefundPending"])
+                                </MudText>
+                            }
                             @if (context.ExclusionRefundDue is > 0)
                             {
                                 <MudText Typo="Typo.body2" Class="th-enrollment-payment">

@@ -29,6 +29,13 @@ public sealed record ParticipantAccountDto(
     public bool MayDecline { get; init; }
 
     /// <summary>
+    /// Whether they agreed to a price for the seat a notice is about, so that part of it can be owed
+    /// back. False for a free session, and wherever the read does not know the seat: a notice never
+    /// promises a refund it cannot vouch for (FIN-02).
+    /// </summary>
+    public bool SeatHasAPrice { get; init; }
+
+    /// <summary>
     /// Who a greeting addresses: the account holder's name, or their address when the account
     /// states no name, which a member who registered before names were asked for may not.
     /// </summary>
@@ -111,7 +118,7 @@ public interface IParticipantAccountQuery
 
     /// <summary>
     /// Reads who is told that one occurrence moved: the confirmed participants who still attend it,
-    /// each with whether they may decline its new start (ADR 0196).
+    /// each with whether they may decline its new start (ADR 0196) and whether their seat has a price.
     /// </summary>
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="trainingOccurrenceId">The occurrence that moved.</param>
@@ -133,8 +140,8 @@ public interface IParticipantAccountQuery
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// The confirmed accounts that had enrolled before an occurrence was called off. Whoever
-    /// enrolled since agreed to a session without it.
+    /// The confirmed accounts that had enrolled before an occurrence was called off, each with
+    /// whether their seat has a price. Whoever enrolled since agreed to a session without it.
     /// </summary>
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="trainingOccurrenceId">The occurrence it called off.</param>
@@ -173,6 +180,19 @@ public interface IParticipantAccountQuery
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
     /// <returns>The account, or <see langword="null"/> when it is gone or has no address to write to.</returns>
     Task<ParticipantAccountDto?> GetByParticipantIdAsync(
+        Guid participantId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the account of one member with whether the seat of their enrollment has a price, for a
+    /// notice that says what is owed for it. The fact carries no price: it is read here (ADR 0132).
+    /// </summary>
+    /// <param name="enrollmentId">Their enrollment.</param>
+    /// <param name="participantId">The member's account.</param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    /// <returns>The account, or <see langword="null"/> when it is gone or has no address to write to.</returns>
+    Task<ParticipantAccountDto?> GetByEnrollmentIdAsync(
+        Guid enrollmentId,
         Guid participantId,
         CancellationToken cancellationToken = default);
 }

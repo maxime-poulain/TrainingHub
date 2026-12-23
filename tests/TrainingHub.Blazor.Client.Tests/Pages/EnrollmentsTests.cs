@@ -611,6 +611,30 @@ public sealed class EnrollmentsTests : ComponentTest
         }
     }
 
+    /// <summary>
+    /// FIN-02, FIN-24. An exclusion from a free session says it was free, whether or not its amount came
+    /// through. A price with nothing left to refund prints no amount and claims no free session.
+    /// </summary>
+    [Theory]
+    [InlineData(0, 0d, "This session was free. There is no amount to refund.")]
+    [InlineData(0, null, "This session was free. There is no amount to refund.")]
+    [InlineData(121, 0d, null)]
+    public void Exclusion_WithNothingToRefund_PrintsNoAmount(double price, double? due, string? said)
+    {
+        var enrollment = AnEnrollment(Guid.CreateVersion7(), "Design", status: "Excluded");
+        enrollment.ExcludedAt = DateTimeOffset.UtcNow.AddDays(-1);
+        enrollment.AgreedPrice.AmountIncludingVat = price;
+        enrollment.ExclusionRefundDue = due;
+        Listing(enrollment);
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-exclusion").Should().ContainSingle());
+        page.FindAll(".th-enrollment-refund").Select(line => line.TextContent.Trim())
+            .Should().Equal(said is null ? [] : [said]);
+        page.FindAll(".th-enrollment-payment").Should().BeEmpty();
+    }
+
     /// <summary>A free session is distinct from a cancellation whose refund is still unknown.</summary>
     [Fact]
     public void AFreeSession_ShowsWhyThereIsNoMoneyToRefund()
@@ -989,15 +1013,17 @@ public sealed class EnrollmentsTests : ComponentTest
 
     /// <summary>
     /// CAN-09. A class called off reads apart from a postponed one: it is canceled with its cause,
-    /// and while the enrollment goes on it says what is owed.
+    /// and while the enrollment goes on it says what is owed, unless the session is free (FIN-02).
     /// </summary>
     [Theory]
-    [InlineData("Confirmed", true)]
-    [InlineData("Withdrawn", false)]
-    public void ACanceledClass_IsListedApartWithItsCause(string status, bool owed)
+    [InlineData("Confirmed", 121, true)]
+    [InlineData("Confirmed", 0, false)]
+    [InlineData("Withdrawn", 121, false)]
+    public void ACanceledClass_IsListedApartWithItsCause(string status, double price, bool owed)
     {
         var enrollment = AnEnrollmentOver(ADay(DateTimeOffset.UtcNow.AddDays(2), "Onsite"));
         enrollment.Status = status;
+        enrollment.AgreedPrice.AmountIncludingVat = price;
         enrollment.Session!.CanceledOccurrences =
         [
             new EnrollmentCanceledOccurrenceHttpResponse

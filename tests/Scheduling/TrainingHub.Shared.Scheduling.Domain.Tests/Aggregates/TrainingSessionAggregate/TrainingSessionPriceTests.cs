@@ -30,6 +30,17 @@ public sealed class TrainingSessionPriceTests
     }
 
     /// <summary>
+    /// FIN-02. Zero is a free session at any rate, and a single cent is not.
+    /// </summary>
+    [Theory]
+    [InlineData("0", 0, true)]
+    [InlineData("0", 21, true)]
+    [InlineData("0.01", 21, false)]
+    [InlineData("250", 0, false)]
+    public void Price_IsFree_OnlyAtZero(string amount, int rate, bool free)
+        => Price.Create(Euros(amount), rate).ShouldBeSuccess().IsFree.Should().Be(free);
+
+    /// <summary>
     /// An amount below zero, above the ceiling or finer than the cent is refused.
     /// </summary>
     [Theory]

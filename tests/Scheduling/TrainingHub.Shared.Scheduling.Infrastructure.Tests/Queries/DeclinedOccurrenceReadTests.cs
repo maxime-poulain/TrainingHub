@@ -100,7 +100,7 @@ public sealed class DeclinedOccurrenceReadTests : IAsyncLifetime
 
         (await AskAsync(query => query.GetForRescheduleAsync(_session.Id.Value, _declined.Id.Value)))
             .Should().ContainSingle().Which.Should().Match<ParticipantAccountDto>(account =>
-                account.EmailAddress == "staying@example.org" && account.MayDecline == mayDecline);
+                account.EmailAddress == "staying@example.org" && account.MayDecline == mayDecline && account.SeatHasAPrice);
         (await AskAsync(query => query.GetForRescheduleAsync(_session.Id.Value, _kept.Id.Value)))
             .Should().HaveCount(2).And.OnlyContain(account => !account.MayDecline);
         (await AskAsync(query => query.GetForRescheduleAsync(Guid.CreateVersion7(), _kept.Id.Value))).Should().BeEmpty();

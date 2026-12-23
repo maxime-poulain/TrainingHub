@@ -220,10 +220,13 @@ public sealed class ParticipantNoticeTests
 
     /// <summary>
     /// NOT-36. A class called off reaches its participants by email and by text, then both trainers
-    /// it concerns. Nobody left to tell, on either side, is no failure.
+    /// it concerns. Nobody left to tell, on either side, is no failure. Whether a share is owed is the
+    /// participant's own seat's to say (FIN-02).
     /// </summary>
-    [Fact]
-    public async Task ACanceledClass_IsToldToItsParticipantsAndToBothTrainers()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACanceledClass_IsToldToItsParticipantsAndToBothTrainers(bool seatHasAPrice)
     {
         var member = Guid.CreateVersion7();
         var fact = new TrainingOccurrenceCanceledIntegrationEvent(_sessionId, Guid.CreateVersion7(), Guid.CreateVersion7(),
@@ -234,7 +237,7 @@ public sealed class ParticipantNoticeTests
         var trainers = new Mock<ITrainerAccountQuery>();
         trainers.Setup(query => query.GetByTrainerIdAsync(fact.AssignedTrainerId, CancellationToken.None))
             .ReturnsAsync(new TrainerAccountDto("grace@example.org", "Grace", "Hopper", "ru"));
-        _composer.Setup(composer => composer.OccurrenceCanceled("fr", "Ada Lovelace", "C#", fact.StartsAt, fact.Cause))
+        _composer.Setup(composer => composer.OccurrenceCanceled("fr", "Ada Lovelace", "C#", fact.StartsAt, fact.Cause, seatHasAPrice))
             .Returns(new Notification("subject", "body"));
         _composer.Setup(composer => composer.OccurrenceCanceledText("fr", "C#", fact.StartsAt)).Returns("notice");
         _composer.Setup(composer => composer.OccurrenceCanceledForItsTrainer("ru", "Grace Hopper", "C#", fact.StartsAt, fact.Cause))
@@ -244,7 +247,8 @@ public sealed class ParticipantNoticeTests
             _sessionId, fact.TrainingOccurrenceId, CancellationToken.None));
         foreach (var _ in new[] { "email", "text" })
         {
-            read = read.ReturnsAsync([new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr") { AccountId = member }]);
+            read = read.ReturnsAsync(
+                [new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr") { AccountId = member, SeatHasAPrice = seatHasAPrice }]);
         }
 
         read.ReturnsAsync([]).ReturnsAsync([]);

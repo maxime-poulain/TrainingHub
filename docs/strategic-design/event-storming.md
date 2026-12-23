@@ -673,7 +673,7 @@ answer (ADR 0052).
 At cancellation or completion, Scheduling derives the refund on each eligible
 enrollment read (FIN-11–13, FIN-16, ADR 0182). It weights the undelivered part of
 the agreed price including VAT by teaching duration. Missing evidence leaves the
-decision pending. A trainer can declare minutes after interruption. An administrator
+decision pending, unless the session is free (FIN-02). A trainer can declare minutes after interruption. An administrator
 can correct that declaration or a disputed presumption. Both write the existing
 sheet with its version, keeping the verdict and the history. Neither action raises
 a new notification. Later evidence changes the next read. The cancellation notice

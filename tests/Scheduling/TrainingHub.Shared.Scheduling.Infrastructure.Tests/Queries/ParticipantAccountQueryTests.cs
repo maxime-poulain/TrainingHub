@@ -220,6 +220,37 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// FIN-02, NOT-05, NOT-36, NOT-37. The notices that speak of a refund read whether each seat has a
+    /// price from its enrollment. An enrollment that is not this member's, or is gone, claims none.
+    /// </summary>
+    [Theory]
+    [InlineData(450, true)]
+    [InlineData(0, false)]
+    public async Task TheNoticesAboutARefund_ReadWhetherTheSeatHasAPrice(int amount, bool hasAPrice)
+    {
+        var planned = Sessions.PublishedOverTwoDays();
+        planned.Session.ChangePrice(Price.Create(amount, 21).ShouldBeSuccess()).ShouldBeSuccess();
+        var days = planned.Session.Occurrences.OrderBy(day => day.Schedule.StartsAt).ToArray();
+        var sessionId = await StoreAsync(planned);
+        var member = await AnAccountAsync("ada@example.org", ("Ada", "Lovelace"), "fr");
+        var enrollmentId = await EnrollAsync(sessionId, member);
+        await ChangeSessionAsync(sessionId, (session, calendar) => TrainingSessionPlanningDomainService.CancelOccurrence(
+            session, calendar, days[0].Id, Cancellations.ByTheTrainer(Moments.Now.AddHours(1)), []));
+
+        await using var context = _store.OpenSession();
+        var query = new ParticipantAccountQuery(context, _identity, _trainers.Object, _clock.Object);
+
+        (await query.GetForOccurrenceCancellationAsync(sessionId.Value, days[0].Id.Value))
+            .Should().ContainSingle().Which.SeatHasAPrice.Should().Be(hasAPrice);
+        (await query.GetForRescheduleAsync(sessionId.Value, days[1].Id.Value))
+            .Should().ContainSingle().Which.SeatHasAPrice.Should().Be(hasAPrice);
+        (await query.GetByEnrollmentIdAsync(enrollmentId.Value, member.Value)).Should().Be(
+            new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr") { AccountId = member.Value, SeatHasAPrice = hasAPrice });
+        (await query.GetByEnrollmentIdAsync(Guid.CreateVersion7(), member.Value))!.SeatHasAPrice.Should().BeFalse();
+        (await query.GetByEnrollmentIdAsync(enrollmentId.Value, Guid.CreateVersion7())).Should().BeNull();
+    }
+
+    /// <summary>
     /// NOT-30. A move is told to whoever is expected in the room that day, seat changes included,
     /// until a later move or the start of the class makes the notice useless.
     /// </summary>

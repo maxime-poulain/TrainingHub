@@ -81,6 +81,27 @@ public sealed class ExclusionRefundTests
             .ShouldBeSuccess()).Should().Be(712.50m);
     }
 
+    /// <summary>
+    /// FIN-02. A free session owes nothing on exclusion, even before its evidence arrives. Zero does
+    /// not say the converse: a paid session delivered in full before the decision also leaves zero.
+    /// </summary>
+    [Fact]
+    public void AFreeSession_NeverAwaitsEvidence_AndZeroAloneDoesNotMeanFree()
+    {
+        var day = Schedule(0)[0];
+        var end = day.Schedule.EndsAt;
+        decimal? Refund(decimal price, OccurrenceOutcome? outcome)
+            => EnrollmentStatus.Excluded.RefundDueOnExclusion(Price.Create(price, 21).ShouldBeSuccess(),
+                end.AddMinutes(5), [(day, outcome)]).ShouldBeSuccess();
+
+        Refund(0m, null).Should().Be(0m);
+        Refund(0m, OccurrenceOutcome.Interrupted(end.AddMinutes(-60))).Should().Be(0m);
+        Refund(900m, null).Should().BeNull();
+        Refund(900m, OccurrenceOutcome.Given(end)).Should().Be(0m);
+        EnrollmentStatus.Confirmed.RefundDueOnExclusion(Price.Create(0m, 0).ShouldBeSuccess(), end, [(day, null)])
+            .ShouldBeSuccess().Should().BeNull("nobody was excluded");
+    }
+
     /// <summary>An interrupted sitting has no proven duration. A later move cannot rewrite the original decision.</summary>
     [Fact]
     public void MoveAfterTheStart_DoesNotDoubleChargeTheParticipant()

@@ -150,7 +150,9 @@ public sealed class EnrollmentStatus : ValueObject
     /// <summary>
     /// Apply FIN-24 to the agreed amount including VAT. An unknown duration leaves the entitlement
     /// pending. Attendance, the exclusion reason and intervals between occurrences never enter the calculation.
-    /// What the participant had lost before counts in the price and is never consumed.
+    /// What the participant had lost before counts in the price and is never consumed. A free session
+    /// owes zero without any evidence (FIN-02). Zero alone does not mean free: a paid session delivered
+    /// in full before the decision leaves zero as well.
     /// </summary>
     public Result<decimal?> RefundDueOnExclusion(Price agreedPrice, DateTimeOffset? excludedAt,
         IReadOnlyCollection<(TrainingOccurrence Occurrence, OccurrenceOutcome? Outcome)> occurrences,
@@ -159,7 +161,17 @@ public sealed class EnrollmentStatus : ValueObject
         ArgumentNullException.ThrowIfNull(agreedPrice);
         ArgumentNullException.ThrowIfNull(occurrences);
 
-        if (this != Excluded || excludedAt is not { } decision || occurrences.Count == 0)
+        if (this != Excluded || excludedAt is not { } decision)
+        {
+            return Result<decimal?>.Success<decimal?>(null);
+        }
+
+        if (agreedPrice.IsFree)
+        {
+            return Result<decimal?>.Success<decimal?>(0m);
+        }
+
+        if (occurrences.Count == 0)
         {
             return Result<decimal?>.Success<decimal?>(null);
         }

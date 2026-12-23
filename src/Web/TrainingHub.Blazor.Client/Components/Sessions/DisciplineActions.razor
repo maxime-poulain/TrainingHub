@@ -72,11 +72,18 @@
                             <p>@L[warning.Severity == "Minor" ? "MinorReprimandOn" : "SeriousReprimandOn", SessionTimes.Day(warning.RecordedAt), SessionTimes.Time(warning.RecordedAt)]</p>
                         }
                     }
-                    <p>@L["RefundCalculation"]</p>
-                    <p>@(Case.RefundDue is { } amount
-                        ? Enrollments["ExclusionRefundDue", SessionTimes.Euros(amount)]
-                        : Enrollments["ExclusionRefundPending"])</p>
-                    <p>@L["SignaturePolicy"]</p>
+                    @if (NothingToRefund)
+                    {
+                        <p>@L["SigningPeriod"]</p>
+                    }
+                    else
+                    {
+                        <p>@L["RefundCalculation"]</p>
+                        <p>@(Case.RefundDue is { } amount
+                            ? Enrollments["ExclusionRefundDue", SessionTimes.Euros(amount)]
+                            : Enrollments["ExclusionRefundPending"])</p>
+                        <p>@L["SignaturePolicy"]</p>
+                    }
                     <p>@L["ManagerLine"]</p>
                     <p>@L["AcceptanceStatement"]</p>
                     @if (Case.DeliveredAt is { } delivery)
@@ -101,7 +108,10 @@
                     }
                 </article>
                 <MudButton OnClick="PrintAsync" Class="th-print-exclusion">@L["PrintExclusion"]</MudButton>
-                <MudText Typo="Typo.body2" Class="th-payment-status">@L[Case.CanPay ? "SignatureValid" : "SignatureMissing"]</MudText>
+                @if (!NothingToRefund)
+                {
+                    <MudText Typo="Typo.body2" Class="th-payment-status">@L[Case.CanPay ? "SignatureValid" : "SignatureMissing"]</MudText>
+                }
                 @if (Case.SignedAt is null)
                 {
                     <MudStack Row="true" Wrap="Wrap.Wrap">
@@ -149,6 +159,10 @@
     private ReprimandHttpResponse? _target;
     private ElementReference _document;
     private IReadOnlyList<string> _errors = [];
+
+    // Zero is a free session or a paid one delivered in full. The case carries no price to tell them
+    // apart, so the document then keeps the time to sign and says nothing of a refund (FIN-02, FIN-24).
+    private bool NothingToRefund => Case.RefundDue == 0;
 
     private string[] Actions => Case.DeliveredAt is null ? ["InPerson", "Video"]
         : Case.RefusedAt is null ? ["Handwritten", "Electronic", "Refused"] : ["Handwritten", "Electronic"];

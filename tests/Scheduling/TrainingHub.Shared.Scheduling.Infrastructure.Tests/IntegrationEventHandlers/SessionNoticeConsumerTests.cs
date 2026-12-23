@@ -214,16 +214,23 @@ public sealed class SessionNoticeConsumerTests
     }
 
     /// <summary>
-    /// A moved day, is written to every participant with both schedules and its reason.
+    /// A moved day, is written to every participant with both schedules and its reason. Whether
+    /// declining leaves a share owed is their seat's to say (FIN-02).
     /// </summary>
     [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(false, false)]
-    public async Task AMovedDay_IsWrittenToEveryParticipant_WithBothSchedules(bool attends, bool teaches)
+    [InlineData(true, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, false)]
+    public async Task AMovedDay_IsWrittenToEveryParticipant_WithBothSchedules(bool attends, bool teaches, bool seatHasAPrice)
     {
         var account = Guid.CreateVersion7();
-        Attending(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "ru") { AccountId = account, MayDecline = attends });
+        Attending(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "ru")
+        {
+            AccountId = account,
+            MayDecline = attends,
+            SeatHasAPrice = seatHasAPrice
+        });
         Titled("Advanced C#");
         var previous = new NoticeSchedule(StartsAt, StartsAt.AddHours(3));
         var moved = new NoticeSchedule(StartsAt.AddDays(7), StartsAt.AddDays(7).AddHours(3));
@@ -236,7 +243,7 @@ public sealed class SessionNoticeConsumerTests
         _trainer.Setup(query => query.FindAccountIdsAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<Guid, Guid> { [TrainerId] = account });
         _composer
-            .Setup(composer => composer.OccurrenceRescheduled("ru", "Ada Lovelace", "Advanced C#", previous, moved, "Unforeseen", attends || teaches, "15/60 min", attends))
+            .Setup(composer => composer.OccurrenceRescheduled("ru", "Ada Lovelace", "Advanced C#", previous, moved, "Unforeseen", attends || teaches, "15/60 min", attends, seatHasAPrice))
             .Returns(new Notification("subject ru", "body ru"));
 
         await new NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler(

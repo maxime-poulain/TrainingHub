@@ -115,6 +115,23 @@ public sealed class DisciplineActionsTests : ComponentTest
         }
     }
 
+    /// <summary>
+    /// FIN-02, FIN-24. With nothing to refund the document keeps the time to sign, and neither it nor the
+    /// screen speaks of an amount or a payment. The price is not known here, so nothing says "free".
+    /// </summary>
+    [Fact]
+    public void ADocumentWithNothingToRefund_SpeaksOfNoRefund()
+    {
+        _case.ExcludedAt = _case.StartsAt.AddMinutes(40);
+        _case.RefundDue = 0;
+
+        var view = Review(true);
+
+        view.Find(".th-exclusion-document").TextContent.Should().Contain("31 calendar days")
+            .And.NotContainAny("0.00", "efund", "payment", "free");
+        view.FindAll(".th-payment-status").Should().BeEmpty();
+    }
+
     /// <summary>A stale action cannot imply a successful change.</summary>
     [Fact]
     public void FailedHandover_ShowsAnError()

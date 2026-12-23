@@ -90,7 +90,8 @@ the 12-month alert window (OPEN-25).
    if the outcome is missing and either a sheet exists or the session is published.
    Canceling during a sitting records it as interrupted and preserves the marks.
    After cancellation, existing sheets remain available. A missing sheet for a started
-   occurrence leaves delivery and the refund amount undetermined (ATT-17, FIN-11).
+   occurrence leaves delivery and the refund amount undetermined (ATT-17, FIN-11), except
+   that a free session owes nothing (FIN-02).
    A published session whose every occurrence has an outcome is completed, and from then on, like a canceled
    one, refuses changes to its schedule. Confirmed participants receive a thank-you email
    without a statement of attendance (NOT-29). Those who attended a class are invited in it to rate the session

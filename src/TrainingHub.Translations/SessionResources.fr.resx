@@ -472,7 +472,7 @@
     <value>Maintenir l’inscription</value>
   </data>
   <data name="RefusalConsequences" xml:space="preserve">
-    <value>Votre décision est définitive. Le participant perd sa place et ne pourra plus se réinscrire à cette session. Il a droit au remboursement intégral du prix convenu. Le versement se fait séparément.</value>
+    <value>Votre décision est définitive. Le participant perd sa place et ne pourra plus se réinscrire à cette session. Si un prix a été convenu, il lui est dû en totalité. Le versement se fait séparément.</value>
   </data>
   <data name="RefusalDeadline" xml:space="preserve">
     <value>Vous pouvez refuser l’inscription uniquement avant le début de la première séance (heure de Bruxelles).</value>
@@ -520,7 +520,7 @@
     <value>Choisissez un motif d’exclusion.</value>
   </data>
   <data name="ExclusionConsequences" xml:space="preserve">
-    <value>La participation prend fin immédiatement. Le remboursement dépend du temps d’enseignement restant. Seule l’administration peut corriger une erreur.</value>
+    <value>La participation prend fin immédiatement. Un éventuel remboursement dépend du temps d’enseignement restant. Seule l’administration peut corriger une erreur.</value>
   </data>
   <data name="ExclusionMeeting" xml:space="preserve">
     <value>La direction ou le responsable du centre doit expliquer le motif et la justification complète en personne ou en visioconférence. En l’absence d’administration, le formateur s’en charge. Aucun e-mail ni SMS ne sera envoyé.</value>
@@ -615,6 +615,9 @@
   <data name="SignaturePolicy" xml:space="preserve">
     <value>Vous disposez de 31 jours calendaires à compter du lendemain de la remise pour signer. Vous pouvez signer après un refus. Sans signature dans ce délai, le remboursement reste dû et le versement est bloqué.</value>
   </data>
+  <data name="SigningPeriod" xml:space="preserve">
+    <value>Vous disposez de 31 jours calendaires à compter du lendemain de la remise pour signer. Vous pouvez signer après un refus.</value>
+  </data>
   <data name="VideoDelivery" xml:space="preserve">
     <value>Remis en visioconférence le {0} à {1}.</value>
   </data>
@@ -700,7 +703,7 @@
     <value>Annuler définitivement cette séance ?</value>
   </data>
   <data name="CancelOccurrenceExplanation" xml:space="preserve">
-    <value>La séance du {0} à {1} n’aura pas lieu et ne sera pas remplacée. Les autres séances sont maintenues. Les participants sont avertis immédiatement, et la part du prix de cette séance leur sera due à la fin de la session. Pour chercher une autre date, reportez plutôt la séance.</value>
+    <value>La séance du {0} à {1} n’aura pas lieu et ne sera pas remplacée. Les autres séances sont maintenues. Les participants sont avertis immédiatement, et si un prix a été convenu, la part correspondant à cette séance leur sera due à la fin de la session. Pour chercher une autre date, reportez plutôt la séance.</value>
   </data>
   <data name="KeepOccurrence" xml:space="preserve">
     <value>Garder la séance</value>

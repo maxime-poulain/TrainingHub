@@ -681,6 +681,9 @@
   <data name="OccurrenceRescheduledDecline" xml:space="preserve">
     <value>Если это время вам не подходит, вы можете отказаться от этого занятия в разделе «Мои записи» до его начала, сохранив остальные. Тогда вам полагается возврат части стоимости за него. Если вы не ответите, запись на него сохранится.</value>
   </data>
+  <data name="OccurrenceRescheduledDeclineFree" xml:space="preserve">
+    <value>Если это время вам не подходит, вы можете отказаться от этого занятия в разделе «Мои записи» до его начала, сохранив остальные. Если вы не ответите, запись на него сохранится.</value>
+  </data>
   <data name="OccurrenceDeclinedForTheTrainerSubject" xml:space="preserve">
     <value>Участник отказался от вашего занятия {0}</value>
   </data>

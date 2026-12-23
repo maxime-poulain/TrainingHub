@@ -681,6 +681,9 @@
   <data name="OccurrenceRescheduledDecline" xml:space="preserve">
     <value>Si cet horaire ne vous convient pas, vous pouvez refuser cette séance dans Mes inscriptions jusqu’à son début et garder les autres. La part du prix qui lui correspond vous sera alors due. Sans réponse, vous y restez inscrit.</value>
   </data>
+  <data name="OccurrenceRescheduledDeclineFree" xml:space="preserve">
+    <value>Si cet horaire ne vous convient pas, vous pouvez refuser cette séance dans Mes inscriptions jusqu’à son début et garder les autres. Sans réponse, vous y restez inscrit.</value>
+  </data>
   <data name="OccurrenceDeclinedForTheTrainerSubject" xml:space="preserve">
     <value>Un participant a refusé votre séance du {0}</value>
   </data>

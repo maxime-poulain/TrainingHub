@@ -472,7 +472,7 @@
     <value>Keep enrollment</value>
   </data>
   <data name="RefusalConsequences" xml:space="preserve">
-    <value>Your decision is final. The participant loses their seat and cannot enroll in this session again. They are owed a full refund of the agreed price. Payment is handled separately.</value>
+    <value>Your decision is final. The participant loses their seat and cannot enroll in this session again. Any price they agreed to is owed back to them in full. Payment is handled separately.</value>
   </data>
   <data name="RefusalDeadline" xml:space="preserve">
     <value>You can refuse enrollment only before the first occurrence begins (Brussels time).</value>
@@ -520,7 +520,7 @@
     <value>Choose a reason for exclusion.</value>
   </data>
   <data name="ExclusionConsequences" xml:space="preserve">
-    <value>Participation ends immediately. The refund depends on the instruction remaining. Only administration can correct an error.</value>
+    <value>Participation ends immediately. Any refund depends on the instruction remaining. Only administration can correct an error.</value>
   </data>
   <data name="ExclusionMeeting" xml:space="preserve">
     <value>The director or person in charge must explain the reason and full justification in person or by video. If there is no administration, the trainer does so. No email or SMS will be sent.</value>
@@ -615,6 +615,9 @@
   <data name="SignaturePolicy" xml:space="preserve">
     <value>You have 31 calendar days from the day after handover to sign. You may sign after declining. Without a timely signature the refund remains due and payment is blocked.</value>
   </data>
+  <data name="SigningPeriod" xml:space="preserve">
+    <value>You have 31 calendar days from the day after handover to sign. You may sign after declining.</value>
+  </data>
   <data name="VideoDelivery" xml:space="preserve">
     <value>Handed over by video on {0} at {1}.</value>
   </data>
@@ -700,7 +703,7 @@
     <value>Cancel this class for good?</value>
   </data>
   <data name="CancelOccurrenceExplanation" xml:space="preserve">
-    <value>The class on {0} at {1} will not take place and will not be replaced. The other classes go on. Participants are told now, and this class’s share of the price is owed to them when the session ends. To look for another date, postpone the class instead.</value>
+    <value>The class on {0} at {1} will not take place and will not be replaced. The other classes go on. Participants are told now, and this class’s share of any price they agreed to is owed to them when the session ends. To look for another date, postpone the class instead.</value>
   </data>
   <data name="KeepOccurrence" xml:space="preserve">
     <value>Keep the class</value>

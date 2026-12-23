@@ -54,6 +54,11 @@ public sealed class Price : ValueObject
     /// </summary>
     public decimal AmountIncludingVat => AmountExcludingVat + Vat;
 
+    /// <summary>
+    /// Whether the session is free, so that nothing is ever owed back for it (FIN-02).
+    /// </summary>
+    public bool IsFree => AmountExcludingVat == 0m;
+
     private Price(decimal amountExcludingVat, int vatRate)
     {
         AmountExcludingVat = amountExcludingVat;

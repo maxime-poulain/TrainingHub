@@ -8,7 +8,8 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Va
 
 /// <summary>
 /// What the participant is owed for teaching not delivered. Missing evidence leaves the
-/// amount pending. A known zero means a free session. No payment is made (ADR 0182).
+/// amount pending, except for a free session, whose zero is known without it (FIN-02). A known zero
+/// means a free session. No payment is made (ADR 0182).
 /// </summary>
 public sealed class RefundEntitlement : ValueObject
 {
@@ -17,6 +18,9 @@ public sealed class RefundEntitlement : ValueObject
 
     /// <summary>The participant may be owed a refund, but the amount is not yet known.</summary>
     private static readonly RefundEntitlement Pending = new(null, isPending: true, isFull: false);
+
+    /// <summary>The session was free: whatever was not delivered, nothing is owed for it.</summary>
+    private static readonly RefundEntitlement Free = new(0m, isPending: false, isFull: true);
 
     /// <summary>The amount in euros including VAT, when established.</summary>
     public decimal? AmountDue { get; }
@@ -69,6 +73,7 @@ public sealed class RefundEntitlement : ValueObject
             return Result<RefundEntitlement>.Success(None);
         }
 
+        var unproven = agreedPrice.IsFree ? Free : Pending;
         var missed = lost ?? LostTeaching.None;
         decimal totalTicks = missed.Canceled.Ticks;
         decimal deliveredTicks = 0;
@@ -77,7 +82,7 @@ public sealed class RefundEntitlement : ValueObject
             var delivered = missed.Declined(occurrence.Id) ? TimeSpan.Zero : DeliveredDuration(occurrence, outcome, canceledAt);
             if (delivered is null)
             {
-                return Result<RefundEntitlement>.Success(Pending);
+                return Result<RefundEntitlement>.Success(unproven);
             }
 
             totalTicks += occurrence.Schedule.Duration.Ticks;
@@ -86,7 +91,7 @@ public sealed class RefundEntitlement : ValueObject
 
         if (totalTicks == 0)
         {
-            return Result<RefundEntitlement>.Success(Pending);
+            return Result<RefundEntitlement>.Success(unproven);
         }
 
         if (deliveredTicks == totalTicks)
@@ -94,10 +99,14 @@ public sealed class RefundEntitlement : ValueObject
             return Result<RefundEntitlement>.Success(None);
         }
 
-        var price = agreedPrice.AmountIncludingVat;
-        var cents = decimal.Ceiling(price * 100m * (totalTicks - deliveredTicks) / totalTicks);
+        if (agreedPrice.IsFree)
+        {
+            return Result<RefundEntitlement>.Success(Free);
+        }
+
+        var cents = decimal.Ceiling(agreedPrice.AmountIncludingVat * 100m * (totalTicks - deliveredTicks) / totalTicks);
         return Result<RefundEntitlement>.Success(
-            new RefundEntitlement(cents / 100m, isPending: false, isFull: deliveredTicks == 0 || price == 0));
+            new RefundEntitlement(cents / 100m, isPending: false, isFull: deliveredTicks == 0));
     }
 
     private static TimeSpan? DeliveredDuration(

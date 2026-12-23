@@ -72,6 +72,30 @@ public sealed class RefundEntitlementTests
         }
     }
 
+    /// <summary>
+    /// FIN-02. Whatever the evidence says or lacks, nothing is owed for a free session, so its amount
+    /// is known at once. A free session given in full still raises no question of a refund.
+    /// </summary>
+    [Fact]
+    public void AFreeSessionNeverAwaitsEvidence()
+    {
+        var free = Price.Create(0m, 21).ShouldBeSuccess();
+        var days = Days(180, 180);
+        var interruptedAt = days[1].FirstStart.AddMinutes(83);
+        var missing = Canceled(free, interruptedAt.AddDays(30), [(days[0], null), (days[1], NotGiven(days[1]))]);
+        var cutShort = Canceled(free, interruptedAt,
+            [(days[0], NotGiven(days[0])), (days[1], OccurrenceOutcome.Interrupted(interruptedAt))]);
+
+        foreach (var decision in new[] { missing, cutShort, Completed(free, [(days[0], null)]), Completed(free, []) })
+        {
+            decision.IsPending.Should().BeFalse();
+            decision.AmountDue.Should().Be(0m);
+            decision.IsFull.Should().BeTrue();
+        }
+
+        Completed(free, [(days[0], OccurrenceOutcome.Given(days[0].Schedule.EndsAt))]).AmountDue.Should().BeNull();
+    }
+
     /// <summary>A missed replacement cannot prove zero hours before a move made during teaching.</summary>
     [Fact]
     public void ReschedulingPreservesTheShareAndTheEarlierStart()
