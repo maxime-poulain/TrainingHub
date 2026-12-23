@@ -192,6 +192,56 @@ public sealed class IntegrationEventDispatcherTests
     }
 
     /// <summary>
+    /// A consumer that times out, is a failed delivery, and its neighbor still runs.
+    /// </summary>
+    /// <remarks>
+    /// A client that gives up on its own deadline throws the same exception a stopping host does.
+    /// Only the token of the pass tells the two apart.
+    /// </remarks>
+    [Fact]
+    public async Task AConsumerThatTimesOut_IsAFailedDelivery_AndItsNeighborStillRuns()
+    {
+        var first = CreateConsumer("First");
+        var timeout = new TaskCanceledException("the dependency did not answer in time");
+        first.Setup(h => h.HandleAsync(It.IsAny<TrainerCreatedIntegrationEvent>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(timeout);
+        var second = CreateConsumer("Second");
+        var sut = CreateSut(first.Object, second.Object);
+
+        var fact = new TrainerCreatedIntegrationEvent(Guid.NewGuid(), "Ada", "Lovelace", "ada@example.com", "en");
+        var outcome = await sut.DispatchAsync(fact, NothingDeliveredYet, CancellationToken.None);
+
+        outcome.Failures.Should().ContainSingle()
+            .Which.Should().Be(new ConsumerFailure("First", timeout));
+        outcome.Delivered.Should().Equal("Second");
+    }
+
+    /// <summary>
+    /// A stopping host, aborts the pass, without an outcome.
+    /// </summary>
+    [Fact]
+    public async Task AStoppingHost_AbortsThePass_WithoutAnOutcome()
+    {
+        using var stopping = new CancellationTokenSource();
+        var first = CreateConsumer("First");
+        first.Setup(h => h.HandleAsync(It.IsAny<TrainerCreatedIntegrationEvent>(), It.IsAny<CancellationToken>()))
+            .Returns((TrainerCreatedIntegrationEvent _, CancellationToken cancellationToken) =>
+            {
+                stopping.Cancel();
+                return Task.FromCanceled(cancellationToken);
+            });
+        var second = CreateConsumer("Second");
+        var sut = CreateSut(first.Object, second.Object);
+
+        var fact = new TrainerCreatedIntegrationEvent(Guid.NewGuid(), "Ada", "Lovelace", "ada@example.com", "en");
+        var act = () => sut.DispatchAsync(fact, NothingDeliveredYet, stopping.Token);
+
+        await act.Should().ThrowAsync<OperationCanceledException>(
+            "a pass the host interrupted is delivered again, and costs the message no attempt");
+        second.Verify(h => h.HandleAsync(It.IsAny<TrainerCreatedIntegrationEvent>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
     /// An already delivered consumer, is not run again.
     /// </summary>
     [Fact]

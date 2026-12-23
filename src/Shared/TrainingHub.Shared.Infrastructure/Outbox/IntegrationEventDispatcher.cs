@@ -157,12 +157,13 @@ public sealed class IntegrationEventDispatcher(
                 delivered.Add(consumer.ConsumerName);
                 activity?.SetTag(OutboxTelemetry.OutcomeTag, OutboxTelemetry.DeliveredOutcome);
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 // The isolation itself: a consumer's failure is its own outcome, and its
-                // neighbors still get the fact. Cancellation stays a shutdown, not an outcome —
-                // it propagates whole, and the pass it aborts re-runs, which is the at-least-once
-                // window the lease already implies.
+                // neighbors still get the fact. A shutdown is not an outcome: it propagates whole, and
+                // the pass it aborts re-runs, which is the at-least-once window the lease already
+                // implies. The token says whether this is one, because a dependency that ran out
+                // of time throws the same exception, and that is a failure like any other.
                 activity?.SetTag(OutboxTelemetry.OutcomeTag, OutboxTelemetry.FailedOutcome);
                 activity?.SetStatus(ActivityStatusCode.Error, exception.GetType().Name);
                 activity?.AddException(exception);
