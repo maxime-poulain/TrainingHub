@@ -70,7 +70,8 @@ public sealed class NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrati
                 integrationEvent.Reason,
                 affected.Contains(participant.AccountId),
                 overlaps.Travel.GetValueOrDefault(participant.AccountId),
-                participant.MayDecline);
+                participant.MayDecline,
+                participant.SeatHasAPrice);
 
             await emailSender.SendAsync(
                 new EmailMessage(participant.EmailAddress, notification.Subject, notification.Body),

@@ -574,7 +574,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **SeatOccupancy** | How many seats are taken, in the room and in the remote room | Kept by the session for its participants and by each occurrence for its own seats; moved by the session alone, when `EnrollmentDomainService` asks; on no occurrence above the room's capacity for the seats in the room |
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | A session and occurrence ID, a schedule and the physical address when known. Only the calendar reserves a commitment. |
 | **Unavailability** | A private period when a trainer cannot teach | Identified by `UnavailabilityId`, with its start included and end excluded. Existing commitments remain until the trainer moves them. |
-| **RefundEntitlement** | What a participant is owed for undelivered teaching at cancellation or completion | Weight each occurrence once by duration. Round the undelivered share of the agreed price including VAT up to the cent. An absence changes nothing. Insufficient evidence leaves the amount pending (FIN-07–13, FIN-16, ADR 0182) |
+| **RefundEntitlement** | What a participant is owed for undelivered teaching at cancellation or completion | Weight each occurrence once by duration. Round the undelivered share of the agreed price including VAT up to the cent. An absence changes nothing. Insufficient evidence leaves the amount pending, unless the session is free (FIN-02, FIN-07–13, FIN-16, ADR 0182) |
 | **Enrollment** | One member's place in one session, including the history of how participation ended | Aggregate root; a seat of a kind the session offers, at the price agreed to then, which the session's later price does not move, and under the title its training carried then; one holding a seat per member and session; a member who withdraws and enrolls again starts a new one. Before either session starts, a participant can exchange seats at the agreed price in one transaction. An `EnrollmentTransferId` links the withdrawal and the new enrollment without moving attendance or evaluations (ENR-62) |
 | **AgreedTitle** | What a training was called when a seat was taken in it | 1 to 100 characters, trimmed, the same whatever its capitals; set once, when the enrollment starts, and absent when no title could be kept; read by its participant beside the present title ([ADR 0185](../adr/0185-keep-on-each-enrollment-the-title-its-training-carried-when-the-seat-was-taken.md)) |
 | **StatedPrerequisites** | What a training asks of its participants when one of them wants a seat | 1 to 500 characters, trimmed, as the Catalog states them; a training may state none; turns a member's confirmation into a declaration and never judges their level |
@@ -790,7 +790,8 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   preserving the marks on an existing sheet or opening one in the same save (ADR 0162).
   An earlier occurrence with a sheet follows the ordinary outcome rules. After cancellation,
   missing sheets stay missing, including those from before attendance tracking began. A started
-  occurrence without an outcome leaves the refund amount undetermined (ATT-17, FIN-11)
+  occurrence without an outcome leaves the refund amount undetermined, unless the session is free
+  (FIN-02, ATT-17, FIN-11)
   ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md),
   [ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)). A sheet keeps the
   schedule of its occurrence: an occurrence rescheduled after its sheet was opened takes the sheet with it, in the

@@ -681,6 +681,9 @@
   <data name="OccurrenceRescheduledDecline" xml:space="preserve">
     <value>If this time does not suit you, you can decline this class in My enrollments until it starts, and keep the others. Its share of the price is then due to you. Without an answer, you stay enrolled in it.</value>
   </data>
+  <data name="OccurrenceRescheduledDeclineFree" xml:space="preserve">
+    <value>If this time does not suit you, you can decline this class in My enrollments until it starts, and keep the others. Without an answer, you stay enrolled in it.</value>
+  </data>
   <data name="OccurrenceDeclinedForTheTrainerSubject" xml:space="preserve">
     <value>A participant declined your class of {0}</value>
   </data>

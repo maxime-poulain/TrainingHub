@@ -93,7 +93,7 @@ public sealed class NotificationComposerTests
 
     /// <summary>
     /// NOT-36. A class called off reads apart from a postponed one: it is not replaced, the other
-    /// classes go on and its share of the price is owed.
+    /// classes go on and its share of the price is owed, unless the session is free (FIN-02).
     /// </summary>
     [Theory]
     [InlineData("en", "One class of your training session is canceled", "will not be replaced", "Your enrollment and your other classes are unchanged.", "is owed to you")]
@@ -105,17 +105,19 @@ public sealed class NotificationComposerTests
         var startsAt = new DateTimeOffset(2027, 3, 29, 8, 0, 0, TimeSpan.Zero);
         var day = new DateTime(2027, 3, 29, 10, 0, 0, DateTimeKind.Unspecified).ToString("D", CultureInfo.GetCultureInfo(language));
 
-        var notice = _sut.OccurrenceCanceled(language, Recipient, "Introduction to .NET", startsAt, "VenueUnavailable");
+        var notice = _sut.OccurrenceCanceled(language, Recipient, "Introduction to .NET", startsAt, "VenueUnavailable", seatHasAPrice: true);
+        var free = _sut.OccurrenceCanceled(language, Recipient, "Introduction to .NET", startsAt, "VenueUnavailable", seatHasAPrice: false);
         var text = _sut.OccurrenceCanceledText(language, null, startsAt);
         var trainer = _sut.OccurrenceCanceledForItsTrainer(language, Recipient, null, startsAt, "Other");
 
         notice.Subject.Should().Be(subject);
         notice.Body.Should().Contain(Recipient).And.Contain("Introduction to .NET").And.Contain(day)
             .And.Contain(final).And.Contain(enrollment).And.Contain(refund);
+        free.Body.Should().Contain(final).And.Contain(enrollment).And.NotContain(refund);
         text.Should().Contain(day).And.Contain(final).And.NotContain(Recipient);
         trainer.Body.Should().Contain(Recipient).And.Contain(day).And.NotContain(refund);
         new[] { "TrainerUnavailable", "VenueUnavailable", "InsufficientDemand", "Other" }
-            .Select(cause => _sut.OccurrenceCanceled(language, Recipient, null, startsAt, cause).Body)
+            .Select(cause => _sut.OccurrenceCanceled(language, Recipient, null, startsAt, cause, seatHasAPrice: true).Body)
             .Should().OnlyHaveUniqueItems("each cause has its own sentence");
     }
 
@@ -1206,26 +1208,33 @@ public sealed class NotificationComposerTests
 
     /// <summary>
     /// ENR-64, NOT-37. A move that may be declined says so, until when and at what consequence. Each
-    /// side of a declined class then reads its own notice, with or without a title.
+    /// side of a declined class then reads its own notice, with or without a title. A free session
+    /// keeps the choice and promises no share of a price (FIN-02).
     /// </summary>
     [Theory]
-    [InlineData("en", "you can decline this class", "Their seat for this class is free again", "even if this class moves again")]
-    [InlineData("fr", "vous pouvez refuser cette séance", "Sa place", "définitif")]
-    [InlineData("ru", "отказаться", "Место", "окончательн")]
-    public void ADeclinableMove_SaysSo_AndBothSidesReadTheAnswer(string language, string choice, string trainerLine, string final)
+    [InlineData("en", "you can decline this class", "Their seat for this class is free again", "even if this class moves again", "share of the price")]
+    [InlineData("fr", "vous pouvez refuser cette séance", "Sa place", "définitif", "part du prix")]
+    [InlineData("ru", "отказаться", "Место", "окончательн", "полагается возврат")]
+    public void ADeclinableMove_SaysSo_AndBothSidesReadTheAnswer(
+        string language, string choice, string trainerLine, string final, string share)
     {
         var previous = new NoticeSchedule(SessionStart, SessionStart.AddHours(3));
         var moved = new NoticeSchedule(SessionStart.AddDays(7), SessionStart.AddDays(7).AddHours(3));
         var day = InBrussels(new DateTime(2027, 4, 7), "D", language);
 
-        _sut.OccurrenceRescheduled(language, Recipient, null, previous, moved, "Planned", mayDecline: true)
-            .Body.Should().ContainEquivalentOf(choice);
-        _sut.OccurrenceRescheduled(language, Recipient, null, previous, moved, "Planned")
-            .Body.Should().NotContainEquivalentOf(choice);
+        _sut.OccurrenceRescheduled(language, Recipient, null, previous, moved, "Planned", mayDecline: true, seatHasAPrice: true)
+            .Body.Should().ContainEquivalentOf(choice).And.Contain(share);
+        _sut.OccurrenceRescheduled(language, Recipient, null, previous, moved, "Planned", mayDecline: true, seatHasAPrice: false)
+            .Body.Should().ContainEquivalentOf(choice).And.NotContain(share);
+        _sut.OccurrenceRescheduled(language, Recipient, null, previous, moved, "Planned", seatHasAPrice: true)
+            .Body.Should().NotContainEquivalentOf(choice).And.NotContain(share);
         foreach (var title in new[] { "Advanced C#", null })
         {
             var trainer = _sut.OccurrenceDeclinedForTheTrainer(language, Recipient, "Ada Lovelace", title, moved);
-            var member = _sut.OccurrenceDeclineConfirmed(language, Recipient, title, moved);
+            var member = _sut.OccurrenceDeclineConfirmed(language, Recipient, title, moved, seatHasAPrice: true);
+            _sut.OccurrenceDeclineConfirmed(language, Recipient, title, moved, seatHasAPrice: false)
+                .Body.Should().ContainEquivalentOf(final).And.NotContain(share);
+            member.Body.Should().Contain(share);
             trainer.Subject.Should().Contain(day);
             trainer.Body.Should().Contain("Ada Lovelace").And.Contain(day).And.ContainEquivalentOf(trainerLine);
             member.Subject.Should().Contain(day);
@@ -1400,7 +1409,10 @@ public sealed class NotificationComposerTests
             .Body.Should().NotContain(warning);
     }
 
-    /// <summary>The participant receives the trainer's contact page and the refund entitlement.</summary>
+    /// <summary>
+    /// The participant receives the trainer's contact page and the refund entitlement, which a free
+    /// session does not have (FIN-02).
+    /// </summary>
     [Theory]
     [InlineData("en", "Your enrollment was refused", "full refund")]
     [InlineData("fr", "Votre inscription a été refusée", "remboursement intégral")]
@@ -1408,11 +1420,13 @@ public sealed class NotificationComposerTests
     public void RefusalNamesTheTrainingAndLinksTheTrainer(string language, string subject, string refund)
     {
         var trainerId = Guid.CreateVersion7();
-        var notification = _sut.EnrollmentRefused(language, Recipient, "C# basics", trainerId);
+        var notification = _sut.EnrollmentRefused(language, Recipient, "C# basics", trainerId, seatHasAPrice: true);
+        var free = _sut.EnrollmentRefused(language, Recipient, "C# basics", trainerId, seatHasAPrice: false);
 
         notification.Subject.Should().Be(subject);
         notification.Body.Should().Contain(Recipient).And.Contain("C# basics")
             .And.Contain(refund).And.Contain($"/catalog/trainers/{trainerId}");
+        free.Body.Should().Contain($"/catalog/trainers/{trainerId}").And.NotContain(refund);
     }
 
     /// <summary>Only the member receives the price, local deadline and private link.</summary>

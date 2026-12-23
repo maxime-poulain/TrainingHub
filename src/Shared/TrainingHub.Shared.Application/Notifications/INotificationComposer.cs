@@ -39,10 +39,17 @@ public interface INotificationComposer
     string OccurrencePostponedText(string? language, string? title, DateTimeOffset startsAt);
 
     /// <summary>
-    /// Tells a participant that one class is canceled, why, what becomes of its share of the price
-    /// and that the other classes go on.
+    /// Tells a participant that one class is canceled, why, that the other classes go on and, unless
+    /// the session is free, that its share of the price is owed to them.
     /// </summary>
-    Notification OccurrenceCanceled(string? language, string recipient, string? title, DateTimeOffset startsAt, string cause);
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The participant's name, as the greeting should say it.</param>
+    /// <param name="title">The training's title, when it is known.</param>
+    /// <param name="startsAt">When the class was to start.</param>
+    /// <param name="cause">The name of the cancellation cause.</param>
+    /// <param name="seatHasAPrice">Whether they agreed to a price, and are therefore owed a share of it (FIN-02).</param>
+    Notification OccurrenceCanceled(
+        string? language, string recipient, string? title, DateTimeOffset startsAt, string cause, bool seatHasAPrice);
 
     /// <summary>Summarizes the canceled class for a simulated text, without the recipient's name.</summary>
     string OccurrenceCanceledText(string? language, string? title, DateTimeOffset startsAt);
@@ -240,6 +247,7 @@ public interface INotificationComposer
     /// <param name="overlaps">The new time conflicts with another commitment of this recipient.</param>
     /// <param name="travel">The short trips for this recipient alone.</param>
     /// <param name="mayDecline">This recipient may decline the new time until it starts (ADR 0196).</param>
+    /// <param name="seatHasAPrice">Whether declining would leave them owed a share of a price (FIN-02).</param>
     Notification OccurrenceRescheduled(
         string? language,
         string recipient,
@@ -249,7 +257,8 @@ public interface INotificationComposer
         string reason,
         bool overlaps = false,
         string? travel = null,
-        bool mayDecline = false);
+        bool mayDecline = false,
+        bool seatHasAPrice = false);
 
     /// <summary>Tells a trainer that a member took a seat in one of their sessions.</summary>
     /// <remarks>
@@ -311,7 +320,9 @@ public interface INotificationComposer
     /// <param name="recipient">The participant's name, as the greeting should say it.</param>
     /// <param name="title">The training's title, or <see langword="null"/> when none was found.</param>
     /// <param name="declined">The class as it was to take place when they declined it.</param>
-    Notification OccurrenceDeclineConfirmed(string? language, string recipient, string? title, NoticeSchedule declined);
+    /// <param name="seatHasAPrice">Whether they agreed to a price, and are therefore owed a share of it (FIN-02).</param>
+    Notification OccurrenceDeclineConfirmed(
+        string? language, string recipient, string? title, NoticeSchedule declined, bool seatHasAPrice);
 
     /// <summary>Asks a trainer to answer a participant's request for a break (ADR 0199).</summary>
     /// <param name="language">The language its reader reads in.</param>
@@ -402,7 +413,12 @@ public interface INotificationComposer
     Notification ReconfirmationInvitation(string? language, string recipient, string? title, DateTimeOffset startsAt);
 
     /// <summary>Gives the participant a way to contact the trainer following a refusal.</summary>
-    Notification EnrollmentRefused(string? language, string recipient, string? title, Guid trainerId);
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The participant's name, as the greeting should say it.</param>
+    /// <param name="title">The training's title, or <see langword="null"/> when none was found.</param>
+    /// <param name="trainerId">The trainer whose public page the notice links to.</param>
+    /// <param name="seatHasAPrice">Whether they agreed to a price, and are therefore owed all of it (FIN-02).</param>
+    Notification EnrollmentRefused(string? language, string recipient, string? title, Guid trainerId, bool seatHasAPrice);
 
     /// <summary>Invites the member to accept a reserved place, without revealing access details.</summary>
     Notification SeatOffered(string? language, string recipient, string? title, SeatOfferDetails offer);

@@ -110,10 +110,12 @@ public sealed class EnrollmentNoticeConsumerTests
 
     /// <summary>
     /// NOT-37. The trainer learns who will not attend the class they moved, and the participant reads
-    /// a confirmation, each in their language.
+    /// a confirmation, each in their language. Whether a share is owed is their seat's to say (FIN-02).
     /// </summary>
-    [Fact]
-    public async Task ADeclinedClass_IsToldToTheTrainerAndConfirmedToTheParticipant()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ADeclinedClass_IsToldToTheTrainerAndConfirmedToTheParticipant(bool seatHasAPrice)
     {
         TrainerHasAnAccount();
         ParticipantHasAnAccount();
@@ -121,11 +123,12 @@ public sealed class EnrollmentNoticeConsumerTests
         var fact = new ParticipantDeclinedOccurrenceIntegrationEvent(
             Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), TrainingId, TrainerId, ParticipantId,
             StartsAt, StartsAt.AddHours(3));
+        ParticipantHasASeat(fact.EnrollmentId, seatHasAPrice);
         var declined = new NoticeSchedule(StartsAt, StartsAt.AddHours(3));
         _composer.Setup(composer => composer.OccurrenceDeclinedForTheTrainer(
                 "fr", "Alan Turing", "Ada Lovelace", "Advanced C#", declined))
             .Returns(new Notification("Declined", "Details"));
-        _composer.Setup(composer => composer.OccurrenceDeclineConfirmed(member.Language, "Ada Lovelace", "Advanced C#", declined))
+        _composer.Setup(composer => composer.OccurrenceDeclineConfirmed(member.Language, "Ada Lovelace", "Advanced C#", declined, seatHasAPrice))
             .Returns(new Notification("Confirmed", "Share"));
 
         await new NotifyTrainerWhenParticipantDeclinedOccurrenceIntegrationEventHandler(
@@ -569,9 +572,19 @@ public sealed class EnrollmentNoticeConsumerTests
             .Setup(query => query.GetByParticipantIdAsync(ParticipantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "en"));
 
-    /// <summary>Only the participant receives a refusal and erasure stops delivery.</summary>
-    [Fact]
-    public async Task ARefusalGoesOnlyToTheParticipant()
+    private void ParticipantHasASeat(Guid enrollmentId, bool hasAPrice) =>
+        _participants
+            .Setup(query => query.GetByEnrollmentIdAsync(enrollmentId, ParticipantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "en") { SeatHasAPrice = hasAPrice });
+
+    /// <summary>
+    /// Only the participant receives a refusal and erasure stops delivery. Whether a refund is owed is
+    /// their seat's to say (FIN-02).
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARefusalGoesOnlyToTheParticipant(bool seatHasAPrice)
     {
         var fact = new EnrollmentRefusedIntegrationEvent(
             Guid.CreateVersion7(), Guid.CreateVersion7(), TrainingId, TrainerId, ParticipantId);
@@ -581,8 +594,8 @@ public sealed class EnrollmentNoticeConsumerTests
         await consumer.HandleAsync(fact, CancellationToken.None);
         _sent.Should().BeEmpty();
 
-        ParticipantHasAnAccount();
-        _composer.Setup(composer => composer.EnrollmentRefused("en", "Ada Lovelace", "Advanced C#", TrainerId))
+        ParticipantHasASeat(fact.EnrollmentId, seatHasAPrice);
+        _composer.Setup(composer => composer.EnrollmentRefused("en", "Ada Lovelace", "Advanced C#", TrainerId, seatHasAPrice))
             .Returns(new Notification("subject", "body"));
         await consumer.HandleAsync(fact, CancellationToken.None);
         _sent.Should().ContainSingle().Which.Should().Be(new EmailMessage("ada@example.org", "subject", "body"));

@@ -26,7 +26,8 @@ public sealed class NotifyParticipantWhenParticipantDeclinedOccurrenceIntegratio
         ArgumentNullException.ThrowIfNull(integrationEvent);
 
         // An account gone since has nobody left to confirm anything to.
-        if (await participantQuery.GetByParticipantIdAsync(integrationEvent.ParticipantId, cancellationToken) is not { } member)
+        if (await participantQuery.GetByEnrollmentIdAsync(
+                integrationEvent.EnrollmentId, integrationEvent.ParticipantId, cancellationToken) is not { } member)
         {
             return;
         }
@@ -35,7 +36,8 @@ public sealed class NotifyParticipantWhenParticipantDeclinedOccurrenceIntegratio
             member.Language,
             member.Addressee,
             await titleQuery.TitleOfAsync(integrationEvent.TrainingId, cancellationToken),
-            new NoticeSchedule(integrationEvent.StartsAt, integrationEvent.EndsAt));
+            new NoticeSchedule(integrationEvent.StartsAt, integrationEvent.EndsAt),
+            member.SeatHasAPrice);
 
         await emailSender.SendAsync(
             new EmailMessage(member.EmailAddress, notification.Subject, notification.Body),

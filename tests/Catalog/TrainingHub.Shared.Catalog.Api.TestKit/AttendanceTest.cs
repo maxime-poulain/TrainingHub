@@ -235,6 +235,26 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     }
 
     /// <summary>
+    /// FIN-02. A free session canceled during a class, whose minutes taught nobody declared yet, says on
+    /// both reads that nothing is owed instead of keeping its participant waiting for an amount.
+    /// </summary>
+    [Fact]
+    public async Task AFreeSessionCutShort_IsNeverPendingOnBothMemberReads()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, _, enrollmentId, member) = await ADayWithAParticipantAsync(amountExcludingVat: 0m);
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(15));
+        (await trainer.PostAsJsonAsync($"/TrainingSession/{sessionId}/cancel", new { cause = "TrainerUnavailable" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        foreach (var item in await BothReadsOfAsync(member, enrollmentId))
+        {
+            item.GetProperty("refundPending").GetBoolean().Should().BeFalse();
+            item.GetProperty("fullRefundDue").GetDecimal().Should().Be(0m);
+        }
+    }
+
+    /// <summary>
     /// Canceling a session during a day settles it as interrupted, even if nobody took attendance.
     /// </summary>
     [Fact]
@@ -1663,7 +1683,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     // verified member following it remotely. Enrollment closes at 08:05, and one participant is the
     // minimum, so the settlement of enrollments confirms the session rather than canceling it.
     private async Task<(HttpClient Trainer, Guid SessionId, Guid DayId, Guid EnrollmentId, HttpClient Member)> ADayWithAParticipantAsync(
-        int weeklyRepeats = 0)
+        int weeklyRepeats = 0, decimal amountExcludingVat = 450m)
     {
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Factory.Clock.GetUtcNow(), Brussels).DateTime);
         var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
@@ -1671,7 +1691,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
             Day: today, StartsAt: "08:10:00", EndsAt: "08:20:00",
             OpensOn: today.AddDays(-1), OpensAt: "09:00:00",
             ClosesOn: today, ClosesAt: "08:05:00",
-            MinimumParticipants: 1), weeklyRepeats: weeklyRepeats);
+            MinimumParticipants: 1, AmountExcludingVat: amountExcludingVat), weeklyRepeats: weeklyRepeats);
         var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
         var enrolled = await SessionJourneys.EnrollAsync(member, sessionId, "Remote");
         enrolled.StatusCode.Should().Be(HttpStatusCode.Created);

@@ -21,14 +21,16 @@ public sealed class NotifyParticipantWhenEnrollmentRefusedIntegrationEventHandle
     {
         ArgumentNullException.ThrowIfNull(integrationEvent);
 
-        var member = await participantQuery.GetByParticipantIdAsync(integrationEvent.ParticipantId, cancellationToken);
+        var member = await participantQuery.GetByEnrollmentIdAsync(
+            integrationEvent.EnrollmentId, integrationEvent.ParticipantId, cancellationToken);
         if (member is null)
         {
             return;
         }
 
         var title = await titleQuery.TitleOfAsync(integrationEvent.TrainingId, cancellationToken);
-        var notice = composer.EnrollmentRefused(member.Language, member.Addressee, title, integrationEvent.TrainerId);
+        var notice = composer.EnrollmentRefused(
+            member.Language, member.Addressee, title, integrationEvent.TrainerId, member.SeatHasAPrice);
         await emailSender.SendAsync(new EmailMessage(member.EmailAddress, notice.Subject, notice.Body), cancellationToken);
     }
 }

@@ -83,7 +83,7 @@ internal static class SessionJourneys
                          remoteRoom = new { url = "https://meet.example.com/enrollment" }
                      }),
                      ("minimum-participants", new { minimumParticipants = plan.MinimumParticipants }),
-                     ("price", new { amountExcludingVat = 450m, vatRate = 21 }),
+                     ("price", new { amountExcludingVat = plan.AmountExcludingVat, vatRate = 21 }),
                      ("enrollment-period", new
                      {
                          opensOn = Iso(plan.OpensOn),
@@ -144,6 +144,7 @@ internal static class SessionJourneys
 /// <param name="ClosesOn">The day enrollment closes.</param>
 /// <param name="ClosesAt">The time enrollment closes.</param>
 /// <param name="MinimumParticipants">The fewest participants the session needs.</param>
+/// <param name="AmountExcludingVat">What a seat costs, in euros excluding VAT. Zero is a free session.</param>
 internal sealed record SessionPlan(
     DateOnly Day,
     string StartsAt,
@@ -152,4 +153,5 @@ internal sealed record SessionPlan(
     string OpensAt,
     DateOnly ClosesOn,
     string ClosesAt,
-    int MinimumParticipants);
+    int MinimumParticipants,
+    decimal AmountExcludingVat = 450m);

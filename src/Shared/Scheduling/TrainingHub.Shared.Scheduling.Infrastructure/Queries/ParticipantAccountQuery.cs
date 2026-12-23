@@ -4,6 +4,7 @@ using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Application.Queries;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -266,7 +267,16 @@ public sealed class ParticipantAccountQuery(
         var accounts = await AccountsOfAsync(enrolled.ConvertAll(enrollment => enrollment.Participant.Value), cancellationToken)
             .ConfigureAwait(false);
 
-        return [.. accounts.Select(account => account with { MayDecline = answerable.Contains(account.AccountId) })];
+        var priced = HoldersOfAPricedSeat(enrolled);
+
+        return
+        [
+            .. accounts.Select(account => account with
+            {
+                MayDecline = answerable.Contains(account.AccountId),
+                SeatHasAPrice = priced.Contains(account.AccountId)
+            })
+        ];
     }
 
     /// <inheritdoc />
@@ -294,10 +304,13 @@ public sealed class ParticipantAccountQuery(
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return await AccountsOfAsync(
+        var accounts = await AccountsOfAsync(
                 [.. enrolled.Where(item => occurrence.WasPromisedTo(item.EnrolledAt) && !item.HasDeclined(occurrenceId)).Select(item => item.Participant.Value)],
                 cancellationToken)
             .ConfigureAwait(false);
+        var priced = HoldersOfAPricedSeat(enrolled);
+
+        return [.. accounts.Select(account => account with { SeatHasAPrice = priced.Contains(account.AccountId) })];
     }
 
     /// <inheritdoc />
@@ -381,6 +394,33 @@ public sealed class ParticipantAccountQuery(
         Guid participantId,
         CancellationToken cancellationToken = default)
         => (await AccountsOfAsync([participantId], cancellationToken).ConfigureAwait(false)).SingleOrDefault();
+
+    /// <inheritdoc />
+    public async Task<ParticipantAccountDto?> GetByEnrollmentIdAsync(
+        Guid enrollmentId,
+        Guid participantId,
+        CancellationToken cancellationToken = default)
+    {
+        if (await GetByParticipantIdAsync(participantId, cancellationToken).ConfigureAwait(false) is not { } account)
+        {
+            return null;
+        }
+
+        var id = EnrollmentId.Create(enrollmentId);
+        var participant = UserId.Create(participantId);
+        var agreedPrice = await schedulingDbContext.Enrollments
+            .AsNoTracking()
+            .Where(enrollment => enrollment.Id == id && enrollment.Participant == participant)
+            .Select(enrollment => enrollment.AgreedPrice)
+            .SingleOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return account with { SeatHasAPrice = agreedPrice is { IsFree: false } };
+    }
+
+    // Each seat keeps the price agreed to when it was taken, which may not be its neighbor's.
+    private static HashSet<Guid> HoldersOfAPricedSeat(List<Enrollment> enrollments)
+        => [.. enrollments.Where(enrollment => !enrollment.AgreedPrice.IsFree).Select(enrollment => enrollment.Participant.Value)];
 
     private async Task<IReadOnlyList<ParticipantAccountDto>> AccountsOfAsync(
         List<Guid> userIds,

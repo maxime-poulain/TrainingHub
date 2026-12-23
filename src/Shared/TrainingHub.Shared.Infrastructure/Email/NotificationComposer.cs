@@ -69,19 +69,21 @@ public sealed class NotificationComposer(
 
     /// <inheritdoc />
     public Notification OccurrenceCanceled(
-        string? language, string recipient, string? title, DateTimeOffset startsAt, string cause)
+        string? language, string recipient, string? title, DateTimeOffset startsAt, string cause, bool seatHasAPrice)
     {
         ArgumentNullException.ThrowIfNull(recipient);
         return Compose(language, () => new Notification(
             localizer["OccurrenceCanceledSubject"],
             Paragraphs(
+            [
                 localizer["OccurrenceRescheduledGreeting", recipient],
                 CanceledClass(title, startsAt, Resolve(language)),
                 ClassCanceledBecause(cause),
                 localizer["OccurrenceCanceledEnrollment"],
-                localizer["OccurrenceCanceledRefund"],
+                .. seatHasAPrice ? [localizer["OccurrenceCanceledRefund"]] : Array.Empty<string>(),
                 localizer["SessionCanceledApology"],
-                localizer["SessionCanceledSignature"])));
+                localizer["SessionCanceledSignature"]
+            ])));
     }
 
     /// <inheritdoc />
@@ -588,7 +590,8 @@ public sealed class NotificationComposer(
             ]));
 
     /// <inheritdoc />
-    public Notification OccurrenceDeclineConfirmed(string? language, string recipient, string? title, NoticeSchedule declined)
+    public Notification OccurrenceDeclineConfirmed(
+        string? language, string recipient, string? title, NoticeSchedule declined, bool seatHasAPrice)
         => OfADeclinedClass(language, recipient, declined, (day, from, to) => (
             localizer["OccurrenceDeclineConfirmedSubject", day],
             [
@@ -596,7 +599,7 @@ public sealed class NotificationComposer(
                     ? localizer["OccurrenceDeclineConfirmedBodyUntitled", day, from, to]
                     : localizer["OccurrenceDeclineConfirmedBody", title, day, from, to],
                 localizer["OccurrenceDeclineConfirmedOthers"],
-                localizer["OccurrenceDeclineConfirmedRefund"]
+                .. seatHasAPrice ? [localizer["OccurrenceDeclineConfirmedRefund"]] : Array.Empty<string>()
             ]));
 
     private Notification OfADeclinedClass(
@@ -799,15 +802,18 @@ public sealed class NotificationComposer(
     }
 
     /// <inheritdoc />
-    public Notification EnrollmentRefused(string? language, string recipient, string? title, Guid trainerId)
+    public Notification EnrollmentRefused(
+        string? language, string recipient, string? title, Guid trainerId, bool seatHasAPrice)
         => Compose(language, () => new Notification(
             localizer["EnrollmentRefusedSubject"],
             Paragraphs(
+            [
                 localizer["SessionCanceledGreeting", recipient],
                 title is null ? localizer["EnrollmentRefusedUntitled"] : localizer["EnrollmentRefusedBody", title],
-                localizer["EnrollmentRefusedRefund"],
+                .. seatHasAPrice ? [localizer["EnrollmentRefusedRefund"]] : Array.Empty<string>(),
                 localizer["EnrollmentRefusedContact", publicSite.Value.LinkTo($"/catalog/trainers/{trainerId}")],
-                localizer["SessionCanceledSignature"])));
+                localizer["SessionCanceledSignature"]
+            ])));
 
     /// <inheritdoc />
     public Notification WithdrawalConfirmed(string? language, string recipient, SeatNotice seat)
@@ -1052,7 +1058,8 @@ public sealed class NotificationComposer(
         string reason,
         bool overlaps = false,
         string? travel = null,
-        bool mayDecline = false)
+        bool mayDecline = false,
+        bool seatHasAPrice = false)
     {
         ArgumentNullException.ThrowIfNull(recipient);
         ArgumentNullException.ThrowIfNull(previous);
@@ -1077,7 +1084,9 @@ public sealed class NotificationComposer(
                     : travel is null
                         ? localizer["OccurrenceRescheduledEnrollment"]
                         : localizer["OccurrenceRescheduledTravel", travel],
-                .. mayDecline ? [localizer["OccurrenceRescheduledDecline"]] : Array.Empty<string>()
+                .. mayDecline
+                    ? [localizer[seatHasAPrice ? "OccurrenceRescheduledDecline" : "OccurrenceRescheduledDeclineFree"]]
+                    : Array.Empty<string>()
             ])));
     }
 

@@ -34,7 +34,7 @@ public sealed class NotifyParticipantsWhenTrainingOccurrenceCanceledIntegrationE
         foreach (var account in accounts)
         {
             var notice = composer.OccurrenceCanceled(
-                account.Language, account.Addressee, title, integrationEvent.StartsAt, integrationEvent.Cause);
+                account.Language, account.Addressee, title, integrationEvent.StartsAt, integrationEvent.Cause, account.SeatHasAPrice);
             await emailSender.SendAsync(new EmailMessage(account.EmailAddress, notice.Subject, notice.Body), cancellationToken);
         }
     }

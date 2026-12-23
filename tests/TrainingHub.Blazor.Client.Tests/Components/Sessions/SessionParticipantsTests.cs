@@ -196,7 +196,7 @@ public sealed class SessionParticipantsTests : ComponentTest
 
         dialog.Markup.Should().Contain("Refuse enrollment for Ada Lovelace?");
         dialog.Find(".th-day").TextContent.Should().Contain(SessionTimes.Day(first.StartsAt));
-        dialog.Find(".th-refusal-consequences").TextContent.Should().Contain("final").And.Contain("full refund");
+        dialog.Find(".th-refusal-consequences").TextContent.Should().Contain("final").And.Contain("Any price they agreed to is owed back");
         dialog.Find(".th-refusal-privacy").TextContent.Should().Contain("Trainers can read");
         dialog.FindComponents<MudSelectItem<string>>().Select(item => item.Instance.Value).Should().Equal(
             "NotActive", "NotProactive", "DisturbsOthers", "ArrivesLate", "RepeatedAbsences", "DisrespectfulBehavior", "Other");
