@@ -41,6 +41,14 @@ public sealed partial class DocumentationRules
     [GeneratedRegex(@"`(?<code>[^`]+)`")]
     private static partial Regex BacktickedCode { get; }
 
+    /// <summary>A pipe that separates two cells: only a backslash escapes one, a code span does not.</summary>
+    [GeneratedRegex(@"(?<!\\)\|")]
+    private static partial Regex CellBorder { get; }
+
+    /// <summary>A record under <c>docs/adr/</c>, whose body is never rewritten once merged.</summary>
+    [GeneratedRegex(@"^docs/adr/\d{4}-")]
+    private static partial Regex ArchitectureRecord { get; }
+
     /// <summary>
     /// The counted claims the living documents make, each with the anchor that locates it and the
     /// function that computes what it should say.
@@ -92,6 +100,14 @@ public sealed partial class DocumentationRules
             "analyzer severities in .editorconfig", Severities),
         ("README.md", @"sets (?<count>[\w\s-]+?) analyzer rules on",
             "analyzer severities in .editorconfig", Severities),
+        ("README.md", @"the (?<count>[\w-]+) \[domain events\]\(#domain-events\) its aggregates raise \(\[ADR 0132",
+            "Scheduling domain events", SchedulingDomainEvents),
+        ("README.md", @"Scheduling raises (?<count>[\w-]+) more, from a",
+            "Scheduling domain events", SchedulingDomainEvents),
+
+        // The functional rules
+        ("docs/functional/scheduling-rules.md", @"Scheduling raises (?<count>[\w-]+), about a session",
+            "Scheduling domain events", SchedulingDomainEvents),
 
         // The strategic design — the same discipline ADR 0023 gave the model itself
         (StrategicDesign + "README.md", @"a small domain: (?<count>[\w-]+) aggregates",
@@ -391,6 +407,25 @@ public sealed partial class DocumentationRules
             .ShouldHold();
 
     /// <summary>
+    /// Every table row, has the columns of its header.
+    /// </summary>
+    /// <remarks>
+    /// GitHub drops the cells beyond the header and leaves the missing ones blank, so a broken row
+    /// hides what it says without looking broken. Text after the last border counts as a cell too.
+    /// The records are left out because a merged one is never rewritten.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("README#repository-conventions",
+        "a table row has the columns of its header, or the page hides what the row says")]
+    public void EveryTableRow_HasTheColumnsOfItsHeader() =>
+        TableRows()
+            .Selected("table row of a living document")
+            .Where(row => row.Cells != row.Columns)
+            .Select(row => $"{row.Where} has {row.Cells} cells under a header of {row.Columns}, " +
+                           "so the page hides or loses part of the row")
+            .ShouldHold();
+
+    /// <summary>
     /// The error-code table, lists every code.
     /// </summary>
     /// <remarks>
@@ -450,6 +485,41 @@ public sealed partial class DocumentationRules
     }
 
     // ------------------------------------------------------------------ what the documents say
+
+    /// <summary>The table rows of the README and of <c>docs/</c>, each with its header's width.</summary>
+    private static IEnumerable<(string Where, int Cells, int Columns)> TableRows()
+    {
+        foreach (var path in SourceTree.AllFiles.Where(IsALivingDocument))
+        {
+            var columns = 0;
+
+            foreach (var (index, line) in SourceTree.ReadLines(path).Index())
+            {
+                var row = line.Trim();
+
+                if (!row.StartsWith('|', StringComparison.Ordinal))
+                {
+                    columns = 0;
+                    continue;
+                }
+
+                var cells = CellBorder.Count(row) - (row.EndsWith('|', StringComparison.Ordinal) ? 1 : 0);
+                columns = columns == 0 ? cells : columns;
+
+                yield return ($"{SourceTree.Relative(path)}:{index + 1}", cells, columns);
+            }
+        }
+    }
+
+    private static bool IsALivingDocument(string path)
+    {
+        var document = SourceTree.Relative(path);
+
+        return document == "README.md"
+               || (document.StartsWith("docs/", StringComparison.Ordinal)
+                   && document.EndsWith(".md", StringComparison.Ordinal)
+                   && !ArchitectureRecord.IsMatch(document));
+    }
 
     /// <summary>
     /// A document, read as one line: a sentence that wraps in the source is still one sentence, and

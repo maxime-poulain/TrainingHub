@@ -36,8 +36,7 @@ the 12-month alert window (OPEN-25).
   the code does with no business decision behind it), *Known gap* (the product differs from a
   decided rule), *Open* (waits for a decision) and *Withdrawn*. A status may carry a qualifier in
   parentheses that narrows it, such as *Implemented (screen only)* or *Open (OPEN-nn)*.
-  *Decided* records a business agreement. The design for delivering it can still be *Proposed*,
-  as in ADR 0147 for admission.
+  *Decided* records a business agreement. The design for delivering it can still be *Proposed*.
 - **Evidence.** *Source* names the records (`ADR 0127`) and pull requests (`#179`); *Tests* names
   the tests that prove the rule, as `ClassName.MethodName`. A test of the TestKit runs against both
   hosts.

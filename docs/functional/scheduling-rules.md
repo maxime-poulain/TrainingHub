@@ -164,7 +164,7 @@ reserves a place for all dates until the earlier of 24 hours and the enrollment 
 | Former slot | The schedule an occurrence keeps for reference while it awaits a new date after a postponement: `TrainingOccurrence.AwaitsNewDate`. It is no appointment (ENR-52). |
 | Awaiting new dates | A confirmed seat in a published session with nothing left scheduled and an occurrence awaiting a new date: `EnrollmentStatus.AwaitsNewDatesAt`. Derived at each read, never a status (ENR-52 to ENR-54). |
 | Waiting list | The members who have asked to be offered an onsite seat for the whole session, in the order they joined (WAI-01 to WAI-11). |
-| Seat offer | A place in the room held for one waiting member on every occurrence until a deadline. Only acceptance creates an enrollment (WAI-04 to WAI-06). |
+| Seat offer | A place in the room held for one waiting member on every occurrence until a deadline. A late invitation, onsite or remote, is offered the same way after the close (ENR-61). Only acceptance creates an enrollment (WAI-04 to WAI-06). |
 | Participant | The member who holds an enrollment: `Enrollment.Participant`, a `UserId`. |
 | Freeze | What the first enrollment does to a session: `HasEverHadAnEnrollment`. A change it forbids is refused with a `*Frozen` error code, such as `TrainingSession.PriceFrozen`. |
 | Minimum | The fewest participants a session needs to take place: `MinimumParticipants`. |
@@ -1219,7 +1219,7 @@ conversation quoting the former rule can be read against the current one.
 | DEL-08 | The room's capacity never fell below the session's occupancy | It never falls below the seats taken in the room at the occurrence with the highest onsite occupancy | ADR 0142 |
 | DEL-09, MIN-02 | The minimum never exceeded the session's total capacity | The minimum is bounded only for a session held in a room alone | ADR 0141 |
 | ENR-22, AC-ENR-16 | The offer read seats left on site and remotely | It reads the seats left in the room alone | ADR 0141 |
-| ENR-15 | An enrollment went from `Confirmed` to `Withdrawn` only | It may also end `Canceled` with its session | ADR 0135 |, ADR 0166
+| ENR-15 | An enrollment went from `Confirmed` to `Withdrawn` only | It may also end `Canceled` with its session | ADR 0135, ADR 0166 |
 | ENR-21, AC-ENR-15 | A canceled session left its enrollments `Confirmed`, and refused their withdrawal | They become `Canceled` in the save that canceled the session | ADR 0135 |
 | ENR-24, NOT-08 | Only confirmed participants were counted and told | Those canceled with their session are too | ADR 0135 |
 | ENR-25, NOT-12 | An enrollment raised no domain event and caused no notice | A seat taken, given back or changed raises an event, and the member and the trainer are told | ADR 0136, ADR 0143 |
@@ -1229,7 +1229,7 @@ conversation quoting the former rule can be read against the current one.
 | LIF-10 | There was no `Completed` status | Withdrawn; see LIF-13 and LIF-18 | ADR 0145 |
 | ENR-28 | An occurrence was never canceled alone | It can be, while another was given or is still to come (CAN-07) | ADR 0194 |
 | FIN-22 | A participant could not refuse a rescheduled occurrence | They can decline it until its new start (ENR-64) | ADR 0196 |
-| DEL-11 | No read gave a participant the way in | A participant reads the way in from the seat they hold | ADR 0138 |, ADR 0166
+| DEL-11 | No read gave a participant the way in | A participant reads the way in from the seat they hold | ADR 0138, ADR 0166 |
 | DEL-12 | Whether a changed remote room was announced was open | It is announced to the participants who follow an occurrence remotely | ADR 0139 |
 | AC-NOT-08 | A cancellation notice carried no link and no sentence about the enrollment | It carries both | ADR 0135, ADR 0137 |
 | ENR-23, AC-ENR-17 | A member read each training under its present title alone, and nothing of a training was copied onto an enrollment | The enrollment keeps the title it was taken under, read beside the present one | ADR 0185 |
@@ -1253,7 +1253,7 @@ identifiers of the first register.
 | ARC-09 | Scheduling has its own `DbContext`, unit of work and `scheduling` schema, in the shared database. | ADR 0114 |
 | ARC-10 | The domain is handed the present instant and never reads a clock. | ADR 0113 |
 | ARC-11 | A repository returns whole aggregates and answers named questions, never arbitrary criteria. | ADR 0028 |
-| ARC-12 | A domain event comes with its first real handler. Scheduling raises twenty-one, about a session, an enrollment, an attendance sheet or a make-up. | ADR 0132 |
+| ARC-12 | A domain event comes with its first real handler. Scheduling raises twenty-two, about a session, an enrollment, an attendance sheet, a make-up or a room closure. | ADR 0132 |
 | ARC-13 | `EnrollmentSettlementWorker` settles each session once, at the close of its enrollment, in every host; it decides nothing itself. | ADR 0121 |
 | ARC-14 | The consumers, the settlements and the reminders commit through `ISchedulingUnitOfWork`, under optimistic concurrency. | ADR 0114, ADR 0118, ADR 0121 |
 | ARC-15 | Every use case that targets a session by its identifier finds it through one guard, which answers somebody else's session as not found. | ADR 0122 |

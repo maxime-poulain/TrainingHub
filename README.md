@@ -2863,6 +2863,9 @@ one the analysis of `master` produces.
   spelling, and a file neither read by that rule nor declared unread with a reason fails it too
   ([ADR 0064](docs/adr/0064-write-this-repository-in-american-english.md),
   [ADR 0066](docs/adr/0066-close-the-spelling-rules-selection-against-its-exemptions.md)).
+- **A table row has the columns of its header.** GitHub hides the cells beyond the header and
+  leaves the missing ones blank. `EveryTableRow_HasTheColumnsOfItsHeader` checks this README and
+  `docs/`, except the architecture decision records, whose merged bodies are never rewritten.
 - **Code style** is described in `.editorconfig`: file-scoped namespaces, `var`, Allman braces,
   naming conventions, and a hundred and ninety-four analyzer severities — those at warning or error
   enforced at build time, the formatting ones included, and the rest demoted with their reason.

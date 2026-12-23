@@ -120,8 +120,7 @@ Three choices keep it from doing that:
   `Proposed`: its terms were promised to be types and were not yet, so they were kept outside the
   sections the rules read. The lifecycle is built, so the section is gone and the terms sit in the
   language table where every other term does. The category was never meant to have residents for
-  long. The planned refusal workflow (ADR 0147) appears under Scheduling's
-  *What this context does not do yet*.
+  long. What Scheduling still lacks is listed under its *What this context does not do yet*.
 - **The documents answer to a test.** See below.
 
 The trainer takes attendance from each started day in Planning. A recorded outcome is final,
