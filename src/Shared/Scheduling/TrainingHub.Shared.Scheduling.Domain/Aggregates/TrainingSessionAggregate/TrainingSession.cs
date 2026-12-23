@@ -219,7 +219,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
                 "This session already has an occurrence with that identifier.");
         }
 
-        return EnsureTheScheduleCanBeEdited()
+        return EnsureTheScheduleCanBeEdited(now)
             .Bind(() => EnsureFits(schedule, now, moved: null))
             .Bind(commitTheTrainer)
             .Tap(() => _occurrences.Add(TrainingOccurrence.Plan(occurrenceId, schedule)));
@@ -262,7 +262,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
                 failures => Report(index, failures));
         }
 
-        errors.AddErrors(EnsureTheScheduleCanBeEdited());
+        errors.AddErrors(EnsureTheScheduleCanBeEdited(now));
         return errors.ToResult()
             .Bind(commitTheTrainer)
             .Tap(() => _occurrences.AddRange(pending));
@@ -279,7 +279,8 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <remarks>
     /// Allowed only while nobody has enrolled and, once published, until the occurrence begins.
     /// After that the same change is a <see cref="RescheduleOccurrence"/>, with its history, so
-    /// that a session that has begun stays begun (LIF-05). Reached through
+    /// that a session that has begun stays begun (LIF-05). A new time chosen after a request ended
+    /// without a colleague gives the occurrence back to the session's trainer (SES-35). Reached through
     /// <see cref="TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule"/>.
     /// </remarks>
     /// <param name="occurrenceId">The occurrence to change.</param>
@@ -299,11 +300,20 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
             return UnknownOccurrence();
         }
 
-        return EnsureTheScheduleCanBeEdited()
+        return EnsureTheScheduleCanBeEdited(now)
             .Bind(() => EnsureItHasNotBegun(occurrence, now))
             .Bind(() => EnsureFits(schedule, now, moved: occurrence))
             .Bind(commitTheTrainer)
-            .Tap(() => occurrence.ChangeSchedule(schedule));
+            .Tap(() =>
+            {
+                if (occurrence.NeedsReplacement && schedule != occurrence.Schedule)
+                {
+                    ExpireLateInvitations(now);
+                    occurrence.AssignTo(null);
+                }
+
+                occurrence.ChangeSchedule(schedule);
+            });
     }
 
     /// <summary>
@@ -320,7 +330,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     /// published and the occurrence has begun or is its last one.
     /// </returns>
     internal Result RemoveOccurrence(TrainingOccurrenceId occurrenceId, DateTimeOffset now)
-        => EnsureTheScheduleCanBeEdited()
+        => EnsureTheScheduleCanBeEdited(now)
             .Bind(() => Remove(occurrenceId, now));
 
     /// <summary>
@@ -344,7 +354,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
             return FinalSession();
         }
 
-        if ((HasEverHadAnEnrollment || HostsAGuest || HasReplacementActivity || _occurrences.Exists(occurrence => occurrence.ReplacementVenue is not null))
+        if ((HasEverHadAnEnrollment || HostsAGuest || IsHeldByAReplacement(now) || _occurrences.Exists(occurrence => occurrence.ReplacementVenue is not null))
             && (delivery.Mode != Delivery?.Mode || delivery.Location != Delivery?.Location))
         {
             return Result.Failure(TrainingSessionErrorCodes.DeliveryFrozen,
@@ -619,12 +629,16 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     /// settled it at its start (ADR 0161). A session kept for its participants never returns to
     /// a draft either (ADR 0118).
     /// </para>
+    /// <para>
+    /// Neither does one whose colleague has yet to answer or has accepted. A request that ended
+    /// without a colleague is forgotten: its trainer is to teach the occurrence again (SES-35).
+    /// </para>
     /// </remarks>
     /// <param name="now">The present instant.</param>
     /// <returns>Success, or the rule that refused it.</returns>
     public Result Unpublish(DateTimeOffset now)
         => EnsurePublished()
-            .Bind(() => !HasReplacementActivity ? Result.Success() : InvalidReplacement())
+            .Bind(() => !IsHeldByAReplacement(now) ? Result.Success() : InvalidReplacement())
             .Bind(EnsureItTakesNewParticipants)
             .Bind(EnsureNobodyIsEnrolled)
             .Bind(EnsureNoEnrollmentHistory)
@@ -633,7 +647,11 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
                 ? Result.Failure(TrainingSessionErrorCodes.AlreadyStarted,
                     "A session that has begun cannot return to a draft.")
                 : Result.Success())
-            .Tap(() => Status = TrainingSessionStatus.Draft);
+            .Tap(() =>
+            {
+                EndTheSearchForAColleague(now);
+                Status = TrainingSessionStatus.Draft;
+            });
 
     /// <summary>
     /// Moves an occurrence of a published session, and keeps the trace of it.
@@ -1307,11 +1325,9 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
         return Result.Success();
     }
 
-    private bool HasReplacementActivity => _replacements.Count > 0 || _occurrences.Exists(item => item.NeedsReplacement);
-
-    private Result EnsureTheScheduleCanBeEdited()
+    private Result EnsureTheScheduleCanBeEdited(DateTimeOffset now)
     {
-        if (HasReplacementActivity)
+        if (IsHeldByAReplacement(now))
         {
             return InvalidReplacement();
         }

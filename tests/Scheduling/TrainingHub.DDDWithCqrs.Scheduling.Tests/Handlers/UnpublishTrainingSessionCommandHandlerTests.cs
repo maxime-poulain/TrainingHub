@@ -40,6 +40,22 @@ public sealed class UnpublishTrainingSessionCommandHandlerTests : IAsyncLifetime
         (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Should().ContainSingle();
     }
 
+    /// <summary>SES-35. Once a colleague declined, the return to draft is stored with the class given back.</summary>
+    [Fact]
+    public async Task AfterADeclinedReplacement_TheSearchIsForgotten()
+    {
+        var sessionId = await APublishedSessionAsync();
+        var occurrence = (await _fixture.ReadSessionAsync(sessionId))!.Occurrences.Single();
+        await _fixture.DeclineCoverAsync(sessionId, occurrence.Id.Value);
+
+        (await _fixture.SendAsync(Unpublish(sessionId))).ShouldBeSuccess();
+
+        var stored = (await _fixture.ReadSessionAsync(sessionId))!;
+        stored.Status.Should().Be(TrainingSessionStatus.Draft);
+        stored.Occurrences.Single().NeedsReplacement.Should().BeFalse();
+        (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Single().Schedule.Should().Be(occurrence.Schedule);
+    }
+
     /// <summary>Even with the last seat released, the handler refuses the change before saving.</summary>
     [Fact]
     public async Task AfterTheLastWithdrawal_UnpublishDoesNotSave()

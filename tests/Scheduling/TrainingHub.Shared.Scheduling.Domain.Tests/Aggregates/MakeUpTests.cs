@@ -11,6 +11,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -586,6 +587,28 @@ public sealed class MakeUpTests
 
         EnrollmentDomainService.CancelMakeUp(host.Session, makeUp, _asked).ShouldBeSuccess();
         host.Session.Unpublish(_asked).ShouldBeSuccess();
+    }
+
+    /// <summary>SES-35, ENR-83. A colleague who declined another class of the host session frees nothing a guest holds.</summary>
+    [Fact]
+    public async Task HostSession_AfterADeclinedRequest_StillKeepsItsPromisesToAGuest()
+    {
+        var host = Host();
+        var other = TrainingOccurrenceId.Generate();
+        TrainingSessionPlanningDomainService.PlanOccurrence(host.Session, host.Calendar, other,
+            OccurrenceSchedule.Create(_asked.AddDays(6), _asked.AddDays(6).AddHours(3)).ShouldBeSuccess(), _asked).ShouldBeSuccess();
+        await BookedAsync(host);
+        var colleague = TrainerCalendar.OpenFor(TrainerId.Generate());
+        TrainingSessionPlanningDomainService.ProposeReplacement(host.Session, colleague, UserId.Generate(), [other], _asked)
+            .ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.AnswerReplacement(host.Session, colleague, host.Session.Replacements.Single().Id,
+            false, true, new Dictionary<TrainerId, TrainerCalendar> { [host.Calendar.Id] = host.Calendar }, _asked, UserId.Generate())
+            .ShouldBeSuccess();
+
+        host.Session.Unpublish(_asked).ShouldContainError(TrainingSessionErrorCodes.HasParticipants);
+        TrainingSessionPlanningDomainService.RemoveOccurrence(host.Session, host.Calendar, other, _asked)
+            .ShouldContainError(TrainingSessionErrorCodes.ScheduleFrozen);
+        host.Session.Occurrences.Single(day => day.Id == other).NeedsReplacement.Should().BeTrue();
     }
 
     /// <summary>

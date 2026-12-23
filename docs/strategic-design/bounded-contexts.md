@@ -713,6 +713,10 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   usual enrollment rules, and the member can still read it in My enrollments
   ([LIF-05 and LIF-07](../functional/scheduling-rules.md#3-lifecycle-of-a-training-session),
   [ENR-07 and ENR-23](../functional/scheduling-rules.md#8-enrollment-and-withdrawal)).
+- A colleague asked to teach an occurrence holds the session as published while they may
+  answer and once they accept. After they decline, answer too late or are no longer available,
+  the trainer who returns the session to draft or gives the occurrence another time is to teach
+  it again (SES-35).
 - When a training leaves the catalog, published sessions with occupied seats continue for the
   remaining participants and accept nobody new. Empty published sessions are canceled unless
   already over. Account erasure or suspension cancels every published session the trainer has
@@ -862,7 +866,7 @@ Every one of them exists twice, once per application style.
 | Set a session's minimum of participants | Trainer | `TrainingSession`, on the version the caller read |
 | Set a session's price | Trainer | `TrainingSession`, on the version the caller read |
 | Publish a session | Trainer | `TrainingSession` checks the catalog offer through `ITrainingOffer`. Scheduling also checks the physical room for each dated occurrence (SES-28). |
-| Unpublish a session | Trainer | `TrainingSession` before the first enrollment and first start (LIF-05). The calendar keeps its hours |
+| Unpublish a session | Trainer | `TrainingSession` before the first enrollment and first start (LIF-05), unless a replacement still holds it (SES-35). The calendar keeps its hours |
 | Discard a session | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`. The same commit removes a draft without enrollment history (LIF-07) |
 | Cancel a session | Trainer | `TrainingSession`, `TrainerCalendar` and its `Enrollment`s, in one transaction; announced to the participants |
 | Read one own session | Trainer | `TrainingSession` |

@@ -60,6 +60,9 @@ public sealed class TrainerReplacement : Entity<TrainerReplacementId>
         return proposal;
     }
 
+    /// <summary>Whether the colleague may still answer. The deadline ends that right before the worker records it.</summary>
+    internal bool AwaitsAnAnswer(DateTimeOffset now) => Outcome == Pending && ExpiresAt > now;
+
     /// <summary>Keep the outcome with its resolution time.</summary>
     internal void Finish(ReplacementOutcome outcome, DateTimeOffset now)
     {

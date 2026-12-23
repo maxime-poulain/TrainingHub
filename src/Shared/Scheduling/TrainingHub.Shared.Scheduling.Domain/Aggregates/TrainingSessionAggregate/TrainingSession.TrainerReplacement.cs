@@ -96,8 +96,7 @@ public sealed partial class TrainingSession
             return InvalidReplacement();
         }
 
-        if (_replacements.Exists(other => other.Outcome == TrainerReplacement.Pending && other.ExpiresAt > now
-                && other.Selection.Any(selection.Contains)))
+        if (_replacements.Exists(other => other.AwaitsAnAnswer(now) && other.Selection.Any(selection.Contains)))
         {
             return Result.Failure(ErrorCodes.ConcurrencyConflict, "A colleague is already considering this occurrence.");
         }
@@ -215,13 +214,44 @@ public sealed partial class TrainingSession
             }
         }
 
+        ExpireLateInvitations(now);
+
+        return Result.Success();
+    }
+
+    private void ExpireLateInvitations(DateTimeOffset now)
+    {
         foreach (var proposal in _replacements.Where(item => item.Outcome == TrainerReplacement.Pending && item.ExpiresAt <= now))
         {
             proposal.Finish(ReplacementOutcome.Expired, now);
             Announce(proposal);
         }
+    }
 
-        return Result.Success();
+    /// <summary>
+    /// Whether a search for a colleague still holds the session as it stands (SES-35).
+    /// </summary>
+    /// <remarks>
+    /// A request holds it while it awaits an answer and once it was accepted. So does a class that lost
+    /// its date, one whose start passed without a trainer, and an absence reported for a class no
+    /// colleague was ever asked to teach.
+    /// A class whose request was declined, expired or could not be taken up holds nothing.
+    /// </remarks>
+    private bool IsHeldByAReplacement(DateTimeOffset now)
+        => _replacements.Exists(request => request.Outcome == TrainerReplacement.Accepted || request.AwaitsAnAnswer(now))
+           || _occurrences.Exists(occurrence => occurrence.NeedsReplacement
+               && (occurrence.AwaitsNewDate || occurrence.FirstStart <= now
+                   || !_replacements.Exists(request => request.Selection.Contains(occurrence.Id))));
+
+    // A draft seeks no colleague, and the worker reads published sessions alone: what an ended request
+    // left open is closed here, or the session published again would be postponed for want of a trainer.
+    private void EndTheSearchForAColleague(DateTimeOffset now)
+    {
+        ExpireLateInvitations(now);
+        foreach (var occurrence in _occurrences.Where(occurrence => occurrence.NeedsReplacement))
+        {
+            occurrence.AssignTo(null);
+        }
     }
 
     private Result Finish(TrainerReplacement proposal, ReplacementOutcome outcome, DateTimeOffset now)
