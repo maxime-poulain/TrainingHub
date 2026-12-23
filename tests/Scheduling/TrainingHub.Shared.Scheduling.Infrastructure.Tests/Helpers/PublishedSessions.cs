@@ -1,4 +1,5 @@
 using Moq;
+using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.Dtos.MakeUps;
 using TrainingHub.Shared.Scheduling.Domain;
@@ -151,23 +152,103 @@ public static class PublishedSessions
     /// <param name="scene">The missed class and the host session.</param>
     /// <param name="member">The absent member.</param>
     /// <param name="confirm">Whether the member confirms the proposal, which books the class.</param>
-    public static async Task BookMakeUpAsync(SchedulingStore store, MakeUpScene scene, UserId member, bool confirm = true)
+    public static Task BookMakeUpAsync(SchedulingStore store, MakeUpScene scene, UserId member, bool confirm = true)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        return AskToMakeUpAsync(store, scene, member, scene.Asked, (scene.HostClass, scene.HostSchedule.StartsAt), confirm);
+    }
+
+    /// <summary>
+    /// The booked class is given without the member, who asks to make up the same absence again as soon as its sheet closes.
+    /// </summary>
+    /// <param name="store">The store.</param>
+    /// <param name="scene">The missed class and the host session, whose first class is booked.</param>
+    /// <param name="member">The absent member.</param>
+    /// <param name="marked">Whether the trainer marks them absent, or closes the sheet without a mark.</param>
+    /// <param name="bookLater">Whether the later class of the host session is proposed and booked this time.</param>
+    /// <returns>The later class of the host session.</returns>
+    public static async Task<Guid> MissMakeUpAsync(SchedulingStore store, MakeUpScene scene, UserId member, bool marked = true, bool bookLater = false)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(scene);
+        TrainingOccurrence later;
+        await using (var context = store.OpenSession())
+        {
+            var host = (await new TrainingSessionRepository(context).GetByIdAsync(TrainingSessionId.Create(scene.Host)))!;
+            later = host.Occurrences.MaxBy(day => day.Schedule.StartsAt)!;
+            var sheet = AttendanceSheet.Open(host, TrainingOccurrenceId.Create(scene.HostClass), [], scene.HostSchedule.StartsAt,
+                [context.MakeUps.Single()]).ShouldBeSuccess();
+            if (marked)
+            {
+                sheet.RecordMark(EnrollmentId.Create(scene.Enrollment), AttendanceMark.Absent, UserId.Generate(), scene.HostSchedule.StartsAt)
+                    .ShouldBeSuccess();
+            }
+
+            sheet.Close(scene.HostSchedule.EndsAt).ShouldBeSuccess();
+            new AttendanceSheetRepository(context).Add(sheet);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        await AskToMakeUpAsync(store, scene, member, scene.HostSchedule.EndsAt, bookLater ? (later.Id.Value, later.Schedule.StartsAt) : null);
+        return later.Id.Value;
+    }
+
+    /// <summary>
+    /// The class of the host session, proposed the day after the absence, and what becomes of it before it begins.
+    /// </summary>
+    /// <param name="store">The store.</param>
+    /// <param name="scene">The missed class and the host session.</param>
+    /// <param name="member">The absent member.</param>
+    /// <param name="step">Proposed alone, booked, or lost since: moved, given up or canceled. Only a booking holds the class.</param>
+    public static async Task TakeMakeUpToAsync(SchedulingStore store, MakeUpScene scene, UserId member, string step)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(scene);
+        ArgumentNullException.ThrowIfNull(step);
+        await BookMakeUpAsync(store, scene, member, confirm: !step.StartsWith("Proposed", StringComparison.Ordinal));
+        await using var context = store.OpenSession();
+        var makeUp = context.MakeUps.Single();
+        var host = (await new TrainingSessionRepository(context).GetByIdAsync(TrainingSessionId.Create(scene.Host)))!;
+        var calendar = (await new TrainerCalendarRepository(context).GetByTrainerIdAsync(scene.HostTrainer))!;
+        var hostClass = TrainingOccurrenceId.Create(scene.HostClass);
+        var later = OccurrenceSchedule.Create(scene.HostSchedule.StartsAt.AddDays(7), scene.HostSchedule.EndsAt.AddDays(7)).ShouldBeSuccess();
+        (step switch
+        {
+            "Proposed" or "Booked" => Result.Success(),
+            "Moved" => TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                    host, calendar, hostClass, later, RescheduleReason.Planned, UserId.Generate(), scene.Asked)
+                .Bind(() => EnrollmentDomainService.MoveMakeUp(host, makeUp, scene.Asked)),
+            "GivenUp" => EnrollmentDomainService.CancelMakeUp(host, makeUp, scene.Asked),
+            "Canceled" or "ProposedThenCanceled" => TrainingSessionPlanningDomainService.CancelOccurrence(
+                    host, calendar, hostClass, Cancellations.ByTheTrainer(scene.Asked), [])
+                .Bind(() => EnrollmentDomainService.ReopenMakeUp(makeUp, scene.Asked)),
+            _ => throw new ArgumentOutOfRangeException(nameof(step), step, "No such step.")
+        }).ShouldBeSuccess();
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task AskToMakeUpAsync(SchedulingStore store, MakeUpScene scene, UserId member, DateTimeOffset now,
+        (Guid Id, DateTimeOffset StartsAt)? hostClass, bool confirm = true)
+    {
+        ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(member);
         var caller = new Mock<ICurrentUserService>();
         caller.SetupGet(user => user.UserId).Returns(member.Value);
         caller.SetupGet(user => user.TrainerId).Returns(scene.HostTrainer.Value);
         await using var context = store.OpenSession();
         var change = new MakeUpChange(new MakeUpRepository(context), new EnrollmentRepository(context), new TrainingSessionRepository(context),
-            new AttendanceSheetRepository(context), caller.Object, new SchedulingUnitOfWork(context), new ManualClock(scene.Asked));
+            new AttendanceSheetRepository(context), caller.Object, new SchedulingUnitOfWork(context), new ManualClock(now));
         var id = Guid.NewGuid();
         (await change.RequestAsync(MakeUpId.Create(id), new MakeUpRequest(scene.Enrollment, scene.Missed, null), default)).ShouldBeSuccess();
-        (await change.ProposeAsync(id, new MakeUpClassRequest(scene.Host, scene.HostClass), default)).ShouldBeSuccess();
+        if (hostClass is not var (occurrence, startsAt))
+        {
+            return;
+        }
+
+        (await change.ProposeAsync(id, new MakeUpClassRequest(scene.Host, occurrence), default)).ShouldBeSuccess();
         if (confirm)
         {
-            (await change.ConfirmAsync(id, new MakeUpConfirmationRequest(scene.HostSchedule.StartsAt, "Onsite", null), default)).ShouldBeSuccess();
+            (await change.ConfirmAsync(id, new MakeUpConfirmationRequest(startsAt, "Onsite", null), default)).ShouldBeSuccess();
         }
     }
 

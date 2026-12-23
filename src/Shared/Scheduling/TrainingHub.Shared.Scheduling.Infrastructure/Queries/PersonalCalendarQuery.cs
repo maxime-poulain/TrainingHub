@@ -100,7 +100,7 @@ public sealed class PersonalCalendarQuery(
                 .ToListAsync(cancellationToken))
             .ToLookup(item => item.TrainingSessionId);
 
-        // The make-up classes booked, and those booked once and lost since.
+        // The make-up classes booked, missed ones included, and those booked once and lost since.
         var guests = await GuestPlacesAsync(enrollments.SelectMany(group => group).Where(HeldASeat), cancellationToken);
         var mine = enrollments.SelectMany(group => group).Select(item => item.Id).ToList();
         var lost = (await context.MakeUps.AsNoTracking()
@@ -148,16 +148,19 @@ public sealed class PersonalCalendarQuery(
     }
 
     // One class of another session, booked to make up a missed one (ADR 0200). A booking outlives the session that
-    // gave the class, so the slot alone decides whether it still shows, and it expires with its enrollment.
+    // gave the class, so the slot alone decides whether it still shows, and it expires with its enrollment. One found
+    // missed was given all the same, so it stays in the history (ENR-106).
+    // A class is held once at most: a second booking would overlap the first, and a class that began welcomes no guest.
     private async Task<Dictionary<TrainingOccurrenceId, GuestPlace>> GuestPlacesAsync(
         IEnumerable<Enrollment> enrollments, CancellationToken cancellationToken)
     {
         var held = enrollments.ToDictionary(item => item.Id);
         var ids = held.Keys.ToList();
-        var booked = await context.MakeUps.AsNoTracking()
-            .Where(item => ids.Contains(item.EnrollmentId) && item.Status == MakeUpStatus.Booked)
+        var places = await context.MakeUps.AsNoTracking()
+            .Where(item => ids.Contains(item.EnrollmentId)
+                && (item.Status == MakeUpStatus.Booked || item.Status == MakeUpStatus.Missed))
             .ToListAsync(cancellationToken);
-        return booked.ToDictionary(item => item.Host!.TrainingOccurrenceId,
+        return places.ToDictionary(item => item.Host!.TrainingOccurrenceId,
             item => new GuestPlace(held[item.EnrollmentId], item.Host!.TrainingSessionId, item.Seat!));
     }
 
@@ -268,7 +271,7 @@ public sealed class PersonalCalendarQuery(
         }
     }
 
-    // The classes of other sessions the member booked a place for, and those they confirmed and then lost.
+    // The classes of other sessions the member holds or missed a place in, and those they confirmed and then lost.
     private sealed record MakeUpPlaces(Dictionary<TrainingOccurrenceId, GuestPlace> Held, HashSet<TrainingOccurrenceId> Lost)
     {
         public bool WasTheirs(TrainingOccurrenceId occurrence) => Held.ContainsKey(occurrence) || Lost.Contains(occurrence);
