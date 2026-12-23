@@ -141,7 +141,7 @@ Notices are written in their recipient's language: English, French or Russian.
 
 Members may join the [waiting list for an onsite seat](scheduling-rules.md#waiting-list).
 When all dates have room, the first eligible member receives a private invitation.
-They have up to 24 hours to enroll, bounded by the close of enrollment (ADR 0172).
+They have up to three days to enroll, bounded by the close of enrollment (ADR 0172, ADR 0210).
 
 The principal trainer or administration can invite a qualified colleague for future occurrences.
 They can also postpone an occurrence immediately, independently of any invitation.

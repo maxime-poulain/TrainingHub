@@ -27,8 +27,8 @@ namespace TrainingHub.Architecture.Tests.Rules;
 
 /// <summary>
 /// What keeps a session's seats and its enrollments telling the same story, and who hears of them
-/// (ADR 0127, ADR 0135, ADR 0136, ADR 0141, ADR 0142, ADR 0143, ADR 0200,
-/// ADR 0207, ADR 0209).
+/// (ADR 0127, ADR 0135, ADR 0136, ADR 0141, ADR 0142, ADR 0143, ADR 0172, ADR 0200,
+/// ADR 0207, ADR 0209, ADR 0210).
 /// </summary>
 /// <remarks>
 /// Two aggregates hold one fact between them: the session counts the seats taken, each enrollment
@@ -71,6 +71,73 @@ public sealed class EnrollmentRules
         => CallsFromOutsideTheDomainService((nameof(TrainingSession), "TakeOfferedSeat"))
             .Select(call => $"{call.Caller} calls {call.Called}. Accept through {nameof(EnrollmentDomainService)}.")
             .ShouldHold();
+
+    /// <summary>
+    /// A seat that becomes free, is held for the first member waiting for it.
+    /// </summary>
+    /// <remarks>
+    /// Asked of the compiled domain with two members waiting. Somebody who never waited asks for the seat in
+    /// between, so an offer that announced a seat without reserving it would be caught.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0172",
+        "Scheduling offers each available onsite seat to the first eligible member waiting for the whole session and holds it until acceptance, release or the deadline")]
+    public async Task AReleasedSeat_IsHeldForTheFirstWaitingMember()
+    {
+        var (session, leaving) = await AFullRoomAsync(waiting: 2);
+
+        EnrollmentDomainService.Withdraw(session, leaving, Moments.Now).ShouldBeSuccess();
+
+        session.WaitingEntries.OrderBy(entry => entry.Position).Select(entry => entry.ExpiresAt is not null)
+            .Should().Equal([true, false], "one seat is offered once, to whoever asked first (ADR 0172)");
+        session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldContainError(TrainingSessionErrorCodes.SeatsExhausted);
+    }
+
+    /// <summary>
+    /// Every ordinary offer lasts three days, or until enrollment closes.
+    /// </summary>
+    /// <remarks>
+    /// Asked of the compiled domain far from the close and near it. The invitation sent after the close is
+    /// asked beside them, because the two durations were once the same number written twice (ADR 0192).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0210",
+        "A seat offered from the waiting list while enrollment is open is held for three days, or until enrollment closes when that comes first")]
+    public async Task EveryOrdinaryOffer_LastsThreeDaysOrUntilTheClose()
+    {
+        var close = Moments.OpenEnrollment().ClosesAt;
+        foreach (var (released, deadline) in new[]
+                 {
+                     (Moments.Now, Moments.Now.AddHours(72)),
+                     (close.AddHours(-2), close)
+                 })
+        {
+            var (session, leaving) = await AFullRoomAsync(waiting: 1);
+            EnrollmentDomainService.Withdraw(session, leaving, released).ShouldBeSuccess();
+            session.WaitingEntries.Single().ExpiresAt.Should().Be(deadline,
+                "a member has three days to answer, and never past the close (ADR 0210)");
+        }
+
+        var (closed, _) = await AFullRoomAsync(waiting: 0);
+        closed.InviteAfterClose(UserId.Generate(), DeliveryChoice.Remote, close).ShouldBeSuccess();
+        closed.WaitingEntries.Single().ExpiresAt.Should().Be(close.AddHours(24),
+            "an invitation sent after the close keeps its own twenty-four hours (ADR 0192, ADR 0210)");
+    }
+
+    // Both seats of the room taken, one of them by the participant answered, and members waiting for one.
+    private static async Task<(TrainingSession Session, Enrollment Participant)> AFullRoomAsync(int waiting)
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid(onsiteSeats: 2));
+        var participant = await EnrollAsync(session);
+        await EnrollAsync(session);
+        for (var member = 0; member < waiting; member++)
+        {
+            (await EnrollmentDomainService.JoinWaitingListAsync(session, UserId.Generate(), null,
+                new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now)).ShouldBeSuccess();
+        }
+
+        return (session, participant);
+    }
 
     /// <summary>
     /// No code changes the seat a participant holds for one occurrence except the enrollments'

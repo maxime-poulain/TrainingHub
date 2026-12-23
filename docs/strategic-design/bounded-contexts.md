@@ -1010,12 +1010,13 @@ determines the full refund due (FIN-23). The decision survives expiry of the mot
 
 - **Late admission (ENR-61).** Scheduling records one trainer approval per invitation,
   protects onsite priority and confirms a seat only if the dates, seat and price still match what the member accepted.
-- **Waiting list (WAI-01–11).** Scheduling
+- **Waiting list (WAI-01–11, WAI-15).** Scheduling
   keeps the order of requests per session and reserves room capacity for the first eligible
   member across every occurrence. Only acceptance creates an enrollment. Waiting and live offers
   do not freeze the session or count toward its minimum. Remote seats stay available in hybrid
   sessions under the usual enrollment rules ([ADR 0172](../adr/0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md)).
-  Decided and not built yet: an offer lasts three days (WAI-15), members who never got a seat enroll in the next session of the training
+  An offer lasts three days or until enrollment closes ([ADR 0210](../adr/0210-hold-an-offered-seat-for-three-days-while-enrollment-is-open.md)).
+  Decided and not built yet: members who never got a seat enroll in the next session of the training
   ten days before everybody (WAI-12 to WAI-14), and a make-up proposal then holds a place for
   three days (ENR-100 to ENR-104).
 - **Exclusion.** Scheduling holds the decision, reprimands and correction history on one

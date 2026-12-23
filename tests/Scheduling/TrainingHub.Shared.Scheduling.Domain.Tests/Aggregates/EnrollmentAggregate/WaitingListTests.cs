@@ -77,12 +77,12 @@ public sealed class WaitingListTests
     [Theory]
     [InlineData(0)]
     [InlineData(2)]
-    public async Task ExpireOffers_AtOrAfterTwentyFourHours_NeverExtendsEnrollment(int delay)
+    public async Task ExpireOffers_AtOrAfterThreeDays_NeverExtendsEnrollment(int delay)
     {
         var (session, participant, _) = await FullSessionAsync();
         var close = session.EnrollmentPeriod!.ClosesAt;
         var expires = close.AddHours(-6);
-        EnrollmentDomainService.Withdraw(session, participant, close.AddHours(-30)).ShouldBeSuccess();
+        EnrollmentDomainService.Withdraw(session, participant, close.AddHours(-78)).ShouldBeSuccess();
         var offer = session.WaitingEntries.Single(entry => entry.Member == First);
         offer.ExpiresAt.Should().Be(expires);
 
@@ -93,6 +93,111 @@ public sealed class WaitingListTests
         next.Member.Should().Be(Second);
         next.ExpiresAt.Should().Be(close);
         (await EnrollAsync(session, Second, close, next.Id)).ShouldContainError(TrainingSessionErrorCodes.OfferExpired);
+    }
+
+    /// <summary>
+    /// AC-WAI-09. Zoé holds the released seat for three days, Marc after her for three more, and only then
+    /// is it open to everybody.
+    /// </summary>
+    [Fact]
+    public async Task ExpireOffers_SilentThenDeclined_OpensTheSeatToEverybodyAfterTwoTurns()
+    {
+        var (session, participant, _) = await FullSessionAsync();
+        EnrollmentDomainService.Withdraw(session, participant, Moments.Now).ShouldBeSuccess();
+        var zoe = session.WaitingEntries.Single(entry => entry.Member == First);
+        zoe.ExpiresAt.Should().Be(Moments.Now.AddDays(3));
+
+        session.ExpireOffers(Moments.Now.AddDays(3)).ShouldBeSuccess();
+        var marc = session.WaitingEntries.Should().ContainSingle("Zoé let her turn pass").Which;
+        marc.Member.Should().Be(Second);
+        marc.ExpiresAt.Should().Be(Moments.Now.AddDays(6));
+        var declined = Moments.Now.AddDays(4);
+        (await EnrollAsync(session, NewMember(), declined)).ShouldContainError(TrainingSessionErrorCodes.SeatsExhausted);
+
+        session.LeaveWaitingList(Second, marc.Id, declined).ShouldBeSuccess();
+
+        session.WaitingEntries.Should().BeEmpty();
+        (await EnrollAsync(session, NewMember(), declined)).ShouldBeSuccess();
+    }
+
+    /// <summary>
+    /// WAI-15. An ordinary offer can be accepted until just before seventy-two hours have elapsed, and not
+    /// at that instant or after it, whatever the worker has done.
+    /// </summary>
+    /// <param name="ticks">How far from the deadline the member answers.</param>
+    /// <param name="accepted">Whether the seat is theirs.</param>
+    [Theory]
+    [InlineData(-1, true)]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    public async Task EnrollAsync_AroundTheThirdDayOfAnOffer_IsTakenOnlyBeforeIt(int ticks, bool accepted)
+    {
+        var (session, participant, _) = await FullSessionAsync();
+        EnrollmentDomainService.Withdraw(session, participant, Moments.Now).ShouldBeSuccess();
+        var offer = session.WaitingEntries.Single(entry => entry.Member == First);
+
+        var result = await EnrollAsync(session, First, Moments.Now.AddHours(72).AddTicks(ticks), offer.Id);
+
+        if (accepted)
+        {
+            result.ShouldBeSuccess();
+        }
+        else
+        {
+            result.ShouldContainError(TrainingSessionErrorCodes.OfferExpired);
+        }
+    }
+
+    /// <summary>
+    /// WAI-07, WAI-15. An offer the close ends keeps its member's place in the list, and one made even a
+    /// tick too early for that runs out its three days and does not. Exactly three days before the close,
+    /// both deadlines are one instant and the place is kept.
+    /// </summary>
+    /// <param name="ticks">How far from three days before the close the seat is released.</param>
+    /// <param name="keptPlace">Whether the member is still first after the close.</param>
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    public async Task ExpireOffers_AroundThreeDaysBeforeTheClose_KeepsThePlaceOnlyOfAnOfferTheCloseEnds(int ticks, bool keptPlace)
+    {
+        var (session, participant, calendar) = await FullSessionAsync();
+        (await EnrollAsync(session, NewMember(), Moments.Now, remote: true)).ShouldBeSuccess();
+        var close = session.EnrollmentPeriod!.ClosesAt;
+        var released = close.AddDays(-3).AddTicks(ticks);
+        EnrollmentDomainService.Withdraw(session, participant, released).ShouldBeSuccess();
+        session.WaitingEntries.Single(entry => entry.Member == First).ExpiresAt
+            .Should().Be(keptPlace ? close : close.AddTicks(-1));
+
+        TrainingSessionPlanningDomainService.SettleEnrollment(session, calendar, close).ShouldBeSuccess();
+        session.ExpireOffers(close).ShouldBeSuccess();
+        session.InviteAfterClose(null, DeliveryChoice.Onsite, close).ShouldBeSuccess();
+
+        var invited = session.WaitingEntries.Single(entry => entry.ExpiresAt > close);
+        invited.Member.Should().Be(keptPlace ? First : Second);
+        invited.ExpiresAt.Should().Be(close.AddHours(24), "an invitation sent after the close keeps its own deadline (ENR-61)");
+    }
+
+    /// <summary>
+    /// WAI-15. Three days are seventy-two elapsed hours: an offer made on Saturday at 10:00 in Brussels ends
+    /// on Tuesday at 11:00, because the clocks went forward on Sunday.
+    /// </summary>
+    [Fact]
+    public async Task Withdraw_BeforeTheClocksChange_HoldsTheSeatForSeventyTwoElapsedHours()
+    {
+        var (session, calendar) = Sessions.ReadyDraft(Deliveries.Hybrid(onsiteSeats: 2), schedule: Moments.ScheduleIn(days: 40));
+        session.ChangeEnrollmentPeriod(
+            EnrollmentPeriod.Create(Moments.Now.AddDays(-7), Moments.Now.AddDays(35)).ShouldBeSuccess(), Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
+        var participant = (await EnrollAsync(session, NewMember(), Moments.Now)).ShouldBeSuccess();
+        (await EnrollAsync(session, NewMember(), Moments.Now)).ShouldBeSuccess();
+        await JoinAsync(session, First);
+
+        EnrollmentDomainService.Withdraw(session, participant, new DateTimeOffset(2027, 3, 27, 10, 0, 0, TimeSpan.FromHours(1)))
+            .ShouldBeSuccess();
+
+        session.WaitingEntries.Single().ExpiresAt
+            .Should().Be(new DateTimeOffset(2027, 3, 30, 11, 0, 0, TimeSpan.FromHours(2)));
     }
 
     /// <summary>AC-WAI-03. Only the remaining participant counts toward the minimum of two.</summary>
@@ -167,7 +272,7 @@ public sealed class WaitingListTests
         (await EnrollAsync(session, First, Moments.Now, id)).ShouldContainError(ErrorCodes.NotFound);
         var next = session.WaitingEntries.Should().ContainSingle().Which;
         next.Member.Should().Be(Second);
-        next.ExpiresAt.Should().Be(Moments.Now.AddHours(24));
+        next.ExpiresAt.Should().Be(Moments.Now.AddDays(3));
     }
 
     /// <summary>Rejoining goes to the back, and increasing capacity reserves each new seat.</summary>
@@ -203,7 +308,7 @@ public sealed class WaitingListTests
 
         var next = session.WaitingEntries.Should().ContainSingle().Which;
         next.Member.Should().Be(Second);
-        next.ExpiresAt.Should().Be(Moments.Now.AddHours(24));
+        next.ExpiresAt.Should().Be(Moments.Now.AddDays(3));
     }
 
     /// <summary>

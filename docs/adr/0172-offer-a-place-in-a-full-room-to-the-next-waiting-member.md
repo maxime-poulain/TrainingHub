@@ -1,6 +1,6 @@
 # 0172 — Offer a place in a full room to the next waiting member
 
-- **Status:** Proposed
+- **Status:** Accepted — amended by [0210](0210-hold-an-offered-seat-for-three-days-while-enrollment-is-open.md): an ordinary offer lasts three days instead of twenty-four hours
 - **Date:** 2026-12-20
 
 ## Context

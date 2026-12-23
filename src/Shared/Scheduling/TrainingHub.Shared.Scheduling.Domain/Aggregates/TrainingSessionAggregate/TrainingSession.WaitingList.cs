@@ -8,6 +8,16 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 
 public sealed partial class TrainingSession
 {
+    /// <summary>How long a seat offered while enrollment is open stays reserved, unless the close comes first.</summary>
+    /// <remarks>
+    /// Three days are seventy-two elapsed hours, whatever the clocks do in between (ADR 0210). An offer keeps
+    /// the deadline it was given, so changing this value changes only the offers made afterwards.
+    /// </remarks>
+    public static readonly TimeSpan SeatOfferDuration = TimeSpan.FromDays(3);
+
+    /// <summary>How long an invitation sent after the close stays reserved, unless the first class starts sooner (ADR 0192).</summary>
+    public static readonly TimeSpan LateInvitationDuration = TimeSpan.FromHours(24);
+
     private readonly List<WaitingEntry> _waitingEntries = [];
 
     private readonly List<LateApproval> _lateApprovals = [];
@@ -70,7 +80,7 @@ public sealed partial class TrainingSession
         }
 
         var start = FirstScheduledStart!.Value;
-        var deadline = start - now > TimeSpan.FromHours(24) ? now.AddHours(24) : start;
+        var deadline = start - now > LateInvitationDuration ? now.Add(LateInvitationDuration) : start;
         return EnrollmentPeriod.Create(now, deadline).Match(period =>
         {
             // As with a post-close withdrawal, settle the reached minimum before changing anything.
@@ -240,7 +250,7 @@ public sealed partial class TrainingSession
         }
 
         // The invited member's personal enrollment period can only narrow the public one.
-        var deadline = EnrollmentPeriod.ClosesAt - now > TimeSpan.FromHours(24) ? now.AddHours(24) : EnrollmentPeriod.ClosesAt;
+        var deadline = EnrollmentPeriod.ClosesAt - now > SeatOfferDuration ? now.Add(SeatOfferDuration) : EnrollmentPeriod.ClosesAt;
         var period = EnrollmentPeriod.Create(now, deadline).Match(
             value => value,
             _ => throw new InvalidOperationException("An open session must allow time to accept."));

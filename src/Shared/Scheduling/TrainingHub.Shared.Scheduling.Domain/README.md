@@ -139,6 +139,8 @@ reservation raises `SeatOfferedDomainEvent`.
 A member can leave or accept through their current `WaitingEntryId`. Each entry has a position
 under the session's version. The busiest occurrence limits capacity and an offer protects a
 place on every date until its exclusive deadline ([ADR 0172](../../../../docs/adr/0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md)).
+While enrollment is open that deadline is `SeatOfferDuration`, three days, or the close when it
+comes first ([ADR 0210](../../../../docs/adr/0210-hold-an-offered-seat-for-three-days-while-enrollment-is-open.md)).
 After a successful close the trainer can authorize a fresh invitation before teaching starts.
 The session retains onsite priority and records the decision in `LateApproval` (ADR 0192).
 Once every occurrence has an outcome, `Complete`

@@ -61,7 +61,7 @@ public sealed class SeatOfferTests
         var saved = (await new TrainingSessionRepository(check).GetPublishedAsync(session.Id))!;
         var offered = saved.WaitingEntries.Should().ContainSingle().Which;
         offered.Member.Should().Be(second);
-        offered.ExpiresAt.Should().Be(Moments.Now.AddHours(24));
+        offered.ExpiresAt.Should().Be(Moments.Now.AddDays(3));
         publisher.Verify(port => port.PublishAsync(
             new SeatOfferedIntegrationEvent(session.Id.Value, offered.Id.Value, second.Value), It.IsAny<CancellationToken>()), Times.Once);
         publisher.VerifyNoOtherCalls();
