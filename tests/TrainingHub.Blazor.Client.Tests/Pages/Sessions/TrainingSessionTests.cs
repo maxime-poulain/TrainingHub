@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Bunit;
 using Bunit.TestDoubles;
@@ -170,6 +171,77 @@ public sealed class TrainingSessionTests : ComponentTest
     }
 
     /// <summary>
+    /// SES-19, SES-20. The first enrollment leaves the seats of the room and the remote room open,
+    /// even once everyone has withdrawn, and the page says so.
+    /// </summary>
+    [Theory]
+    [InlineData("Published", false)]
+    [InlineData("Published", true)]
+    [InlineData("Draft", false)]
+    public async Task OnceSomebodyEnrolled_TheRoomStillChanges(string status, bool kept)
+    {
+        var session = TrainingSessionSamples.Published(TrainingId);
+        session.Status = status;
+        session.EnrollmentHasBegun = true;
+        session.KeptForItsParticipants = kept;
+
+        var page = await DescriptionOfAsync(session);
+
+        page.FindAll(".th-session-frozen").Should().ContainSingle();
+        page.Find(".th-delivery-street input").HasAttribute("disabled").Should().BeTrue();
+        page.Find(".th-delivery-onsite-capacity input").HasAttribute("disabled").Should().BeFalse();
+        page.Find(".th-delivery-remote-url input").HasAttribute("disabled").Should().BeFalse();
+        page.FindAll(".th-period-save, .th-minimum-save, .th-price-save").Should().BeEmpty();
+
+        page.Find(".th-delivery-save").Click();
+
+        page.WaitForAssertion(() => _sessions.Verify(client => client.ChangeTrainingSessionDeliveryAsync(
+            session.Id, "\"v1\"", It.IsAny<ChangeTrainingSessionDeliveryHttpRequest>()), Times.Once()));
+        page.WaitForAssertion(() => _sessions.Verify(client => client.GetTrainingSessionByIdAsync(session.Id), Times.Exactly(2)));
+    }
+
+    /// <summary>A final session and a suspended trainer change no room, and no notice says otherwise.</summary>
+    [Theory]
+    [InlineData("Completed", false)]
+    [InlineData("Canceled", false)]
+    [InlineData("Published", true)]
+    public async Task WhenNothingMayChange_TheRoomIsReadOnly(string status, bool suspended)
+    {
+        var session = TrainingSessionSamples.Published(TrainingId, seatsTaken: 1);
+        session.Status = status;
+        Standing.Setup(source => source.GetAsync()).ReturnsAsync(new TrainerStanding(suspended, null));
+
+        var page = await DescriptionOfAsync(session);
+
+        page.Find(".th-delivery-onsite-capacity input").HasAttribute("disabled").Should().BeTrue();
+        page.Find(".th-delivery-remote-url input").HasAttribute("disabled").Should().BeTrue();
+        page.FindAll(".th-delivery-save, .th-session-frozen").Should().BeEmpty();
+    }
+
+    /// <summary>The notice names what still changes in every language.</summary>
+    [Theory]
+    [InlineData("en", "change the number of seats on site and update the remote room")]
+    [InlineData("fr", "modifier le nombre de places en présentiel et mettre à jour la salle à distance")]
+    [InlineData("ru", "менять число очных мест и обновлять онлайн-комнату")]
+    public void TheFrozenNotice_NamesWhatStillChanges(string culture, string words)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var session = Reading(TrainingSessionSamples.Published(TrainingId, seatsTaken: 1));
+
+            var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, session.Id));
+
+            page.WaitForAssertion(() => page.Find(".th-session-frozen").TextContent.Should().Contain(words));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>
     /// Discarding asks first, then discards and returns to the training's sessions.
     /// </summary>
     [Fact]
@@ -187,6 +259,23 @@ public sealed class TrainingSessionTests : ComponentTest
 
         page.WaitForAssertion(() => navigation.Uri.Should().Be($"http://localhost/trainings/{TrainingId}/sessions"));
         _sessions.Verify(client => client.DiscardTrainingSessionAsync(draft.Id), Times.Once);
+    }
+
+    /// <summary>The planning tab edits the version the page read, so the server can refuse a stale one.</summary>
+    [Fact]
+    public async Task RemovingAnOccurrence_SendsTheVersionThePageRead()
+    {
+        var draft = Reading(TrainingSessionSamples.Draft(TrainingId));
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, draft.Id));
+        page.WaitForAssertion(() => page.FindAll(".th-planning-remove").Should().NotBeEmpty());
+
+        await page.InvokeAsync(() => page.Find(".th-planning-remove").Click());
+        dialogs.WaitForAssertion(() => dialogs.FindAll(".mud-dialog-actions button").Should().NotBeEmpty());
+        dialogs.FindAll(".mud-dialog-actions button")[^1].Click();
+
+        page.WaitForAssertion(() => _sessions.Verify(client => client.RemoveTrainingOccurrenceAsync(
+            draft.Id, It.IsAny<Guid>(), "\"v1\""), Times.Once()));
     }
 
     /// <summary>Publishing a ready draft says so and reads the session again.</summary>
@@ -546,6 +635,17 @@ public sealed class TrainingSessionTests : ComponentTest
         Services.AddSingleton(dialogs.Object);
 
         return dialogs;
+    }
+
+    private async Task<IRenderedComponent<TrainingSession>> DescriptionOfAsync(TrainingSessionHttpResponse session)
+    {
+        Reading(session);
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, session.Id));
+        page.WaitForAssertion(() => page.FindAll(".th-session-status").Should().ContainSingle());
+        await page.InvokeAsync(() => page.FindComponent<MudTabs>().Instance.ActivatePanelAsync(1, false));
+        page.WaitForAssertion(() => page.FindAll(".th-description-delivery").Should().ContainSingle());
+
+        return page;
     }
 
     private TrainingSessionHttpResponse Reading(TrainingSessionHttpResponse session)

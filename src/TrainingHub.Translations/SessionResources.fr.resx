@@ -208,7 +208,7 @@
     <value>Inscrit le</value>
   </data>
   <data name="FirstEnrollmentNotice" xml:space="preserve">
-    <value>Après la première inscription, vous pouvez uniquement reprogrammer les séances existantes. Le mode, le lieu, la période d’inscription, le minimum et le prix restent fixes, même si tous les participants se retirent.</value>
+    <value>Après la première inscription, vous pouvez encore reprogrammer les séances existantes, modifier le nombre de places en présentiel et mettre à jour la salle à distance. Les places ne peuvent pas descendre sous celles déjà prises. Le mode, le lieu, la période d’inscription, le minimum et le prix restent fixes, même si tous les participants se retirent.</value>
   </data>
   <data name="EnrollmentPeriodSaved" xml:space="preserve">
     <value>Période d'inscription enregistrée.</value>

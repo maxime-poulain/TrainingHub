@@ -208,7 +208,7 @@
     <value>Enrolled on</value>
   </data>
   <data name="FirstEnrollmentNotice" xml:space="preserve">
-    <value>After the first enrollment, you can only reschedule existing occurrences. The delivery mode, location, enrollment period, minimum and price stay fixed even if everyone withdraws.</value>
+    <value>After the first enrollment, you can still reschedule existing occurrences, change the number of seats on site and update the remote room. Seats cannot fall below those already taken. The delivery mode, location, enrollment period, minimum and price stay fixed even if everyone withdraws.</value>
   </data>
   <data name="EnrollmentPeriodSaved" xml:space="preserve">
     <value>Enrollment period saved.</value>
