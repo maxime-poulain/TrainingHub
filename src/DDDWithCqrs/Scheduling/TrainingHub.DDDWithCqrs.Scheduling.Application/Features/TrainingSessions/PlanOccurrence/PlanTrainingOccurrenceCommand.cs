@@ -99,6 +99,7 @@ public sealed class PlanTrainingOccurrenceCommandHandler(
                 (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.PlanOccurrence(
                     trainingSession, trainerCalendar, occurrenceId, schedule, now),
                 RoomReservation.ForDate(schedule),
+                (UserId.Create(currentUserService.UserId), attended => MemberCommitments.Check([schedule], attended)),
                 cancellationToken),
             Result.FailureAsync);
     }

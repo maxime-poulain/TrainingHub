@@ -29,6 +29,24 @@ public static class MemberCommitments
         return Result.Success();
     }
 
+    /// <summary>Report every conflicting date of a selection at its position, as ADR 0177 asks.</summary>
+    /// <remarks>A date that could not be read keeps its position and conflicts with nothing.</remarks>
+    public static Result CheckSelection(
+        IReadOnlyList<Result<OccurrenceSchedule>> requested, IReadOnlyList<OccurrenceSchedule> commitments)
+    {
+        ArgumentNullException.ThrowIfNull(requested);
+
+        var errors = new ErrorCollection();
+        for (var index = 0; index < requested.Count; index++)
+        {
+            var conflictResult = requested[index].Match(slot => Check([slot], commitments), _ => Result.Success());
+            conflictResult.Switch(() => { }, failures => errors.AddErrors(failures.Select(error =>
+                new Error(error.ErrorCode, error.ErrorMessage) { ItemIndex = index })));
+        }
+
+        return errors.ToResult();
+    }
+
     /// <summary>The time to allow between different physical addresses.</summary>
     public const int TravelMinutes = 60;
 

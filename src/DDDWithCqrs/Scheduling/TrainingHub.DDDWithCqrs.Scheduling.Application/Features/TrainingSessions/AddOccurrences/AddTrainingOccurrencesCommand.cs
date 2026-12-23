@@ -35,6 +35,7 @@ public sealed class AddTrainingOccurrencesCommandHandler(
             (session, calendar) => TrainingSessionPlanningDomainService.AddOccurrences(
                 session, calendar, schedules, now),
             RoomReservation.ForSelection(schedules),
+            (UserId.Create(currentUserService.UserId), attended => MemberCommitments.CheckSelection(schedules, attended)),
             cancellationToken);
     }
 }

@@ -308,6 +308,50 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
             item.GetProperty("shortTrip").GetBoolean() && !item.GetProperty("overlaps").GetBoolean());
     }
 
+    /// <summary>
+    /// AC-USR-10. A trainer who holds a seat elsewhere adds no class at that time to their published
+    /// session and moves none onto it. A class that starts when the other ends is accepted.
+    /// </summary>
+    [Fact]
+    public async Task ATrainer_NeverPutsAPublishedClassOnTheHoursTheyAttend()
+    {
+        var attended = await APublishedSessionOfAsync(await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var taught = await APublishedAfternoonOfAsync(trainer);
+        (await EnrollAsync(trainer, attended, "Remote")).StatusCode.Should().Be(HttpStatusCode.Created);
+        var url = $"/TrainingSession/{taught}";
+        var version = await trainer.GetETagAsync(url);
+        var classId = (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("occurrences")[0].GetProperty("id").GetGuid();
+        var overlapping = Slot("11:00:00", "12:30:00");
+        var touching = Slot("08:00:00", "09:00:00");
+
+        var planning = await trainer.PostAsJsonAsync($"{url}/occurrences", overlapping);
+        var selection = await trainer.PostAsJsonAsync($"{url}/occurrences/batch", new { occurrences = new[] { touching, overlapping } });
+        var move = await trainer.PutWithIfMatchAsync($"{url}/occurrences/{classId}", overlapping, version);
+
+        await ShouldBeRefusedWithAsync(planning, HttpStatusCode.BadRequest, "TrainingSession.CommitmentConflict");
+        selection.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var conflict = (await selection.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("domainErrors").EnumerateArray()
+            .Should().ContainSingle().Which;
+        conflict.GetProperty("errorCode").GetString().Should().Be("TrainingSession.CommitmentConflict");
+        conflict.GetProperty("itemIndex").GetInt32().Should().Be(1);
+        await ShouldBeRefusedWithAsync(move, HttpStatusCode.BadRequest, "TrainingSession.CommitmentConflict");
+        (await trainer.GetETagAsync(url)).Should().Be(version, "a refusal writes nothing");
+        (await trainer.PutWithIfMatchAsync($"{url}/occurrences/{classId}", Slot("12:00:00", "15:00:00"), version))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        (await trainer.PostAsJsonAsync($"{url}/occurrences", touching)).StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
+    private static Task<Guid> APublishedAfternoonOfAsync(HttpClient trainer)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        return APublishedSessionOfAsync(trainer, "An afternoon training", new SessionPlan(PlanningDay, "13:00:00", "16:00:00",
+            today.AddDays(-1), "09:00:00", today.AddDays(20), "18:00:00", 2));
+    }
+
+    private static object Slot(string startsAt, string endsAt) => new { day = Iso(PlanningDay), startsAt, endsAt };
+
     /// <summary>Two sessions contend for one member even when they have separate trainers and seats.</summary>
     [Fact]
     public async Task ConcurrentEnrollments_CommitOnlyOneOverlappingSeat()

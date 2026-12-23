@@ -171,6 +171,50 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         await commit.Should().ThrowAsync<ConcurrencyConflictException>();
     }
 
+    /// <summary>
+    /// USR-18. An enrollment that holds the trainer's account first is read by the class that waited
+    /// for it, whether that class is added to a published session or moved within it.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnEnrollmentThatComesFirst_RefusesTheClassThatWaitedForIt(bool added)
+    {
+        var attended = Sessions.PublishedOverTwoDays().Session;
+        var (taught, calendar) = Sessions.Published();
+        await AddAsync(attended);
+        await AddAsync(taught);
+        await AddAsync(calendar);
+        var wanted = Moments.ScheduleIn(days: 31, hours: 1);
+
+        await using var enrolling = database.OpenScope();
+        await using var teaching = database.OpenScope();
+        var sessions = enrolling.ServiceProvider.GetRequiredService<ITrainingSessionRepository>();
+        var stored = (await sessions.GetPublishedAsync(attended.Id))!;
+        var enrollment = Enroll(stored, DeliveryChoice.Remote);
+        await using var held = await sessions.LockCommitmentsAsync(enrollment.Participant);
+
+        var change = OwnTrainingSessionChange.DecideWithTheCalendarAsync(
+            teaching.ServiceProvider.GetRequiredService<ITrainingSessionRepository>(),
+            teaching.ServiceProvider.GetRequiredService<ITrainerCalendarRepository>(),
+            teaching.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>(), calendar.Id, taught.Id.Value,
+            (session, own) => added
+                ? TrainingSessionPlanningDomainService.PlanOccurrence(
+                    session, own, TrainingOccurrenceId.Generate(), wanted, Moments.Now)
+                : TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                    session, own, taught.OnlyOccurrenceId(), wanted, Moments.Now),
+            attendance: (enrollment.Participant, commitments => MemberCommitments.Check([wanted], commitments)));
+        await Task.Delay(TimeSpan.FromSeconds(1));
+        change.IsCompleted.Should().BeFalse("the trainer's account is locked by their enrollment");
+        sessions.Update(stored);
+        enrolling.ServiceProvider.GetRequiredService<IEnrollmentRepository>().Add(enrollment);
+        await enrolling.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+        await held.CommitAsync(CancellationToken.None);
+
+        (await change).ShouldContainError(TrainingSessionErrorCodes.CommitmentConflict);
+        (await ReadAsync(taught.Id)).Occurrences.Should().ContainSingle().Which.Schedule.Should().Be(Moments.ScheduleIn(30));
+    }
+
     /// <summary>Even the first reservation is atomic when a single occurrence takes the last slot of a batch.</summary>
     [Theory]
     [InlineData(true)]

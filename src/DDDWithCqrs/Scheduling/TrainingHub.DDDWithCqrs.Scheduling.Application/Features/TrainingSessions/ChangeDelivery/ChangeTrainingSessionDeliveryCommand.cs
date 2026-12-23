@@ -91,7 +91,7 @@ public sealed class ChangeTrainingSessionDeliveryCommandHandler(
                 delivery => TrainingSessionPlanningDomainService.ChangeDelivery(
                     trainingSession, trainerCalendar, delivery, now), Result.Failure),
             RoomReservation.ForDelivery(deliveryResult),
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         return changeResult.Match(_ => Result.Success(), Result.Failure);
     }

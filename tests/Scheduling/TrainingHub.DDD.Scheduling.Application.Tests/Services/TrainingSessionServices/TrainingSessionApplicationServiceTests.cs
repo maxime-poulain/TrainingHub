@@ -150,6 +150,97 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
         (await _fixture.ReadSessionAsync(sessionId))!.Status.Should().Be(TrainingSessionStatus.Draft);
     }
 
+    /// <summary>A date added to a published session is held to the trainer's own seat, as publication is.</summary>
+    [Fact]
+    public async Task PlanOccurrence_WhileTheTrainerAttendsAnotherSession_LeavesThePublishedSessionAsItWas()
+    {
+        var sessionId = (await PublishedByAnAttendingTrainerAsync()).Id;
+
+        var result = await PlanAsync(sessionId, new TimeOnly(11, 0), new TimeOnly(12, 30));
+
+        result.ShouldContainError(TrainingSessionErrorCodes.CommitmentConflict);
+        await ShouldKeepItsOnlyClassAsync(sessionId);
+        (await PlanAsync(sessionId, new TimeOnly(8, 0), new TimeOnly(9, 0))).ShouldBeSuccess();
+    }
+
+    /// <summary>Every date taken by the trainer's own seat is reported by its position, and none is added.</summary>
+    [Fact]
+    public async Task AddOccurrences_WhileTheTrainerAttendsAnotherSession_ReportsEachDateAndAddsNone()
+    {
+        var sessionId = (await PublishedByAnAttendingTrainerAsync()).Id;
+        var free = Request(new TimeOnly(8, 0), new TimeOnly(9, 0));
+
+        var result = await _fixture.RunAsync(service => service.AddOccurrencesAsync(sessionId, new OccurrenceSelectionRequest(
+        [
+            free,
+            Request(new TimeOnly(9, 0), new TimeOnly(10, 0)),
+            Request(new TimeOnly(10, 30), new TimeOnly(11, 30))
+        ])));
+
+        var errors = result.ShouldBeFailure();
+        errors.Should().OnlyContain(error => error.ErrorCode == TrainingSessionErrorCodes.CommitmentConflict);
+        errors.Select(error => error.ItemIndex).Should().Equal(1, 2);
+        await ShouldKeepItsOnlyClassAsync(sessionId);
+        (await _fixture.RunAsync(service => service.AddOccurrencesAsync(sessionId, new OccurrenceSelectionRequest([free]))))
+            .ShouldBeSuccess();
+    }
+
+    /// <summary>A class of a published session cannot move onto the hours its trainer attends elsewhere.</summary>
+    [Fact]
+    public async Task ChangeOccurrenceSchedule_WhileTheTrainerAttendsAnotherSession_LeavesThePublishedClassWhereItWas()
+    {
+        var session = await PublishedByAnAttendingTrainerAsync();
+        var occurrenceId = await OnlyOccurrenceIdAsync(session.Id);
+
+        var result = await _fixture.RunAsync(service => service.ChangeOccurrenceScheduleAsync(
+            session.Id, occurrenceId, Request(new TimeOnly(11, 0), new TimeOnly(14, 0)), session.RowVersion));
+
+        result.ShouldContainError(TrainingSessionErrorCodes.CommitmentConflict);
+        await ShouldKeepItsOnlyClassAsync(session.Id);
+        (await _fixture.RunAsync(service => service.ChangeOccurrenceScheduleAsync(
+            session.Id, occurrenceId, Request(new TimeOnly(12, 0), new TimeOnly(15, 0)), session.RowVersion)))
+            .ShouldBeSuccess();
+    }
+
+    /// <summary>A draft may still be prepared on hours its trainer attends elsewhere. Publication checks them.</summary>
+    [Fact]
+    public async Task ADraft_MayUseTheHoursItsTrainerAttendsElsewhere()
+    {
+        await AttendElsewhereAsync();
+        var planned = await ADraftAsync();
+        var selected = await ADraftAsync();
+
+        var occurrenceId = (await PlanAsync(planned.Id, new TimeOnly(9, 0), new TimeOnly(10, 0))).ShouldBeSuccess();
+        (await _fixture.RunAsync(service => service.AddOccurrencesAsync(
+            selected.Id, new OccurrenceSelectionRequest([Request(new TimeOnly(10, 0), new TimeOnly(11, 0))])))).ShouldBeSuccess();
+        (await _fixture.RunAsync(service => service.ChangeOccurrenceScheduleAsync(
+            planned.Id, occurrenceId, Request(new TimeOnly(11, 0), new TimeOnly(12, 0)), planned.RowVersion))).ShouldBeSuccess();
+    }
+
+    // The trainer holds a seat from nine to noon in somebody else's session.
+    private async Task AttendElsewhereAsync()
+    {
+        var attended = await _fixture.APublishedSessionAsync();
+        (await _fixture.RunAsMemberAsync(service => service.EnrollAsync(
+            new EnrollmentRequest { TrainingSessionId = attended.Id, Seat = "Remote" }))).ShouldBeSuccess();
+        _fixture.SignInAsTheParticipatingTrainer();
+    }
+
+    // That trainer teaches their own published session the same day, from one to four.
+    private async Task<TrainingSessionDto> PublishedByAnAttendingTrainerAsync()
+    {
+        await AttendElsewhereAsync();
+
+        return await PublishInRoomAsync("own-room", hour: 13);
+    }
+
+    private async Task ShouldKeepItsOnlyClassAsync(Guid sessionId)
+    {
+        var schedule = (await _fixture.ReadSessionAsync(sessionId))!.Occurrences.Should().ContainSingle().Which.Schedule;
+        schedule.StartsAt.Should().Be(new DateTimeOffset(2027, 3, 15, 12, 0, 0, TimeSpan.Zero));
+        (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Should().ContainSingle().Which.Schedule.Should().Be(schedule);
+    }
+
     /// <summary>A session starts as a draft whose trainer is the account that owns the training.</summary>
     [Fact]
     public async Task Create_ForOnesOwnTraining_StoresADraftOfThatTrainer()
