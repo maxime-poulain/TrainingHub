@@ -1168,6 +1168,34 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     }
 
     /// <summary>
+    /// ENR-35. The former start of a day postponed without a new date closes nothing: past it the
+    /// roster still offers the refusal, and the trainer's refusal is accepted (#386).
+    /// </summary>
+    [Fact]
+    public async Task APostponedDay_PastItsFormerStart_LeavesTheRefusalOffered()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(weeklyRepeats: 1);
+        var first = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}")).GetProperty("occurrences")[0];
+        (await trainer.PostAsJsonAsync("/TrainerReplacement/postpone", new
+        {
+            trainingSessionId = sessionId,
+            occurrenceId = dayId,
+            expectedStart = first.GetProperty("startsAt").GetDateTimeOffset()
+        })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(12));
+
+        var roster = $"/TrainingSession/{sessionId}/enrollments";
+        (await trainer.GetFromJsonAsync<JsonElement>(roster)).GetProperty("items")[0]
+            .GetProperty("canRefuse").GetBoolean().Should().BeTrue();
+        (await trainer.PostAsJsonAsync($"{roster}/{enrollmentId}/refuse", new { motive = "ArrivesLate" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}"))
+            .GetProperty("status").GetString().Should().Be("Refused");
+    }
+
+    /// <summary>
     /// With its only day postponed without a new date the member's seat is held and gives no way
     /// in: both reads say that new dates are pending, before the former slot and once it has gone
     /// by, while the trainer reads since when and the offer which slot it was. A new date brings the

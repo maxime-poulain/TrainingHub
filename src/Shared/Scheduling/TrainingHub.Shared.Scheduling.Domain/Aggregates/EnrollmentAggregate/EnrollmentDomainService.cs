@@ -396,11 +396,20 @@ public static partial class EnrollmentDomainService
     public static Result WithdrawTheErasedAccount(TrainingSession trainingSession, Enrollment enrollment, DateTimeOffset now)
         => GiveTheSeatBack(trainingSession, enrollment, now, () => enrollment.Withdraw(now, byItsParticipant: false));
 
-    private static Result GiveTheSeatBack(
-        TrainingSession trainingSession,
-        Enrollment enrollment,
-        DateTimeOffset now,
-        Func<Result> endEnrollment)
+    /// <summary>
+    /// Whether the seat of an enrollment can still be given back: the enrollment holds one, and no
+    /// class of the session has begun. One that awaits a new date never began, whatever its former
+    /// slot (ADR 0183). A withdrawal, a refusal and the roster that offers the refusal all ask here.
+    /// </summary>
+    /// <param name="trainingSession">The session the enrollment is for.</param>
+    /// <param name="enrollment">The enrollment that holds the seat.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>
+    /// Success, or a refusal: the session is canceled or completed, the enrollment no longer holds
+    /// a seat, or the session has begun.
+    /// </returns>
+    /// <exception cref="ArgumentException">The enrollment is for another session: a defect of the caller.</exception>
+    public static Result CheckSeatCanBeGivenBack(TrainingSession trainingSession, Enrollment enrollment, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(trainingSession);
         ArgumentNullException.ThrowIfNull(enrollment);
@@ -412,21 +421,28 @@ public static partial class EnrollmentDomainService
 
         // A session canceled or completed answers first: what became of the seat with it is no
         // longer open to withdrawal or refusal (ADR 0145).
-        return trainingSession.EnsureNotFinal().Bind(GiveItBack);
-
-        Result GiveItBack()
+        return trainingSession.EnsureNotFinal().Bind(() =>
         {
             if (enrollment.Status != EnrollmentStatus.Confirmed)
             {
                 return Enrollment.NotActive();
             }
 
-            if (trainingSession.HasBegun(now))
-            {
-                return Result.Failure(EnrollmentErrorCodes.SessionStarted,
-                    "The session has begun. An enrollment can no longer be withdrawn or refused.");
-            }
+            return trainingSession.HasBegun(now)
+                ? Result.Failure(EnrollmentErrorCodes.SessionStarted,
+                    "The session has begun. An enrollment can no longer be withdrawn or refused.")
+                : Result.Success();
+        });
+    }
 
+    private static Result GiveTheSeatBack(
+        TrainingSession trainingSession,
+        Enrollment enrollment,
+        DateTimeOffset now,
+        Func<Result> endEnrollment)
+    {
+        return CheckSeatCanBeGivenBack(trainingSession, enrollment, now).Bind(() =>
+        {
             TrainingOccurrenceId[] occurrencesInTheOtherSeat =
             [
                 .. trainingSession.Occurrences
@@ -437,7 +453,7 @@ public static partial class EnrollmentDomainService
             return trainingSession.ReleaseSeat(enrollment.Seat, occurrencesInTheOtherSeat, now,
                     [.. enrollment.DeclinedOccurrences.Select(declined => declined.TrainingOccurrenceId)])
                 .Bind(() => EndWithItsBreak(trainingSession, enrollment, now, endEnrollment));
-        }
+        });
     }
 
     /// <summary>

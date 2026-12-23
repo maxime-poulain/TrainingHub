@@ -209,6 +209,31 @@ public sealed class SessionParticipantsTests : ComponentTest
         _sessions.Verify(client => client.GetTrainingSessionParticipantsAsync(SessionId, 1, 20), Times.Once);
     }
 
+    /// <summary>
+    /// The refusal is open until the first class that has a date. A former slot is no deadline, and
+    /// with every class awaiting a new date the dialog names none (ENR-35, #386).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ThePostponedClass_IsNotShownAsTheDeadlineOfARefusal(bool everyClass)
+    {
+        Answering(1, APage(1, 1, 1, EligibleParticipant()));
+        var former = ADay(new DateTimeOffset(2027, 3, 15, 8, 0, 0, TimeSpan.Zero));
+        former.Postponed = true;
+        var next = ADay(former.StartsAt.AddDays(7));
+        next.Postponed = everyClass;
+        var roster = Render<SessionParticipants>(parameters => parameters
+            .Add(view => view.TrainingSessionId, SessionId)
+            .Add(view => view.Occurrences, [former, next]));
+
+        var dialog = await OpenAsync(roster);
+
+        dialog.FindAll(".th-day").Should().HaveCount(everyClass ? 0 : 1);
+        dialog.Markup.Should().NotContain(SessionTimes.Day(former.StartsAt));
+        dialog.Markup.Contains(SessionTimes.Day(next.StartsAt), StringComparison.Ordinal).Should().Be(!everyClass);
+    }
+
     /// <summary>Other requires one to five hundred characters after trimming. The next read restores the last remaining page.</summary>
     [Fact]
     public async Task RefusalReleasesTheLastSeatOnAPageAndRefreshesTheSession()
