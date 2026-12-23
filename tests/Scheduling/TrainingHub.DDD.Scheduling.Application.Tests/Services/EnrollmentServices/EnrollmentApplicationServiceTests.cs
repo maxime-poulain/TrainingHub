@@ -541,6 +541,70 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
             .ShouldContainError(EnrollmentErrorCodes.SessionNotStarted);
     }
 
+    /// <summary>
+    /// Past the former start of a class that awaits a new date, the roster offers the refusal the
+    /// domain accepts, until the instant before the next class starts (ENR-35, ENR-52, #386).
+    /// </summary>
+    [Fact]
+    public async Task Refusal_PastTheFormerStartOfAPostponedClass_IsOffered_UntilTheNextOneStarts()
+    {
+        var session = await _fixture.APublishedSessionOverTwoDaysAsync();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+        var days = enrolled.Session!.Occurrences.OrderBy(day => day.StartsAt).ToArray();
+        _fixture.Now = days[0].StartsAt.AddDays(-1);
+        await _fixture.PostponeWithoutDateAsync(session.Id, days[0].Id);
+
+        _fixture.Now = days[1].StartsAt;
+        (await RosterEntryAsync(session.Id)).CanRefuse.Should().BeFalse();
+        (await _fixture.RunAsync(service => service.RefuseEnrollmentAsync(session.Id, enrolled.Id, "ArrivesLate", null),
+            new InvalidOperationException())).ShouldContainError(EnrollmentErrorCodes.SessionStarted);
+
+        _fixture.Now = days[1].StartsAt.AddTicks(-1);
+        (await RosterEntryAsync(session.Id)).CanRefuse.Should().BeTrue();
+        _fixture.Now = days[0].StartsAt;
+        (await RosterEntryAsync(session.Id)).CanRefuse.Should().BeTrue();
+        (await _fixture.RunAsync(service => service.RefuseEnrollmentAsync(session.Id, enrolled.Id, "ArrivesLate", null)))
+            .ShouldBeSuccess();
+        (await _fixture.ReadEnrollmentAsync(enrolled.Id))!.Status.Should().Be(EnrollmentStatus.Refused);
+    }
+
+    /// <summary>With every class awaiting a new date none has begun, so the refusal stays offered (ENR-53, #386).</summary>
+    [Fact]
+    public async Task Refusal_WhileEveryClassAwaitsANewDate_IsOffered()
+    {
+        var session = await _fixture.APublishedSessionOverTwoDaysAsync();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+        var days = enrolled.Session!.Occurrences.OrderBy(day => day.StartsAt).ToArray();
+        _fixture.Now = days[0].StartsAt.AddDays(-1);
+        foreach (var day in days)
+        {
+            await _fixture.PostponeWithoutDateAsync(session.Id, day.Id);
+        }
+
+        _fixture.Now = days[1].EndsAt;
+
+        (await RosterEntryAsync(session.Id)).CanRefuse.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// A colleague who covers a class reads the roster during it and is never offered a refusal, which
+    /// belongs to the session's own trainer, even while the class awaits a teacher (ENR-35, #386).
+    /// </summary>
+    [Fact]
+    public async Task Refusal_IsNeverOfferedToAColleagueWhoCoversAClass()
+    {
+        var session = await _fixture.APublishedSessionOverTwoDaysAsync();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+        var first = enrolled.Session!.Occurrences.MinBy(day => day.StartsAt)!;
+        _fixture.Now = first.StartsAt.AddDays(-1);
+        await _fixture.LeaveCoverUnansweredAsync(session.Id, first.Id, _fixture.SignInAsAnotherTrainer());
+        _fixture.Now = first.StartsAt;
+
+        (await RosterEntryAsync(session.Id)).CanRefuse.Should().BeFalse();
+        (await _fixture.RunAsync(service => service.RefuseEnrollmentAsync(session.Id, enrolled.Id, "ArrivesLate", null)))
+            .ShouldContainError(ErrorCodes.NotFound);
+    }
+
     private async Task<SessionParticipantDto> RosterEntryAsync(Guid trainingSessionId)
         => (await _fixture.RunAsync(service => service.GetParticipantsAsync(trainingSessionId, new PageRequest())))
             .ShouldBeSuccess().Items.Single();

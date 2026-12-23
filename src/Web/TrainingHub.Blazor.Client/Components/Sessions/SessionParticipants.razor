@@ -261,7 +261,9 @@
         return current is null
             ? DecideAsync(
                 async () => await RefuseEnrollmentDialogs.AskAsync(
-                    DialogService, L["RefuseEnrollmentFor", name], Occurrences.MinBy(day => day.StartsAt)) is { } choice
+                    DialogService, L["RefuseEnrollmentFor", name],
+                    // A class that awaits a new date closes nothing: its former slot is no deadline.
+                    Occurrences.Where(day => !day.Postponed).MinBy(day => day.StartsAt)) is { } choice
                     ? () => SessionClient.RefuseEnrollmentAsync(TrainingSessionId, participant.EnrollmentId, choice)
                     : null,
                 L["EnrollmentRefused", name], L["RefusalFailed"])

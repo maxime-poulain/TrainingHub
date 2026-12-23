@@ -52,8 +52,6 @@ public static class SessionParticipantProjections
         var amounts = await enrollments.RefundsAsync(exclusions, cancellationToken);
         var title = (await titles.FindTitlesAsync([session.TrainingId.Value], cancellationToken))
             .GetValueOrDefault(session.TrainingId.Value);
-        var canRefuse = session.Status == TrainingSessionStatus.Published
-            && session.Occurrences.All(occurrence => occurrence.FirstStart > now);
         var inProgress = EnrollmentDomainService.CheckDisciplineWindow(session, now).Match(() => true, _ => false);
         var names = await accountNames.FindManyAsync(
             [.. enrollments.Items.Select(enrollment => enrollment.Participant.Value).Distinct()],
@@ -73,7 +71,8 @@ public static class SessionParticipantProjections
             return new SessionParticipantDto
             {
                 EnrollmentId = enrollment.Id.Value,
-                CanRefuse = canRefuse && enrollment.Status == EnrollmentStatus.Confirmed,
+                CanRefuse = trainer == session.TrainerId
+                    && EnrollmentDomainService.CheckSeatCanBeGivenBack(session, enrollment, now).Match(() => true, _ => false),
                 Discipline = name is not null && hasCase
                     ? enrollment.ToDisciplineCase(session, title, now, amounts)
                     : null,

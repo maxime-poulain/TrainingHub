@@ -612,6 +612,17 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     public Task PostponeWithoutDateAsync(Guid trainingSessionId, Guid occurrenceId)
         => PublishedSessions.PostponeWithoutDateAsync(_store, trainingSessionId, occurrenceId, Now);
 
+    /// <summary>
+    /// Gives one occurrence to a colleague at <see cref="Now"/>, then asks the session's trainer to
+    /// take it back, unanswered.
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="occurrenceId">The occurrence.</param>
+    /// <param name="colleague">The colleague who accepted it.</param>
+    /// <returns>A task that completes once the session is stored.</returns>
+    public Task LeaveCoverUnansweredAsync(Guid trainingSessionId, Guid occurrenceId, TrainerId colleague)
+        => PublishedSessions.LeaveCoverUnansweredAsync(_store, trainingSessionId, occurrenceId, colleague, Now);
+
     /// <summary>Takes the training of a session with participants off the offer at <see cref="Now"/> (ADR 0118).</summary>
     /// <param name="trainingSessionId">The session, kept for the participants it has.</param>
     /// <returns>A task that completes once the session is stored kept.</returns>

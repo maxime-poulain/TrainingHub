@@ -378,6 +378,38 @@ public static class PublishedSessions
     }
 
     /// <summary>
+    /// Gives one occurrence of a stored session to a colleague, then asks its own trainer to take it
+    /// back and leaves that unanswered: the colleague keeps the assignment while a teacher is sought.
+    /// </summary>
+    /// <param name="store">The store that holds the session and its trainer's calendar.</param>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="occurrenceId">The occurrence nobody covers for certain.</param>
+    /// <param name="colleague">The colleague who accepted it.</param>
+    /// <param name="now">The instant of both proposals and of the answer.</param>
+    /// <returns>A task that completes once the session is stored.</returns>
+    public static async Task LeaveCoverUnansweredAsync(
+        SchedulingStore store, Guid trainingSessionId, Guid occurrenceId, TrainerId colleague, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        await using var context = store.OpenSession();
+        var calendars = new TrainerCalendarRepository(context);
+        var session = (await new TrainingSessionRepository(context).GetByIdAsync(TrainingSessionId.Create(trainingSessionId)))!;
+        var own = (await calendars.GetByTrainerIdAsync(session.TrainerId))!;
+        var other = TrainerCalendar.OpenFor(colleague);
+        calendars.Add(other);
+        TrainingOccurrenceId[] selection = [TrainingOccurrenceId.Create(occurrenceId)];
+
+        TrainingSessionPlanningDomainService.ProposeReplacement(session, other, UserId.Generate(), selection, now)
+            .ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.AnswerReplacement(session, other, session.Replacements.Single().Id, true, true,
+                new Dictionary<TrainerId, TrainerCalendar> { [own.Id] = own }, now, UserId.Generate())
+            .ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ProposeReplacement(session, own, UserId.Generate(), selection, now)
+            .ShouldBeSuccess();
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+    }
+
+    /// <summary>
     /// Takes the training of a stored session off the offer, so that the session is kept for the
     /// participants it has and takes nobody else (ADR 0118).
     /// </summary>

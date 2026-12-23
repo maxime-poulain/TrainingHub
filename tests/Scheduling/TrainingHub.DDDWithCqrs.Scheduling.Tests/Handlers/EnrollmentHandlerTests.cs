@@ -1,5 +1,6 @@
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ExcludeEnrollment;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RecordReprimand;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RefuseEnrollment;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ReinstateEnrollment;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordTime;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
@@ -456,6 +457,66 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
         (await _fixture.SendAsync(Theft(sessionId, enrollmentId), new InvalidOperationException()))
             .ShouldContainError(EnrollmentErrorCodes.SessionNotStarted);
     }
+
+    /// <summary>
+    /// Past the former start of a class that awaits a new date, the roster offers the refusal the
+    /// domain accepts, until the instant before the next class starts (ENR-35, ENR-52, #386).
+    /// </summary>
+    [Fact]
+    public async Task Refusal_PastTheFormerStartOfAPostponedClass_IsOffered_UntilTheNextOneStarts()
+    {
+        var (sessionId, enrollmentId, days) = await AnEnrollmentOverTwoDaysAsync();
+        await _fixture.PostponeWithoutDateAsync(sessionId, days[0].Id);
+
+        _fixture.Now = days[1].StartsAt;
+        (await _fixture.GetParticipantsAsync(sessionId))!.Items.Single().CanRefuse.Should().BeFalse();
+        (await _fixture.SendAsync(Refusal(sessionId, enrollmentId), new InvalidOperationException()))
+            .ShouldContainError(EnrollmentErrorCodes.SessionStarted);
+
+        _fixture.Now = days[1].StartsAt.AddTicks(-1);
+        (await _fixture.GetParticipantsAsync(sessionId))!.Items.Single().CanRefuse.Should().BeTrue();
+        _fixture.Now = days[0].StartsAt;
+        (await _fixture.GetParticipantsAsync(sessionId))!.Items.Single().CanRefuse.Should().BeTrue();
+        (await _fixture.SendAsync(Refusal(sessionId, enrollmentId))).ShouldBeSuccess();
+        (await _fixture.ReadEnrollmentAsync(enrollmentId))!.Status.Should().Be(EnrollmentStatus.Refused);
+    }
+
+    /// <summary>With every class awaiting a new date none has begun, so the refusal stays offered (ENR-53, #386).</summary>
+    [Fact]
+    public async Task Refusal_WhileEveryClassAwaitsANewDate_IsOffered()
+    {
+        var (sessionId, _, days) = await AnEnrollmentOverTwoDaysAsync();
+        foreach (var day in days)
+        {
+            await _fixture.PostponeWithoutDateAsync(sessionId, day.Id);
+        }
+
+        _fixture.Now = days[1].EndsAt;
+
+        (await _fixture.GetParticipantsAsync(sessionId))!.Items.Single().CanRefuse.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// A colleague who covers a class reads the roster during it and is never offered a refusal, which
+    /// belongs to the session's own trainer, even while the class awaits a teacher (ENR-35, #386).
+    /// </summary>
+    [Fact]
+    public async Task Refusal_IsNeverOfferedToAColleagueWhoCoversAClass()
+    {
+        var (sessionId, enrollmentId, days) = await AnEnrollmentOverTwoDaysAsync();
+        await _fixture.LeaveCoverUnansweredAsync(sessionId, days[0].Id, _fixture.SignInAsAnotherTrainer());
+        _fixture.Now = days[0].StartsAt;
+
+        (await _fixture.GetParticipantsAsync(sessionId))!.Items.Single().CanRefuse.Should().BeFalse();
+        (await _fixture.SendAsync(Refusal(sessionId, enrollmentId))).ShouldContainError(ErrorCodes.NotFound);
+    }
+
+    private static RefuseEnrollmentCommand Refusal(Guid sessionId, Guid enrollmentId) => new()
+    {
+        TrainingSessionId = sessionId,
+        EnrollmentId = enrollmentId,
+        Motive = "ArrivesLate"
+    };
 
     // A confirmed enrollment in a session of two days, read the day before the first one.
     private async Task<(Guid SessionId, Guid EnrollmentId, EnrollmentOccurrenceDto[] Days)> AnEnrollmentOverTwoDaysAsync()

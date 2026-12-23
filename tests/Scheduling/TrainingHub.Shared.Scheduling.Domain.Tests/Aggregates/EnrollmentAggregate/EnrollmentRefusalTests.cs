@@ -99,6 +99,49 @@ public sealed class EnrollmentRefusalTests
         session.DomainEvents.Should().BeEmpty();
     }
 
+    /// <summary>
+    /// The former start of a class that awaits a new date closes nothing: the trainer still refuses
+    /// until the instant before the next class, and every seat is given back once (ENR-35, #386).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Refuse_PastTheFormerStartOfAPostponedClass_ReturnsEachSeatAndOwesTheFullPrice(bool lastInstant)
+    {
+        var (session, days) = PostponedFirstClass();
+        var enrollment = await EnrollAsync(session);
+        await EnrollAsync(session);
+        var now = lastInstant ? days[1].Schedule.StartsAt.AddTicks(-1) : days[0].Schedule.StartsAt;
+
+        EnrollmentDomainService.CheckSeatCanBeGivenBack(session, enrollment, now).ShouldBeSuccess();
+        EnrollmentDomainService.Refuse(session, enrollment, Motive, now).ShouldBeSuccess();
+
+        enrollment.Status.Should().Be(EnrollmentStatus.Refused);
+        enrollment.RefusedAt.Should().Be(now);
+        enrollment.RefusalRefundDue.Should().Be(Prices.Standard);
+        session.Occupancy.Total.Should().Be(1);
+        session.Occurrences.Should().OnlyContain(day => day.Occupancy.Total == 1);
+        EnrollmentDomainService.CheckSeatCanBeGivenBack(session, enrollment, now)
+            .ShouldContainError(EnrollmentErrorCodes.NotActive);
+    }
+
+    /// <summary>The next class still closes the refusal at its start, whatever awaits a new date before it.</summary>
+    [Fact]
+    public async Task Refuse_AtTheStartOfTheNextClass_IsRefused_WhateverAwaitsANewDate()
+    {
+        var (session, days) = PostponedFirstClass();
+        var enrollment = await EnrollAsync(session);
+        var now = days[1].Schedule.StartsAt;
+
+        EnrollmentDomainService.CheckSeatCanBeGivenBack(session, enrollment, now)
+            .ShouldContainError(EnrollmentErrorCodes.SessionStarted);
+        EnrollmentDomainService.Refuse(session, enrollment, Motive, now)
+            .ShouldContainError(EnrollmentErrorCodes.SessionStarted);
+
+        enrollment.Status.Should().Be(EnrollmentStatus.Confirmed);
+        session.Occupancy.Total.Should().Be(1);
+    }
+
     /// <summary>Neither a second decision nor a withdrawal can replace a refusal.</summary>
     [Fact]
     public async Task Refuse_AlreadyRefused_PreservesTheFirstDecision()
@@ -215,6 +258,16 @@ public sealed class EnrollmentRefusalTests
         enrollment.RefusedAt.Should().Be(now);
         enrollment.RefusalRefundDue.Should().Be(enrollment.AgreedPrice);
         enrollment.DomainEvents.Should().BeEmpty();
+    }
+
+    // A session of two classes whose first one was postponed without a new date.
+    private static (TrainingSession Session, TrainingOccurrence[] Days) PostponedFirstClass()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        TrainingOccurrence[] days = [.. session.Occurrences.OrderBy(day => day.Schedule.StartsAt)];
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, days[0].Id, Moments.Now).ShouldBeSuccess();
+
+        return (session, days);
     }
 
     private static async Task<Enrollment> EnrollAsync(TrainingSession session)

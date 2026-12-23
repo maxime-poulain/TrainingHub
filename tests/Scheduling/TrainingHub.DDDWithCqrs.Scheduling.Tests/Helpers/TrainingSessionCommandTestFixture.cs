@@ -24,6 +24,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Histor
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.History;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ExcludeEnrollment;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RecordReprimand;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RefuseEnrollment;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ReinstateEnrollment;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.AddOccurrences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetOccurrencePreview;
@@ -351,6 +352,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             ExcludeEnrollmentCommand exclude => await new ExcludeEnrollmentCommandHandler(
                 sessions, new EnrollmentRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(exclude, CancellationToken.None),
+            RefuseEnrollmentCommand refusal => await new RefuseEnrollmentCommandHandler(
+                sessions, new EnrollmentRepository(context), caller, new FixedClock(Now), unitOfWork)
+                .Handle(refusal, CancellationToken.None),
             RecordReprimandCommand reprimand => await new RecordReprimandCommandHandler(
                 sessions, new EnrollmentRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(reprimand, CancellationToken.None),
@@ -736,6 +740,17 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     /// <returns>A task that completes once the postponement is stored.</returns>
     public Task PostponeWithoutDateAsync(Guid trainingSessionId, Guid occurrenceId)
         => PublishedSessions.PostponeWithoutDateAsync(_store, trainingSessionId, occurrenceId, Now);
+
+    /// <summary>
+    /// Gives one occurrence to a colleague at <see cref="Now"/>, then asks the session's trainer to
+    /// take it back, unanswered.
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="occurrenceId">The occurrence.</param>
+    /// <param name="colleague">The colleague who accepted it.</param>
+    /// <returns>A task that completes once the session is stored.</returns>
+    public Task LeaveCoverUnansweredAsync(Guid trainingSessionId, Guid occurrenceId, TrainerId colleague)
+        => PublishedSessions.LeaveCoverUnansweredAsync(_store, trainingSessionId, occurrenceId, colleague, Now);
 
     /// <summary>Takes the training of a session with participants off the offer at <see cref="Now"/> (ADR 0118).</summary>
     /// <param name="trainingSessionId">The session, kept for the participants it has.</param>
