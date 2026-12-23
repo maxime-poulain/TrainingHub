@@ -732,7 +732,10 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   ([ADR 0123](../adr/0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md)).
 - A participant may reconfirm the first dated class in the last week (ENR-59). The enrollment
   records the revision it accepted. Silence leaves the seat and minimum count intact. The trainer
-  alone sees reply totals. Only an unanswered revision warrants an invitation (NOT-34).
+  alone sees reply totals. Only an unanswered revision warrants an invitation (NOT-34). An invitation
+  recorded while its participant withdraws does not stop the withdrawal. Any other change made at
+  that moment does (ENR-108,
+  [ADR 0209](../adr/0209-save-a-withdrawal-once-more-past-the-invitation-to-confirm.md)).
 - A session's occupancy is the count of the enrollments that hold a seat in it, and of those its
   cancellation ended: a seat is taken or given back
   by `EnrollmentDomainService` alone, with the enrollment it belongs to. Each occurrence counts the

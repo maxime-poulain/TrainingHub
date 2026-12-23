@@ -1227,6 +1227,48 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
         (await OnsiteSeatsByDayAsync(trainingSessionId)).Should().Equal(0, 0);
     }
 
+    /// <summary>
+    /// ENR-108. A withdrawal the reminder worker commits ahead of goes through. Once the participant's
+    /// reply was recorded as well, it answers the conflict and the seat stays taken.
+    /// </summary>
+    /// <param name="replied">Whether a reply was recorded beside the invitation.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Withdraw_PastTheInvitationOfTheWorker_GoesThroughUnlessMoreChanged(bool replied)
+    {
+        var trainingSessionId = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        var session = (await _fixture.ReadSessionAsync(trainingSessionId))!;
+        _fixture.Now = session.FirstScheduledStart!.Value.AddDays(-3);
+
+        var result = await _fixture.SendAsync(new WithdrawEnrollmentCommand(enroll.EnrollmentId), overtakenBy: async () =>
+        {
+            await _fixture.InviteToReconfirmAsync();
+            if (replied)
+            {
+                (await _fixture.SendAsync(new ReconfirmEnrollmentCommand(enroll.EnrollmentId, session.FirstScheduleId.Value)))
+                    .ShouldBeSuccess();
+            }
+        });
+
+        var stored = (await _fixture.ReadEnrollmentAsync(enroll.EnrollmentId))!;
+        stored.InvitedScheduleId.Should().Be(session.FirstScheduleId);
+        if (replied)
+        {
+            result.ShouldContainError(ErrorCodes.ConcurrencyConflict);
+            stored.Status.Should().Be(EnrollmentStatus.Confirmed);
+            (await OnsiteSeatsByDayAsync(trainingSessionId)).Should().Equal(1, 1);
+        }
+        else
+        {
+            result.ShouldBeSuccess();
+            stored.Status.Should().Be(EnrollmentStatus.Withdrawn);
+            (await OnsiteSeatsByDayAsync(trainingSessionId)).Should().Equal(0, 0);
+        }
+    }
+
     /// <summary>Somebody else's enrollment is neither read, listed nor withdrawn.</summary>
     [Fact]
     public async Task SomebodyElsesEnrollment_IsNotFound()

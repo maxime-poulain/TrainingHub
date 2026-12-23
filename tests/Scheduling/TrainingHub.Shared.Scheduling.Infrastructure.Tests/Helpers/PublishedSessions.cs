@@ -1,7 +1,11 @@
+using AwesomeAssertions;
 using Moq;
+using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.Dtos.MakeUps;
+using TrainingHub.Shared.Scheduling.Application.Reminders;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
@@ -12,7 +16,9 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Reminders;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 
@@ -463,6 +469,39 @@ public static class PublishedSessions
             .PostponeWithoutDate(session, calendar, TrainingOccurrenceId.Create(occurrenceId), now)
             .ShouldBeSuccess();
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
+    }
+
+    /// <summary>One pass of the reminder worker over the enrollments owed an invitation to confirm (NOT-34).</summary>
+    /// <param name="store">The store that holds them.</param>
+    /// <param name="now">The instant of the pass.</param>
+    /// <returns>A task that completes once the invitations are stored.</returns>
+    public static async Task InviteToReconfirmAsync(SchedulingStore store, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        await using var context = store.OpenSession();
+        var invited = await new ReconfirmationInvitations(
+                new ReconfirmationQuery(context), Mock.Of<IIntegrationEventPublisher<ISchedulingUnitOfWork>>(),
+                new SchedulingUnitOfWork(context), new ManualClock(now))
+            .StageDueAsync(100, CancellationToken.None);
+        invited.Should().BePositive();
+    }
+
+    /// <summary>
+    /// A unit of work over a context of the store that somebody commits ahead of. SQLite has no row
+    /// version to settle the race, so the first save is answered the conflict SQL Server would raise.
+    /// </summary>
+    /// <param name="context">The context of the use case that loses.</param>
+    /// <param name="overtakenBy">What commits first.</param>
+    /// <returns>The unit of work.</returns>
+    public static ISchedulingUnitOfWork Overtaken(SchedulingDbContext context, Func<Task> overtakenBy)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(overtakenBy);
+        return new OvertakenUnitOfWork(new SchedulingUnitOfWork(context), async () =>
+        {
+            await overtakenBy();
+            throw new ConcurrencyConflictException("Another commit came first.", new InvalidOperationException());
+        });
     }
 
     /// <summary>

@@ -330,6 +330,11 @@ public static class EnrollmentChange
     /// <summary>
     /// Withdraws the caller from a session they enrolled in.
     /// </summary>
+    /// <remarks>
+    /// The reminder worker may record at the same moment that the caller was asked to confirm their
+    /// attendance. The same withdrawal is then saved once more. Any other change answers the conflict,
+    /// and no other use case has this exception (ENR-108, ADR 0209).
+    /// </remarks>
     /// <param name="trainingSessionRepository">Where sessions are found and staged.</param>
     /// <param name="enrollmentRepository">Where enrollments are found and staged.</param>
     /// <param name="unitOfWork">Scheduling's unit of work.</param>
@@ -359,7 +364,8 @@ public static class EnrollmentChange
             participant,
             (trainingSession, enrollment) => Task.FromResult(EnrollmentDomainService.Withdraw(trainingSession, enrollment, now)),
             "The session or the enrollment changed while you were withdrawing. Try again.",
-            cancellationToken);
+            cancellationToken,
+            acceptsWhatWon: enrollment => enrollmentRepository.AcceptConcurrentInvitationAsync(enrollment, cancellationToken));
     }
 
     /// <summary>
@@ -434,7 +440,8 @@ public static class EnrollmentChange
         Func<TrainingSession, Enrollment, Task<Result>> decide,
         string lostRace,
         CancellationToken cancellationToken,
-        ErrorCode? lostRaceCode = null)
+        ErrorCode? lostRaceCode = null,
+        Func<Enrollment, Task<bool>>? acceptsWhatWon = null)
     {
         ArgumentNullException.ThrowIfNull(trainingSessionRepository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
@@ -476,18 +483,28 @@ public static class EnrollmentChange
                 trainingSessionRepository.Update(trainingSession);
                 enrollmentRepository.Update(enrollment);
 
-                try
-                {
-                    await unitOfWork.SaveChangesAsync(cancellationToken);
-                }
-                catch (ConcurrencyConflictException)
-                {
-                    return Result.Failure(lostRaceCode ?? ErrorCodes.ConcurrencyConflict, lostRace);
-                }
-
-                return Result.Success();
+                // Nothing is decided twice: the second save writes what the first one staged, the
+                // decision and the facts its events announced, and a third never happens.
+                return await SavesAsync(unitOfWork, cancellationToken)
+                       || (acceptsWhatWon is not null && await acceptsWhatWon(enrollment)
+                           && await SavesAsync(unitOfWork, cancellationToken))
+                    ? Result.Success()
+                    : Result.Failure(lostRaceCode ?? ErrorCodes.ConcurrencyConflict, lostRace);
             },
             Result.FailureAsync);
+    }
+
+    private static async Task<bool> SavesAsync(ISchedulingUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (ConcurrencyConflictException)
+        {
+            return false;
+        }
     }
 
     /// <summary>

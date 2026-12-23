@@ -12,7 +12,8 @@ namespace TrainingHub.Architecture.Tests.Framework;
 /// A type can depend on a port to hand it on and never call it; only the instructions say who asks.
 /// An async method's body lives in a state machine nested in its type, and a lambda's in a method of
 /// a nested closure, so each caller is placed by the outermost type that declares it and named as it
-/// was written. Two rules ask it: the ownership guard (ADR 0122) and the suggested price (ADR 0125).
+/// was written. A method handed over as a delegate counts as a call of whoever hands it over, since it is
+/// only handed over to be called.
 /// </remarks>
 internal static class CompiledCalls
 {
@@ -29,7 +30,8 @@ internal static class CompiledCalls
             .SelectMany(assembly => AssemblyDefinition.ReadAssembly(assembly.Location).MainModule.GetTypes())
             .SelectMany(type => type.Methods.Where(method => method.HasBody).Select(method => (Type: type, Method: method)))
             .Where(entry => entry.Method.Body.Instructions.Any(instruction =>
-                (instruction.OpCode == OpCodes.Call || instruction.OpCode == OpCodes.Callvirt)
+                (instruction.OpCode == OpCodes.Call || instruction.OpCode == OpCodes.Callvirt
+                    || instruction.OpCode == OpCodes.Ldftn || instruction.OpCode == OpCodes.Ldvirtftn)
                 && instruction.Operand is MethodReference called
                 && called.Name == methodName
                 && called.DeclaringType.Name == declaringTypeName))

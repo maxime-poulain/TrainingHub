@@ -1,6 +1,6 @@
 # 0164 — Distinguish a lost write from a failed precondition
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0209](0209-save-a-withdrawal-once-more-past-the-invitation-to-confirm.md): a withdrawal that lost its save only to the invitation to confirm is saved once more; every other action is still never retried
 - **Amends:** [0004](0004-publish-every-error-as-rfc-7807-problem-details.md)
 - **Date:** 2026-12-19
 

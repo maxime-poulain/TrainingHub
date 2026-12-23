@@ -253,17 +253,22 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     /// <typeparam name="TResult">What the use case answers.</typeparam>
     /// <param name="useCase">The use case.</param>
     /// <param name="saveFails">The exception the save throws, to play a lost race.</param>
+    /// <param name="overtakenBy">What commits just before the first save, which then loses the race.</param>
     /// <returns>What the use case answered.</returns>
     public async Task<TResult> RunAsMemberAsync<TResult>(
         Func<IEnrollmentApplicationService, Task<TResult>> useCase,
-        Exception? saveFails = null)
+        Exception? saveFails = null,
+        Func<Task>? overtakenBy = null)
     {
         ArgumentNullException.ThrowIfNull(useCase);
 
         await using var context = _store.OpenSession();
-        ISchedulingUnitOfWork unitOfWork = saveFails is null
-            ? new SchedulingUnitOfWork(context)
-            : new FailingUnitOfWork(saveFails);
+        ISchedulingUnitOfWork unitOfWork = (saveFails, overtakenBy) switch
+        {
+            ({ } failure, _) => new FailingUnitOfWork(failure),
+            (_, { } rival) => PublishedSessions.Overtaken(context, rival),
+            _ => new SchedulingUnitOfWork(context),
+        };
 
         var service = new EnrollmentApplicationService(
             new TrainingSessionRepository(context),
@@ -617,6 +622,9 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
         session.Complete([.. session.Occurrences.Select(occurrence => occurrence.Id)]).ShouldBeSuccess();
         await context.SaveChangesAsync();
     }
+
+    /// <summary>One pass at <see cref="Now"/> of the worker that asks participants to confirm (NOT-34).</summary>
+    public Task InviteToReconfirmAsync() => PublishedSessions.InviteToReconfirmAsync(_store, Now);
 
     /// <summary>
     /// Postpones one occurrence of a session without a new date at <see cref="Now"/>, as its trainer

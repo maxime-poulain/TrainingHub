@@ -96,6 +96,10 @@ public sealed class EnrollmentQuestions(bool holdsASeat = false, bool wasRefused
     }
 
     /// <inheritdoc />
+    public Task<bool> AcceptConcurrentInvitationAsync(Enrollment enrollment, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException("No test withdraws through this repository.");
+
+    /// <inheritdoc />
     public Task<(int Reconfirmed, int Pending)> CountRepliesAsync(
         TrainingSessionId sessionId, FirstScheduleId scheduleId, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
