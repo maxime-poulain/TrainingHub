@@ -79,6 +79,40 @@ public sealed class TrainerReplacementController(ICommandDispatcher commands, IQ
         return result.Match<ActionResult>(NoContent, Refused);
     }
 
+    /// <summary>
+    /// Take back the absence reported for a class no colleague agreed to teach. Its trainer teaches it as
+    /// planned, and a colleague still considering it is told they are no longer needed.
+    /// </summary>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPost("take-back")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> TakeBackAbsenceAsync(
+        [FromBody] OwnClassHttpRequest request, CancellationToken cancellationToken = default)
+    {
+        var result = await commands.DispatchAsync(request.ToTakeBackCommand(false), cancellationToken);
+        return result.Match<ActionResult>(NoContent, Refused);
+    }
+
+    /// <summary>
+    /// Ask the colleague who agreed to teach a class to give it back. They remain its trainer unless they
+    /// agree before it starts.
+    /// </summary>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPost("request-return")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> RequestClassReturnAsync(
+        [FromBody] OwnClassHttpRequest request, CancellationToken cancellationToken = default)
+    {
+        var result = await commands.DispatchAsync(request.ToReturnCommand(), cancellationToken);
+        return result.Match<ActionResult>(NoContent, Refused);
+    }
+
     /// <summary>Confirm a postponement now, without proposing a replacement or a new date.</summary>
     [Authorize(Policy = ActiveTrainerPolicy.Name)]
     [HttpPost("postpone")]

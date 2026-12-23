@@ -792,11 +792,19 @@ public sealed class NotificationComposer(
                 "Unavailable" => localizer["ReplacementUnavailable"],
                 "Expired" => localizer["ReplacementExpired"],
                 "Postponed" => localizer["ReplacementPostponed"],
+                "Withdrawn" => localizer["ReplacementWithdrawn"],
+                "TakenBack" => localizer["ReplacementTakenBack"],
+                "ReturnRequested" => localizer["ReplacementReturnRequested"],
+                "ReturnAccepted" => localizer["ReplacementReturnAccepted"],
+                "ReturnDeclined" => localizer["ReplacementReturnDeclined"],
+                "ReturnExpired" => localizer["ReplacementReturnExpired"],
+                "ReturnUnavailable" => localizer["ReplacementReturnUnavailable"],
+                "ReturnWithdrawn" => localizer["ReplacementReturnWithdrawn"],
                 _ => throw new ArgumentOutOfRangeException(nameof(outcome))
             };
             return new Notification(subject, Paragraphs(localizer["SessionCanceledGreeting", recipient],
                 title ?? string.Empty, subject, dates,
-                outcome == "Pending" ? publicSite.Value.LinkTo("/replacements").ToString() : string.Empty,
+                outcome is "Pending" or "ReturnRequested" ? publicSite.Value.LinkTo("/replacements").ToString() : string.Empty,
                 localizer["SessionCanceledSignature"]));
         });
     }

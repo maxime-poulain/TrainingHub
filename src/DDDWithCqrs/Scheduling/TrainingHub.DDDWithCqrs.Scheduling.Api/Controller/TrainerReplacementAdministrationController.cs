@@ -62,6 +62,22 @@ public sealed class TrainerReplacementAdministrationController(ICommandDispatche
         return result.Match<ActionResult>(NoContent, Refused);
     }
 
+    /// <summary>
+    /// Take back the absence reported for a class no colleague agreed to teach. Its trainer teaches it as
+    /// planned, and a colleague still considering it is told they are no longer needed.
+    /// </summary>
+    [HttpPost("take-back")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> TakeBackAbsenceForAdministrationAsync(
+        [FromBody] OwnClassHttpRequest request, CancellationToken cancellationToken = default)
+    {
+        var result = await commands.DispatchAsync(request.ToTakeBackCommand(true), cancellationToken);
+        return result.Match<ActionResult>(NoContent, Refused);
+    }
+
     /// <summary>Confirm a postponement now, without proposing a replacement or a new date.</summary>
     [HttpPost("postpone")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

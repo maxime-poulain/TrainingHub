@@ -65,10 +65,22 @@ public sealed class ReplacementSlotHttpResponse
     /// <summary>CanTakeAttendance.</summary>
     public required bool CanTakeAttendance { get; init; }
 
+    /// <summary>Whether this organizer can take back the absence, so the session's trainer teaches the class.</summary>
+    public required bool CanTakeBack { get; init; }
+
+    /// <summary>Whether the caller can ask the colleague who teaches their class to give it back.</summary>
+    public required bool CanRequestReturn { get; init; }
+
+    /// <summary>
+    /// Whether the pending request asks the colleague who teaches the class to give it back. Otherwise
+    /// it invites someone to teach.
+    /// </summary>
+    public required bool AskedBack { get; init; }
+
     /// <summary>InvitationId.</summary>
     public required Guid? InvitationId { get; init; }
 
-    /// <summary>CandidateId.</summary>
+    /// <summary>Whose answer is awaited.</summary>
     public required Guid? CandidateId { get; init; }
 
     /// <summary>ProposedStart.</summary>

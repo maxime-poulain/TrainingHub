@@ -35,6 +35,14 @@ public sealed class SchedulingFactTranslationTests
     [InlineData("Expired", false)]
     [InlineData("Unavailable", false)]
     [InlineData("Postponed", true)]
+    [InlineData("Withdrawn", false)]
+    [InlineData("TakenBack", false)]
+    [InlineData("ReturnRequested", false)]
+    [InlineData("ReturnAccepted", false)]
+    [InlineData("ReturnDeclined", false)]
+    [InlineData("ReturnExpired", false)]
+    [InlineData("ReturnUnavailable", false)]
+    [InlineData("ReturnWithdrawn", false)]
     public async Task Replacement_StagesOneParticipantNoticeOnlyForAMissedStart(string outcome, bool postponed)
     {
         var occurrence = TrainingOccurrenceId.Generate();

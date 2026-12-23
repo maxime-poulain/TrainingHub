@@ -40,6 +40,29 @@ public sealed class SessionAndCalendarRules
             .Should().ContainSingle().Which.Owner.Should().Be(typeof(TrainerReplacementChange).FullName);
     }
 
+    /// <summary>Only the decisions that know who agreed assign a class, and its return has one way in from both stacks.</summary>
+    [Fact]
+    [ArchitectureRule("0212", "goes back to its trainer only with that colleague's consent")]
+    public void AClass_ChangesHandsOnlyInTheRecordedDecisions()
+    {
+        // Each names why it may: consent, no colleague left, or an earlier request that no longer counts.
+        string[] decisions =
+        [
+            "TakeBackAbsence", "RequestReturn", "AnswerReturn", "EndSelfInvitations", "AnswerReplacement", "WithdrawSubstitute",
+            "EndTheSearchForAColleague", "ChangeOccurrenceSchedule", "RescheduleOccurrence"
+        ];
+
+        CompiledCalls.To(Solution.Backend, nameof(TrainingOccurrence), "AssignTo")
+            .Select(caller => $"{caller.Owner.Split('.')[^1]}.{caller.Name}")
+            .Should().BeEquivalentTo(decisions.Select(decision => $"{nameof(TrainingSession)}.{decision}"),
+                "a class a colleague agreed to teach goes back only with their consent (ADR 0212)");
+        CompiledCalls.To(Solution.Backend, nameof(TrainingSession), nameof(TrainingSessionPlanningDomainService.AnswerReturn))
+            .Should().ContainSingle().Which.Owner.Should().Be(typeof(TrainingSessionPlanningDomainService).FullName);
+        CompiledCalls.To(Solution.Backend, nameof(TrainingSessionPlanningDomainService),
+                nameof(TrainingSessionPlanningDomainService.AnswerReturn))
+            .Should().ContainSingle().Which.Owner.Should().Be(typeof(TrainerReplacementChange).FullName);
+    }
+
     private const BindingFlags PublicMembers =
         BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 

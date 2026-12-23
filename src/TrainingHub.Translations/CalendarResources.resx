@@ -102,6 +102,12 @@
   <data name="ReportAbsence" xml:space="preserve"><value>Report absence without a colleague</value></data>
   <data name="AcceptInvitation" xml:space="preserve"><value>Accept all</value></data>
   <data name="DeclineInvitation" xml:space="preserve"><value>Decline all</value></data>
+  <data name="TakeBackAbsence" xml:space="preserve"><value>Take back the absence</value></data>
+  <data name="RequestReturn" xml:space="preserve"><value>Ask to teach this class again</value></data>
+  <data name="ReturnRequested" xml:space="preserve"><value>Your colleague has been asked. They keep the class unless they agree before it starts.</value></data>
+  <data name="ReturnQuestion" xml:space="preserve"><value>The responsible trainer would like to teach this class again. Without a reply before {0} at {1}, you keep it.</value></data>
+  <data name="GiveClassBack" xml:space="preserve"><value>Give the class back</value></data>
+  <data name="KeepClass" xml:space="preserve"><value>Keep the class</value></data>
   <data name="ReplacementSaved" xml:space="preserve"><value>Your decision has been recorded.</value></data>
   <data name="ReplacementFailed" xml:space="preserve"><value>Check the colleague, availability and times. Refresh if an invitation has expired.</value></data>
   <data name="NoDuties" xml:space="preserve"><value>No classes or invitations.</value></data>

@@ -597,6 +597,14 @@
   <data name="ReplacementDeclined" xml:space="preserve"><value>Remplacement refusé</value></data>
   <data name="ReplacementExpired" xml:space="preserve"><value>Proposition de remplacement expirée</value></data>
   <data name="ReplacementUnavailable" xml:space="preserve"><value>Remplaçant indisponible</value></data>
+  <data name="ReplacementWithdrawn" xml:space="preserve"><value>Le remplacement n’est plus nécessaire. Vous n’avez plus à répondre.</value></data>
+  <data name="ReplacementTakenBack" xml:space="preserve"><value>L’absence a été retirée. Vous assurez ce cours.</value></data>
+  <data name="ReplacementReturnRequested" xml:space="preserve"><value>Pouvez-vous rendre ce cours à son formateur ? Sans réponse, vous le gardez.</value></data>
+  <data name="ReplacementReturnAccepted" xml:space="preserve"><value>Le cours revient à son formateur</value></data>
+  <data name="ReplacementReturnDeclined" xml:space="preserve"><value>Votre collègue garde le cours</value></data>
+  <data name="ReplacementReturnExpired" xml:space="preserve"><value>Pas de réponse avant le début. Votre collègue assure le cours.</value></data>
+  <data name="ReplacementReturnUnavailable" xml:space="preserve"><value>Vous ne pouvez plus assurer ce cours. Votre collègue le garde.</value></data>
+  <data name="ReplacementReturnWithdrawn" xml:space="preserve"><value>Vous n’avez plus à répondre à la demande de rendre ce cours</value></data>
   <data name="OccurrenceRescheduledTravel" xml:space="preserve">
     <value>Vérifiez votre temps de trajet entre les cours. Temps disponible / temps conseillé en minutes, heure de Bruxelles — {0}. Vos deux engagements sont maintenus.</value>
   </data>

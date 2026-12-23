@@ -24,18 +24,21 @@ public sealed class NotifyPeopleWhenTrainerReplacementChangedIntegrationEventHan
         var recipients = new List<ParticipantAccountDto>();
         var title = await titles.TitleOfAsync(integrationEvent.TrainingId, cancellationToken);
         var outcome = integrationEvent.Outcome;
-        if (outcome is "Accepted" or "Postponed" or "Unavailable")
+        if (outcome is "Accepted" or "Postponed" or "Unavailable" or "TakenBack" or "ReturnAccepted")
         {
             await IncludeTrainerAsync(integrationEvent.OwnerId);
         }
 
-        if (outcome != "Pending" && integrationEvent.RequestedBy is Guid requester
+        if (outcome is not ("Pending" or "Withdrawn" or "ReturnRequested" or "ReturnWithdrawn") && integrationEvent.RequestedBy is Guid requester
             && await accounts.GetByParticipantIdAsync(requester, cancellationToken) is { } member)
         {
             recipients.Add(member);
         }
 
-        if (outcome is "Pending" or "Accepted" && integrationEvent.CandidateId is Guid colleague)
+        // A trainer who takes the absence back also ends the invitation left to them, and is told once.
+        var leftToTheTrainer = outcome == "Withdrawn" && integrationEvent.CandidateId == integrationEvent.OwnerId;
+        if (!leftToTheTrainer && outcome is "Pending" or "Accepted" or "Withdrawn" or "ReturnRequested" or "ReturnAccepted" or "ReturnWithdrawn"
+            && integrationEvent.CandidateId is Guid colleague)
         {
             await IncludeTrainerAsync(colleague);
         }

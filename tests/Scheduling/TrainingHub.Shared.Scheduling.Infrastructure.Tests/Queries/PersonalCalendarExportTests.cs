@@ -274,6 +274,41 @@ public class PersonalCalendarExportTests
             (await ExportAsync(query, Caller(account, trainer))).Commitments.Should().ContainSingle().Which.Standing;
     }
 
+    /// <summary>CAL-12, CAL-16. A class given back is held by its trainer again, and given up by the colleague.</summary>
+    [Fact]
+    public async Task AClassGivenBack_IsHeldByItsTrainerAgain()
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var (session, trainer) = Sessions.Published();
+        var colleague = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var account = UserId.Generate();
+        var day = session.OnlyOccurrenceId();
+        TrainingSessionPlanningDomainService.ProposeReplacement(session, colleague, account, [day], Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.AnswerReplacement(session, colleague, session.Replacements.Single().Id, true, true,
+            new Dictionary<TrainerId, TrainerCalendar> { [trainer.Id] = trainer }, Moments.Now, account).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.RequestReturn(session, trainer, account, day, Moments.Now).ShouldBeSuccess();
+        await using var write = store.OpenSession();
+        write.TrainerCalendars.AddRange(trainer, colleague);
+        write.TrainingSessions.Add(session);
+        await write.SaveChangesAsync();
+        await using var read = store.OpenSession();
+        var query = Query(read);
+
+        (await StandingsAsync()).Should().Equal([ExportedCommitmentDto.GivenUp, ExportedCommitmentDto.Held], "asking moves nothing");
+
+        TrainingSessionPlanningDomainService.AnswerReturn(session, colleague, trainer, session.Replacements.Last().Id, true, true, Moments.Now)
+            .ShouldBeSuccess();
+        await write.SaveChangesAsync();
+
+        (await StandingsAsync()).Should().Equal(ExportedCommitmentDto.Held, ExportedCommitmentDto.GivenUp);
+
+        async Task<string[]> StandingsAsync() =>
+        [
+            (await ExportAsync(query, Caller(account, trainer.Id))).Commitments.Single().Standing,
+            (await ExportAsync(query, Caller(account, colleague.Id))).Commitments.Single().Standing
+        ];
+    }
+
     /// <summary>
     /// A class booked in another session is the member's until they lose it, and the next file then corrects the last
     /// one. A class merely proposed was never theirs (CAL-13, CAL-16, ENR-80).

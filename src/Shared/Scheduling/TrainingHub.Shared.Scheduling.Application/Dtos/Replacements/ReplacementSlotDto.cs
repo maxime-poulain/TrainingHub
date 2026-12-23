@@ -23,6 +23,15 @@ public sealed record ReplacementSlotDto(
     DateTimeOffset? ProposedEnd,
     DateTimeOffset? ExpiresAt)
 {
+    /// <summary>Whether the pending request asks the colleague who teaches the class to give it back (ADR 0212).</summary>
+    public bool AskedBack { get; init; }
+
+    /// <summary>Whether this organizer can take back the absence, so the session's trainer teaches the class.</summary>
+    public bool CanTakeBack { get; init; }
+
+    /// <summary>Whether the caller can ask the colleague who teaches their class to give it back.</summary>
+    public bool CanRequestReturn { get; init; }
+
     /// <summary>
     /// Where the class is held onsite, or <see langword="null"/> when it is remote or the caller
     /// neither organizes nor teaches it.

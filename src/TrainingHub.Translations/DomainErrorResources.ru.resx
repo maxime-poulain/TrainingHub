@@ -394,6 +394,7 @@
     <value>Продолжительность занятия изменилась. Проверьте её и повторите попытку.</value>
   </data>
   <data name="TrainingSession.InvalidReplacement" xml:space="preserve"><value>Выберите подходящего коллегу и будущие занятия. Перенести можно только одно занятие за раз.</value></data>
+  <data name="TrainingSession.TrainerSettled" xml:space="preserve"><value>Занятие уже началось. Сменить преподавателя больше нельзя.</value></data>
   <data name="Enrollment.InvalidTransfer" xml:space="preserve">
     <value>Выберите другую группу по тому же курсу и по согласованной цене до начала занятий в обеих группах.</value>
   </data>

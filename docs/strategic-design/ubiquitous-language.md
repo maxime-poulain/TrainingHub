@@ -145,7 +145,7 @@ Scheduling covers when a training takes place, who teaches it, who joins it, and
 | **Discarded** | A temporary status for a draft that nobody ever joined. TrainingHub removes the draft and frees its reserved time in the same operation. | `TrainingSessionStatus.Discarded` | [LIF-07][lif], [LIF-09][lif] |
 | **Ended** | A session’s lifecycle has ended after cancellation, completion, or the removal of a discarded draft. The last scheduled end alone only means the session is *over*. | `TrainingSessionStatus` | [LIF-07][lif], [LIF-12–14][lif] |
 | **Final** | A canceled or completed session. Its schedule, terms, and seats can no longer change. Attendance corrections have their own deadlines. | `TrainingSession.IsFinal`, `TrainingSession.EnsureNotFinal` | [LIF-12–14][lif], [ATT-13][att], [ATT-26][att] |
-| **Take back to draft** | The trainer returns a published session to preparation before it begins and before anyone has ever enrolled. Calendar commitments stay in place. Even a withdrawn enrollment prevents this change, and so does a colleague who may still answer or has accepted (SES-35). | `TrainingSession.Unpublish` | [LIF-05][lif], [SES-15–16][ses-freeze] |
+| **Take back to draft** | The trainer returns a published session to preparation before it begins and before anyone has ever enrolled. Calendar commitments stay in place. Even a withdrawn enrollment prevents this change, and so does a colleague who may still answer, who teaches an occurrence, or whose loss of one left it in nobody's calendar (SES-35). | `TrainingSession.Unpublish` | [LIF-05][lif], [SES-15–16][ses-freeze] |
 | **Plan an occurrence** | Before the first enrollment, the trainer adds a future occurrence to a draft or published session and reserves that time on their calendar.<br>*Avoid* *schedule* as a competing name for this action. | `TrainingSessionPlanningDomainService.PlanOccurrence` | [SES-10–11][ses], [CAL-03–04][cal] |
 | **Move an occurrence** | Before the first enrollment, the trainer edits an occurrence's schedule. In a published session the occurrence must not have begun. The calendar reservation moves with it. This edit leaves no entry in the reschedule history. After a colleague was asked in vain, it gives the occurrence back to its trainer (SES-35).<br>*Avoid* *reschedule* for an ordinary edit. | `TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule` | [RES-12][res], [SES-16][ses-freeze] |
 | **Remove an occurrence** | Before the first enrollment, the trainer takes an occurrence out of the session and frees its reserved time. A published session must keep at least one occurrence, and each one that has begun. | `TrainingSessionPlanningDomainService.RemoveOccurrence` | [RES-13][res], [CAL-04][cal] |
@@ -485,6 +485,9 @@ choices. The HTTP fields and public error codes keep their original spelling.
 The **responsible trainer** manages the session. The **assigned trainer** teaches
 an occurrence and records its attendance and evaluations. A **replacement invitation**
 names selected classes and requires the colleague's consent before any commitment moves.
+To **take back an absence** is to teach a class after all while no colleague agreed to (SES-36).
+A **return request** asks the colleague who agreed to give the class back. They keep it unless
+they agree before it starts (SES-37).
 A **postponed occurrence** keeps its identity and its former slot for reference until
 a future slot is agreed. It has not been delivered (ADR 0183), and its former slot is no
 appointment: it keeps no enrollment active and gives no way in (ADR 0186).

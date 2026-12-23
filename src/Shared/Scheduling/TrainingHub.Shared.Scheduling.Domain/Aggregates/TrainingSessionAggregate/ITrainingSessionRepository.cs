@@ -44,11 +44,11 @@ public interface ITrainingSessionRepository
     Task<IReadOnlyList<OccurrenceSchedule>> GetCommitmentsAsync(
         UserId member, TrainerId? trainer, TrainingSessionId exceptSession, CancellationToken cancellationToken = default);
 
-    /// <summary>Published sessions with an outstanding invitation or a future assignment for this colleague.</summary>
+    /// <summary>Published sessions with an unanswered invitation, an unanswered request for a class back or a future assignment for this trainer.</summary>
     Task<IReadOnlyList<TrainingSession>> GetReplacementDutiesAsync(
         TrainerId trainer, DateTimeOffset now, CancellationToken cancellationToken = default);
 
-    /// <summary>Sessions with an unanswered invitation or a missed start.</summary>
+    /// <summary>Sessions with an unanswered invitation or request for a class back, or a missed start.</summary>
     Task<IReadOnlyList<TrainingSession>> GetWithDueReplacementsAsync(
         DateTimeOffset now, int count, CancellationToken cancellationToken = default);
 

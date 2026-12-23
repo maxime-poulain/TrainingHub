@@ -51,6 +51,36 @@ public sealed class NotificationComposerTests
         text.Should().Contain(action).And.Contain(original).And.Contain(updated);
     }
 
+    /// <summary>
+    /// NOT-52. Every step of a class changing hands has its own words in each language, and only a question
+    /// links to the page that answers it.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "Can you give this class back to its trainer? Without a reply, you keep it.",
+        "The replacement is no longer needed. You do not have to reply.")]
+    [InlineData("fr", "Pouvez-vous rendre ce cours à son formateur ? Sans réponse, vous le gardez.",
+        "Le remplacement n’est plus nécessaire. Vous n’avez plus à répondre.")]
+    [InlineData("ru", "Можете вернуть это занятие его преподавателю? Без ответа оно остаётся за вами.",
+        "Замена больше не нужна. Отвечать не требуется.")]
+    public void TrainerReplacement_SaysWhatChanged_AndLinksOnlyAQuestion(string language, string question, string noLongerNeeded)
+    {
+        string[] outcomes =
+        [
+            "Pending", "Accepted", "Declined", "Unavailable", "Expired", "Postponed", "Withdrawn", "TakenBack", "ReturnRequested",
+            "ReturnAccepted", "ReturnDeclined", "ReturnExpired", "ReturnUnavailable", "ReturnWithdrawn"
+        ];
+
+        var notices = outcomes.ToDictionary(outcome => outcome,
+            outcome => _sut.TrainerReplacement(language, Recipient, "Introduction to .NET", outcome, SessionStart));
+
+        notices.Values.Select(notice => notice.Subject).Should().OnlyHaveUniqueItems()
+            .And.NotContain(subject => subject.StartsWith("Replacement", StringComparison.Ordinal) && !subject.Contains(' '));
+        notices["ReturnRequested"].Subject.Should().Be(question);
+        notices["Withdrawn"].Subject.Should().Be(noLongerNeeded);
+        notices.Where(notice => notice.Value.Body.Contains("https://web.test/replacements", StringComparison.Ordinal))
+            .Select(notice => notice.Key).Should().Equal("Pending", "ReturnRequested");
+    }
+
     /// <summary>An undated postponement identifies the original Brussels start and tells the reader what to do.</summary>
     [Theory]
     [InlineData("en", "Your TrainingHub class has been postponed",
