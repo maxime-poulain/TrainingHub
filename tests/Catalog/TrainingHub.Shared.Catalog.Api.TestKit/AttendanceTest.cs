@@ -1125,6 +1125,59 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     }
 
     /// <summary>
+    /// ENR-106, AC-ENR-87. A member who misses the make-up class too, asks again and books another keeps every class in
+    /// My commitments and in the calendar file, each once.
+    /// </summary>
+    [Fact]
+    public async Task AMissedMakeUpClass_StaysInMyCommitments_BesideTheNextOne()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(weeklyRepeats: 1);
+        (await member.PutAsJsonAsync($"/Enrollment/{enrollmentId}/occurrences/{dayId}/absence", new { requestJustification = false }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
+        var own = await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}");
+        var (hostId, first, _) = await AHostTomorrowAsync(trainer, own.GetProperty("trainingId").GetGuid());
+        var hosted = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{hostId}")).GetProperty("occurrences");
+        await MissAsync(Sheet(sessionId, dayId));
+        await BookAsync(hosted[0]);
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, hostId, TimeSpan.FromHours(24));
+        await MissAsync(Sheet(hostId, first.TrainingOccurrenceId));
+
+        await BookAsync(hosted[1]);
+
+        var next = hosted[1].GetProperty("id").GetGuid();
+        Guid[] classes = [dayId, first.TrainingOccurrenceId, own.GetProperty("occurrences")[1].GetProperty("id").GetGuid(), next];
+        var items = (await member.GetFromJsonAsync<JsonElement>("/PersonalCalendar")).GetProperty("items").EnumerateArray().ToArray();
+        items.Select(item => item.GetProperty("trainingOccurrenceId").GetGuid()).Should().Equal(classes);
+        items.Select(item => item.GetProperty("isMakeUp").GetBoolean()).Should().Equal(false, true, false, true);
+        var file = Unfolded(await member.GetStringAsync("/PersonalCalendar/export"));
+        file.Where(line => line.StartsWith("UID:", StringComparison.Ordinal))
+            .Should().Equal(classes.Select(id => $"UID:{id}-participant@traininghub"));
+        file.Where(line => line.StartsWith("STATUS:", StringComparison.Ordinal))
+            .Should().Equal(Enumerable.Repeat("STATUS:CONFIRMED", classes.Length));
+
+        async Task MissAsync(string sheet)
+        {
+            (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+            (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "Absent" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+            (await trainer.PostAsync($"{sheet}/close", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        async Task BookAsync(JsonElement day)
+        {
+            var asked = await member.PostAsJsonAsync("/MakeUp", new { enrollmentId, trainingOccurrenceId = dayId });
+            asked.StatusCode.Should().Be(HttpStatusCode.Created);
+            var id = await asked.Content.ReadFromJsonAsync<Guid>();
+            (await trainer.PostAsJsonAsync($"/MakeUpRequest/{id}/proposal", new HostClass(hostId, day.GetProperty("id").GetGuid())))
+                .StatusCode.Should().Be(HttpStatusCode.NoContent);
+            (await member.PostAsJsonAsync($"/MakeUp/{id}/confirmation",
+                    new { expectedStart = day.GetProperty("startsAt").GetDateTimeOffset(), seat = "Onsite" }))
+                .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+    }
+
+    /// <summary>
     /// ENR-74. Whoever stays away without a word is marked absent and has nothing to make up, and a report comes
     /// too late once the class began.
     /// </summary>

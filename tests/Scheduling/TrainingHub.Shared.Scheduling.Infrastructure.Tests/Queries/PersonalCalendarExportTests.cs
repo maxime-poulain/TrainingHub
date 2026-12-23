@@ -1,9 +1,7 @@
 using AwesomeAssertions;
-using Microsoft.EntityFrameworkCore;
 using Moq;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Dtos.PersonalCalendars;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
@@ -292,27 +290,7 @@ public class PersonalCalendarExportTests
         await using var store = await SchedulingStore.CreateAsync();
         var member = UserId.Generate();
         var scene = await PublishedSessions.MissedClassAsync(store, member, laterHostClass: true);
-        await PublishedSessions.BookMakeUpAsync(store, scene, member, confirm: !step.StartsWith("Proposed", StringComparison.Ordinal));
-        await using (var write = store.OpenSession())
-        {
-            var makeUp = await write.MakeUps.SingleAsync();
-            var host = (await new TrainingSessionRepository(write).GetByIdAsync(TrainingSessionId.Create(scene.Host)))!;
-            var calendar = (await new TrainerCalendarRepository(write).GetByTrainerIdAsync(scene.HostTrainer))!;
-            var hostClass = TrainingOccurrenceId.Create(scene.HostClass);
-            var later = OccurrenceSchedule.Create(scene.HostSchedule.StartsAt.AddDays(7), scene.HostSchedule.EndsAt.AddDays(7)).ShouldBeSuccess();
-            (step switch
-            {
-                "Moved" => TrainingSessionPlanningDomainService.RescheduleOccurrence(
-                        host, calendar, hostClass, later, RescheduleReason.Planned, UserId.Generate(), scene.Asked)
-                    .Bind(() => EnrollmentDomainService.MoveMakeUp(host, makeUp, scene.Asked)),
-                "GivenUp" => EnrollmentDomainService.CancelMakeUp(host, makeUp, scene.Asked),
-                "Canceled" or "ProposedThenCanceled" => TrainingSessionPlanningDomainService.CancelOccurrence(
-                        host, calendar, hostClass, Cancellations.ByTheTrainer(scene.Asked), [])
-                    .Bind(() => EnrollmentDomainService.ReopenMakeUp(makeUp, scene.Asked)),
-                _ => Result.Success()
-            }).ShouldBeSuccess();
-            await write.SaveChangesAsync();
-        }
+        await PublishedSessions.TakeMakeUpToAsync(store, scene, member, step);
 
         await using var read = store.OpenSession();
         var commitments = (await ExportAsync(Query(read, now: scene.Asked), Caller(member))).Commitments;
@@ -345,6 +323,34 @@ public class PersonalCalendarExportTests
         var shown = await query.GetAsync(Caller(member), new PageRequest(), CancellationToken.None);
         commitments.Where(item => item.Standing == ExportedCommitmentDto.Held).Select(item => item.TrainingOccurrenceId)
             .Should().Equal(shown.Items.Select(item => item.TrainingOccurrenceId));
+    }
+
+    /// <summary>
+    /// ENR-106. A make-up class missed as well is held once, as the screen shows it, and never exported as canceled,
+    /// whether or not the member has booked another since.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AMissedMakeUpClass_StaysHeldOnce_AsTheCalendarShows(bool bookLater)
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var member = UserId.Generate();
+        var scene = await PublishedSessions.MissedClassAsync(store, member, laterHostClass: true);
+        await PublishedSessions.BookMakeUpAsync(store, scene, member);
+        var later = await PublishedSessions.MissMakeUpAsync(store, scene, member, bookLater: bookLater);
+
+        await using var read = store.OpenSession();
+        var query = Query(read, now: scene.HostSchedule.EndsAt);
+        var commitments = (await ExportAsync(query, Caller(member))).Commitments;
+
+        commitments.Should().OnlyContain(item => item.Role == "Participant" && item.Standing == ExportedCommitmentDto.Held);
+        var classes = commitments.Select(item => item.TrainingOccurrenceId).ToList();
+        classes.Should().HaveCount(bookLater ? 4 : 3).And.OnlyHaveUniqueItems()
+            .And.Contain([scene.Missed, scene.HostClass]);
+        classes.Contains(later).Should().Be(bookLater);
+        var shown = await query.GetAsync(Caller(member), new PageRequest(), CancellationToken.None);
+        classes.Should().Equal(shown.Items.Select(item => item.TrainingOccurrenceId));
     }
 
     /// <summary>A copy made before the departure is corrected for a make-up class whose new date was still ahead (CAL-16).</summary>

@@ -264,6 +264,77 @@ public class PersonalCalendarQueryTests
         entry.Seat.Should().Be("Onsite");
     }
 
+    /// <summary>
+    /// AC-ENR-87. A make-up class missed as well stays beside the class it was to make up once the member asks again,
+    /// marked absent or not marked at all.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AMissedMakeUpClass_StaysInTheHistory_OnceAnotherIsAskedFor(bool marked)
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var member = UserId.Generate();
+        var scene = await PublishedSessions.MissedClassAsync(store, member, laterHostClass: true);
+        await PublishedSessions.BookMakeUpAsync(store, scene, member);
+        await using var read = store.OpenSession();
+        var (query, user) = CalendarOf(read, member, now: scene.HostSchedule.EndsAt);
+        var before = (await ReadAsync(query, user, new())).Items;
+
+        await PublishedSessions.MissMakeUpAsync(store, scene, member, marked);
+
+        var after = (await ReadAsync(query, user, new())).Items;
+        after.Should().Equal(before, "asking again rewrites nothing of the past");
+        after.Should().ContainSingle(item => item.TrainingOccurrenceId == scene.Missed).Which.IsMakeUp.Should().BeFalse();
+        after.Should().ContainSingle(item => item.IsMakeUp).Which.Should().Match<PersonalCalendarEntryDto>(item =>
+            item.TrainingOccurrenceId == scene.HostClass && item.EnrollmentId == scene.Enrollment && item.Seat == "Onsite");
+    }
+
+    /// <summary>ENR-106. The missed make-up class and the one booked after it each show once, until their enrollment expires (RET-01).</summary>
+    [Fact]
+    public async Task ASecondMakeUpClass_ShowsBesideTheMissedOne_UntilTheirEnrollmentExpires()
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var member = UserId.Generate();
+        var scene = await PublishedSessions.MissedClassAsync(store, member, laterHostClass: true);
+        await PublishedSessions.BookMakeUpAsync(store, scene, member);
+        var later = await PublishedSessions.MissMakeUpAsync(store, scene, member, bookLater: true);
+        var expiry = scene.MissedSchedule.EndsAt.AddDays(7).AddMonths(24);
+
+        await using var read = store.OpenSession();
+        foreach (var now in new[] { scene.HostSchedule.EndsAt, expiry.AddSeconds(-1) })
+        {
+            var (query, user) = CalendarOf(read, member, now: now);
+            var items = (await ReadAsync(query, user, new())).Items;
+            items.Should().HaveCount(4).And.ContainSingle(item => item.TrainingOccurrenceId == scene.Missed);
+            items.Where(item => item.IsMakeUp).Select(item => item.TrainingOccurrenceId).Should().Equal(scene.HostClass, later);
+        }
+
+        var (expired, caller) = CalendarOf(read, member, now: expiry);
+        (await ReadAsync(expired, caller, new())).Items.Should().BeEmpty();
+    }
+
+    /// <summary>A make-up class the member never booked, or lost before it began, was not missed and is not shown.</summary>
+    [Theory]
+    [InlineData("Proposed")]
+    [InlineData("ProposedThenCanceled")]
+    [InlineData("Moved")]
+    [InlineData("GivenUp")]
+    [InlineData("Canceled")]
+    public async Task AMakeUpClassNeverHeldOrLost_IsNotShown(string step)
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var member = UserId.Generate();
+        var scene = await PublishedSessions.MissedClassAsync(store, member, laterHostClass: true);
+        await PublishedSessions.TakeMakeUpToAsync(store, scene, member, step);
+
+        await using var read = store.OpenSession();
+        var (query, user) = CalendarOf(read, member, now: scene.Asked);
+
+        (await ReadAsync(query, user, new())).Items.Should().HaveCount(2, "their own two classes are there whatever becomes of the other")
+            .And.OnlyContain(item => item.TrainingSessionId == scene.Session && !item.IsMakeUp);
+    }
+
     /// <summary>A departure ends a make-up class whose new date is still ahead, as it ends the others.</summary>
     [Fact]
     public async Task AMakeUpClassMovedPastADeparture_IsNoLongerTheirs()
