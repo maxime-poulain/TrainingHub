@@ -6,6 +6,7 @@ using TrainingHub.Shared.Catalog.Api.Contracts.Catalog;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainers;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using Xunit;
+using static TrainingHub.Shared.Catalog.Api.TestKit.PublicPages;
 
 namespace TrainingHub.Shared.Catalog.Api.TestKit;
 
@@ -288,30 +289,6 @@ public abstract class CatalogTrainerProfileTest<TFactory>(TFactory factory)
 
             await Task.Delay(100);
         }
-    }
-
-    /// <summary>Polls the profile until it answers the status expected, or gives up and answers.</summary>
-    private static async Task<HttpStatusCode> WaitForProfileStatusAsync(
-        HttpClient anonymous,
-        Guid trainerId,
-        HttpStatusCode expected)
-    {
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);
-        var last = HttpStatusCode.Unused;
-
-        while (DateTime.UtcNow < deadline)
-        {
-            last = (await anonymous.GetAsync($"/Catalog/trainers/{trainerId}")).StatusCode;
-
-            if (last == expected)
-            {
-                return last;
-            }
-
-            await Task.Delay(100);
-        }
-
-        return last;
     }
 
     /// <summary>Polls the profile until its list reaches the size expected, and answers the titles.</summary>

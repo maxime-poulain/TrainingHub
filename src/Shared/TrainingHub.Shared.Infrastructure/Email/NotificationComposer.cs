@@ -803,7 +803,7 @@ public sealed class NotificationComposer(
 
     /// <inheritdoc />
     public Notification EnrollmentRefused(
-        string? language, string recipient, string? title, Guid trainerId, bool seatHasAPrice)
+        string? language, string recipient, string? title, Guid? trainerId, bool seatHasAPrice)
         => Compose(language, () => new Notification(
             localizer["EnrollmentRefusedSubject"],
             Paragraphs(
@@ -811,7 +811,9 @@ public sealed class NotificationComposer(
                 localizer["SessionCanceledGreeting", recipient],
                 title is null ? localizer["EnrollmentRefusedUntitled"] : localizer["EnrollmentRefusedBody", title],
                 .. seatHasAPrice ? [localizer["EnrollmentRefusedRefund"]] : Array.Empty<string>(),
-                localizer["EnrollmentRefusedContact", publicSite.Value.LinkTo($"/catalog/trainers/{trainerId}")],
+                .. trainerId is { } reachable
+                    ? [localizer["EnrollmentRefusedContact", publicSite.Value.LinkTo($"/catalog/trainers/{reachable}")]]
+                    : Array.Empty<string>(),
                 localizer["SessionCanceledSignature"]
             ])));
 

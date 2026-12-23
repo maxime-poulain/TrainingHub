@@ -107,9 +107,9 @@ public sealed class SessionAccessTests
             .Setup(query => query.FindOnOfferAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new HashSet<Guid>());
         var remote = await Enrollment(sessionId, "Remote").WithSessionAsync(
-            read, titles.Object, offers.Object, refunds, Mock.Of<IExclusionRefundQuery>(), betweenDays);
+            read, titles.Object, offers.Object, Mock.Of<ITrainerPublicPageQuery>(), refunds, Mock.Of<IExclusionRefundQuery>(), betweenDays);
         var withdrawn = await Enrollment(sessionId, "Onsite", "Withdrawn").WithSessionAsync(
-            read, titles.Object, offers.Object, refunds, Mock.Of<IExclusionRefundQuery>(), betweenDays);
+            read, titles.Object, offers.Object, Mock.Of<ITrainerPublicPageQuery>(), refunds, Mock.Of<IExclusionRefundQuery>(), betweenDays);
 
         remote.IsActive.Should().BeTrue();
         withdrawn.IsActive.Should().BeFalse();

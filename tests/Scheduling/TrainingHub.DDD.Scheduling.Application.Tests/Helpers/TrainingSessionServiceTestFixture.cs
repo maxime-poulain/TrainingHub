@@ -48,6 +48,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     private readonly Dictionary<Guid, string> _prerequisites = [];
     private readonly HashSet<Guid> _trainingsOffTheOffer = [];
     private readonly HashSet<Guid> _withheldTrainings = [];
+    private readonly HashSet<Guid> _trainersWithoutAPage = [];
     private readonly HashSet<Guid> _unverifiedAccounts = [];
 
     private TrainingSessionServiceTestFixture(SchedulingStore store) => _store = store;
@@ -137,6 +138,18 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     /// </summary>
     /// <param name="trainingId">The training.</param>
     public void ReleaseTraining(Guid trainingId) => _withheldTrainings.Remove(trainingId);
+
+    /// <summary>
+    /// Makes the Catalog answer that a trainer has no public page, as it does once nothing of theirs
+    /// is on offer. Every trainer has one until a test says otherwise.
+    /// </summary>
+    /// <param name="trainerId">The trainer.</param>
+    public void TakeDownThePageOf(TrainerId trainerId)
+    {
+        ArgumentNullException.ThrowIfNull(trainerId);
+
+        _trainersWithoutAPage.Add(trainerId.Value);
+    }
 
     /// <summary>Makes the Catalog forget a training, as its deletion does.</summary>
     /// <param name="trainingId">The training.</param>
@@ -264,6 +277,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new TrainingTitles(_trainingTitles),
             new TrainingPrerequisites(_prerequisites),
             new TrainingOffers(_trainingTitles, _trainingsOffTheOffer, _withheldTrainings),
+            new TrainerPages(_trainersWithoutAPage),
             new ExclusionRefundQuery(context),
             new EnrollmentRefundQuery(context),
             new FeedbackInvitationQuery(context),
@@ -700,6 +714,14 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlySet<Guid>>(
                 trainingIds.Where(id => titles.ContainsKey(id) && withheld.Contains(id)).ToHashSet());
+    }
+
+    private sealed class TrainerPages(HashSet<Guid> withoutAPage) : ITrainerPublicPageQuery
+    {
+        public Task<IReadOnlySet<Guid>> FindWithPublicPageAsync(
+            IReadOnlyCollection<Guid> trainerIds,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlySet<Guid>>(trainerIds.Where(id => !withoutAPage.Contains(id)).ToHashSet());
     }
 
     private sealed class TrainingPrerequisites(Dictionary<Guid, string> prerequisites) : ITrainingPrerequisitesQuery

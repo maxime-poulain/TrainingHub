@@ -31,7 +31,7 @@ public sealed class EnrollmentTrainingStandingTests
         var offers = Offers(onOffer: [offered], withheld: []);
 
         var read = await page.WithSessionsAsync(
-            sessions, Titles((offered, "Practical DDD")), offers.Object, NoRefund(), NoProratedRefund(), Now);
+            sessions, Titles((offered, "Practical DDD")), offers.Object, NoPageAsked(), NoRefund(), NoProratedRefund(), Now);
 
         var session = read.Items.Should().ContainSingle().Which.Session!;
         session.TrainingIsOnOffer.Should().BeTrue();
@@ -59,7 +59,7 @@ public sealed class EnrollmentTrainingStandingTests
         var read = await page.WithSessionsAsync(
             sessions,
             Titles((offered, "Practical DDD"), (withdrawn, "Event Storming"), (withheld, "Miracle DDD")),
-            offers.Object, NoRefund(), NoProratedRefund(), Now);
+            offers.Object, NoPageAsked(), NoRefund(), NoProratedRefund(), Now);
 
         var standing = read.Items.ToDictionary(
             enrollment => enrollment.Session!.TrainingId,
@@ -123,6 +123,9 @@ public sealed class EnrollmentTrainingStandingTests
 
         return offers;
     }
+
+    // Fails the read that asks it anything: nobody was refused.
+    private static ITrainerPublicPageQuery NoPageAsked() => new Mock<ITrainerPublicPageQuery>(MockBehavior.Strict).Object;
 
     private static IEnrollmentRefundQuery NoRefund()
     {

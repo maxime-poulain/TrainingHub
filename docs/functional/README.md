@@ -124,7 +124,7 @@ the 12-month alert window (OPEN-25).
    Effective exclusions contribute a neutral entry for 12 months. A trainer records justified
    reprimands and decisions on the roster. Administration corrects mistakes (ENR-44–48). Before the first occurrence,
    the session trainer can refuse an enrollment for a confidential motive. The member sees how
-   to contact the trainer and the refund due (ENR-35–37, FIN-23). After cancellation or
+   to contact the trainer, while that trainer has a public page (ENR-107), and the refund due (ENR-35–37, FIN-23). After cancellation or
    completion, My enrollments shows the refund for teaching not delivered or indicates
    that the amount is pending. The cancellation email includes an established amount
    (FIN-11–13, FIN-16, NOT-10).

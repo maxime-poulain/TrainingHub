@@ -151,7 +151,10 @@ public sealed class EnrollmentHttpResponse
     /// <summary>When the trainer refused this enrollment, if applicable.</summary>
     public DateTimeOffset? RefusedAt { get; init; }
 
-    /// <summary>The trainer the refused participant may contact through the catalog.</summary>
+    /// <summary>
+    /// The trainer the refused participant may write to through the catalog, or null when nobody
+    /// refused them or when that trainer has no public page (ADR 0208).
+    /// </summary>
     public Guid? RefusedByTrainerId { get; init; }
 
     /// <summary>

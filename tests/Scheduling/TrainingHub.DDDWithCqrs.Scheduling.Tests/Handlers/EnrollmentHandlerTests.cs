@@ -806,6 +806,40 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// A refused participant reads which trainer to write to on both of their reads while that trainer
+    /// has a public page, and nothing once they have none. The refusal itself is still read
+    /// (ENR-107, ADR 0208).
+    /// </summary>
+    [Fact]
+    public async Task MyEnrollments_NameTheRefusingTrainer_OnlyWhileTheyHaveAPublicPage()
+    {
+        var trainingSessionId = await _fixture.APublishedSessionAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        (await _fixture.SendAsync(Refusal(trainingSessionId, enroll.EnrollmentId))).ShouldBeSuccess();
+
+        foreach (var enrollment in await BothMemberReadsAsync(enroll.EnrollmentId))
+        {
+            enrollment.Status.Should().Be("Refused");
+            enrollment.RefusedByTrainerId.Should().Be(_fixture.Caller.Value);
+        }
+
+        _fixture.TakeDownThePageOf(_fixture.Caller);
+
+        foreach (var enrollment in await BothMemberReadsAsync(enroll.EnrollmentId))
+        {
+            enrollment.Status.Should().Be("Refused");
+            enrollment.RefusedAt.Should().NotBeNull();
+            enrollment.FullRefundDue.Should().Be(544.50m);
+            enrollment.RefusedByTrainerId.Should().BeNull("a link to a trainer without a public page leads nowhere");
+        }
+    }
+
+    // The page of the member's enrollments, which holds this one alone, then the enrollment itself.
+    private async Task<EnrollmentDto[]> BothMemberReadsAsync(Guid enrollmentId)
+        => [(await _fixture.GetMemberEnrollmentsAsync()).Items.Single(), (await _fixture.GetEnrollmentAsync(enrollmentId))!];
+
+    /// <summary>
     /// A training the Catalog does not name is no reason to refuse the seat: the enrollment is taken
     /// and keeps no title (ENR-49).
     /// </summary>

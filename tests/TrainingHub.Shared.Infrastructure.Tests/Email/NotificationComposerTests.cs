@@ -1429,6 +1429,28 @@ public sealed class NotificationComposerTests
         free.Body.Should().Contain($"/catalog/trainers/{trainerId}").And.NotContain(refund);
     }
 
+    /// <summary>
+    /// With no trainer to write to, the notice still says that the trainer refused, and the refund owed
+    /// if any. It holds neither a link nor the sentence that introduced one (ENR-107, ADR 0208).
+    /// </summary>
+    [Theory]
+    [InlineData("en", true, "The trainer refused your enrollment in “C# basics”.", "You are entitled to a full refund of the agreed price.", "write to the trainer")]
+    [InlineData("en", false, "The trainer refused your enrollment in “C# basics”.", "You are entitled to a full refund of the agreed price.", "write to the trainer")]
+    [InlineData("fr", true, "Le formateur a refusé votre inscription à « C# basics ».", "Vous avez droit au remboursement intégral du prix convenu.", "écrire au formateur")]
+    [InlineData("fr", false, "Le formateur a refusé votre inscription à « C# basics ».", "Vous avez droit au remboursement intégral du prix convenu.", "écrire au formateur")]
+    [InlineData("ru", true, "Преподаватель отклонил вашу запись на обучение «C# basics».", "Вам полагается полный возврат согласованной стоимости обучения.", "Написать преподавателю")]
+    [InlineData("ru", false, "Преподаватель отклонил вашу запись на обучение «C# basics».", "Вам полагается полный возврат согласованной стоимости обучения.", "Написать преподавателю")]
+    public void ARefusalWithoutATrainerToWriteTo_LeavesOutTheLinkAndItsSentence(
+        string language, bool seatHasAPrice, string refusal, string refund, string contact)
+    {
+        var body = _sut.EnrollmentRefused(language, Recipient, "C# basics", trainerId: null, seatHasAPrice).Body;
+
+        body.Should().Contain(Recipient).And.Contain(refusal);
+        body.Contains(refund, StringComparison.Ordinal).Should().Be(seatHasAPrice);
+        body.Should().NotContain("/catalog").And.NotContain("http").And.NotContain(contact);
+        body.Split("\n\n").Should().HaveCount(seatHasAPrice ? 4 : 3, "leaving the sentence out leaves no gap");
+    }
+
     /// <summary>Only the member receives the price, local deadline and private link.</summary>
     [Theory]
     [InlineData("en", "An onsite seat is reserved for you", "Brussels time")]

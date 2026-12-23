@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Shared.Api.Authorization;
 using Xunit;
+using static TrainingHub.Shared.Catalog.Api.TestKit.PublicPages;
 using static TrainingHub.Shared.Catalog.Api.TestKit.SessionJourneys;
 
 namespace TrainingHub.Shared.Catalog.Api.TestKit;
@@ -906,6 +907,9 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         var enrollmentId = await (await EnrollAsync(member, sessionId, "Onsite")).Content.ReadFromJsonAsync<Guid>();
         var roster = $"/TrainingSession/{sessionId}/enrollments";
         var route = $"{roster}/{enrollmentId}/refuse";
+        var trainerId = (await owner.GetFromJsonAsync<JsonElement>("/Trainer/me")).GetProperty("id").GetGuid();
+        (await WaitForProfileStatusAsync(Factory.CreateClient(), trainerId, HttpStatusCode.OK)).Should().Be(
+            HttpStatusCode.OK, "the refused participant is linked to this page while it exists (ADR 0208)");
         var request = new { motive = "Other", explanation = "Confidential decision" };
 
         (await owner.GetFromJsonAsync<JsonElement>(roster)).GetProperty("items")[0]
@@ -928,7 +932,7 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         {
             item.GetProperty("status").GetString().Should().Be("Refused");
             item.GetProperty("isActive").GetBoolean().Should().BeFalse();
-            item.GetProperty("refusedByTrainerId").GetGuid().Should().NotBeEmpty();
+            item.GetProperty("refusedByTrainerId").GetGuid().Should().Be(trainerId);
             item.GetProperty("refusedAt").GetDateTimeOffset().Should().NotBe(default);
             item.GetProperty("agreedPrice").GetProperty("amountIncludingVat").GetDecimal().Should().Be(544.5m);
             item.GetProperty("fullRefundDue").GetDecimal().Should().Be(544.50m);

@@ -129,6 +129,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     private readonly Dictionary<Guid, string> _prerequisites = [];
     private readonly HashSet<Guid> _trainingsOffTheOffer = [];
     private readonly HashSet<Guid> _withheldTrainings = [];
+    private readonly HashSet<Guid> _trainersWithoutAPage = [];
 
     private TrainingSessionCommandTestFixture(SchedulingStore store) => _store = store;
 
@@ -243,6 +244,18 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     /// </summary>
     /// <param name="trainingId">The training.</param>
     public void ReleaseTraining(Guid trainingId) => _withheldTrainings.Remove(trainingId);
+
+    /// <summary>
+    /// Makes the Catalog answer that a trainer has no public page, as it does once nothing of theirs
+    /// is on offer. Every trainer has one until a test says otherwise.
+    /// </summary>
+    /// <param name="trainerId">The trainer.</param>
+    public void TakeDownThePageOf(TrainerId trainerId)
+    {
+        ArgumentNullException.ThrowIfNull(trainerId);
+
+        _trainersWithoutAPage.Add(trainerId.Value);
+    }
 
     /// <summary>Makes the Catalog forget a training, as its deletion does.</summary>
     /// <param name="trainingId">The training.</param>
@@ -517,6 +530,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         return await new GetEnrollmentByIdQueryHandler(
                 context, _accounts, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles),
                 new TrainingOffers(_trainingTitles, _trainingsOffTheOffer, _withheldTrainings),
+                new TrainerPages(_trainersWithoutAPage),
                 new ExclusionRefundQuery(context), new EnrollmentRefundQuery(context),
                 new FeedbackInvitationQuery(context), MakeUpsOf(context), new FixedClock(Now))
             .Handle(new GetEnrollmentByIdQuery(enrollmentId), CancellationToken.None);
@@ -540,6 +554,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         return await new GetEnrollmentsByCurrentParticipantQueryHandler(
                 context, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles),
                 new TrainingOffers(_trainingTitles, _trainingsOffTheOffer, _withheldTrainings),
+                new TrainerPages(_trainersWithoutAPage),
                 new ExclusionRefundQuery(context), new EnrollmentRefundQuery(context), new FeedbackInvitationQuery(context), new FixedClock(Now))
             .Handle(new GetEnrollmentsByCurrentParticipantQuery(), CancellationToken.None);
     }
@@ -828,6 +843,14 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlySet<Guid>>(
                 trainingIds.Where(id => titles.ContainsKey(id) && withheld.Contains(id)).ToHashSet());
+    }
+
+    private sealed class TrainerPages(HashSet<Guid> withoutAPage) : ITrainerPublicPageQuery
+    {
+        public Task<IReadOnlySet<Guid>> FindWithPublicPageAsync(
+            IReadOnlyCollection<Guid> trainerIds,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlySet<Guid>>(trainerIds.Where(id => !withoutAPage.Contains(id)).ToHashSet());
     }
 
     private sealed class TrainingPrerequisites(Dictionary<Guid, string> prerequisites) : ITrainingPrerequisitesQuery

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Catalog.Application.Catalog;
 using TrainingHub.Shared.Catalog.Application.Dtos.Trainer;
 using TrainingHub.Shared.Catalog.Application.Dtos.Training;
@@ -27,7 +28,7 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.Search;
 public sealed class CatalogDetailQuery(
     TrainingContext trainingContext,
     ITrainerPhotoStore photoStore)
-    : ICatalogDetailQuery
+    : ICatalogDetailQuery, ITrainerPublicPageQuery
 {
     /// <inheritdoc />
     public async Task<CatalogTrainingDetailDto?> FindOfferedAsync(
@@ -184,11 +185,8 @@ public sealed class CatalogDetailQuery(
         // are exactly this person's entries, so "not offering" and "nothing to list" are one fact,
         // read once. The order is the catalog's own — the profile is a shelf of the same catalog,
         // not a second one (ADR 0001, ADR 0029).
-        var offered = await trainingContext.Set<TrainingSearchEntry>()
-            .AsNoTracking()
-            .Where(entry => entry.TrainerId == trainerId
-                && entry.IsPublished
-                && !entry.IsTrainerHidden)
+        var offered = await EntriesOnAPublicPage()
+            .Where(entry => entry.TrainerId == trainerId)
             .AlphabeticallyByTitle()
             .Select(entry => new CatalogTrainingDto
             {
@@ -243,6 +241,45 @@ public sealed class CatalogDetailQuery(
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// The two statements of <see cref="FindOfferedTrainerAsync"/>, asked about several trainers and
+    /// without what the page says of them, so that a link built on this answer leads to a page that
+    /// answers (ADR 0208). Asking about nobody reads nothing.
+    /// </remarks>
+    public async Task<IReadOnlySet<Guid>> FindWithPublicPageAsync(
+        IReadOnlyCollection<Guid> trainerIds,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(trainerIds);
+
+        List<Guid> asked = [.. trainerIds.Where(id => id != Guid.Empty).Distinct()];
+
+        if (asked.Count == 0)
+        {
+            return new HashSet<Guid>();
+        }
+
+        var offering = await EntriesOnAPublicPage()
+            .Where(entry => asked.Contains(entry.TrainerId))
+            .Select(entry => entry.TrainerId)
+            .Distinct()
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        // The page answers nothing for a person whose row is gone while their entries are a moment
+        // stale, and so does this.
+        var ids = offering.Select(TrainerId.Create).ToList();
+        var held = await trainingContext.Trainers
+            .AsNoTracking()
+            .Where(trainer => ids.Contains(trainer.Id))
+            .Select(trainer => trainer.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return held.Select(id => id.Value).ToHashSet();
+    }
+
+    /// <inheritdoc />
     public async Task<TrainerPhotoDto?> FindTrainerPortraitAsync(
         Guid trainerId,
         Guid photoId,
@@ -292,4 +329,11 @@ public sealed class CatalogDetailQuery(
             ? null
             : new TrainerPhotoDto(photoId, stored.Content, portrait.ContentType);
     }
+
+    // The one definition of what puts a trainer on a public page: an entry on offer, by somebody the
+    // index does not hide. The page and the answer to whether there is one both start from it.
+    private IQueryable<TrainingSearchEntry> EntriesOnAPublicPage() =>
+        trainingContext.Set<TrainingSearchEntry>()
+            .AsNoTracking()
+            .Where(entry => entry.IsPublished && !entry.IsTrainerHidden);
 }

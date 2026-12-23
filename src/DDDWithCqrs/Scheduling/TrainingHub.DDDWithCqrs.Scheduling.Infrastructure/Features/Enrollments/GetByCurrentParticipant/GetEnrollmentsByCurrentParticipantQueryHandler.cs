@@ -23,6 +23,7 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments
 /// <param name="currentUserService">The caller.</param>
 /// <param name="trainingTitles">What the Catalog calls a training.</param>
 /// <param name="trainingOffers">Which trainings anybody can still open in the catalog (ADR 0185).</param>
+/// <param name="trainerPages">Which refusing trainers still have a public page (ADR 0208).</param>
 /// <param name="exclusions">Exclusion refunds for the participant.</param>
 /// <param name="refunds">Refunds after cancellation or completion.</param>
 /// <param name="feedback">The open surveys that invite the participant (ADR 0204).</param>
@@ -32,6 +33,7 @@ public sealed class GetEnrollmentsByCurrentParticipantQueryHandler(
     ICurrentUserService currentUserService,
     ITrainingTitleQuery trainingTitles,
     ITrainingOfferQuery trainingOffers,
+    ITrainerPublicPageQuery trainerPages,
     IExclusionRefundQuery exclusions,
     IEnrollmentRefundQuery refunds,
     IFeedbackInvitationQuery feedback,
@@ -66,7 +68,8 @@ public sealed class GetEnrollmentsByCurrentParticipantQueryHandler(
             .ToListAsync(cancellationToken);
 
         var detailed = await page.WithSessionsAsync(
-            sessions.ToDictionary(session => session.Id), trainingTitles, trainingOffers, refunds, exclusions, now, cancellationToken);
+            sessions.ToDictionary(session => session.Id), trainingTitles, trainingOffers, trainerPages, refunds, exclusions, now,
+            cancellationToken);
 
         return await detailed.WithFeedbackAsync(feedback, now, cancellationToken);
     }

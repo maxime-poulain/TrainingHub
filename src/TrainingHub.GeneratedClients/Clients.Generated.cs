@@ -26863,7 +26863,8 @@ namespace TrainingHub.GeneratedClients
         public System.DateTimeOffset? RefusedAt { get; set; } = default!;
 
         /// <summary>
-        /// The trainer the refused participant may contact through the catalog.
+        /// The trainer the refused participant may write to through the catalog, or null when nobody
+        /// <br/>refused them or when that trainer has no public page (ADR 0208).
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("refusedByTrainerId")]
         public System.Guid? RefusedByTrainerId { get; set; } = default!;
