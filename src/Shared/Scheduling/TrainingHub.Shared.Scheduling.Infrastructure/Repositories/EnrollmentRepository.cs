@@ -1,4 +1,7 @@
+using System.Collections;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Metadata;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Infrastructure.Pagination;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
@@ -14,6 +17,11 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 /// </summary>
 public sealed class EnrollmentRepository(SchedulingDbContext schedulingDbContext) : IEnrollmentRepository
 {
+    // What the save of an invitation writes on the enrollment's row: the invitation, and the two
+    // columns every save writes.
+    private static readonly string[] WrittenWithAnInvitation =
+        [nameof(Enrollment.InvitedScheduleId), nameof(Enrollment.ModifiedOn), nameof(Enrollment.RowVersion)];
+
     /// <inheritdoc />
     public async Task<Enrollment?> GetByIdAsync(EnrollmentId id, CancellationToken cancellationToken = default)
         => await schedulingDbContext.Enrollments
@@ -138,6 +146,50 @@ public sealed class EnrollmentRepository(SchedulingDbContext schedulingDbContext
 
     /// <inheritdoc />
     public void Update(Enrollment enrollment) => schedulingDbContext.MarkRootAsChanged(enrollment);
+
+    /// <inheritdoc />
+    public async Task<bool> AcceptConcurrentInvitationAsync(Enrollment enrollment, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(enrollment);
+
+        // The stored enrollment is read as a second object: a tracking query would hand back the one
+        // that carries the withdrawal.
+        var storedEnrollment = await schedulingDbContext.Enrollments.AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == enrollment.Id, cancellationToken)
+            .ConfigureAwait(false);
+        if (storedEnrollment is null)
+        {
+            return false;
+        }
+
+        var entry = schedulingDbContext.Entry(enrollment);
+        var stored = schedulingDbContext.Entry(storedEnrollment).CurrentValues;
+        var changed = ChangedSince(entry.OriginalValues, stored);
+        PropertyEntry[] written = [.. WrittenWithAnInvitation.Select(entry.Property)];
+        var invitation = entry.Property(item => item.InvitedScheduleId);
+        if (!changed.Contains(invitation.Metadata) || !changed.IsSubsetOf(written.Select(column => column.Metadata)))
+        {
+            return false;
+        }
+
+        // The next save is checked against the version the invitation left, and against no other.
+        foreach (var column in written)
+        {
+            column.OriginalValue = stored[column.Metadata];
+        }
+
+        invitation.CurrentValue = storedEnrollment.InvitedScheduleId;
+        return true;
+    }
+
+    // Read off the model rather than listed, so that a column added later is compared as well.
+    private static HashSet<IPropertyBase> ChangedSince(PropertyValues read, PropertyValues stored)
+        => [
+            .. stored.Properties.Where(property => !property.GetValueComparer().Equals(read[property], stored[property])),
+            .. stored.ComplexCollectionProperties.Where(history => !Items(read[history]).SequenceEqual(Items(stored[history]))),
+        ];
+
+    private static IEnumerable<object?> Items(IList? history) => history?.Cast<object?>() ?? [];
 
     /// <inheritdoc />
     public Task<(int Reconfirmed, int Pending)> CountRepliesAsync(

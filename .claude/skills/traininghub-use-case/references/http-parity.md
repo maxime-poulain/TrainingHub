@@ -45,7 +45,8 @@ on each line, and the controllers in `src/DDD/<Context>/TrainingHub.DDD.<Context
 - A GET returns the aggregate's version as an `ETag` (ADR 0010).
 - A conditional edit sends it back as `If-Match`. A missing or invalid `If-Match` answers 428, a stale
   one answers 412, and a successful edit answers 200 with the updated resource and its new `ETag`.
-- A write without a precondition that loses a race answers 409 (ADR 0164).
+- A write without a precondition that loses a race answers 409 (ADR 0164). Nothing is saved again, except
+  a withdrawal that lost only to the invitation to confirm (ADR 0209).
 
 ## 5. Failures
 

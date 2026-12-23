@@ -135,6 +135,21 @@ public interface IEnrollmentRepository
     /// <param name="enrollment">The enrollment.</param>
     void Update(Enrollment enrollment);
 
+    /// <summary>
+    /// Asked by a withdrawal whose save was refused: whether the only thing recorded since the enrollment
+    /// was read is that its participant was asked to confirm their attendance.
+    /// </summary>
+    /// <remarks>
+    /// When it is, the enrollment takes that invitation over with its decision untouched, and the same
+    /// withdrawal may be saved once more. Whatever else changed, whatever it is, answers no and changes
+    /// nothing. This is the withdrawal's alone: the invitation has no say in whether a participant may
+    /// leave, and no other operation may be saved again after losing a race (ADR 0164, ADR 0209).
+    /// </remarks>
+    /// <param name="enrollment">The withdrawn enrollment, read in this scope.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns><see langword="true"/> when the invitation alone was recorded meanwhile.</returns>
+    Task<bool> AcceptConcurrentInvitationAsync(Enrollment enrollment, CancellationToken cancellationToken = default);
+
     /// <summary>Counts all confirmed enrollments by their reply to this revision.</summary>
     Task<(int Reconfirmed, int Pending)> CountRepliesAsync(
         TrainingSessionId sessionId, FirstScheduleId scheduleId, CancellationToken cancellationToken);

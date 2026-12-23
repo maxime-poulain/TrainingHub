@@ -192,7 +192,7 @@ simpler from the outside.
 | [0161](0161-preserve-the-enrollment-verdict-at-the-close.md) | Preserve the enrollment verdict at the close | Accepted — amended by [0165](0165-preserve-a-session-after-its-first-enrollment.md) and [0192](0192-authorize-late-admission-through-a-private-invitation.md) |
 | [0162](0162-remember-a-sitting-that-began-before-a-move-or-cancellation.md) | Remember a sitting that began before a move or cancellation | Accepted |
 | [0163](0163-serialize-catalog-growth-per-trainer.md) | Serialize catalog growth per trainer | Accepted |
-| [0164](0164-distinguish-a-lost-write-from-a-failed-precondition.md) | Distinguish a lost write from a failed precondition | Accepted |
+| [0164](0164-distinguish-a-lost-write-from-a-failed-precondition.md) | Distinguish a lost write from a failed precondition | Accepted — amended by [0209](0209-save-a-withdrawal-once-more-past-the-invitation-to-confirm.md): a withdrawal that lost its save only to the invitation to confirm is saved once more; every other action is still never retried |
 | [0165](0165-preserve-a-session-after-its-first-enrollment.md) | Preserve a session after its first enrollment | Accepted |
 | [0166](0166-separate-enrollment-activity-from-attendance.md) | Separate enrollment activity from attendance | Accepted — amended by [0186](0186-treat-the-former-slot-of-a-postponed-occurrence-as-no-appointment.md): activity counts the scheduled ends alone, and a confirmed seat with nothing left scheduled awaits new dates |
 | [0167](0167-evaluate-each-attendee-per-occurrence.md) | Evaluate each attendee per occurrence | Accepted — amended by [0170](0170-expire-participant-data-by-purpose.md) for participant retention — amended by [0183](0183-confirm-temporary-teaching-per-occurrence.md) for temporary teaching assignments |
@@ -233,3 +233,4 @@ simpler from the outside.
 | [0206](0206-let-every-signed-in-account-choose-the-language-it-is-written-to-in.md) | Let every signed-in account choose the language it is written to in | Accepted |
 | [0207](0207-make-up-a-class-only-when-the-absence-was-reported.md) | Make up a class only when the absence was reported | Accepted |
 | [0208](0208-link-a-refused-participant-to-the-trainer-only-while-they-have-a-public-page.md) | Link a refused participant to the trainer only while they have a public page | Accepted |
+| [0209](0209-save-a-withdrawal-once-more-past-the-invitation-to-confirm.md) | Save a withdrawal once more past the invitation to confirm | Accepted |

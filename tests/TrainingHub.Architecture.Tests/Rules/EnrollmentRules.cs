@@ -7,6 +7,7 @@ using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
@@ -17,6 +18,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 using Xunit;
@@ -26,7 +28,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// <summary>
 /// What keeps a session's seats and its enrollments telling the same story, and who hears of them
 /// (ADR 0127, ADR 0135, ADR 0136, ADR 0141, ADR 0142, ADR 0143, ADR 0200,
-/// ADR 0207).
+/// ADR 0207, ADR 0209).
 /// </summary>
 /// <remarks>
 /// Two aggregates hold one fact between them: the session counts the seats taken, each enrollment
@@ -167,6 +169,34 @@ public sealed class EnrollmentRules
     {
         (await RequestMakeUpAsync(reported: false)).ShouldContainError(MakeUpErrorCodes.AbsenceNotReported);
         (await RequestMakeUpAsync(reported: true)).ShouldBeSuccess();
+    }
+
+    /// <summary>
+    /// Only a withdrawal takes in the invitation recorded while it was being saved.
+    /// </summary>
+    /// <remarks>
+    /// Read off the compiled bodies, of the port and of its adapter. The question is what makes a
+    /// second save possible: without it the versions read first are refused again. Another action
+    /// that asked it would be retried on an enrollment its caller never read (ADR 0164).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0209",
+        "a withdrawal that lost its save to the invitation to confirm, and to nothing else, is saved once more, and no other action is saved again")]
+    public void OnlyAWithdrawal_TakesInTheInvitationRecordedMeanwhile()
+    {
+        const string Question = nameof(IEnrollmentRepository.AcceptConcurrentInvitationAsync);
+        var withdrawal = $"{typeof(EnrollmentChange).FullName}.{nameof(EnrollmentChange.WithdrawAsync)}";
+
+        new[] { nameof(IEnrollmentRepository), nameof(EnrollmentRepository) }
+            .SelectMany(repository => CompiledCalls.To(Solution.Backend, repository, Question))
+            .Select(caller => $"{caller.Owner}.{caller.Name}")
+            .Distinct()
+            .Selected($"caller of {nameof(IEnrollmentRepository)}.{Question}")
+            .Where(caller => caller != withdrawal)
+            .Select(caller =>
+                $"{caller} calls {nameof(IEnrollmentRepository)}.{Question}. Only {withdrawal} does: every other " +
+                "action that loses a race answers the conflict, so that whoever asked reads again before deciding (ADR 0209)")
+            .ShouldHold();
     }
 
     private static Task<Result<MakeUp>> RequestMakeUpAsync(bool reported)

@@ -1404,6 +1404,46 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         (await OnsiteSeatsByDayAsync(session.Id)).Should().Equal(0, 0);
     }
 
+    /// <summary>
+    /// ENR-108. A withdrawal the reminder worker commits ahead of goes through. Once the participant's
+    /// reply was recorded as well, it answers the conflict and the seat stays taken.
+    /// </summary>
+    /// <param name="replied">Whether a reply was recorded beside the invitation.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Withdraw_PastTheInvitationOfTheWorker_GoesThroughUnlessMoreChanged(bool replied)
+    {
+        var session = await _fixture.APublishedSessionOverTwoDaysAsync();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+        _fixture.Now = enrolled.Session!.Occurrences.Min(day => day.StartsAt).AddDays(-3);
+        var revision = (await _fixture.ReadSessionAsync(session.Id))!.FirstScheduleId.Value;
+
+        var result = await _fixture.RunAsMemberAsync(service => service.WithdrawAsync(enrolled.Id), overtakenBy: async () =>
+        {
+            await _fixture.InviteToReconfirmAsync();
+            if (replied)
+            {
+                (await _fixture.RunAsMemberAsync(service => service.ReconfirmAsync(enrolled.Id, revision))).ShouldBeSuccess();
+            }
+        });
+
+        var stored = (await _fixture.ReadEnrollmentAsync(enrolled.Id))!;
+        stored.InvitedScheduleId!.Value.Should().Be(revision);
+        if (replied)
+        {
+            result.ShouldContainError(ErrorCodes.ConcurrencyConflict);
+            stored.Status.Should().Be(EnrollmentStatus.Confirmed);
+            (await OnsiteSeatsByDayAsync(session.Id)).Should().Equal(1, 1);
+        }
+        else
+        {
+            result.ShouldBeSuccess();
+            stored.Status.Should().Be(EnrollmentStatus.Withdrawn);
+            (await OnsiteSeatsByDayAsync(session.Id)).Should().Equal(0, 0);
+        }
+    }
+
     /// <summary>Somebody else's enrollment is neither read nor withdrawn: it is not found.</summary>
     [Fact]
     public async Task SomebodyElsesEnrollment_IsNotFound()

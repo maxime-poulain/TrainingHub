@@ -291,15 +291,20 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     /// <summary>Handles one command in a scope of its own, as a request would.</summary>
     /// <param name="command">The command.</param>
     /// <param name="saveFails">The exception the save throws, to play a lost race.</param>
+    /// <param name="overtakenBy">What commits just before the first save, which then loses the race.</param>
     /// <returns>What the handler answered.</returns>
-    public async Task<Result> SendAsync(ICommand<Result> command, Exception? saveFails = null)
+    public async Task<Result> SendAsync(
+        ICommand<Result> command, Exception? saveFails = null, Func<Task>? overtakenBy = null)
     {
         ArgumentNullException.ThrowIfNull(command);
 
         await using var context = _store.OpenSession();
-        ISchedulingUnitOfWork unitOfWork = saveFails is null
-            ? new SchedulingUnitOfWork(context)
-            : new FailingUnitOfWork(saveFails);
+        ISchedulingUnitOfWork unitOfWork = (saveFails, overtakenBy) switch
+        {
+            ({ } failure, _) => new FailingUnitOfWork(failure),
+            (_, { } rival) => PublishedSessions.Overtaken(context, rival),
+            _ => new SchedulingUnitOfWork(context),
+        };
         var sessions = new TrainingSessionRepository(context);
         ICurrentUserService caller = ActingForCenter
             ? new SignedInMember(Administrator, null, true)
@@ -746,6 +751,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         session.Complete([.. session.Occurrences.Select(occurrence => occurrence.Id)]).ShouldBeSuccess();
         await context.SaveChangesAsync();
     }
+
+    /// <summary>One pass at <see cref="Now"/> of the worker that asks participants to confirm (NOT-34).</summary>
+    public Task InviteToReconfirmAsync() => PublishedSessions.InviteToReconfirmAsync(_store, Now);
 
     /// <summary>
     /// Postpones one occurrence of a session without a new date at <see cref="Now"/>, as its trainer
