@@ -1032,6 +1032,8 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     {
         using var trip = TravelToAMorningInBrussels();
         var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(weeklyRepeats: 1);
+        (await member.PutAsJsonAsync($"/Enrollment/{enrollmentId}/occurrences/{dayId}/absence", new { requestJustification = false }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
         await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
         var own = await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}");
         var (hostId, host, hostStart) = await AHostTomorrowAsync(trainer, own.GetProperty("trainingId").GetGuid());
@@ -1100,6 +1102,30 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         Unfolded(await member.GetStringAsync("/PersonalCalendar/export"))
             .SkipWhile(line => line != $"UID:{host.TrainingOccurrenceId}-participant@traininghub").TakeWhile(line => line != "END:VEVENT")
             .Should().Contain("STATUS:CONFIRMED");
+    }
+
+    /// <summary>
+    /// ENR-74. Whoever stays away without a word is marked absent and has nothing to make up, and a report comes
+    /// too late once the class began.
+    /// </summary>
+    [Fact]
+    public async Task AnAbsenceNobodyReported_CannotBeMadeUp()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(weeklyRepeats: 1);
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
+        var sheet = Sheet(sessionId, dayId);
+        (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "Absent" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await member.PutAsJsonAsync($"/Enrollment/{enrollmentId}/occurrences/{dayId}/absence", new { requestJustification = false }))
+            .IsSuccessStatusCode.Should().BeFalse("the class has begun");
+        (await trainer.PostAsync($"{sheet}/close", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        await ShouldBeRefusedWithAsync(
+            await member.PostAsJsonAsync("/MakeUp", new { enrollmentId, trainingOccurrenceId = dayId }),
+            HttpStatusCode.BadRequest, "MakeUp.AbsenceNotReported");
+        (await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}")).GetProperty("makeUpOpportunities")
+            .GetArrayLength().Should().Be(0);
     }
 
     // Another session of the same training, tomorrow and a week later, with one participant of its own so that

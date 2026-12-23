@@ -224,10 +224,11 @@ simpler from the outside.
 | [0197](0197-follow-up-on-a-postponed-occurrence-until-it-has-a-date.md) | Follow up on a postponed occurrence until it has a date | Accepted |
 | [0198](0198-let-an-accepted-review-supply-the-mark-nobody-recorded.md) | Let an accepted review supply the mark nobody recorded | Accepted |
 | [0199](0199-keep-the-seat-of-a-participant-on-break.md) | Keep the seat of a participant on break | Accepted |
-| [0200](0200-make-up-a-missed-class-as-a-guest-of-another-session.md) | Make up a missed class as a guest of another session | Accepted |
+| [0200](0200-make-up-a-missed-class-as-a-guest-of-another-session.md) | Make up a missed class as a guest of another session | Accepted — amended by [0207](0207-make-up-a-class-only-when-the-absence-was-reported.md): only an absence the participant reported before the class can be made up |
 | [0201](0201-export-commitments-as-a-file-a-later-one-updates.md) | Export commitments as a file a later one updates | Accepted |
 | [0202](0202-keep-a-participants-practical-needs-on-their-enrollment-alone.md) | Keep a participant's practical needs on their enrollment alone | Accepted |
 | [0203](0203-ask-a-member-to-confirm-the-prerequisites-before-they-take-a-seat.md) | Ask a member to confirm the prerequisites before they take a seat | Accepted |
 | [0204](0204-add-up-anonymous-answers-and-never-store-one.md) | Add up anonymous answers and never store one | Accepted |
 | [0205](0205-close-a-room-without-moving-the-classes-already-booked-in-it.md) | Close a room without moving the classes already booked in it | Accepted |
 | [0206](0206-let-every-signed-in-account-choose-the-language-it-is-written-to-in.md) | Let every signed-in account choose the language it is written to in | Accepted |
+| [0207](0207-make-up-a-class-only-when-the-absence-was-reported.md) | Make up a class only when the absence was reported | Accepted |

@@ -195,6 +195,9 @@
   <data name="NoteTrainerDecides" xml:space="preserve">
     <value>Le formateur décide quelle séance est équivalente. Une demande ne réserve aucune place.</value>
   </data>
+  <data name="OnlyReported" xml:space="preserve">
+    <value>Vous ne pouvez demander à rattraper une séance que si vous avez signalé votre absence avant son début.</value>
+  </data>
   <data name="NothingToMakeUp" xml:space="preserve">
     <value>Aucune séance manquée ne peut être rattrapée pour le moment.</value>
   </data>

@@ -34,7 +34,7 @@
     <value>Signaler une absence</value>
   </data>
   <data name="ReportAbsenceExplanation" xml:space="preserve">
-    <value>Votre formateur verra que vous prévoyez de manquer le cours du {0} à {1} (heure de Bruxelles). Vous gardez votre place et pouvez encore participer. Souhaitez-vous que l’administration considère votre absence comme justifiée ?</value>
+    <value>Votre formateur verra que vous prévoyez de manquer le cours du {0} à {1} (heure de Bruxelles). Vous gardez votre place et pouvez encore participer. Signaler votre absence avant le cours vous permet aussi de demander à le rattraper. Souhaitez-vous que l’administration considère votre absence comme justifiée ?</value>
   </data>
   <data name="ReportOnly" xml:space="preserve">
     <value>Signaler uniquement</value>
@@ -46,7 +46,7 @@
     <value>Retirer la déclaration d’absence</value>
   </data>
   <data name="RetractAbsenceExplanation" xml:space="preserve">
-    <value>Retirer votre déclaration d’absence pour le {0} à {1} (heure de Bruxelles) ainsi que toute demande associée ?</value>
+    <value>Retirer votre déclaration d’absence pour le {0} à {1} (heure de Bruxelles) ainsi que toute demande associée ? Sans déclaration, vous ne pourrez pas demander à rattraper ce cours.</value>
   </data>
   <data name="AgreedPriceNotice" xml:space="preserve">
     <value>Vous paierez {0} € TVAC : le prix de la session aujourd'hui, quoi qu'il devienne ensuite.</value>

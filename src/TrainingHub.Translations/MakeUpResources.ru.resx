@@ -195,6 +195,9 @@
   <data name="NoteTrainerDecides" xml:space="preserve">
     <value>Равноценное занятие определяет преподаватель. Запрос не закрепляет место.</value>
   </data>
+  <data name="OnlyReported" xml:space="preserve">
+    <value>Попросить об отработке занятия можно, только если вы сообщили об отсутствии до его начала.</value>
+  </data>
   <data name="NothingToMakeUp" xml:space="preserve">
     <value>Сейчас нет пропущенных занятий, которые можно отработать.</value>
   </data>

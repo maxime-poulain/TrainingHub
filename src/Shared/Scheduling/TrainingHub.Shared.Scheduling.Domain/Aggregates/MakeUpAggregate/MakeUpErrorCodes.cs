@@ -11,6 +11,9 @@ public static class MakeUpErrorCodes
     /// <summary>The class was not recorded as given, or the participant is not marked absent on it.</summary>
     public static readonly ErrorCode NotAnAbsence = new("MakeUp.NotAnAbsence");
 
+    /// <summary>The participant did not report their absence before the class began.</summary>
+    public static readonly ErrorCode AbsenceNotReported = new("MakeUp.AbsenceNotReported");
+
     /// <summary>More than ninety days separate the missed class from the present or from the class named.</summary>
     public static readonly ErrorCode TooLate = new("MakeUp.TooLate");
 

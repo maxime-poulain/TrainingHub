@@ -30,12 +30,13 @@ public sealed class MakeUpTests
     private readonly AttendanceSheet _sheet;
     private readonly DateTimeOffset _asked;
 
-    /// <summary>One participant marked absent from the first class of their session, which was given.</summary>
+    /// <summary>One participant who reported their absence from the first class of their session, which was given without them.</summary>
     public MakeUpTests()
     {
         _session = Sessions.PublishedWeekly(2).Session;
         _enrollment = Enroll(_session, UserId.Generate());
         _missed = _session.Occurrences.MinBy(day => day.Schedule.StartsAt)!;
+        ReportAbsence();
         _sheet = AttendanceSheet.Open(_session, _missed.Id, [_enrollment], _missed.Schedule.StartsAt).ShouldBeSuccess();
         _sheet.RecordMark(_enrollment.Id, AttendanceMark.Absent, UserId.Generate(), _missed.Schedule.StartsAt).ShouldBeSuccess();
         _sheet.Close(_missed.Schedule.EndsAt).ShouldBeSuccess();
@@ -94,13 +95,55 @@ public sealed class MakeUpTests
             .ShouldContainError(MakeUpErrorCodes.NotAnAbsence);
     }
 
-    /// <summary>A justified absence is an absence like another.</summary>
-    [Fact]
-    public async Task Request_OfAJustifiedAbsence_IsAccepted()
+    /// <summary>
+    /// ENR-74. Whoever said nothing before the class, took their report back or reported another class cannot make
+    /// it up, and the refusal leaves the absence as it was.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Request_OfAnAbsenceNobodyReported_IsRefused(bool anotherClassReported)
     {
+        RetractAbsence();
+        if (anotherClassReported)
+        {
+            var next = _session.Occurrences.MaxBy(day => day.Schedule.StartsAt)!;
+            _enrollment.ChangeAbsence(_session, next.Id, _enrollment.Participant, false, _missed.Schedule.StartsAt).ShouldBeSuccess();
+        }
+
+        (await RequestAsync()).ShouldContainError(MakeUpErrorCodes.AbsenceNotReported);
+
+        _sheet.Entries.Single().Mark.Should().Be(AttendanceMark.Absent);
+    }
+
+    /// <summary>ENR-74. The report counts up to the last instant before the class, and can no longer be made from its start on.</summary>
+    [Theory]
+    [InlineData(-1, true)]
+    [InlineData(0, false)]
+    public async Task Request_AfterAReportAroundTheStart_NeedsItBeforehand(int ticks, bool inTime)
+    {
+        RetractAbsence();
+        var reportResult = _enrollment.ChangeAbsence(
+            _session, _missed.Id, _enrollment.Participant, false, _missed.FirstStart.AddTicks(ticks));
+
+        ExpectOrRefuse(reportResult, inTime, EnrollmentErrorCodes.InvalidAbsence);
+        ExpectOrRefuse((await RequestAsync()).Match(_ => Result.Success(), Result.Failure), inTime, MakeUpErrorCodes.AbsenceNotReported);
+    }
+
+    /// <summary>ENR-74. Whether administration excused the absence, refused to or was never asked changes nothing.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task Request_OfAReportedAbsence_IsAcceptedWhateverItsJustification(bool? accepted)
+    {
+        RetractAbsence();
         var reported = _missed.Schedule.StartsAt.AddDays(-1);
         _enrollment.ChangeAbsence(_session, _missed.Id, _enrollment.Participant, true, reported).ShouldBeSuccess();
-        _enrollment.ReviewAbsence(_session, _missed.Id, UserId.Generate(), reported, true, reported).ShouldBeSuccess();
+        if (accepted is { } decision)
+        {
+            _enrollment.ReviewAbsence(_session, _missed.Id, UserId.Generate(), reported, decision, reported).ShouldBeSuccess();
+        }
 
         (await RequestAsync()).ShouldBeSuccess();
     }
@@ -583,6 +626,12 @@ public sealed class MakeUpTests
 
         return host;
     }
+
+    private void ReportAbsence() => _enrollment
+        .ChangeAbsence(_session, _missed.Id, _enrollment.Participant, false, Moments.Now).ShouldBeSuccess();
+
+    private void RetractAbsence() => _enrollment
+        .ChangeAbsence(_session, _missed.Id, _enrollment.Participant, null, Moments.Now).ShouldBeSuccess();
 
     private static TrainingOccurrence Day(PlannedSession host) => host.Session.Occurrences.MinBy(day => day.Schedule.StartsAt)!;
 

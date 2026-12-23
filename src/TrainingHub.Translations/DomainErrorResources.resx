@@ -72,6 +72,9 @@
   <data name="MakeUp.NotAnAbsence" xml:space="preserve">
     <value>Only a class that was given, and where you are marked absent, can be made up.</value>
   </data>
+  <data name="MakeUp.AbsenceNotReported" xml:space="preserve">
+    <value>Only an absence you reported before the class began can be made up.</value>
+  </data>
   <data name="MakeUp.TooLate" xml:space="preserve">
     <value>A make-up class starts within ninety days of the missed class.</value>
   </data>

@@ -99,13 +99,20 @@ public static class PublishedSessions
     /// <param name="member">The absent member.</param>
     /// <param name="onsiteSeats">The seats of the host room.</param>
     /// <param name="laterHostClass">Whether the host session gives another class two weeks later.</param>
+    /// <param name="reported">Whether the member reported beforehand that they would miss the class.</param>
     /// <returns>The enrollment, the missed class, and the class of the host session with its trainer.</returns>
-    public static async Task<MakeUpScene> MissedClassAsync(SchedulingStore store, UserId member, int onsiteSeats = 10, bool laterHostClass = false)
+    public static async Task<MakeUpScene> MissedClassAsync(SchedulingStore store, UserId member, int onsiteSeats = 10, bool laterHostClass = false,
+        bool reported = true)
     {
         ArgumentNullException.ThrowIfNull(store);
         var (session, calendar) = Sessions.PublishedWeekly(2);
         var enrollment = Enroll(session, member);
         var missed = session.Occurrences.MinBy(day => day.Schedule.StartsAt)!;
+        if (reported)
+        {
+            enrollment.ChangeAbsence(session, missed.Id, member, false, Moments.Now).ShouldBeSuccess();
+        }
+
         var sheet = AttendanceSheet.Open(session, missed.Id, [enrollment], missed.Schedule.StartsAt).ShouldBeSuccess();
         sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, UserId.Generate(), missed.Schedule.StartsAt).ShouldBeSuccess();
         sheet.Close(missed.Schedule.EndsAt).ShouldBeSuccess();

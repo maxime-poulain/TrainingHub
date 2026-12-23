@@ -620,10 +620,11 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     /// <see cref="Caller"/>, and moves the clock to the next day (ADR 0200).
     /// </summary>
     /// <param name="onsiteSeats">The seats of the host room.</param>
+    /// <param name="reported">Whether the member reported beforehand that they would miss the class.</param>
     /// <returns>Both classes.</returns>
-    public async Task<MakeUpScene> MissedClassAsync(int onsiteSeats = 10)
+    public async Task<MakeUpScene> MissedClassAsync(int onsiteSeats = 10, bool reported = true)
     {
-        var scene = await PublishedSessions.MissedClassAsync(_store, Member, onsiteSeats);
+        var scene = await PublishedSessions.MissedClassAsync(_store, Member, onsiteSeats, reported: reported);
         Caller = scene.HostTrainer;
         Now = scene.Asked;
         NameTraining(scene.Training, "Advanced C#");
