@@ -915,6 +915,8 @@ The invitation is dispatched from the Scheduling outbox after commit (ADR 0172).
 | The member declines or the offer expires | Release the reservation and consider the next member while enrollment remains open. | An old invitation cannot claim the seat. |
 | Enrollment closes | End ordinary offers. Keep former positions for onsite priority. Settle the minimum on confirmed enrollments. | No old link works after closing. |
 | The owner invites a member after a successful close | Check priority and room, record approval and issue a new personal offer (ENR-61). | Until the earlier of 24 hours and the first start, the member can accept or decline. Changed dates, seat or price require fresh consent. |
+| A new session of the same training is published (decided, not built: WAI-12 to WAI-14) | For the ten days before everybody, hold the seats for the members still waiting for the training, first in, first out. | Each member receives one email when their turn comes and enrolls themselves: seven days for the first served, then three for the next. |
+| A trainer proposes a make-up class (decided, not built: ENR-100 to ENR-104) | Hold one place on that date for three days, after the priority of the waiting list. | The absent participant accepts or refuses. Three proposals at most. |
 
 ## What the boards show that the code does not
 
