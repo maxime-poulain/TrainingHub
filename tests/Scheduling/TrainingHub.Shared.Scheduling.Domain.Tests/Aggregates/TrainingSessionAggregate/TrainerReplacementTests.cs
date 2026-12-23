@@ -192,7 +192,7 @@ public sealed class TrainerReplacementTests
         TrainingSessionPlanningDomainService.AnswerReplacement(session, _candidate, session.Replacements.Single().Id,
             true, true, calendars, Moments.Now, _account).ShouldBeSuccess();
 
-        TrainingSessionPlanningDomainService.ProposeReplacement(session, initial, _requester, [day.Id], Moments.Now)
+        TrainingSessionPlanningDomainService.RequestReturn(session, initial, _requester, day.Id, Moments.Now)
             .ShouldBeSuccess();
         TrainingSessionPlanningDomainService.WithdrawSubstitute(session, _candidate, Moments.Now).ShouldBeSuccess();
         TrainingSessionPlanningDomainService.AnswerReplacement(session, initial, session.Replacements.Last().Id,

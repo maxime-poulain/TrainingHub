@@ -46,10 +46,9 @@ public sealed partial class TrainingSession
     private void EndInvitationsFor(TrainingOccurrenceId id, DateTimeOffset now)
     {
         // Consent covers a whole selection. No other appointment changes hands when an invitation lapses.
-        foreach (var invitation in _replacements.Where(item => item.Outcome == TrainerReplacement.Pending && item.Selection.Contains(id)))
+        foreach (var invitation in _replacements.Where(item => item.IsUnanswered && item.Selection.Contains(id)))
         {
-            invitation.Finish(ReplacementOutcome.Expired, now);
-            Announce(invitation);
+            End(invitation, invitation.AsksForAReturn ? ReplacementOutcome.ReturnWithdrawn : ReplacementOutcome.Expired, now);
         }
     }
 
@@ -68,7 +67,8 @@ public sealed partial class TrainingSession
         ArgumentNullException.ThrowIfNull(selection);
         var selected = _occurrences.FindAll(item => selection.Contains(item.Id));
         if (Status != TrainingSessionStatus.Published || selected.Count == 0 || selected.Count != selection.Count
-            || selected.Exists(item => item.FirstStart <= now || item.NeedsReplacement))
+            || selected.Exists(item => item.FirstStart <= now || item.NeedsReplacement)
+            || _replacements.Exists(request => request.AwaitsAnAnswer(now) && request.Selection.Any(selection.Contains)))
         {
             return InvalidReplacement();
         }
@@ -87,11 +87,14 @@ public sealed partial class TrainingSession
         Func<IReadOnlyCollection<TrainingOccurrence>, Result> check)
     {
         var selected = _occurrences.FindAll(item => selection.Contains(item.Id));
-        if (Status != TrainingSessionStatus.Published || selected.Count == 0 || selected.Count != selection.Count
+
+        // The session's trainer is nobody's replacement: they take their absence back, or ask their colleague
+        // for the class (ADR 0212).
+        if (candidateId == TrainerId || Status != TrainingSessionStatus.Published || selected.Count == 0 || selected.Count != selection.Count
             || (schedule is not null && selected.Count != 1)
             || selected.Exists(item => (item.FirstStart <= now && (!item.NeedsReplacement || schedule is null))
                 || (item.PostponedAt is not null && (schedule is null || schedule == item.Schedule))
-                || (item.ReplacementTrainerId ?? TrainerId) == candidateId))
+                || item.ReplacementTrainerId == candidateId))
         {
             return InvalidReplacement();
         }
@@ -121,7 +124,7 @@ public sealed partial class TrainingSession
         DateTimeOffset now, Func<IReadOnlyCollection<TrainingOccurrence>, Result> reserve)
     {
         var proposal = _replacements.Find(item => item.Id == id && item.CandidateId == candidateId);
-        if (proposal is null)
+        if (proposal is null || ReplacementConsent.AnsweredBy(this, proposal) != candidateId)
         {
             return Result.Failure(ErrorCodes.NotFound, "The invitation was not found.");
         }
@@ -181,10 +184,10 @@ public sealed partial class TrainingSession
             return Result.Success();
         }
 
-        foreach (var invitation in _replacements.Where(item => item.CandidateId == trainer && item.Outcome == TrainerReplacement.Pending))
+        foreach (var invitation in _replacements.Where(item => item.CandidateId == trainer && item.IsUnanswered))
         {
-            invitation.Finish(invitation.ExpiresAt <= now ? ReplacementOutcome.Expired : ReplacementOutcome.Unavailable, now);
-            Announce(invitation);
+            var outcome = invitation.ExpiresAt <= now ? ReplacementOutcome.Expired : ReplacementOutcome.Unavailable;
+            End(invitation, invitation.AsksForAReturn ? ReplacementOutcome.ReturnWithdrawn : outcome, now);
         }
 
         var result = Result.Success();
@@ -196,6 +199,13 @@ public sealed partial class TrainingSession
                 item.RequestReplacement();
                 AddDomainEvent(new TrainerReplacementChangedDomainEvent(
                     Id, TrainingId, null, trainer, TrainerId, null, ReplacementOutcome.Unavailable, item.Schedule, item.Id));
+
+                // Nobody is left to give the class back, so the trainer who asked for it only has to confirm.
+                foreach (var request in _replacements.Where(request => request.AsksForAReturn && request.Selection.Contains(item.Id)))
+                {
+                    request.LeaveToItsTrainer();
+                    Announce(request);
+                }
             });
         }
 
@@ -205,6 +215,7 @@ public sealed partial class TrainingSession
     /// <summary>Settle outstanding invitations at their exclusive deadline.</summary>
     public Result ExpireReplacements(DateTimeOffset now)
     {
+        EndSelfInvitations(now);
         if (Status == TrainingSessionStatus.Published)
         {
             foreach (var item in _occurrences.Where(item => item.NeedsReplacement
@@ -221,10 +232,9 @@ public sealed partial class TrainingSession
 
     private void ExpireLateInvitations(DateTimeOffset now)
     {
-        foreach (var proposal in _replacements.Where(item => item.Outcome == TrainerReplacement.Pending && item.ExpiresAt <= now))
+        foreach (var proposal in _replacements.Where(item => item.IsUnanswered && item.ExpiresAt <= now))
         {
-            proposal.Finish(ReplacementOutcome.Expired, now);
-            Announce(proposal);
+            End(proposal, proposal.AsksForAReturn ? ReplacementOutcome.ReturnExpired : ReplacementOutcome.Expired, now);
         }
     }
 
@@ -232,16 +242,22 @@ public sealed partial class TrainingSession
     /// Whether a search for a colleague still holds the session as it stands (SES-35).
     /// </summary>
     /// <remarks>
-    /// A request holds it while it awaits an answer and once it was accepted. So does a class that lost
-    /// its date, one whose start passed without a trainer, and an absence reported for a class no
-    /// colleague was ever asked to teach.
+    /// A request holds it while it awaits an answer. So does a class a colleague teaches, or one they lost
+    /// and nobody took over since: it is in no calendar. So does an absence whose class lost its date, whose
+    /// start passed without a trainer, or that no colleague was ever asked to cover.
     /// A class whose request was declined, expired or could not be taken up holds nothing.
     /// </remarks>
     private bool IsHeldByAReplacement(DateTimeOffset now)
-        => _replacements.Exists(request => request.Outcome == TrainerReplacement.Accepted || request.AwaitsAnAnswer(now))
-           || _occurrences.Exists(occurrence => occurrence.NeedsReplacement
-               && (occurrence.AwaitsNewDate || occurrence.FirstStart <= now
-                   || !_replacements.Exists(request => request.Selection.Contains(occurrence.Id))));
+        => _replacements.Exists(request => request.AwaitsAnAnswer(now))
+           || _occurrences.Exists(occurrence => occurrence.ReplacementTrainerId is not null
+               || (occurrence.NeedsReplacement
+                   && (occurrence.AwaitsNewDate || occurrence.FirstStart <= now || WasLastGivenToAColleague(occurrence)
+                       || !_replacements.Exists(request => request.Selection.Contains(occurrence.Id)))));
+
+    // Only a request that moved the class says whose it was. One refused, late or withdrawn changed nothing.
+    private bool WasLastGivenToAColleague(TrainingOccurrence occurrence)
+        => _replacements.Where(request => request.MovedItsClasses && request.Selection.Contains(occurrence.Id))
+            .OrderBy(request => request.AnsweredAt).LastOrDefault() is { } last && last.CandidateId != TrainerId;
 
     // A draft seeks no colleague, and the worker reads published sessions alone: what an ended request
     // left open is closed here, or the session published again would be postponed for want of a trainer.
@@ -256,14 +272,21 @@ public sealed partial class TrainingSession
 
     private Result Finish(TrainerReplacement proposal, ReplacementOutcome outcome, DateTimeOffset now)
     {
-        proposal.Finish(outcome, now);
-        Announce(proposal);
+        End(proposal, outcome, now);
         return Result.Success();
     }
 
-    private void Announce(TrainerReplacement proposal)
+    // A class asked back is announced with the colleague who teaches it: the other party is its trainer.
+    private void End(TrainerReplacement proposal, ReplacementOutcome outcome, DateTimeOffset now)
+    {
+        var colleague = proposal.AsksForAReturn ? ReplacementConsent.ColleagueTeaching(this, proposal) : null;
+        proposal.Finish(outcome, now);
+        Announce(proposal, colleague);
+    }
+
+    private void Announce(TrainerReplacement proposal, TrainerId? colleague = null)
         => AddDomainEvent(new TrainerReplacementChangedDomainEvent(
-            Id, TrainingId, proposal.Id, proposal.CandidateId, TrainerId, proposal.RequestedBy, ReplacementOutcome.FromName(proposal.Outcome),
+            Id, TrainingId, proposal.Id, colleague ?? proposal.CandidateId, TrainerId, proposal.RequestedBy, ReplacementOutcome.FromName(proposal.Outcome),
             proposal.ProposedSchedule ?? _occurrences.Where(item => proposal.Selection.Contains(item.Id))
                 .MinBy(item => item.Schedule.StartsAt)!.Schedule));
 

@@ -1,6 +1,8 @@
 using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.ChangeVenue;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.RequestReturn;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.TakeBack;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.Factories;
 using Xunit;
@@ -58,5 +60,21 @@ public sealed class OccurrenceDecisionValidatorTests
 
         result.Errors.Select(error => error.PropertyName).Should().BeEquivalentTo(
             "Move.TrainingSessionId", "Move.OccurrenceId", "Move.ExpectedStart", "Move.Place", "Move.Reason");
+    }
+
+    /// <summary>A trainer who wants their class names it and the start they read, whether they take it back or ask for it.</summary>
+    [Fact]
+    public async Task OwnClass_IsValidOnlyWhenNamed()
+    {
+        var named = new OwnClassRequest(Guid.NewGuid(), Guid.NewGuid(), Start);
+        var empty = new OwnClassRequest(Guid.Empty, Guid.Empty, default);
+        string[] parts = ["Class.TrainingSessionId", "Class.OccurrenceId", "Class.ExpectedStart"];
+
+        (await new TakeBackAbsenceCommandValidator().ValidateAsync(new TakeBackAbsenceCommand(named, true))).IsValid.Should().BeTrue();
+        (await new RequestClassReturnCommandValidator().ValidateAsync(new RequestClassReturnCommand(named))).IsValid.Should().BeTrue();
+        (await new TakeBackAbsenceCommandValidator().ValidateAsync(new TakeBackAbsenceCommand(empty, true)))
+            .Errors.Select(error => error.PropertyName).Should().BeEquivalentTo(parts);
+        (await new RequestClassReturnCommandValidator().ValidateAsync(new RequestClassReturnCommand(empty)))
+            .Errors.Select(error => error.PropertyName).Should().BeEquivalentTo(parts);
     }
 }

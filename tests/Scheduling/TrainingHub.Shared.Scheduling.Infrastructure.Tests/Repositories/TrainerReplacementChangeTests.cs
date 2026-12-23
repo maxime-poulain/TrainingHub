@@ -24,7 +24,7 @@ using Xunit;
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Repositories;
 
 /// <summary>Each request runs with its own tracked session, just as at the two HTTP boundaries.</summary>
-public class TrainerReplacementChangeTests
+public partial class TrainerReplacementChangeTests
 {
     private readonly Mock<ICurrentUserService> _user = new();
     private readonly Mock<IActiveTrainerAccountQuery> _trainers = new();

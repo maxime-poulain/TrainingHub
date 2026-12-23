@@ -4,6 +4,8 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacement
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Get;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Postpone;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Propose;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.RequestReturn;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.TakeBack;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainerReplacements.Get;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Common.Results;
@@ -17,6 +19,16 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Features.TrainerReplacements;
 /// <summary>Run the consent and assignment window scenario through both commands and the read handler.</summary>
 public sealed class TrainerReplacementHandlerTests : TrainerReplacementChangeTests
 {
+    /// <inheritdoc />
+    protected override Task<Result> TakeBackAsync(SchedulingDbContext context, OwnClassRequest request, bool administration)
+        => new TakeBackAbsenceCommandHandler(Change(context))
+            .Handle(new TakeBackAbsenceCommand(request, administration), CancellationToken.None).AsTask();
+
+    /// <inheritdoc />
+    protected override Task<Result> RequestReturnAsync(SchedulingDbContext context, OwnClassRequest request)
+        => new RequestClassReturnCommandHandler(Change(context))
+            .Handle(new RequestClassReturnCommand(request), CancellationToken.None).AsTask();
+
     /// <inheritdoc />
     protected override Task<Result> PostponeAsync(SchedulingDbContext context, PostponeOccurrenceRequest request, bool administration)
         => new PostponeOccurrenceCommandHandler(Change(context))

@@ -91,6 +91,83 @@ public sealed class TrainerReplacementsTests : ComponentTest
         _trainer.VerifyNoOtherCalls();
     }
 
+    /// <summary>
+    /// SES-36. The trainer and the administration take back the absence of the class they read, through their
+    /// own endpoint. Only a class the server offers has the action, and a refusal is explained.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void AReportedAbsence_IsTakenBack(bool administration, bool refused)
+    {
+        var duties = Duties(true);
+        var slot = duties.Items.Single().Slots.Last();
+        slot.NeedsReplacement = true;
+        slot.CanTakeBack = true;
+        _trainer.Setup(client => client.GetReplacementSessionsAsync(1, 10)).ReturnsAsync(duties);
+        _admin.Setup(client => client.GetReplacementSessionsForAdministrationAsync(1, 10)).ReturnsAsync(duties);
+        if (refused)
+        {
+            _trainer.Setup(client => client.TakeBackAbsenceAsync(It.IsAny<OwnClassHttpRequest>()))
+                .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, "This class has begun."));
+        }
+
+        IRenderedComponent<IComponent> page = administration ? Render<ReplacementAdministration>() : Render<TrainerReplacements>();
+        page.FindAll(".th-take-back").Should().ContainSingle().Which.Click();
+
+        _trainer.Verify(client => client.TakeBackAbsenceAsync(It.Is<OwnClassHttpRequest>(request => Names(request, slot))),
+            administration ? Times.Never() : Times.Once());
+        _admin.Verify(client => client.TakeBackAbsenceForAdministrationAsync(It.Is<OwnClassHttpRequest>(request => Names(request, slot))),
+            administration ? Times.Once() : Times.Never());
+        Shown().Select(snack => snack.Message).Should().Equal(refused ? "This class has begun." : "Your decision has been recorded.");
+    }
+
+    /// <summary>SES-37. The trainer who asks for a class back reads that it stays their colleague's until they agree.</summary>
+    [Fact]
+    public void AClassAColleagueTeaches_IsAskedBack()
+    {
+        var duties = Duties(true);
+        var slot = duties.Items.Single().Slots.First();
+        slot.CanRequestReturn = true;
+        _trainer.Setup(client => client.GetReplacementSessionsAsync(1, 10)).ReturnsAsync(duties);
+        var page = Render<TrainerReplacements>();
+
+        page.FindAll(".th-request-return").Should().ContainSingle().Which.Click();
+
+        _trainer.Verify(client => client.RequestClassReturnAsync(It.Is<OwnClassHttpRequest>(request => Names(request, slot))), Times.Once());
+        page.FindAll(".th-take-back").Should().BeEmpty();
+        Shown().Select(snack => snack.Message).Should().Equal("Your colleague has been asked. They keep the class unless they agree before it starts.");
+    }
+
+    /// <summary>SES-37. The colleague reads what is asked and what silence means, in their language, before giving the class back or keeping it.</summary>
+    [Theory]
+    [InlineData("en", "you keep it", "Give the class back", "Keep the class")]
+    [InlineData("fr", "vous le gardez", "Rendre le cours", "Garder le cours")]
+    [InlineData("ru", "остаётся за вами", "Вернуть занятие", "Оставить занятие за собой")]
+    public void TheColleague_ReadsWhatSilenceMeans(string culture, string silence, string giveBack, string keep)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var duties = Duties(false);
+            duties.Items.Single().Slots = [duties.Items.Single().Slots.First()];
+            duties.Items.Single().Slots.Single().AskedBack = true;
+            _trainer.Setup(client => client.GetReplacementSessionsAsync(1, 10)).ReturnsAsync(duties);
+
+            var page = Render<TrainerReplacements>();
+
+            page.Markup.Should().Contain(silence);
+            page.Find(".th-replacement-accept").TextContent.Trim().Should().Be(giveBack);
+            page.Find(".th-replacement-decline").TextContent.Trim().Should().Be(keep);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     /// <summary>Canceling the confirmation leaves the appointment intact and makes no request.</summary>
     [Theory]
     [InlineData(true)]
@@ -376,6 +453,9 @@ public sealed class TrainerReplacementsTests : ComponentTest
         _trainer.Verify(client => client.ChangeOccurrenceVenueAsync(It.IsAny<ChangeOccurrenceVenueHttpRequest>()), Times.Never());
         _trainer.Verify(client => client.GetReplacementSessionsAsync(1, 10), Times.Once());
     }
+
+    private bool Names(OwnClassHttpRequest request, ReplacementSlotHttpResponse slot) =>
+        request.TrainingSessionId == _sessionId && request.OccurrenceId == slot.OccurrenceId && request.ExpectedStart == slot.StartsAt;
 
     private bool Asks(ChangeOccurrenceVenueHttpRequest request, ReplacementSlotHttpResponse slot) =>
         request.TrainingSessionId == _sessionId && request.OccurrenceId == slot.OccurrenceId

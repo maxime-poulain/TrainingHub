@@ -305,6 +305,13 @@ public static class HttpToApplicationMappings
         return new PostponeOccurrenceRequest(request.TrainingSessionId, request.OccurrenceId, request.ExpectedStart);
     }
 
+    /// <summary>Name the class and the time the organizer was shown.</summary>
+    public static OwnClassRequest ToApplicationRequest(this OwnClassHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new OwnClassRequest(request.TrainingSessionId, request.OccurrenceId, request.ExpectedStart);
+    }
+
     /// <summary>Read the selected sessions and optional alternative date.</summary>
     public static ReplacementProposalRequest ToApplicationRequest(this ReplacementProposalHttpRequest request)
     {

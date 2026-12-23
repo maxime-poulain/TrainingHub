@@ -19,7 +19,7 @@ public sealed record ReplacementProposalRequest(
 public sealed record PostponeOccurrenceRequest(Guid TrainingSessionId, Guid OccurrenceId, DateTimeOffset ExpectedStart);
 
 /// <summary>Record a colleague's answer and update the session and every affected calendar in a single save.</summary>
-public sealed class TrainerReplacementChange(
+public sealed partial class TrainerReplacementChange(
     ITrainingSessionRepository sessions,
     ITrainerCalendarRepository calendars,
     IEnrollmentRepository enrollments,
@@ -86,43 +86,44 @@ public sealed class TrainerReplacementChange(
     public async Task<Result> PostponeAsync(PostponeOccurrenceRequest request, bool administration, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (request.TrainingSessionId == Guid.Empty || request.OccurrenceId == Guid.Empty || request.ExpectedStart == default)
+        return await WithTheClassShownAsync(request.TrainingSessionId, request.OccurrenceId, request.ExpectedStart, administration,
+            async (session, slot) =>
+            {
+                var calendar = await calendars.GetByTrainerIdAsync(slot.ReplacementTrainerId ?? session.TrainerId, cancellationToken);
+                if (calendar is null)
+                {
+                    return Changed();
+                }
+
+                var result = TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, slot.Id, clock.GetUtcNow());
+                return await result.MatchAsync(() =>
+                {
+                    calendars.Update(calendar);
+                    return SaveAsync(session, cancellationToken);
+                }, Result.FailureAsync);
+            }, cancellationToken);
+    }
+
+    // The organizer decides about the class they were shown. Its time is part of what they confirmed.
+    private async Task<Result> WithTheClassShownAsync(Guid sessionId, Guid occurrenceId, DateTimeOffset expectedStart, bool administration,
+        Func<TrainingSession, TrainingOccurrence, Task<Result>> decide, CancellationToken cancellationToken)
+    {
+        if (sessionId == Guid.Empty || occurrenceId == Guid.Empty || expectedStart == default)
         {
             return Invalid();
         }
 
-        var session = await sessions.GetPublishedAsync(TrainingSessionId.Create(request.TrainingSessionId), cancellationToken);
-        if (session is null || (!administration && session.TrainerId.Value != caller.TrainerId))
+        var session = await sessions.GetPublishedAsync(TrainingSessionId.Create(sessionId), cancellationToken);
+        if (session is null || (!administration && session.TrainerId.Value != caller.TrainerId)
+            || session.Occurrences.SingleOrDefault(item => item.Id.Value == occurrenceId) is not { } slot)
         {
             return Missing();
         }
 
-        var slot = session.Occurrences.SingleOrDefault(item => item.Id.Value == request.OccurrenceId);
-        if (slot is null)
-        {
-            return Missing();
-        }
-
-        if (slot.Schedule.StartsAt != request.ExpectedStart)
-        {
-            return Changed();
-        }
-
-        var calendar = await calendars.GetByTrainerIdAsync(slot.ReplacementTrainerId ?? session.TrainerId, cancellationToken);
-        if (calendar is null)
-        {
-            return Changed();
-        }
-
-        var result = TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, slot.Id, clock.GetUtcNow());
-        return await result.MatchAsync(() =>
-        {
-            calendars.Update(calendar);
-            return SaveAsync(session, cancellationToken);
-        }, Result.FailureAsync);
+        return slot.Schedule.StartsAt == expectedStart ? await decide(session, slot) : Changed();
     }
 
-    /// <summary>Only the invited account can consent. A stale invitation is settled without transferring any time.</summary>
+    /// <summary>Only the trainer asked can consent (ADR 0212). A stale invitation is settled without transferring any time.</summary>
     public async Task<Result> AnswerAsync(Guid trainingSessionId, Guid proposalId, bool accept, CancellationToken cancellationToken)
     {
         if (trainingSessionId == Guid.Empty || proposalId == Guid.Empty)
@@ -131,11 +132,15 @@ public sealed class TrainerReplacementChange(
         }
 
         var session = await sessions.GetPublishedAsync(TrainingSessionId.Create(trainingSessionId), cancellationToken);
-        var proposal = session?.Replacements.SingleOrDefault(item =>
-            item.Id.Value == proposalId && item.CandidateId.Value == caller.TrainerId);
-        if (session is null || proposal is null)
+        var proposal = session?.Replacements.SingleOrDefault(item => item.Id.Value == proposalId);
+        if (session is null || proposal is null || ReplacementConsent.AnsweredBy(session, proposal)?.Value != caller.TrainerId)
         {
             return Missing();
+        }
+
+        if (proposal.CandidateId.Value != caller.TrainerId)
+        {
+            return await AnswerReturnAsync(session, proposal, accept, cancellationToken);
         }
 
         var account = UserId.Create(caller.UserId);
@@ -195,15 +200,7 @@ public sealed class TrainerReplacementChange(
         {
             if (proposal.Outcome == TrainerReplacement.Accepted)
             {
-                if (stored is null)
-                {
-                    calendars.Add(candidate);
-                }
-                else
-                {
-                    calendars.Update(candidate);
-                }
-
+                Stage(stored, candidate);
                 foreach (var calendar in previous.Values)
                 {
                     calendars.Update(calendar);

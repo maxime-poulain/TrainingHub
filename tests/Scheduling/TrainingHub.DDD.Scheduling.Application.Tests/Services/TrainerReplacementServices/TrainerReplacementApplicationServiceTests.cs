@@ -16,6 +16,14 @@ namespace TrainingHub.DDD.Scheduling.Application.Tests.Services.TrainerReplaceme
 public sealed class TrainerReplacementApplicationServiceTests : TrainerReplacementChangeTests
 {
     /// <inheritdoc />
+    protected override Task<Result> TakeBackAsync(SchedulingDbContext context, OwnClassRequest request, bool administration)
+        => Service(context).TakeBackAbsenceAsync(request, administration, CancellationToken.None);
+
+    /// <inheritdoc />
+    protected override Task<Result> RequestReturnAsync(SchedulingDbContext context, OwnClassRequest request)
+        => Service(context).RequestReturnAsync(request, CancellationToken.None);
+
+    /// <inheritdoc />
     protected override Task<Result> PostponeAsync(SchedulingDbContext context, PostponeOccurrenceRequest request, bool administration)
         => Service(context).PostponeAsync(request, administration, CancellationToken.None);
 

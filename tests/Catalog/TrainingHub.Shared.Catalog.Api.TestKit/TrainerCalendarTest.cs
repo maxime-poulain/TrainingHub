@@ -42,6 +42,69 @@ public abstract class TrainerCalendarTest<TFactory>(TFactory factory) : Integrat
         (await owner.GetAsync($"/TrainingSession/{trainingSessionId}")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
+    /// <summary>
+    /// SES-36, SES-37. Both hosts let the trainer take an absence back while no colleague agreed, and return
+    /// a class a colleague agreed to teach with that colleague's answer alone.
+    /// </summary>
+    /// <param name="accept">Whether the colleague gives the class back.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AReportedAbsence_IsTakenBackAlone_AndAColleaguesClassWithTheirConsent(bool accept)
+    {
+        const string duties = "/TrainerReplacement";
+        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var colleague = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var ownerId = (await owner.GetFromJsonAsync<JsonElement>("/Trainer/me")).GetProperty("id").GetGuid();
+        var candidateId = (await colleague.GetFromJsonAsync<JsonElement>("/Trainer/me")).GetProperty("id").GetGuid();
+        var trainingSessionId = await APublishedSessionOfAsync(owner);
+        var shown = await SlotAsync(owner);
+        var occurrenceId = shown.GetProperty("occurrenceId").GetGuid();
+        var own = new { trainingSessionId, occurrenceId, expectedStart = shown.GetProperty("startsAt").GetDateTimeOffset() };
+        var proposal = new { trainingSessionId, candidateId, occurrenceIds = new[] { occurrenceId }, qualificationConfirmed = true };
+
+        await ShouldAnswerAsync(owner, "/propose", proposal, HttpStatusCode.NoContent);
+        var asked = await SlotAsync(colleague);
+        asked.GetProperty("canTakeBack").GetBoolean().Should().BeFalse();
+        (await SlotAsync(owner)).GetProperty("canTakeBack").GetBoolean().Should().BeTrue();
+        await ShouldAnswerAsync(owner, "/take-back", own with { occurrenceId = Guid.Empty }, HttpStatusCode.BadRequest);
+        await ShouldAnswerAsync(colleague, "/take-back", own, HttpStatusCode.NotFound);
+        await ShouldAnswerAsync(owner, "/request-return", own, HttpStatusCode.Conflict);
+        (await owner.PostAsJsonAsync("/Administration/replacements/take-back", own)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        await ShouldAnswerAsync(owner, "/take-back", own, HttpStatusCode.NoContent);
+        await ShouldAnswerAsync(owner, "/take-back", own, HttpStatusCode.Conflict);
+        await ShouldAnswerAsync(colleague, "/answer", Answer(asked, true), HttpStatusCode.Conflict);
+        (await SlotAsync(owner)).GetProperty("needsReplacement").GetBoolean().Should().BeFalse();
+
+        await ShouldAnswerAsync(owner, "/propose", new { trainingSessionId, proposal.occurrenceIds }, HttpStatusCode.NoContent);
+        (await SlotAsync(owner)).GetProperty("needsReplacement").GetBoolean().Should().BeTrue();
+        var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+        (await administrator.PostAsJsonAsync("/Administration/replacements/take-back", own)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await SlotAsync(owner)).GetProperty("needsReplacement").GetBoolean().Should().BeFalse();
+
+        await ShouldAnswerAsync(owner, "/propose", proposal, HttpStatusCode.NoContent);
+        await ShouldAnswerAsync(colleague, "/answer", Answer(await SlotAsync(colleague), true), HttpStatusCode.NoContent);
+        await ShouldAnswerAsync(owner, "/propose", proposal with { candidateId = ownerId }, HttpStatusCode.BadRequest);
+        await ShouldAnswerAsync(colleague, "/request-return", own, HttpStatusCode.NotFound);
+        (await SlotAsync(owner)).GetProperty("canRequestReturn").GetBoolean().Should().BeTrue();
+        await ShouldAnswerAsync(owner, "/request-return", own, HttpStatusCode.NoContent);
+        var question = await SlotAsync(colleague);
+        question.GetProperty("askedBack").GetBoolean().Should().BeTrue();
+        await ShouldAnswerAsync(owner, "/answer", Answer(question, true), HttpStatusCode.NotFound);
+        await ShouldAnswerAsync(colleague, "/answer", Answer(question, accept), HttpStatusCode.NoContent);
+
+        (await SlotAsync(owner)).GetProperty("assignedTrainerId").GetGuid().Should().Be(accept ? ownerId : candidateId);
+
+        object Answer(JsonElement slot, bool accepted)
+            => new { trainingSessionId, invitationId = slot.GetProperty("invitationId").GetGuid(), accept = accepted };
+
+        static async Task ShouldAnswerAsync(HttpClient client, string action, object body, HttpStatusCode expected)
+            => (await client.PostAsJsonAsync(duties + action, body)).StatusCode.Should().Be(expected, action);
+
+        static async Task<JsonElement> SlotAsync(HttpClient client)
+            => (await client.GetFromJsonAsync<JsonElement>(duties)).GetProperty("items")[0].GetProperty("slots")[0];
+    }
+
     private const string Calendar = "/TrainerCalendar";
     private const string Periods = Calendar + "/unavailabilities";
 

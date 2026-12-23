@@ -113,6 +113,70 @@ public static partial class TrainingSessionPlanningDomainService
         });
     }
 
+    /// <summary>
+    /// The trainer teaches a class they had reported they would miss. Its time is reserved again when a
+    /// colleague's withdrawal had left it with nobody (SES-36).
+    /// </summary>
+    /// <param name="session">The session whose class needs a trainer.</param>
+    /// <param name="calendar">The calendar of the session's trainer.</param>
+    /// <param name="id">The class.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success, or the rule of the session or the calendar that refused it.</returns>
+    public static Result TakeBackAbsence(TrainingSession session, TrainerCalendar calendar, TrainingOccurrenceId id, DateTimeOffset now)
+    {
+        EnsureTheCalendarIsTheTrainers(session, calendar);
+        ArgumentNullException.ThrowIfNull(id);
+
+        return session.TakeBackAbsence(id, now, occurrence => Holds(calendar, id)
+            ? Result.Success()
+            : CheckSelection(session, calendar, [occurrence], now, true, null));
+    }
+
+    /// <summary>Asks the colleague who teaches a class to give it back, once it is known to fit the trainer's calendar (SES-37).</summary>
+    /// <param name="session">The session whose class a colleague teaches.</param>
+    /// <param name="calendar">The calendar of the session's trainer. Nothing is reserved yet.</param>
+    /// <param name="requestedBy">The trainer's account.</param>
+    /// <param name="id">The class.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success, or the rule of the session or the calendar that refused it.</returns>
+    public static Result RequestReturn(
+        TrainingSession session, TrainerCalendar calendar, UserId requestedBy, TrainingOccurrenceId id, DateTimeOffset now)
+    {
+        EnsureTheCalendarIsTheTrainers(session, calendar);
+        ArgumentNullException.ThrowIfNull(requestedBy);
+        ArgumentNullException.ThrowIfNull(id);
+
+        return session.RequestReturn(id, requestedBy, now,
+            occurrence => CheckSelection(session, calendar, [occurrence], now, false, null));
+    }
+
+    /// <summary>
+    /// Applies the answer of the colleague who teaches the class. If they agree, the trainer's time is
+    /// reserved and theirs is freed in the same decision (SES-37).
+    /// </summary>
+    /// <param name="session">The session whose class was asked back.</param>
+    /// <param name="colleague">The calendar of the colleague who answers.</param>
+    /// <param name="trainer">The calendar of the session's trainer.</param>
+    /// <param name="requestId">The request answered.</param>
+    /// <param name="accept">Whether the colleague gives the class back.</param>
+    /// <param name="available">Whether the trainer is active and free of seats at that time.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success with the outcome on the request, or why there is nothing to answer.</returns>
+    public static Result AnswerReturn(TrainingSession session, TrainerCalendar colleague, TrainerCalendar trainer,
+        TrainerReplacementId requestId, bool accept, bool available, DateTimeOffset now)
+    {
+        EnsureTheCalendarIsTheTrainers(session, trainer);
+        ArgumentNullException.ThrowIfNull(colleague);
+        ArgumentNullException.ThrowIfNull(requestId);
+
+        return session.AnswerReturn(requestId, colleague.Id, accept, now, occurrence => available
+            ? CheckSelection(session, trainer, [occurrence], now, true, null).Bind(() => colleague.Release(occurrence.Id))
+            : Result.Failure(TrainingSessionErrorCodes.InvalidReplacement, "The trainer cannot teach this class."));
+    }
+
+    private static bool Holds(TrainerCalendar calendar, TrainingOccurrenceId id)
+        => calendar.Commitments.Any(item => item.TrainingOccurrenceId == id);
+
     private static Result CheckSelection(TrainingSession session, TrainerCalendar calendar,
         IReadOnlyCollection<TrainingOccurrence> selected, DateTimeOffset now, bool commit, OccurrenceSchedule? schedule)
     {

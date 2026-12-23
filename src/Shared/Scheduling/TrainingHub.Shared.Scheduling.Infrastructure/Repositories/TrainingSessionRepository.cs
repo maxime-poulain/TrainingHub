@@ -183,7 +183,8 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
         TrainerId trainer, DateTimeOffset now, CancellationToken cancellationToken = default)
         => await schedulingDbContext.TrainingSessions
             .Where(session => session.Status == TrainingSessionStatus.Published
-                && (session.Replacements.Any(item => item.CandidateId == trainer && item.Outcome == TrainerReplacement.Pending)
+                && (session.Replacements.Any(item => item.CandidateId == trainer
+                        && (item.Outcome == TrainerReplacement.Pending || item.Outcome == TrainerReplacement.ReturnRequested))
                     || session.Occurrences.Any(item => item.ReplacementTrainerId == trainer && item.Schedule.StartsAt > now)))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -193,7 +194,8 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
         DateTimeOffset now, int count, CancellationToken cancellationToken = default)
         => await schedulingDbContext.TrainingSessions
             .Where(session => session.Status == TrainingSessionStatus.Published
-                && (session.Replacements.Any(item => item.Outcome == TrainerReplacement.Pending && item.ExpiresAt <= now)
+                && (session.Replacements.Any(item => item.ExpiresAt <= now
+                        && (item.Outcome == TrainerReplacement.Pending || item.Outcome == TrainerReplacement.ReturnRequested))
                     || session.Occurrences.Any(item => item.NeedsReplacement && item.PostponedAt == null && item.Schedule.StartsAt <= now)))
             .OrderBy(session => session.Id).Take(count).ToListAsync(cancellationToken);
 

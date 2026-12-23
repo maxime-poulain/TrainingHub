@@ -778,10 +778,9 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
         Status = TrainingSessionStatus.Canceled;
         _waitingEntries.Clear();
         Cancellation = cancellation;
-        foreach (var proposal in _replacements.Where(item => item.Outcome == TrainerReplacement.Pending))
+        foreach (var proposal in _replacements.Where(item => item.IsUnanswered))
         {
-            proposal.Finish(ReplacementOutcome.Expired, cancellation.CanceledAt);
-            Announce(proposal);
+            End(proposal, proposal.AsksForAReturn ? ReplacementOutcome.ReturnWithdrawn : ReplacementOutcome.Expired, cancellation.CanceledAt);
         }
 
         AddDomainEvent(new TrainingSessionCanceledDomainEvent(

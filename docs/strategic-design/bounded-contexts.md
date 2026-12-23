@@ -161,7 +161,7 @@ holds a `Trainer` instance.
 | **Trainer** | Everything in this context, and only to their own data | Implemented — `ICurrentUserService.TrainerId` |
 | **Visitor** | Browse the public catalog, write to a trainer through it, register, then sign in | Implemented — the reading needs no account (ADR 0062, ADR 0070, ADR 0082) |
 | **Member** | Become a trainer, once, with a name and a contact address | Implemented — `POST /Auth/become-trainer`, which writes the catalog and nothing else (ADR 0126) |
-| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks and attendance times, review attendance challenges, absence justification requests and disputed teaching minutes, exclude a participant and correct an exclusion, arrange temporary teaching cover, read the practical needs shared for a session, hold one occurrence elsewhere or cancel it, read what participants think of each completed session, close rooms and open them again | Implemented — thirty-six endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
+| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks and attendance times, review attendance challenges, absence justification requests and disputed teaching minutes, exclude a participant and correct an exclusion, arrange temporary teaching cover, read the practical needs shared for a session, hold one occurrence elsewhere or cancel it, read what participants think of each completed session, close rooms and open them again | Implemented — thirty-seven endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
 
 The administrator's row has said three different things in three commits, and the sequence is the point. It
 began by saying the permission was absent — no role was ever granted, so the rules it named could
@@ -552,7 +552,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **OccurrenceVenue** | Where one occurrence is held when it is not in its session's place | A physical address and the capacity of its room ([ADR 0195](../adr/0195-hold-one-occurrence-elsewhere-when-its-room-is-lost.md)) |
 | **VenueChange** | One move of an occurrence to another place, as it is kept | From where, to where, why, by whom and at what instant |
 | **VenueChangeReason** | Why an occurrence is held elsewhere | Required; 1 to 500 characters, trimmed; confidential, never told to participants |
-| **ReplacementOutcome** | An update on temporary teaching cover | `Pending`, `Accepted`, `Declined`, `Expired` or `Unavailable` for an invitation. `Postponed` for a class without confirmed cover at its start (ADR 0183). |
+| **ReplacementOutcome** | An update on temporary teaching cover | `Pending`, `Accepted`, `Declined`, `Expired` or `Unavailable` for an invitation. `Postponed` for a class without confirmed cover at its start (ADR 0183). `TakenBack` when the trainer teaches after all, `Withdrawn` when that leaves a colleague no longer needed, and `ReturnRequested`, `ReturnAccepted`, `ReturnDeclined`, `ReturnExpired`, `ReturnUnavailable` or `ReturnWithdrawn` for a class asked back (ADR 0212). |
 | **RescheduleReason** | Why an occurrence is moved | `Planned` or `Unforeseen`; a planned move needs 48 hours of notice, an unforeseen one waives it |
 | **RescheduleNote** | What the person who moved an occurrence wrote about it | Optional; at most 500 characters |
 | **SessionCancellation** | Why and when a session was canceled, and by whom when a person did it | Recorded by every cancellation, the trainer's and the system's alike |
@@ -716,9 +716,11 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   ([LIF-05 and LIF-07](../functional/scheduling-rules.md#3-lifecycle-of-a-training-session),
   [ENR-07 and ENR-23](../functional/scheduling-rules.md#8-enrollment-and-withdrawal)).
 - A colleague asked to teach an occurrence holds the session as published while they may
-  answer and once they accept. After they decline, answer too late or are no longer available,
-  the trainer who returns the session to draft or gives the occurrence another time is to teach
-  it again (SES-35).
+  answer and once they accept, until the occurrence returns to its trainer. After they decline,
+  answer too late or are no longer available, the trainer who returns the session to draft or
+  gives the occurrence another time is to teach it again (SES-35).
+- The trainer takes back their own absence until the occurrence starts (SES-36). Once a colleague
+  accepted, it returns only if that colleague agrees before the start (SES-37).
 - When a training leaves the catalog, published sessions with occupied seats continue for the
   remaining participants and accept nobody new. Empty published sessions are canceled unless
   already over. Account erasure or suspension cancels every published session the trainer has
@@ -873,6 +875,9 @@ Every one of them exists twice, once per application style.
 | Set a session's price | Trainer | `TrainingSession`, on the version the caller read |
 | Publish a session | Trainer | `TrainingSession` checks the catalog offer through `ITrainingOffer`. Scheduling also checks the physical room for each dated occurrence (SES-28). |
 | Unpublish a session | Trainer | `TrainingSession` before the first enrollment and first start (LIF-05), unless a replacement still holds it (SES-35). The calendar keeps its hours |
+| Take back a reported absence | Trainer or administrator | `TrainingSession` and the trainer's calendar, before the occurrence starts and while no colleague accepted (SES-36) |
+| Ask for a class back | Trainer | `TrainingSession`, for an occurrence a colleague teaches and at a time the trainer is free (SES-37) |
+| Give a class back or keep it | The colleague who teaches it | `TrainingSession` and both calendars, before the occurrence starts (SES-37) |
 | Discard a session | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`. The same commit removes a draft without enrollment history (LIF-07) |
 | Cancel a session | Trainer | `TrainingSession`, `TrainerCalendar` and its `Enrollment`s, in one transaction; announced to the participants |
 | Read one own session | Trainer | `TrainingSession` |
@@ -1036,7 +1041,7 @@ The remaining gaps are listed here. The
   and is an impact assessment required ([OPEN-50](../functional/scheduling-rules.md#open-questions))?
 - **Payments.** Scheduling calculates entitlements. Transferring funds remains open.
   A canceled enrollment keeps its agreed price and its seat history.
-- **Replacement assignment.** The session retains its principal. A confirmed replacement may act during the assignment. A colleague accepts specific future occurrences and takes their attendance and evaluations. An absence can be flagged before a colleague is known. The responsible trainer or administration can also confirm a postponement immediately, independently of any invitation (ADR 0183).
+- **Replacement assignment.** The session retains its principal. A confirmed replacement may act during the assignment. A colleague accepts specific future occurrences and takes their attendance and evaluations. An absence can be flagged before a colleague is known. The responsible trainer or administration can also confirm a postponement immediately, independently of any invitation (ADR 0183). The class returns to its trainer without one while nobody agreed to cover it, and with the colleague's consent afterwards (ADR 0212).
 - **Participant logistics (#258).** The replacement workflow (#256) must trigger the alert
   immediately when postponement is certain or at the scheduled start if nobody has accepted
   by then (NOT-27). An attendance outcome comes too late. SES-17 still freezes the session’s own place after the first enrollment. One occurrence can be held elsewhere (SES-29, NOT-30).

@@ -60,6 +60,20 @@
                                 {
                                     <MudText>@L["WaitingForAnswer"]</MudText>
                                 }
+                                @if (slot.CanTakeBack)
+                                {
+                                    <MudButton Class="th-take-back" Disabled="@(_busy || _suspended)" Color="Color.Primary"
+                                               OnClick="@(() => TakeBackAbsenceAsync(session.TrainingSessionId, slot))">
+                                        @L["TakeBackAbsence"]
+                                    </MudButton>
+                                }
+                                @if (slot.CanRequestReturn)
+                                {
+                                    <MudButton Class="th-request-return" Disabled="@(_busy || _suspended)"
+                                               OnClick="@(() => RequestReturnAsync(session.TrainingSessionId, slot))">
+                                        @L["RequestReturn"]
+                                    </MudButton>
+                                }
                                 @if (slot.CanPostpone)
                                 {
                                     <MudButton Class="th-postpone" Disabled="@(_busy || _suspended)" Color="Color.Warning"
@@ -138,8 +152,9 @@
                         @foreach (var group in session.Slots.Where(item => item.InvitationId.HasValue).GroupBy(item => item.InvitationId!.Value))
                         {
                             var deadline = group.First().ExpiresAt!.Value;
+                            var askedBack = group.First().AskedBack;
                             <MudPaper Outlined="true" Class="pa-3" @key="group.Key">
-                                <MudText>@L["ReplacementDeadline", SessionTimes.Day(deadline), SessionTimes.Time(deadline)]</MudText>
+                                <MudText>@L[askedBack ? "ReturnQuestion" : "ReplacementDeadline", SessionTimes.Day(deadline), SessionTimes.Time(deadline)]</MudText>
                                 @foreach (var slot in group)
                                 {
                                     <DayTicket StartsAt="@(slot.ProposedStart ?? slot.StartsAt)" EndsAt="@(slot.ProposedEnd ?? slot.EndsAt)" />
@@ -152,9 +167,9 @@
                                     }
                                 }
                                 <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(_busy || _suspended)"
-                                           Class="th-replacement-accept" OnClick="@(() => ReplyAsync(session.TrainingSessionId, group.Key, true))">@L["AcceptInvitation"]</MudButton>
+                                           Class="th-replacement-accept" OnClick="@(() => ReplyAsync(session.TrainingSessionId, group.Key, true))">@L[askedBack ? "GiveClassBack" : "AcceptInvitation"]</MudButton>
                                 <MudButton Disabled="@(_busy || _suspended)" Class="th-replacement-decline" OnClick="@(() => ReplyAsync(session.TrainingSessionId, group.Key, false))">
-                                    @L["DeclineInvitation"]
+                                    @L[askedBack ? "KeepClass" : "DeclineInvitation"]
                                 </MudButton>
                             </MudPaper>
                         }
@@ -321,6 +336,25 @@
         session.TrainingSessionId == _sessionId && _selected.Count > 0 && !_selected.Contains(slot.OccurrenceId)
         && (slot.Postponed || _newDateRequired);
 
+    private Task TakeBackAbsenceAsync(Guid sessionId, ReplacementSlotHttpResponse slot)
+    {
+        var request = OwnClass(sessionId, slot);
+        return SaveAsync(() => Administration
+            ? Admin.TakeBackAbsenceForAdministrationAsync(request)
+            : Trainer.TakeBackAbsenceAsync(request), explained: true);
+    }
+
+    // The colleague keeps the class until they agree, so the trainer is told the question left, not that the class is theirs.
+    private Task RequestReturnAsync(Guid sessionId, ReplacementSlotHttpResponse slot) =>
+        SaveAsync(() => Trainer.RequestClassReturnAsync(OwnClass(sessionId, slot)), saved: L["ReturnRequested"], explained: true);
+
+    private static OwnClassHttpRequest OwnClass(Guid sessionId, ReplacementSlotHttpResponse slot) => new()
+    {
+        TrainingSessionId = sessionId,
+        OccurrenceId = slot.OccurrenceId,
+        ExpectedStart = slot.StartsAt
+    };
+
     private async Task ConfirmPostponementAsync(Guid sessionId, ReplacementSlotHttpResponse slot)
     {
         var confirmed = await DialogService.ShowMessageBoxAsync(
@@ -444,7 +478,7 @@
         }
         catch (ApiException<ProblemDetails> exception) when (explained && exception.StatusCode == 400)
         {
-            // Such as the last class of a session, which is canceled whole instead.
+            // Such as the last class of a session, which is canceled whole instead, or a class the trainer has no time for.
             foreach (var message in ProblemDetailsMessages.Read(exception.Result, L["ReplacementFailed"]))
             {
                 Snackbar.Add(message, Severity.Error);

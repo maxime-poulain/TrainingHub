@@ -394,6 +394,7 @@
     <value>La durée d’enseignement a changé. Vérifiez-la avant de réessayer.</value>
   </data>
   <data name="TrainingSession.InvalidReplacement" xml:space="preserve"><value>Choisissez un collègue habilité et des occurrences futures. Une seule occurrence peut changer de date à la fois.</value></data>
+  <data name="TrainingSession.TrainerSettled" xml:space="preserve"><value>Ce cours a commencé. Son formateur ne peut plus changer.</value></data>
   <data name="Enrollment.InvalidTransfer" xml:space="preserve">
     <value>Choisissez une autre session de la même formation au tarif convenu, avant le début des deux sessions.</value>
   </data>

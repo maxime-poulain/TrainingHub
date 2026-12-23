@@ -43,6 +43,14 @@ public sealed class EnrollmentNoticeConsumerTests
     [InlineData("Expired")]
     [InlineData("Unavailable")]
     [InlineData("Postponed")]
+    [InlineData("Withdrawn")]
+    [InlineData("TakenBack")]
+    [InlineData("ReturnRequested")]
+    [InlineData("ReturnAccepted")]
+    [InlineData("ReturnDeclined")]
+    [InlineData("ReturnExpired")]
+    [InlineData("ReturnUnavailable")]
+    [InlineData("ReturnWithdrawn")]
     public async Task Replacement_NeverSendsPrivateArrangementsToParticipants(string outcome)
     {
         var sessionId = Guid.CreateVersion7();
@@ -55,6 +63,54 @@ public sealed class EnrollmentNoticeConsumerTests
 
         _sent.Should().BeEmpty();
         _participants.Verify(query => query.GetByTrainingSessionIdAsync(sessionId, It.IsAny<CancellationToken>()), Times.Never());
+    }
+
+    /// <summary>
+    /// NOT-52. Whoever must answer is asked, whoever no longer has to is told, and the end of a request for a
+    /// class back reaches the trainer who asked. A class given back is confirmed to both.
+    /// </summary>
+    [Theory]
+    [InlineData("Withdrawn", "colleague")]
+    [InlineData("TakenBack", "trainer")]
+    [InlineData("ReturnRequested", "colleague")]
+    [InlineData("ReturnAccepted", "trainer", "colleague")]
+    [InlineData("ReturnDeclined", "trainer")]
+    [InlineData("ReturnExpired", "trainer")]
+    [InlineData("ReturnUnavailable", "trainer")]
+    [InlineData("ReturnWithdrawn", "colleague")]
+    public async Task AClassReturned_IsToldToWhomItConcerns(string outcome, params string[] recipients)
+    {
+        var colleague = Guid.CreateVersion7();
+        TrainerHasAnAccount();
+        _trainer.Setup(query => query.GetByTrainerIdAsync(colleague, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TrainerAccountDto("colleague@account.example.org", "Grace", "Hopper", "ru"));
+        _participants.Setup(query => query.GetByParticipantIdAsync(ParticipantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ParticipantAccountDto("TRAINER@account.example.org", "Alan", "Turing", "fr"));
+        _composer.Setup(composer => composer.TrainerReplacement("fr", "Alan Turing", "Advanced C#", outcome, StartsAt))
+            .Returns(new Notification("trainer", "body"));
+        _composer.Setup(composer => composer.TrainerReplacement("ru", "Grace Hopper", "Advanced C#", outcome, StartsAt))
+            .Returns(new Notification("colleague", "body"));
+
+        await new NotifyPeopleWhenTrainerReplacementChangedIntegrationEventHandler(
+                _participants.Object, _trainer.Object, _titles.Object, _composer.Object, _emailSender.Object)
+            .HandleAsync(new TrainerReplacementChangedIntegrationEvent(Guid.CreateVersion7(), TrainingId, Guid.CreateVersion7(),
+                colleague, TrainerId, outcome == "TakenBack" ? null : ParticipantId, outcome, StartsAt), CancellationToken.None);
+
+        _sent.Select(message => message.Subject).Should().Equal(recipients);
+    }
+
+    /// <summary>NOT-52. A trainer who takes an absence back while its invitation is left to them reads that they teach, and nothing else.</summary>
+    [Fact]
+    public async Task AnInvitationLeftToTheTrainer_EndsWithoutAnEmail()
+    {
+        TrainerHasAnAccount();
+
+        await new NotifyPeopleWhenTrainerReplacementChangedIntegrationEventHandler(
+                _participants.Object, _trainer.Object, _titles.Object, _composer.Object, _emailSender.Object)
+            .HandleAsync(new TrainerReplacementChangedIntegrationEvent(Guid.CreateVersion7(), TrainingId, Guid.CreateVersion7(),
+                TrainerId, TrainerId, ParticipantId, "Withdrawn", StartsAt), CancellationToken.None);
+
+        _sent.Should().BeEmpty();
     }
 
     /// <summary>Records every message sent, and answers the title every test reads.</summary>

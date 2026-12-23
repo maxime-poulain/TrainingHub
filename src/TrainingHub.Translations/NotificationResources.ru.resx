@@ -597,6 +597,14 @@
   <data name="ReplacementDeclined" xml:space="preserve"><value>Замена отклонена</value></data>
   <data name="ReplacementExpired" xml:space="preserve"><value>Срок предложения о замене истёк</value></data>
   <data name="ReplacementUnavailable" xml:space="preserve"><value>Замена невозможна</value></data>
+  <data name="ReplacementWithdrawn" xml:space="preserve"><value>Замена больше не нужна. Отвечать не требуется.</value></data>
+  <data name="ReplacementTakenBack" xml:space="preserve"><value>Отсутствие отозвано. Это занятие проводите вы.</value></data>
+  <data name="ReplacementReturnRequested" xml:space="preserve"><value>Можете вернуть это занятие его преподавателю? Без ответа оно остаётся за вами.</value></data>
+  <data name="ReplacementReturnAccepted" xml:space="preserve"><value>Занятие возвращается к своему преподавателю</value></data>
+  <data name="ReplacementReturnDeclined" xml:space="preserve"><value>Занятие остаётся за вашим коллегой</value></data>
+  <data name="ReplacementReturnExpired" xml:space="preserve"><value>До начала ответа не было. Занятие проводит ваш коллега.</value></data>
+  <data name="ReplacementReturnUnavailable" xml:space="preserve"><value>Вы больше не можете провести это занятие. Оно остаётся за вашим коллегой.</value></data>
+  <data name="ReplacementReturnWithdrawn" xml:space="preserve"><value>Отвечать на запрос о возврате занятия больше не нужно</value></data>
   <data name="OccurrenceRescheduledTravel" xml:space="preserve">
     <value>Проверьте время на дорогу между занятиями. Доступное / рекомендуемое время в минутах, время Брюсселя — {0}. Оба занятия остаются в вашем расписании.</value>
   </data>

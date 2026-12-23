@@ -1,6 +1,6 @@
 # 0183 — Confirm temporary teaching per occurrence
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0212](0212-return-a-colleagues-class-only-with-their-consent.md): a class a colleague agreed to teach goes back to its trainer only with that colleague's consent, and nobody is invited to their own class
 - **Date:** 2026-12-20
 - **Amends:** [0117](0117-change-a-session-and-its-trainers-calendar-through-one-domain-service.md), [0118](0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md), [0122](0122-decide-whose-session-it-is-in-the-use-case-and-answer-somebody-elses-as-not-found.md), [0145](0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md), [0167](0167-evaluate-each-attendee-per-occurrence.md)
 

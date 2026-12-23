@@ -22,6 +22,12 @@ public interface ITrainerReplacementApplicationService
     /// <summary>Invite a colleague.</summary>
     Task<Result> ProposeAsync(ReplacementProposalRequest request, bool administration, CancellationToken cancellationToken);
 
+    /// <summary>The trainer teaches a class they had reported they would miss.</summary>
+    Task<Result> TakeBackAbsenceAsync(OwnClassRequest request, bool administration, CancellationToken cancellationToken);
+
+    /// <summary>The trainer asks the colleague who agreed to teach a class to give it back.</summary>
+    Task<Result> RequestReturnAsync(OwnClassRequest request, CancellationToken cancellationToken);
+
     /// <summary>Confirm that a scheduled class cannot take place, before its new date is known.</summary>
     Task<Result> PostponeAsync(PostponeOccurrenceRequest request, bool administration, CancellationToken cancellationToken);
 

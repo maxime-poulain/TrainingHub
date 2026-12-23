@@ -45,6 +45,14 @@ public sealed class TrainerReplacementApplicationService(
         => change.ProposeAsync(request, administration, cancellationToken);
 
     /// <inheritdoc />
+    public Task<Result> TakeBackAbsenceAsync(OwnClassRequest request, bool administration, CancellationToken cancellationToken)
+        => change.TakeBackAbsenceAsync(request, administration, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> RequestReturnAsync(OwnClassRequest request, CancellationToken cancellationToken)
+        => change.RequestReturnAsync(request, cancellationToken);
+
+    /// <inheritdoc />
     public Task<Result> PostponeAsync(PostponeOccurrenceRequest request, bool administration, CancellationToken cancellationToken)
         => change.PostponeAsync(request, administration, cancellationToken);
 

@@ -597,6 +597,14 @@
   <data name="ReplacementDeclined" xml:space="preserve"><value>Replacement declined</value></data>
   <data name="ReplacementExpired" xml:space="preserve"><value>Replacement invitation expired</value></data>
   <data name="ReplacementUnavailable" xml:space="preserve"><value>Replacement unavailable</value></data>
+  <data name="ReplacementWithdrawn" xml:space="preserve"><value>The replacement is no longer needed. You do not have to reply.</value></data>
+  <data name="ReplacementTakenBack" xml:space="preserve"><value>The absence was taken back. You teach this class.</value></data>
+  <data name="ReplacementReturnRequested" xml:space="preserve"><value>Can you give this class back to its trainer? Without a reply, you keep it.</value></data>
+  <data name="ReplacementReturnAccepted" xml:space="preserve"><value>The class returns to its trainer</value></data>
+  <data name="ReplacementReturnDeclined" xml:space="preserve"><value>Your colleague keeps the class</value></data>
+  <data name="ReplacementReturnExpired" xml:space="preserve"><value>No reply before the start. Your colleague teaches the class.</value></data>
+  <data name="ReplacementReturnUnavailable" xml:space="preserve"><value>You can no longer teach this class. Your colleague keeps it.</value></data>
+  <data name="ReplacementReturnWithdrawn" xml:space="preserve"><value>You no longer need to reply to the request to give this class back</value></data>
   <data name="OccurrenceRescheduledTravel" xml:space="preserve">
     <value>Check your travel time between classes. Available time / recommended time in minutes, Brussels time — {0}. Both commitments remain in place.</value>
   </data>

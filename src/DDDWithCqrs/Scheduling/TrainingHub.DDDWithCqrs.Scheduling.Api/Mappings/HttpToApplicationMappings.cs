@@ -35,6 +35,8 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacement
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.ChangeVenue;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Postpone;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.RequestReturn;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.TakeBack;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Answer;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Get;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.AddOccurrences;
@@ -871,6 +873,21 @@ public static class HttpToApplicationMappings
         ArgumentNullException.ThrowIfNull(request);
         return new PostponeOccurrenceCommand(
             new PostponeOccurrenceRequest(request.TrainingSessionId, request.OccurrenceId, request.ExpectedStart), administration);
+    }
+
+    /// <summary>Only the policy-protected center endpoint can take an absence back for its trainer.</summary>
+    public static TakeBackAbsenceCommand ToTakeBackCommand(this OwnClassHttpRequest request, bool administration)
+        => new(request.ToApplicationRequest(), administration);
+
+    /// <summary>The session's trainer asks for themselves.</summary>
+    public static RequestClassReturnCommand ToReturnCommand(this OwnClassHttpRequest request)
+        => new(request.ToApplicationRequest());
+
+    /// <summary>Name the class and the time the organizer was shown.</summary>
+    public static OwnClassRequest ToApplicationRequest(this OwnClassHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new OwnClassRequest(request.TrainingSessionId, request.OccurrenceId, request.ExpectedStart);
     }
 
     /// <summary>Read the selected sessions and optional alternative date.</summary>
