@@ -1723,6 +1723,36 @@ public sealed class EnrollmentsTests : ComponentTest
         _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>()), Times.Never);
     }
 
+    /// <summary>ATT-29. Reporting an absence keeps the right to make the class up, and withdrawing the report gives it up.</summary>
+    [Theory]
+    [InlineData("en", false, "lets you ask to make it up later")]
+    [InlineData("en", true, "Without a report, you cannot ask to make up this class.")]
+    [InlineData("fr", false, "vous permet aussi de demander à le rattraper")]
+    [InlineData("fr", true, "Sans déclaration, vous ne pourrez pas demander à rattraper ce cours.")]
+    [InlineData("ru", false, "вы сможете потом попросить об отработке")]
+    [InlineData("ru", true, "Без этого сообщения вы не сможете попросить об отработке занятия.")]
+    public async Task TheAbsenceDialogs_SayWhatTheyChangeForAMakeUp(string culture, bool reported, string consequence)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var day = ADay(DateTimeOffset.UtcNow.AddDays(1), "Onsite");
+            day.AbsenceStatus = reported ? "Reported" : null;
+            Listing(AnEnrollmentOver(day));
+            var dialogs = Render<MudDialogProvider>();
+            var page = Render<Enrollments>();
+
+            await page.InvokeAsync(() => page.Find(".th-absence-change").Click());
+
+            dialogs.WaitForAssertion(() => dialogs.Find(".mud-dialog").TextContent.Should().Contain(consequence));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     /// <summary>After a deadline refusal the refreshed page no longer offers the stale action.</summary>
     [Theory]
     [InlineData(true)]

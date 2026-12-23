@@ -25,6 +25,7 @@
         {
             <MudText Typo="Typo.body2" Class="mb-2 th-make-up-aside">@L["AbsenceStays"]</MudText>
         }
+        <MudText Typo="Typo.body2" Class="mb-2 th-make-up-reported-only th-make-up-aside">@L["OnlyReported"]</MudText>
         @foreach (var day in _days)
         {
             <section @key="day.Id" class="th-missed-class" aria-label="@NameOf(day)">

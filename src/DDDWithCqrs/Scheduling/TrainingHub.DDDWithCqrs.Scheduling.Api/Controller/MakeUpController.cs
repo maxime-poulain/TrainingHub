@@ -22,9 +22,9 @@ public sealed class MakeUpController(ICommandDispatcher commands, IQueryDispatch
     /// <summary>Asks the trainer for a class that makes up for one the caller missed.</summary>
     /// <returns>
     /// 201 with the identifier of the make-up and the address of the enrollment that shows it, 400 when the
-    /// class holds no absence, is over ninety days old or the class wished for cannot replace it, 404 for
-    /// another member's enrollment or an unknown class, 409 when the absence is made up or already has an open
-    /// request, or the enrollment ended.
+    /// class holds no absence or one nobody reported beforehand, is over ninety days old or the class wished
+    /// for cannot replace it, 404 for another member's enrollment or an unknown class, 409 when the absence is
+    /// made up or already has an open request, or the enrollment ended.
     /// </returns>
     [HttpPost]
     [ProducesResponseType(typeof(Guid), StatusCodes.Status201Created)]

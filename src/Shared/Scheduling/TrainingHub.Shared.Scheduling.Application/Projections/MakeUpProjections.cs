@@ -106,8 +106,9 @@ public static class MakeUpProjections
     }
 
     /// <summary>
-    /// Adds what an enrollment did about its absences: each make-up, the absences it may still ask to make
-    /// up, and how many it caught up on. The absences themselves stay counted.
+    /// Adds what an enrollment did about its absences: each make-up, the absences reported in
+    /// time that it may still ask to make up (ADR 0207), and how many it caught up on. The absences
+    /// themselves stay counted.
     /// </summary>
     /// <param name="enrollment">The enrollment, whose participation is already counted.</param>
     /// <param name="makeUps">Its make-ups.</param>
@@ -128,6 +129,7 @@ public static class MakeUpProjections
             : [.. sheets
                 .Where(sheet => sheet is { Outcome.SaysTheOccurrenceWasGiven: true } && now < sheet.Schedule.StartsAt + MakeUp.Window
                     && !closed.Contains(sheet.TrainingOccurrenceId.Value)
+                    && enrollment.AbsenceStatuses.ContainsKey(sheet.TrainingOccurrenceId.Value)
                     && sheet.Entries.Any(entry => entry.EnrollmentId.Value == enrollment.Id && !entry.IsGuest && entry.Mark == AttendanceMark.Absent))
                 .OrderBy(sheet => sheet.Schedule.StartsAt)
                 .Select(sheet => new MakeUpOpportunityDto(

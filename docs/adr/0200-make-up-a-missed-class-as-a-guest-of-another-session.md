@@ -1,6 +1,6 @@
 # 0200 — Make up a missed class as a guest of another session
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0207](0207-make-up-a-class-only-when-the-absence-was-reported.md): only an absence the participant reported before the class can be made up
 - **Amends:** [0127](0127-enroll-a-member-through-an-aggregate-of-its-own.md), [0138](0138-give-each-participant-the-way-in-from-their-own-seat.md), [0140](0140-remind-each-participant-a-day-before-each-occurrence-from-a-ledger.md), [0141](0141-give-only-the-room-a-capacity.md), [0142](0142-let-a-participant-change-seat-for-one-occurrence.md), [0145](0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)
 - **Date:** 2026-12-22
 

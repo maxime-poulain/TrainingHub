@@ -197,6 +197,7 @@ public sealed class MakeUpPersistenceTests(SchedulingDatabase database) : IClass
         planned.Session.PublishOnOffer(planned.Calendar, Moments.Now).ShouldBeSuccess();
         var enrollment = Enroll(planned.Session, DeliveryChoice.Onsite);
         var day = planned.Session.Occurrences.Single();
+        enrollment.ChangeAbsence(planned.Session, day.Id, enrollment.Participant, false, Moments.Now).ShouldBeSuccess();
         var sheet = AttendanceSheet.Open(planned.Session, day.Id, [enrollment], day.Schedule.StartsAt).ShouldBeSuccess();
         sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, UserId.Generate(), day.Schedule.StartsAt).ShouldBeSuccess();
         sheet.Close(day.Schedule.EndsAt).ShouldBeSuccess();

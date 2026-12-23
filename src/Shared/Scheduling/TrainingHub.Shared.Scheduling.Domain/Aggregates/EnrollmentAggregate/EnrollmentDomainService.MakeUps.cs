@@ -9,13 +9,13 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 
-// One missed class caught up on in another session (ADR 0200). The place lives in the host session's
-// count for that occurrence, so it moves here, like every other seat.
+// One missed class caught up on in another session (ADR 0200), once its absence was reported (ADR 0207).
+// The place lives in the host session's count for that occurrence, so it moves here, like every other seat.
 public static partial class EnrollmentDomainService
 {
     private const string TooLate = "A make-up class starts within ninety days of the missed class.";
 
-    /// <summary>Asks to make up one class the participant was marked absent from.</summary>
+    /// <summary>Asks to make up one class the participant reported they would miss, and was marked absent from.</summary>
     /// <param name="id">The identifier of the new make-up.</param>
     /// <param name="session">The session the class was missed in.</param>
     /// <param name="enrollment">The participant's enrollment in it.</param>
@@ -27,8 +27,9 @@ public static partial class EnrollmentDomainService
     /// <param name="now">The present instant.</param>
     /// <param name="cancellationToken">A token to cancel the question.</param>
     /// <returns>
-    /// The request, or a refusal: the enrollment ended, the class was not given or holds no absence, ninety
-    /// days have passed, the absence is made up or has an open request, or the class wished for cannot host.
+    /// The request, or a refusal: the enrollment ended, the class was not given or holds no absence, nobody
+    /// reported that absence before the class, ninety days have passed, the absence is made up or has an open
+    /// request, or the class wished for cannot host.
     /// </returns>
     /// <exception cref="ArgumentException">The enrollment is for another session: a defect of the caller.</exception>
     public static async Task<Result<MakeUp>> RequestMakeUpAsync(
@@ -55,6 +56,7 @@ public static partial class EnrollmentDomainService
         }
 
         var absenceResult = EnsureItIsAnAbsence(enrollment, missed)
+            .Bind(() => EnsureItWasReported(enrollment, missed!))
             .Bind(() => now < missed!.Schedule.StartsAt + MakeUp.Window ? Result.Success() : Result.Failure(MakeUpErrorCodes.TooLate, TooLate))
             .Bind(() => EnsureItIsNotMadeUp(earlier, hostSheets))
             .Bind(() => earlier.All(makeUp => HasRunItsCourse(makeUp, hostSheets, now))
@@ -332,6 +334,13 @@ public static partial class EnrollmentDomainService
                 ? Result.Success()
                 : Result.Failure(MakeUpErrorCodes.NotAnAbsence,
                     "Only a class that was given, and where you are marked absent, can be made up."));
+
+    // A report is only taken before the class begins (ATT-29), so one that stands was made in time.
+    private static Result EnsureItWasReported(Enrollment enrollment, AttendanceSheet missed)
+        => enrollment.HasReportedAbsenceFrom(missed.TrainingOccurrenceId)
+            ? Result.Success()
+            : Result.Failure(MakeUpErrorCodes.AbsenceNotReported,
+                "Only an absence you reported before the class began can be made up.");
 
     private static Result EnsureItMayStillBeMadeUp(Enrollment enrollment)
         => enrollment.Status == EnrollmentStatus.Confirmed ? Result.Success() : Enrollment.NotActive();

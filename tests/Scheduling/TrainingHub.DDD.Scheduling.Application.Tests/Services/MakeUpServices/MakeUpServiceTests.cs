@@ -159,6 +159,21 @@ public sealed class MakeUpServiceTests : IAsyncLifetime
         (await InboxAsync()).Items.Should().BeEmpty();
     }
 
+    /// <summary>ENR-74. An absence nobody reported before the class is not offered to be made up, and asking anyway saves nothing.</summary>
+    [Fact]
+    public async Task AnAbsenceNobodyReported_IsNeitherOfferedNorMadeUp()
+    {
+        var scene = await _fixture.MissedClassAsync(reported: false);
+
+        (await ReadAsync(scene)).MakeUpOpportunities.Should().BeEmpty();
+        (await RequestAsync(scene, saveFails: new InvalidOperationException("A refusal must not save.")))
+            .ShouldContainError(MakeUpErrorCodes.AbsenceNotReported);
+
+        var enrollment = await ReadAsync(scene);
+        enrollment.MakeUps.Should().BeEmpty();
+        enrollment.Participation.Should().BeEquivalentTo(new { Absent = 1, MadeUp = 0 });
+    }
+
     /// <summary>Every refusal, foreign caller and lost race leaves the make-up and the host session as they were.</summary>
     [Fact]
     public async Task ARefusal_NeverReachesTheSave()

@@ -72,6 +72,9 @@
   <data name="MakeUp.NotAnAbsence" xml:space="preserve">
     <value>Отработать можно только проведённое занятие, на котором отмечено ваше отсутствие.</value>
   </data>
+  <data name="MakeUp.AbsenceNotReported" xml:space="preserve">
+    <value>Отработать можно только занятие, об отсутствии на котором вы сообщили до его начала.</value>
+  </data>
   <data name="MakeUp.TooLate" xml:space="preserve">
     <value>Занятие для отработки начинается не позднее чем через девяносто дней после пропущенного.</value>
   </data>

@@ -571,6 +571,12 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
     internal static Result NotActive()
         => Result.Failure(EnrollmentErrorCodes.NotActive, "This enrollment no longer holds a seat.");
 
+    /// <summary>Whether the participant reported, before one class began, that they would miss it (ATT-29).</summary>
+    /// <param name="occurrenceId">The class.</param>
+    /// <returns>Whether their report still stands. What administration decided about it plays no part.</returns>
+    internal bool HasReportedAbsenceFrom(TrainingOccurrenceId occurrenceId)
+        => _absenceReports.Exists(report => report.TrainingOccurrenceId == occurrenceId);
+
     /// <summary>Report an absence, or retract it by supplying no request, before the first actual start.</summary>
     public Result ChangeAbsence(TrainingSession session, TrainingOccurrenceId occurrenceId, UserId participant,
         bool? requestJustification, DateTimeOffset now)

@@ -902,7 +902,7 @@ Every one of them exists twice, once per application style.
 | Read the accommodation requests of a session | Responsible trainer, replacement or administrator | `Enrollment`, for the classes the caller must act on, without those missed on break. A replacement reads those they teach alone, and nobody reads a guest's from the host session (ENR-87). |
 | Reconfirm attendance | Participant | `EnrollmentDomainService` checks the current first class revision and the response window. The enrollment keeps the reply (ENR-59). |
 | Leave a session in progress | Participant | `EnrollmentDomainService` ends the enrollment and releases only remaining places. Started classes keep their attendance and evaluations (ENR-58). |
-| Ask to make up a missed class, or take it back | Participant | `MakeUp`, through `EnrollmentDomainService`, against the sheet of the missed class (ENR-74, ENR-82) |
+| Ask to make up a missed class, or take it back | Participant | `MakeUp`, through `EnrollmentDomainService`, against the sheet of the missed class and the absence report made before it (ENR-74, ENR-82) |
 | Propose a class, or refuse | Trainer | `MakeUp`, through `EnrollmentDomainService`. Only the host session's own trainer proposes (ENR-76) |
 | Confirm the class | Participant | The host `TrainingSession` and `MakeUp`, through `EnrollmentDomainService`, in one transaction. The session's version settles the last place (ENR-79) |
 | Read the requests that await an answer | Trainer | `MakeUp`, for the trainings of their published sessions, each participant named by their account |

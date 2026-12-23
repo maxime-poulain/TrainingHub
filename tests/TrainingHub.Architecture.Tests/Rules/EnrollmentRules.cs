@@ -6,7 +6,10 @@ using TrainingHub.Shared;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Queries;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
@@ -14,6 +17,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
@@ -21,7 +25,8 @@ namespace TrainingHub.Architecture.Tests.Rules;
 
 /// <summary>
 /// What keeps a session's seats and its enrollments telling the same story, and who hears of them
-/// (ADR 0127, ADR 0135, ADR 0136, ADR 0141, ADR 0142, ADR 0143, ADR 0200).
+/// (ADR 0127, ADR 0135, ADR 0136, ADR 0141, ADR 0142, ADR 0143, ADR 0200,
+/// ADR 0207).
 /// </summary>
 /// <remarks>
 /// Two aggregates hold one fact between them: the session counts the seats taken, each enrollment
@@ -146,6 +151,40 @@ public sealed class EnrollmentRules
         properties.Where(property => property.PropertyType == typeof(UserId))
             .Select(property => $"{nameof(MakeUp)}.{property.Name} names an account; ask the enrollment who its participant is (ADR 0200)")
             .ShouldHold();
+    }
+
+    /// <summary>
+    /// Only a reported absence, is made up.
+    /// </summary>
+    /// <remarks>
+    /// Asked of the compiled domain with one absence, without its report and then with it. A request
+    /// that forgot the report would let whoever stayed away without a word choose another date.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0207",
+        "a participant may ask to make up a class only when they reported, before it began, that they would miss it, whatever administration decided about that report")]
+    public async Task OnlyAReportedAbsence_IsMadeUp()
+    {
+        (await RequestMakeUpAsync(reported: false)).ShouldContainError(MakeUpErrorCodes.AbsenceNotReported);
+        (await RequestMakeUpAsync(reported: true)).ShouldBeSuccess();
+    }
+
+    private static Task<Result<MakeUp>> RequestMakeUpAsync(bool reported)
+    {
+        var (session, _) = Sessions.PublishedWeekly();
+        var enrollment = PublishedSessions.Enroll(session, UserId.Generate());
+        var missed = session.Occurrences.MinBy(day => day.Schedule.StartsAt)!;
+        if (reported)
+        {
+            enrollment.ChangeAbsence(session, missed.Id, enrollment.Participant, false, Moments.Now).ShouldBeSuccess();
+        }
+
+        var sheet = AttendanceSheet.Open(session, missed.Id, [enrollment], missed.Schedule.StartsAt).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, UserId.Generate(), missed.Schedule.StartsAt).ShouldBeSuccess();
+        sheet.Close(missed.Schedule.EndsAt).ShouldBeSuccess();
+
+        return EnrollmentDomainService.RequestMakeUpAsync(MakeUpId.Generate(), session, enrollment, sheet, [], [], null,
+            new EnrollmentQuestions(), missed.Schedule.EndsAt);
     }
 
     // Who calls one of the named behaviors without being the enrollments' domain service, read off

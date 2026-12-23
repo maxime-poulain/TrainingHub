@@ -72,6 +72,9 @@
   <data name="MakeUp.NotAnAbsence" xml:space="preserve">
     <value>Seule une séance donnée, où votre absence est notée, peut être rattrapée.</value>
   </data>
+  <data name="MakeUp.AbsenceNotReported" xml:space="preserve">
+    <value>Seule une absence signalée avant le début de la séance peut être rattrapée.</value>
+  </data>
   <data name="MakeUp.TooLate" xml:space="preserve">
     <value>Une séance de rattrapage commence dans les 90 jours qui suivent la séance manquée.</value>
   </data>

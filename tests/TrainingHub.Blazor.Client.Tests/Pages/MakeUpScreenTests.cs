@@ -32,6 +32,26 @@ public sealed class MakeUpScreenTests : ComponentTest
         Services.AddSingleton(_makeUps.Object);
     }
 
+    /// <summary>ENR-74. Whether or not a class can be made up, the enrollment says that only a reported absence can.</summary>
+    [Theory]
+    [InlineData("en", true, "You can ask to make up a class only if you reported your absence before it began.")]
+    [InlineData("fr", false, "Vous ne pouvez demander à rattraper une séance que si vous avez signalé votre absence avant son début.")]
+    [InlineData("ru", false, "Попросить об отработке занятия можно, только если вы сообщили об отсутствии до его начала.")]
+    public Task TheScreen_SaysThatOnlyAReportedAbsenceIsMadeUp(string culture, bool offered, string condition) => In(culture, () =>
+    {
+        if (offered)
+        {
+            MayBeMadeUp();
+        }
+
+        var page = Detail();
+
+        page.Find(".th-make-up-reported-only").TextContent.Trim().Should().Be(condition);
+        page.FindAll(".th-make-up-ask").Should().HaveCount(offered ? 1 : 0);
+
+        return Task.CompletedTask;
+    });
+
     /// <summary>ENR-74. The classes come soonest first, and the one chosen is sent as a wish and nothing more.</summary>
     [Theory]
     [InlineData("en", "Make up this class", "A request holds no place", "stays recorded as an absence", "Request sent. We will email you when the trainer answers.")]

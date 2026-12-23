@@ -195,6 +195,9 @@
   <data name="NoteTrainerDecides" xml:space="preserve">
     <value>The trainer decides which class is equivalent. A request holds no place.</value>
   </data>
+  <data name="OnlyReported" xml:space="preserve">
+    <value>You can ask to make up a class only if you reported your absence before it began.</value>
+  </data>
   <data name="NothingToMakeUp" xml:space="preserve">
     <value>No missed class can be made up right now.</value>
   </data>
