@@ -820,6 +820,50 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         }
     }
 
+    /// <summary>
+    /// SES-17, SES-19, SES-20. After an enrollment the room may grow and the remote room may change,
+    /// but the room never falls below the seats taken and the place stays.
+    /// </summary>
+    [Fact]
+    public async Task AfterAnEnrollment_TheRoomGrowsAndTheRemoteRoomChanges_AndThePlaceStays()
+    {
+        const string room = "https://meet.example.com/room-2";
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var session = await APublishedSessionOfAsync(trainer, onsiteCapacity: 2);
+        foreach (var name in new[] { "Ada", "Grace" })
+        {
+            var member = await AMemberCalledAsync(name, verified: true);
+            (await EnrollAsync(member, session, "Onsite")).StatusCode.Should().Be(HttpStatusCode.Created);
+        }
+
+        var url = $"/TrainingSession/{session}";
+        static object Delivery(int seats, string street = "Rue de la Loi 16") => new
+        {
+            mode = "Hybrid",
+            place = new { street, postalCode = "1000", city = "Brussels" },
+            onsiteCapacity = seats,
+            remoteRoom = new { url = room, instructions = "Join five minutes early." }
+        };
+
+        var before = await trainer.GetETagAsync(url);
+        var changed = await trainer.PutWithIfMatchAsync($"{url}/delivery", Delivery(seats: 20), before);
+        changed.StatusCode.Should().Be(HttpStatusCode.OK);
+        var version = changed.Headers.ETag!.ToString();
+        version.Should().NotBe(before);
+
+        await ShouldBeRefusedWithAsync(await trainer.PutWithIfMatchAsync($"{url}/delivery", Delivery(seats: 1), version),
+            HttpStatusCode.BadRequest, "TrainingSession.CapacityBelowOccupancy");
+        await ShouldBeRefusedWithAsync(await trainer.PutWithIfMatchAsync($"{url}/delivery", Delivery(20, "Rue Neuve 1"), version),
+            HttpStatusCode.BadRequest, "TrainingSession.DeliveryFrozen");
+
+        (await trainer.GetETagAsync(url)).Should().Be(version, "a refusal writes nothing");
+        var delivery = (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("delivery");
+        delivery.GetProperty("onsiteCapacity").GetInt32().Should().Be(20);
+        delivery.GetProperty("place").GetProperty("street").GetString().Should().Be("Rue de la Loi 16");
+        delivery.GetProperty("remoteRoom").GetProperty("url").GetString().Should().Be(room);
+        delivery.GetProperty("remoteRoom").GetProperty("instructions").GetString().Should().Be("Join five minutes early.");
+    }
+
     // A member registered under a first name, signed in, and verified only if asked: the unverified
     // one is the caller the enrollment refuses.
     private async Task<HttpClient> AMemberCalledAsync(string firstname, bool verified)

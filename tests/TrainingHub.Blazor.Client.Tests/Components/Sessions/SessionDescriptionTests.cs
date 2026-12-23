@@ -15,6 +15,16 @@ namespace TrainingHub.Blazor.Client.Tests.Components.Sessions;
 /// </summary>
 public sealed class SessionDescriptionTests : ComponentTest
 {
+    // What the period, the minimum and the price would let the trainer type into.
+    private const string OtherOpenFields =
+        ".th-description-period input:not([disabled]), .th-description-minimum input:not([disabled]), .th-description-price input:not([disabled])";
+
+    private static readonly string[] DeliveryFields =
+    [
+        "mode", "venue-name", "room-code", "street", "postal-code", "city", "access-instructions",
+        "onsite-capacity", "remote-url", "remote-instructions"
+    ];
+
     private readonly Mock<ITrainingSessionClient> _sessions = new();
 
     /// <summary>Registers the session client.</summary>
@@ -217,7 +227,7 @@ public sealed class SessionDescriptionTests : ComponentTest
 
     /// <summary>A session read only offers nothing to save.</summary>
     [Fact]
-    public void AFrozenSession_OffersNothingToSave()
+    public void AReadOnlySession_OffersNothingToSave()
     {
         var session = TrainingSessionSamples.Published(Guid.CreateVersion7(), seatsTaken: 1);
         session.Delivery!.Place!.RoomCode = "BXL-A";
@@ -227,7 +237,91 @@ public sealed class SessionDescriptionTests : ComponentTest
         code.GetAttribute("value").Should().Be("BXL-A");
         code.HasAttribute("disabled").Should().BeTrue();
 
+        OpenDeliveryFields(description).Should().BeEmpty();
+        description.FindAll(OtherOpenFields).Should().BeEmpty();
         description.FindAll(".th-delivery-save, .th-period-save, .th-minimum-save, .th-price-save").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// SES-19, SES-20. After the first enrollment only the seats of the room and the remote room
+    /// change, and only the delivery can be saved.
+    /// </summary>
+    [Theory]
+    [InlineData("Onsite", new[] { "onsite-capacity" })]
+    [InlineData("Remote", new[] { "remote-url", "remote-instructions" })]
+    [InlineData("Hybrid", new[] { "onsite-capacity", "remote-url", "remote-instructions" })]
+    public void AfterTheFirstEnrollment_OnlyTheRoomStillChanges(string mode, string[] open)
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7(), seatsTaken: 1);
+        session.Delivery!.Mode = mode;
+
+        var description = RenderDescription(session, editable: false, roomEditable: true);
+
+        OpenDeliveryFields(description).Should().BeEquivalentTo(open);
+        description.FindAll(OtherOpenFields).Should().BeEmpty();
+        description.FindAll(".th-delivery-save").Should().ContainSingle();
+        description.FindAll(".th-period-save, .th-minimum-save, .th-price-save").Should().BeEmpty();
+    }
+
+    /// <summary>The frozen mode and place go back as they were read, on the version read.</summary>
+    [Fact]
+    public void SavingTheRoom_AfterTheFirstEnrollment_SendsTheModeAndThePlaceUnchanged()
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7(), seatsTaken: 1);
+        var place = session.Delivery!.Place!;
+        place.VenueName = "Salle Horta";
+        place.RoomCode = "BXL-A";
+        place.AccessInstructions = "Second floor.";
+        var description = RenderDescription(session, editable: false, roomEditable: true);
+
+        description.Find(".th-delivery-onsite-capacity input").Change("20");
+        description.Find(".th-delivery-remote-url input").Change("https://meet.example.com/room-2");
+        description.Find(".th-delivery-remote-instructions textarea").Change("Join five minutes early.");
+        description.Find(".th-delivery-save").Click();
+
+        description.WaitForAssertion(() => _sessions.Verify(client => client.ChangeTrainingSessionDeliveryAsync(
+            session.Id, "\"v1\"", It.Is<ChangeTrainingSessionDeliveryHttpRequest>(request =>
+                request.Mode == "Hybrid"
+                && request.Place!.VenueName == "Salle Horta"
+                && request.Place.RoomCode == "BXL-A"
+                && request.Place.Street == "Rue de la Loi 16"
+                && request.Place.PostalCode == "1000"
+                && request.Place.City == "Brussels"
+                && request.Place.AccessInstructions == "Second floor."
+                && request.OnsiteCapacity == 20
+                && request.RemoteRoom!.Url == "https://meet.example.com/room-2"
+                && request.RemoteRoom.Instructions == "Join five minutes early.")), Times.Once()));
+        Shown().Should().ContainSingle().Which.Message.Should().Be("Delivery saved.");
+    }
+
+    /// <summary>A capacity below the seats taken is refused by name and stays there to be corrected.</summary>
+    [Fact]
+    public void ARefusedCapacity_StaysAvailableForCorrection()
+    {
+        const string reason = "The room's capacity cannot fall below the seats already taken in it.";
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7(), seatsTaken: 3);
+        _sessions.Setup(client => client.ChangeTrainingSessionDeliveryAsync(
+                session.Id, "\"v1\"", It.IsAny<ChangeTrainingSessionDeliveryHttpRequest>()))
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, reason));
+        var description = RenderDescription(session, editable: false, roomEditable: true);
+
+        description.Find(".th-delivery-onsite-capacity input").Change("2");
+        description.Find(".th-delivery-save").Click();
+
+        description.WaitForAssertion(() => Shown().Should().ContainSingle().Which.Message.Should().Be(reason));
+        description.Find(".th-delivery-onsite-capacity input").GetAttribute("value").Should().Be("2");
+    }
+
+    /// <summary>A remote room without an address cannot be saved.</summary>
+    [Fact]
+    public void AnEmptyRemoteAddress_CannotBeSaved()
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7(), seatsTaken: 1);
+        var description = RenderDescription(session, editable: false, roomEditable: true);
+
+        description.Find(".th-delivery-remote-url input").Change(" ");
+
+        description.Find(".th-delivery-save").HasAttribute("disabled").Should().BeTrue();
     }
 
     /// <summary>A late verdict freezes the period even if nobody took a seat.</summary>
@@ -242,9 +336,14 @@ public sealed class SessionDescriptionTests : ComponentTest
         description.FindAll(".th-period-save").Should().BeEmpty();
     }
 
-    private IRenderedComponent<SessionDescription> RenderDescription(TrainingSessionHttpResponse session, bool editable) =>
+    private static IEnumerable<string> OpenDeliveryFields(IRenderedComponent<SessionDescription> description) =>
+        DeliveryFields.Where(field => description
+            .FindAll($".th-delivery-{field} input:not([disabled]), .th-delivery-{field} textarea:not([disabled])").Count > 0);
+
+    private IRenderedComponent<SessionDescription> RenderDescription(TrainingSessionHttpResponse session, bool editable, bool roomEditable = false) =>
         Render<SessionDescription>(parameters => parameters
             .Add(view => view.Session, session)
             .Add(view => view.Version, "\"v1\"")
-            .Add(view => view.Editable, editable));
+            .Add(view => view.Editable, editable)
+            .Add(view => view.RoomEditable, roomEditable));
 }
