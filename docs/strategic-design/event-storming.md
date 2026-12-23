@@ -911,7 +911,7 @@ The invitation is dispatched from the Scheduling outbox after commit (ADR 0172).
 | Trigger | Scheduling's decision | Member outcome |
 | --- | --- | --- |
 | A verified member asks to wait for an onsite seat in a full room | Check eligibility and keep one request in arrival order for the session. | The member can leave the list. They hold no enrollment. |
-| A withdrawal, refusal, capacity increase, seat change or place given back by a guest frees room | Check capacity across every occurrence, accounting for live offers. Reserve each complete seat for the next eligible member. | Only that member receives the invitation for that offer. |
+| A withdrawal, refusal, capacity increase, seat change or place given back by a guest frees room | Check capacity across every occurrence, accounting for live offers. Reserve each complete seat for the next eligible member, for three days or until enrollment closes (WAI-15). | Only that member receives the invitation for that offer. |
 | The member accepts in time | Recheck eligibility, ask for the prerequisites declaration (ENR-91) and exchange the reservation for a confirmed enrollment in one operation. | The ordinary enrollment notices follow. |
 | The member declines or the offer expires | Release the reservation and consider the next member while enrollment remains open. | An old invitation cannot claim the seat. |
 | Enrollment closes | End ordinary offers. Keep former positions for onsite priority. Settle the minimum on confirmed enrollments. | No old link works after closing. |

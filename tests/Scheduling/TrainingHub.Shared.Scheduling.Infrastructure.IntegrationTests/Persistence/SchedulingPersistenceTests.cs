@@ -819,4 +819,95 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         (await check.ServiceProvider.GetRequiredService<IEnrollmentRepository>().GetConfirmedByParticipantAsync(member))
             .Should().ContainSingle();
     }
+
+    /// <summary>
+    /// AC-WAI-04. A member accepts their held seat at its last instant while somebody else enrolls directly, or
+    /// moves into the room, as the offer ends. Until then the rival is refused by what they read. From then on
+    /// both decide on the same version of the session, and the second commit writes nothing.
+    /// </summary>
+    /// <param name="rivalEnrolls">Whether the rival enrolls, or already follows remotely and changes seat.</param>
+    /// <param name="acceptedFirst">Whether the acceptance commits first.</param>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task AcceptanceAndARivalForTheRoom_OnlyOneTakesTheHeldSeat(bool rivalEnrolls, bool acceptedFirst)
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid(onsiteSeats: 2));
+        var day = session.Occurrences.MinBy(item => item.Schedule.StartsAt)!.Id;
+        var leaving = Enroll(session, DeliveryChoice.Onsite);
+        var seated = Enroll(session, DeliveryChoice.Onsite);
+        var remote = Enroll(session, DeliveryChoice.Remote);
+        var member = UserId.Generate();
+        var newcomer = UserId.Generate();
+        (await EnrollmentDomainService.JoinWaitingListAsync(session, member, null,
+            new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now)).ShouldBeSuccess();
+        EnrollmentDomainService.Withdraw(session, leaving, Moments.Now).ShouldBeSuccess();
+        var offer = session.WaitingEntries.Single();
+        var deadline = offer.ExpiresAt!.Value;
+        await AddAsync(session, leaving, seated, remote);
+
+        Task<Result> AcceptAsync(AsyncServiceScope scope) => StageEnrollmentAsync(scope, session.Id, member, deadline.AddTicks(-1), offer.Id);
+
+        async Task<Result> CompeteAsync(AsyncServiceScope scope, DateTimeOffset now)
+        {
+            if (rivalEnrolls)
+            {
+                return await StageEnrollmentAsync(scope, session.Id, newcomer, now);
+            }
+
+            var (read, moving) = await ReadForAChangeAsync(scope, session.Id, remote.Id);
+            var result = EnrollmentDomainService.ChangeSeat(read, moving, day, DeliveryChoice.Onsite, now);
+            scope.ServiceProvider.GetRequiredService<ITrainingSessionRepository>().Update(read);
+            scope.ServiceProvider.GetRequiredService<IEnrollmentRepository>().Update(moving);
+
+            return result;
+        }
+
+        await using (var early = database.OpenScope())
+        {
+            (await CompeteAsync(early, deadline.AddTicks(-1))).ShouldContainError(TrainingSessionErrorCodes.SeatsExhausted);
+        }
+
+        // Neither has committed when the other decides, so both find the seat free.
+        await using var accepting = database.OpenScope();
+        await using var competing = database.OpenScope();
+        (await AcceptAsync(accepting)).ShouldBeSuccess();
+        (await CompeteAsync(competing, deadline)).ShouldBeSuccess();
+        var (winner, loser) = acceptedFirst ? (accepting, competing) : (competing, accepting);
+        await winner.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+        var late = () => loser.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+
+        await late.Should().ThrowAsync<ConcurrencyConflictException>();
+
+        await using var again = database.OpenScope();
+        var enrollments = again.ServiceProvider.GetRequiredService<IEnrollmentRepository>();
+        var (stored, unmoved) = await ReadForAChangeAsync(again, session.Id, remote.Id);
+        stored.Occurrences.Single(item => item.Id == day).Occupancy.Onsite.Should().Be(2, "the room has two seats");
+        (await enrollments.GetConfirmedByParticipantAsync(member)).Should().HaveCount(acceptedFirst ? 1 : 0);
+        (await enrollments.GetConfirmedByParticipantAsync(newcomer)).Should().HaveCount(rivalEnrolls && !acceptedFirst ? 1 : 0);
+        unmoved.SeatChanges.Should().HaveCount(rivalEnrolls || acceptedFirst ? 0 : 1);
+        await using var retry = database.OpenScope();
+        (await (acceptedFirst ? CompeteAsync(retry, deadline) : AcceptAsync(retry))).ShouldBeFailure();
+    }
+
+    // Reads the session, enrolls in its room and leaves the commit to the caller.
+    private static async Task<Result> StageEnrollmentAsync(
+        AsyncServiceScope scope, TrainingSessionId sessionId, UserId member, DateTimeOffset now, WaitingEntryId? offer = null)
+    {
+        var sessions = scope.ServiceProvider.GetRequiredService<ITrainingSessionRepository>();
+        var session = (await sessions.GetPublishedAsync(sessionId))!;
+        var enrollmentResult = await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), member, null,
+            DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentQuestions(), now, offerId: offer);
+
+        return enrollmentResult.Match(
+            enrollment =>
+            {
+                sessions.Update(session);
+                scope.ServiceProvider.GetRequiredService<IEnrollmentRepository>().Add(enrollment);
+                return Result.Success();
+            },
+            Result.Failure);
+    }
 }

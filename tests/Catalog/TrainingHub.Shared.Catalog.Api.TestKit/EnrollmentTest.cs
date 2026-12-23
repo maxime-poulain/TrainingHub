@@ -1029,6 +1029,64 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
             .Should().Be("A training to enroll in", "a seat taken from an offer keeps its training's title too (ENR-49)");
     }
 
+    /// <summary>
+    /// AC-WAI-09. A released seat is held for the first waiting member for three days, then for the second,
+    /// and is open to everybody once the second declines.
+    /// </summary>
+    [Fact]
+    public async Task TheWaitingList_HoldsAReleasedSeatThreeDaysForEachMemberInTurn()
+    {
+        var morning = PlanningDay.ToDateTime(new TimeOnly(8, 0));
+        using var trip = Factory.Clock.TravelTo(new DateTimeOffset(
+            morning, TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels").GetUtcOffset(morning)));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var session = await APublishedSessionOfAsync(trainer, "Three days to decide", new SessionPlan(
+            Day: PlanningDay.AddDays(14), StartsAt: "09:00:00", EndsAt: "12:00:00",
+            OpensOn: PlanningDay.AddDays(-1), OpensAt: "09:00:00",
+            ClosesOn: PlanningDay.AddDays(10), ClosesAt: "18:00:00", MinimumParticipants: 1), onsiteCapacity: 1);
+        var path = $"/Enrollment/waiting/{session}";
+        var seated = await AMemberCalledAsync("Ada", verified: true);
+        var zoe = await AMemberCalledAsync("Zoe", verified: true);
+        var marc = await AMemberCalledAsync("Marc", verified: true);
+        var stranger = await AMemberCalledAsync("Edgar", verified: true);
+        var enrollment = await (await EnrollAsync(seated, session, "Onsite")).Content.ReadFromJsonAsync<Guid>();
+        (await zoe.PostAsync(path, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await marc.PostAsync(path, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var before = Factory.Clock.GetUtcNow();
+        (await seated.PostAsync($"/Enrollment/{enrollment}/withdraw", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var firstDeadline = await DeadlineAsync(zoe);
+        firstDeadline.Should().BeOnOrAfter(before.AddDays(3)).And.BeOnOrBefore(Factory.Clock.GetUtcNow().AddDays(3));
+
+        Factory.Clock.Advance(TimeSpan.FromDays(3) - TimeSpan.FromHours(1));
+        (await DeadlineAsync(zoe)).Should().Be(firstDeadline);
+        (await DeadlineAsync(marc)).Should().BeNull("the seat is still held for the member before him");
+        (await EnrollAsync(stranger, session, "Onsite")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        Factory.Clock.Advance(TimeSpan.FromHours(2));
+        (await zoe.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        // The clock jumps, but the worker that offers the seat to the next member polls on a real timer.
+        DateTimeOffset? secondDeadline = null;
+        for (var attempt = 0; attempt < 40 && secondDeadline is null; attempt++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+            secondDeadline = await DeadlineAsync(marc);
+        }
+
+        secondDeadline.Should().BeAfter(firstDeadline.Value.AddDays(3)).And.BeOnOrBefore(Factory.Clock.GetUtcNow().AddDays(3));
+        (await EnrollAsync(stranger, session, "Onsite")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var offer = (await marc.GetFromJsonAsync<JsonElement>(path)).GetProperty("id").GetGuid();
+        (await marc.DeleteAsync($"{path}/{offer}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await EnrollAsync(stranger, session, "Onsite")).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        async Task<DateTimeOffset?> DeadlineAsync(HttpClient member)
+        {
+            var expiresAt = (await member.GetFromJsonAsync<JsonElement>(path)).GetProperty("expiresAt");
+            return expiresAt.ValueKind == JsonValueKind.Null ? null : expiresAt.GetDateTimeOffset();
+        }
+    }
+
     /// <summary>A declaration warns the assigned trainer without exposing its administrative review.</summary>
     [Fact]
     public async Task OnlyAdministrationReviewsAnAbsence()
