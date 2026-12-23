@@ -22,6 +22,10 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Reminders;
 /// Two hosts may read the same batch. The ledger's key lets one save through and refuses the
 /// other's, which is noted and not reported: the winner staged what both had read.
 /// </para>
+/// <para>
+/// Only the host's own stop ends the loop. A step that fails or runs out of time is logged, the
+/// steps after it still run, and the next poll retries it.
+/// </para>
 /// </remarks>
 /// <param name="scopeFactory">Opens the scope each batch runs in.</param>
 /// <param name="options">The cadence, the batch size and the lead time.</param>
@@ -78,7 +82,7 @@ public sealed class OccurrenceReminderWorker(
                 exception,
                 "Another host recorded a reminder of this batch first; the next poll stages what is still owed.");
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
         {
             logger.LogError(exception, "Staging the occurrence reminders failed; the next poll retries.");
         }
@@ -104,7 +108,7 @@ public sealed class OccurrenceReminderWorker(
         {
             logger.LogInformation(exception, "Another host followed up on these postponements first. The next poll rechecks them.");
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
         {
             logger.LogError(exception, "Following up on the classes without a new date failed. The next poll retries.");
         }
@@ -128,7 +132,7 @@ public sealed class OccurrenceReminderWorker(
         {
             logger.LogInformation(exception, "An enrollment changed during invitation staging. The next poll rechecks it.");
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
         {
             logger.LogError(exception, "Staging reconfirmation invitations failed. The next poll retries.");
         }

@@ -50,7 +50,7 @@ public sealed class AttendanceSettlementWorker(
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
             // Shutdown. A batch caught mid-settlement was not committed, and is due again at the
             // next start.
@@ -73,8 +73,10 @@ public sealed class AttendanceSettlementWorker(
             }
             while (settled >= batchSize);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
+            // Only the host's own stop ends the loop. Any other cancellation is a dependency that ran
+            // out of time, and lands in the catch below like every failing poll.
             throw;
         }
         catch (ConcurrencyConflictException exception)
