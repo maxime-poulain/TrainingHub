@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -114,6 +115,79 @@ public sealed class SchedulingOutboxTests(SchedulingDatabase database) : IClassF
             .MinimumParticipants.Should().Be(ChangesTheMinimum.Minimum);
     }
 
+    /// <summary>
+    /// A consumer that times out, costs its message one recorded attempt, and the worker goes on to
+    /// the next message.
+    /// </summary>
+    [Fact]
+    public async Task AConsumerThatTimesOut_CostsItsMessageOneRecordedAttempt_AndTheNextIsDelivered()
+    {
+        var session = await GivenASessionAsync();
+        var timedOut = await GivenAFactAboutAsync(session);
+        var next = await GivenAFactAboutAsync(session);
+
+        await DeliverUntilAsync(
+            services => services.AddSingleton<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>>(new TimesOut(timedOut)),
+            async context => (await MessageOfAsync(context, next)).ProcessedOnUtc is not null);
+
+        await using var scope = database.OpenScope();
+        var context = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
+        var message = await MessageOfAsync(context, timedOut);
+        message.Attempts.Should().Be(1, "a dependency that never answered is a failed attempt like any other");
+        message.ProcessedOnUtc.Should().BeNull("its consumer is still owed the fact");
+        message.Error.Should().Contain("Test.TimesOut");
+        message.NextAttemptOnUtc.Should().NotBeNull("the retry is scheduled rather than left to the lease");
+        (await MessageOfAsync(context, next)).ProcessedOnUtc.Should().NotBeNull("the worker survives a consumer's timeout");
+    }
+
+    /// <summary>
+    /// A dispatch that times out before any consumer runs, is recorded on the envelope.
+    /// </summary>
+    [Fact]
+    public async Task ADispatchThatTimesOut_IsRecordedOnTheEnvelope()
+    {
+        var training = await GivenAFactAboutAsync(await GivenASessionAsync());
+
+        await using var scope = database.OpenScope();
+        var context = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
+        await new OutboxProcessor(
+                new OutboxSession(context),
+                (fact, _, _) => fact is TrainingSessionCanceledIntegrationEvent canceled && canceled.TrainingId == training
+                    ? throw new TaskCanceledException("the dependency did not answer in time")
+                    : Task.FromResult(new DispatchOutcome([], [])),
+                TimeProvider.System,
+                Options.Create(new OutboxOptions()),
+                NullLogger<OutboxProcessor>.Instance)
+            .ProcessBatchAsync("scheduling-outbox-test", CancellationToken.None);
+
+        var message = await MessageOfAsync(context, training);
+        message.Attempts.Should().Be(1);
+        message.Error.Should().Contain("did not answer in time");
+        message.NextAttemptOnUtc.Should().NotBeNull();
+    }
+
+    /// <summary>
+    /// A host that stops during a delivery, spends no attempt: the message waits for its lease.
+    /// </summary>
+    [Fact]
+    public async Task AHostThatStopsDuringADelivery_SpendsNoAttempt_AndLeavesTheLease()
+    {
+        var interrupted = await GivenAFactAboutAsync(await GivenASessionAsync());
+        var consumer = new RunsUntilTheHostStops();
+
+        await DeliverUntilAsync(
+            services => services.AddSingleton<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>>(consumer),
+            _ => Task.FromResult(consumer.HasReceived(interrupted)));
+
+        consumer.HasReceived(interrupted).Should().BeTrue("the host has to stop while the delivery is under way");
+        await using var scope = database.OpenScope();
+        var message = await MessageOfAsync(scope.ServiceProvider.GetRequiredService<SchedulingDbContext>(), interrupted);
+        message.Attempts.Should().Be(0, "a shutdown is not a failure of the consumer");
+        message.Error.Should().BeNull();
+        message.ProcessedOnUtc.Should().BeNull();
+        message.ClaimedUntil.Should().NotBeNull("the lease is what returns the message to the pool");
+    }
+
     private async Task<TrainingSessionId> GivenASessionAsync()
     {
         await using var scope = database.OpenScope();
@@ -141,10 +215,21 @@ public sealed class SchedulingOutboxTests(SchedulingDatabase database) : IClassF
         context.Set<OutboxMessage>().AsNoTracking()
             .SingleAsync(message => message.Payload.Contains(training.ToString()));
 
-    // Runs the worker of production with two consumers of the test's own: the module's write to
+    // Runs the worker of production with two consumers of the test's own, one of which loses a race.
+    private Task DeliverUntilAsync(Func<SchedulingDbContext, Task<bool>> settled) =>
+        DeliverUntilAsync(
+            services => services
+                .AddSingleton(new Rival(database))
+                .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>, AlwaysDelivers>()
+                .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>, ChangesTheMinimum>(),
+            settled);
+
+    // Runs the worker of production with the consumers a test registers: the module's write to
     // people, through ports this suite does not register. The wait ends well within the lease, so a
     // message left claimed shows as one nobody recorded.
-    private async Task DeliverUntilAsync(Func<SchedulingDbContext, Task<bool>> settled)
+    private async Task DeliverUntilAsync(
+        Action<IServiceCollection> registerConsumers,
+        Func<SchedulingDbContext, Task<bool>> settled)
     {
         using var host = database.Compose(services =>
         {
@@ -153,10 +238,7 @@ public sealed class SchedulingOutboxTests(SchedulingDatabase database) : IClassF
                 services.Remove(consumer);
             }
 
-            services
-                .AddSingleton(new Rival(database))
-                .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>, AlwaysDelivers>()
-                .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>, ChangesTheMinimum>();
+            registerConsumers(services);
         });
         using var worker = ActivatorUtilities.CreateInstance<OutboxDeliveryWorker<SchedulingDbContext>>(host.Services);
         await worker.StartAsync(CancellationToken.None);
@@ -193,6 +275,39 @@ public sealed class SchedulingOutboxTests(SchedulingDatabase database) : IClassF
 
         public Task HandleAsync(TrainingSessionCanceledIntegrationEvent integrationEvent, CancellationToken cancellationToken) =>
             Task.CompletedTask;
+    }
+
+    /// <summary>A consumer whose dependency never answers for one fact, on a token of its own.</summary>
+    private sealed class TimesOut(Guid training) : IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>
+    {
+        public string ConsumerName => "Test.TimesOut";
+
+        public async Task HandleAsync(TrainingSessionCanceledIntegrationEvent integrationEvent, CancellationToken cancellationToken)
+        {
+            if (integrationEvent.TrainingId == training)
+            {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                deadline.CancelAfter(TimeSpan.FromMilliseconds(20));
+                await Task.Delay(Timeout.InfiniteTimeSpan, deadline.Token);
+            }
+        }
+    }
+
+    /// <summary>A consumer that is still at work when the host stops.</summary>
+    private sealed class RunsUntilTheHostStops : IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>
+    {
+        private readonly ConcurrentDictionary<Guid, bool> _received = new();
+
+        public string ConsumerName => "Test.RunsUntilTheHostStops";
+
+        public bool HasReceived(Guid training) => _received.ContainsKey(training);
+
+        public Task HandleAsync(TrainingSessionCanceledIntegrationEvent integrationEvent, CancellationToken cancellationToken)
+        {
+            _received.TryAdd(integrationEvent.TrainingId, true);
+
+            return Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        }
     }
 
     /// <summary>

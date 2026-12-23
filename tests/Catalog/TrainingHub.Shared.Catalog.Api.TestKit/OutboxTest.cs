@@ -231,6 +231,34 @@ public abstract class OutboxTest<TFactory>(TFactory factory) : IntegrationTest<T
     }
 
     /// <summary>
+    /// A consumer that times out, costs one attempt, and the worker continues.
+    /// </summary>
+    /// <remarks>
+    /// A dependency's timeout reaches the worker as the same exception a shutdown does. The host is
+    /// still running, so the attempt is recorded, the message is retried, and the welcome that was
+    /// already sent is not sent again (ADR 0034).
+    /// </remarks>
+    [Fact]
+    public async Task AConsumerThatTimesOut_CostsOneAttempt_AndTheWorkerContinues()
+    {
+        var request = AuthHelper.CreateUniqueRegisterRequest(
+            FailOnceWhenTrainerCreatedIntegrationEventHandler.TimeoutMarker);
+
+        var response = await AuthHelper.RegisterTrainerAsync(Factory.CreateClient(), request);
+        response.EnsureSuccessStatusCode();
+
+        var delivered = await WaitForMessageAsync(
+            "TrainerCreated",
+            message => message.ProcessedOnUtc is not null);
+
+        delivered.Attempts.Should().Be(1, "a timeout is a failed attempt, and the envelope records it");
+        delivered.Error.Should().Contain("TestKit.FailOnce");
+
+        var welcomes = await CountWelcomeEmailsAsync(request.Email);
+        welcomes.Should().Be(1, "the retry must skip the welcome the first pass delivered");
+    }
+
+    /// <summary>
     /// A delivered message, outlives its retention, then is swept.
     /// </summary>
     /// <remarks>

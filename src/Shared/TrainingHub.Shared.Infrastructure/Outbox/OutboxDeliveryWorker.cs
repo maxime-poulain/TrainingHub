@@ -54,7 +54,7 @@ public sealed class OutboxDeliveryWorker<TContext>(
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
             // Shutdown. A message caught mid-delivery is re-delivered once its lease lapses —
             // at-least-once means never having to finish on the way out.
@@ -85,8 +85,10 @@ public sealed class OutboxDeliveryWorker<TContext>(
                 await processor.SweepDeliveredAsync(stoppingToken);
             }
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
+            // Only the host's own stop ends the loop. Any other cancellation is a dependency that
+            // ran out of time, and lands in the catch below like every failing poll.
             throw;
         }
         catch (Exception exception)

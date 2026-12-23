@@ -103,7 +103,7 @@ public sealed class OutboxProcessor(
                         configured);
                 }
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 // What reaches this catch never ran a consumer: a payload nobody can deserialize,
                 // or consumers the container cannot build, fails before the dispatch loop starts,
