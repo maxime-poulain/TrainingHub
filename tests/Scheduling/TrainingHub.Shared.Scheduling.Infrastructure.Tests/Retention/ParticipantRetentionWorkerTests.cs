@@ -1,4 +1,6 @@
+using System.Data.Common;
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -28,6 +30,8 @@ public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
 {
     // More than 24 months and 31 days after every occurrence and refusal below, one hour before the default hour.
     private static readonly DateTimeOffset LongAfter = new(2029, 6, 1, 1, 0, 0, TimeSpan.Zero);
+
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
     private readonly CapturedLog<ParticipantRetentionWorker> _log = new();
     private SchedulingStore _store = null!;
@@ -218,6 +222,113 @@ public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// A chunk that times out is retried row by row. A row that times out again is logged by step,
+    /// position and type and waits for the next pass, while the rest of the review goes on.
+    /// </summary>
+    [Fact]
+    public async Task ASheetThatTimesOut_WhileTheHostRuns_WaitsForTheNextPassAlone()
+    {
+        var days = new[] { (await StoreAnEvaluatedSheetAsync()).Day, (await StoreAnEvaluatedSheetAsync()).Day };
+        var refused = await StoreARefusalAsync();
+
+        // The first query reads the sheet keys, the second the chunk of two and the third its first row.
+        var queries = new EachQuery((query, _) => query is 2 or 3 ? throw TimedOut() : Task.CompletedTask);
+        var clock = new ManualClock(LongAfter);
+        await using var services = Services(queries);
+        using var worker = Worker(services, new ParticipantRetentionOptions { BatchSize = 2, ReportOnly = false }, clock);
+        await worker.StartAsync(CancellationToken.None);
+
+        var untilTheNext = await FinishAPassAsync(clock, await clock.NextDelayAsync());
+
+        var failure = _log.Lines.Should().ContainSingle(line => line.Level == LogLevel.Error).Which;
+        failure.Message.Should().Be("Participant retention skipped a sheet at position 0 after TaskCanceledException.");
+        failure.Exception.Should().BeNull();
+        _log.Single("Sheets").Should().Be(1);
+        _log.Single("SkippedSheets").Should().Be(1);
+        _log.Single("RetainedEnrollments").Should().Be(3);
+        (await ReadEnrollmentAsync(refused.Id)).RefusalMotive.Should().BeNull();
+
+        await FinishAPassAsync(clock, untilTheNext);
+
+        await worker.StopAsync(CancellationToken.None);
+        foreach (var day in days)
+        {
+            (await ReadSheetAsync(day)).Entries.Should().BeEmpty();
+        }
+
+        _log.All("SkippedSheets").Should().Equal(1, 0);
+        _log.Lines.Should().ContainSingle(line => line.Level == LogLevel.Error);
+    }
+
+    /// <summary>
+    /// A pass whose every query times out, logs each of its steps, and the next pass runs in full.
+    /// </summary>
+    [Fact]
+    public async Task APassThatTimesOutThroughout_LogsEachStep_AndTheNextPassStillRuns()
+    {
+        var (_, enrollment, day) = await StoreAnEvaluatedSheetAsync();
+        var answering = false;
+        var queries = new EachQuery((_, _) => Volatile.Read(ref answering) ? Task.CompletedTask : throw TimedOut());
+        var clock = new ManualClock(LongAfter);
+        await using var services = Services(queries);
+        using var worker = Worker(services, new ParticipantRetentionOptions { ReportOnly = false }, clock);
+        await worker.StartAsync(CancellationToken.None);
+
+        var untilTheNext = await FinishAPassAsync(clock, await clock.NextDelayAsync());
+
+        _log.All("Step").Should().Equal("the sheet keys", "the refusal keys", "the enrollment count", "the expired enrollment keys");
+        _log.All("FailureType").Should().AllBeEquivalentTo(nameof(TaskCanceledException));
+
+        Volatile.Write(ref answering, true);
+        await FinishAPassAsync(clock, untilTheNext);
+
+        await worker.StopAsync(CancellationToken.None);
+        (await ReadSheetAsync(day)).Entries.Should().BeEmpty();
+        (await ReadEnrollmentAsync(enrollment.Id)).Participant.Should().Be(UserId.Create(enrollment.Id.Value));
+        _log.All("Step").Should().HaveCount(4);
+    }
+
+    /// <summary>
+    /// Stopping the host during a pass, while it reads the keys, a chunk or a single row, ends the
+    /// worker, without an error.
+    /// </summary>
+    /// <param name="sheets">How many sheets the pass finds.</param>
+    /// <param name="underWay">The query the stop interrupts.</param>
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(1, 2)]
+    [InlineData(2, 2)]
+    public async Task StoppingTheHost_DuringAPass_EndsTheWorker_WithoutAnError(int sheets, int underWay)
+    {
+        for (var index = 0; index < sheets; index++)
+        {
+            await StoreAnEvaluatedSheetAsync();
+        }
+
+        var reviewing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var queries = new EachQuery(async (query, stopping) =>
+        {
+            if (query == underWay)
+            {
+                reviewing.SetResult();
+                await Task.Delay(Timeout.InfiniteTimeSpan, stopping);
+            }
+        });
+        var clock = new ManualClock(LongAfter);
+        await using var services = Services(queries);
+        using var worker = Worker(services, new ParticipantRetentionOptions(), clock);
+        await worker.StartAsync(CancellationToken.None);
+        clock.Advance(await clock.NextDelayAsync());
+        await reviewing.Task.WaitAsync(Patience);
+
+        await worker.StopAsync(CancellationToken.None).WaitAsync(Patience);
+
+        worker.ExecuteTask!.IsCompleted.Should().BeTrue();
+        worker.ExecuteTask.IsFaulted.Should().BeFalse("the host stops quietly on a worker its own token canceled");
+        _log.Lines.Should().BeEmpty("a shutdown is the one cancellation nobody has to hear about");
+    }
+
+    /// <summary>
     /// A cleanup pass removes sheet details and leaves the enrollments, their agreed prices, their seat
     /// changes and the amount an exclusion refunds exactly as they were (RET-04, FIN-05).
     /// </summary>
@@ -371,14 +482,25 @@ public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
         await worker.StopAsync(CancellationToken.None);
     }
 
+    // Runs the pass the worker waits for, and answers how long it then waits for the next one.
+    private static async Task<TimeSpan> FinishAPassAsync(ManualClock clock, TimeSpan wait)
+    {
+        clock.Advance(wait);
+        var waitForTheNext = clock.NextDelayAsync;
+
+        return (await waitForTheNext.Should().NotThrowAsync("a timeout is not a shutdown, so the pass ends and another follows")).Subject;
+    }
+
+    private static TaskCanceledException TimedOut() => new("the database did not answer in time");
+
     private ParticipantRetentionWorker Worker(ServiceProvider services, ParticipantRetentionOptions settings, TimeProvider clock)
         => new(services.GetRequiredService<IServiceScopeFactory>(), Options.Create(settings), clock, _log);
 
     // The registrations the hosts make for the batch, over this test's database.
-    private ServiceProvider Services()
+    private ServiceProvider Services(params IInterceptor[] interceptors)
     {
         var services = new ServiceCollection();
-        services.AddScoped(_ => _store.OpenSession());
+        services.AddScoped(_ => _store.OpenSession(interceptors));
         services.AddScoped<IAttendanceSheetRepository, AttendanceSheetRepository>();
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
         services.AddScoped<ISchedulingUnitOfWork, SchedulingUnitOfWork>();
@@ -450,5 +572,18 @@ public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
     {
         await using var context = _store.OpenSession();
         return (await new ExclusionRefundQuery(context).GetByEnrollmentIdsAsync([id.Value]))[id.Value];
+    }
+
+    // Runs before each query of the worker, counted from one, with the token the query was given.
+    private sealed class EachQuery(Func<int, CancellationToken, Task> run) : DbCommandInterceptor
+    {
+        private int _queries;
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            await run(Interlocked.Increment(ref _queries), cancellationToken);
+            return result;
+        }
     }
 }

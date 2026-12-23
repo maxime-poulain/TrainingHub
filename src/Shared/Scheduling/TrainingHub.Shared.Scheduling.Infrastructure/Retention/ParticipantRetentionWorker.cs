@@ -43,7 +43,7 @@ public sealed class ParticipantRetentionWorker(
     private async Task ReviewSheetsAsync(ParticipantRetentionOptions settings, DateTimeOffset cutoff, CancellationToken stoppingToken)
     {
         IReadOnlyList<AttendanceSheetId> ids = [];
-        if (!await TryAsync("the sheet keys", 0, async batch => ids = await batch.SheetIdsAsync(stoppingToken)))
+        if (!await TryAsync("the sheet keys", 0, async batch => ids = await batch.SheetIdsAsync(stoppingToken), stoppingToken))
         {
             return;
         }
@@ -66,7 +66,7 @@ public sealed class ParticipantRetentionWorker(
     private async Task ReviewRefusalsAsync(ParticipantRetentionOptions settings, DateTimeOffset cutoff, CancellationToken stoppingToken)
     {
         IReadOnlyList<EnrollmentId> ids = [];
-        if (!await TryAsync("the refusal keys", 0, async batch => ids = await batch.RefusalIdsAsync(stoppingToken)))
+        if (!await TryAsync("the refusal keys", 0, async batch => ids = await batch.RefusalIdsAsync(stoppingToken), stoppingToken))
         {
             return;
         }
@@ -90,7 +90,7 @@ public sealed class ParticipantRetentionWorker(
         // The step names predate the 31 days (ADR 0184) and stay as logged: these keys are the ones due
         // for unlinking, not every expired enrollment.
         IReadOnlyList<EnrollmentId> ids = [];
-        if (await TryAsync("the expired enrollment keys", 0, async batch => ids = await batch.UnlinkingDueIdsAsync(cutoff, stoppingToken)))
+        if (await TryAsync("the expired enrollment keys", 0, async batch => ids = await batch.UnlinkingDueIdsAsync(cutoff, stoppingToken), stoppingToken))
         {
             await ReviewInChunksAsync("an expired enrollment", ids, settings.BatchSize,
                 (batch, chunk) => batch.UnlinkExpiredAsync(cutoff, settings, chunk, stoppingToken), stoppingToken);
@@ -111,7 +111,7 @@ public sealed class ParticipantRetentionWorker(
                 retained = await batch.CountRetainedEnrollmentsAsync(cutoff, stoppingToken);
                 unlinking = await batch.CountUnlinkingDueEnrollmentsAsync(cutoff, settings.HeldSessionIds, stoppingToken);
                 undated = await batch.CountUndatedEnrollmentsAsync(stoppingToken);
-            }))
+            }, stoppingToken))
         {
             logger.LogInformation(
                 "Participant retention counted {RetainedEnrollments} retained enrollments past operational expiry, " +
@@ -134,7 +134,7 @@ public sealed class ParticipantRetentionWorker(
         {
             stoppingToken.ThrowIfCancellationRequested();
             var chunk = ids.Skip(start).Take(size).ToList();
-            if (chunk.Count > 1 && await AttemptAsync(batch => review(batch, chunk)) is null)
+            if (chunk.Count > 1 && await AttemptAsync(batch => review(batch, chunk), stoppingToken) is null)
             {
                 continue;
             }
@@ -143,7 +143,7 @@ public sealed class ParticipantRetentionWorker(
             {
                 stoppingToken.ThrowIfCancellationRequested();
                 var row = chunk[index];
-                if (!await TryAsync(step, start + index, batch => review(batch, [row])))
+                if (!await TryAsync(step, start + index, batch => review(batch, [row]), stoppingToken))
                 {
                     skipped++;
                 }
@@ -153,9 +153,10 @@ public sealed class ParticipantRetentionWorker(
         return skipped;
     }
 
-    private async Task<bool> TryAsync(string step, int position, Func<ParticipantRetentionBatch, Task> work)
+    private async Task<bool> TryAsync(
+        string step, int position, Func<ParticipantRetentionBatch, Task> work, CancellationToken stoppingToken)
     {
-        var failure = await AttemptAsync(work);
+        var failure = await AttemptAsync(work, stoppingToken);
         if (failure is not null)
         {
             // Name the step, the position in this pass and the exception type, never an identifier or a
@@ -168,8 +169,9 @@ public sealed class ParticipantRetentionWorker(
     }
 
     // The type name of what failed, or null on success. Each attempt gets a scope and a context of its own,
-    // so nothing a failed attempt tracked can reach the next one.
-    private async Task<string?> AttemptAsync(Func<ParticipantRetentionBatch, Task> work)
+    // so nothing a failed attempt tracked can reach the next one. Only the host's own stop passes through:
+    // any other cancellation is a query that ran out of time, a failure like the others.
+    private async Task<string?> AttemptAsync(Func<ParticipantRetentionBatch, Task> work, CancellationToken stoppingToken)
     {
         try
         {
@@ -177,7 +179,7 @@ public sealed class ParticipantRetentionWorker(
             await work(scope.ServiceProvider.GetRequiredService<ParticipantRetentionBatch>());
             return null;
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
         {
             return exception.GetType().Name;
         }
