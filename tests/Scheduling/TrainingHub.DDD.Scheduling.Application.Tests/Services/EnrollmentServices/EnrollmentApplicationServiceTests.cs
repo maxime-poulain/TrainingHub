@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AwesomeAssertions;
 using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 using TrainingHub.DDD.Scheduling.Application.Tests.Helpers;
@@ -539,6 +540,76 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         (await _fixture.RunAsync(service => service.ExcludeEnrollmentAsync(
                 session.Id, enrolled.Id, "Theft", "Incident witnessed in class"), new InvalidOperationException()))
             .ShouldContainError(EnrollmentErrorCodes.SessionNotStarted);
+    }
+
+    /// <summary>
+    /// AC-ENR-86. Monday 15 and Friday 19 March, the Friday postponed without a new date and the
+    /// participant excluded on Wednesday 17: both reads name the Monday and the Wednesday, and carry
+    /// no end of the session (ENR-105).
+    /// </summary>
+    [Fact]
+    public async Task ExclusionFacts_WithAPostponedLastClass_NameTheStartAndTheDecision_AndNoEnd()
+    {
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
+        var (sessionId, enrollmentId, days) = await AnEnrollmentFromMondayToFridayAsync();
+        await _fixture.PostponeWithoutDateAsync(sessionId, days[1].Id);
+        _fixture.Now = days[0].StartsAt.AddDays(2);
+        (await _fixture.RunAsync(service => service.ExcludeEnrollmentAsync(
+            sessionId, enrollmentId, "Theft", "Incident witnessed in class"))).ShouldBeSuccess();
+
+        ShouldName((await RosterEntryAsync(sessionId)).Discipline!, days[0].StartsAt, _fixture.Now);
+        ShouldName(await DisciplineCaseAsync(), days[0].StartsAt, _fixture.Now);
+    }
+
+    /// <summary>
+    /// ENR-52, ENR-105. The session begins with its first class that has a date: the former slot of a
+    /// postponed first class is never given as its start.
+    /// </summary>
+    [Fact]
+    public async Task ExclusionFacts_WithAPostponedFirstClass_StartWithTheNextOne()
+    {
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
+        var (sessionId, enrollmentId, days) = await AnEnrollmentFromMondayToFridayAsync();
+        await _fixture.PostponeWithoutDateAsync(sessionId, days[0].Id);
+        _fixture.Now = days[1].StartsAt.AddHours(1);
+        (await _fixture.RunAsync(service => service.ExcludeEnrollmentAsync(
+            sessionId, enrollmentId, "Theft", "Incident witnessed in class"))).ShouldBeSuccess();
+
+        ShouldName((await RosterEntryAsync(sessionId)).Discipline!, days[1].StartsAt, _fixture.Now);
+        ShouldName(await DisciplineCaseAsync(), days[1].StartsAt, _fixture.Now);
+    }
+
+    /// <summary>ENR-52, ENR-105. While every class awaits a new date, the session has no start to name.</summary>
+    [Fact]
+    public async Task ExclusionFacts_WhileEveryClassAwaitsANewDate_NameNoStart()
+    {
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
+        var (sessionId, _, days) = await AnEnrollmentFromMondayToFridayAsync();
+        await _fixture.PostponeWithoutDateAsync(sessionId, days[0].Id);
+        await _fixture.PostponeWithoutDateAsync(sessionId, days[1].Id);
+
+        ShouldName(await DisciplineCaseAsync(), null, null);
+    }
+
+    // Monday 15 and Friday 19 March 2027, read on the Sunday before.
+    private async Task<(Guid SessionId, Guid EnrollmentId, EnrollmentOccurrenceDto[] Days)> AnEnrollmentFromMondayToFridayAsync()
+    {
+        var session = await _fixture.APublishedSessionOverTwoDaysAsync(
+            secondDay: TrainingSessionServiceTestFixture.SessionDay.AddDays(4));
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+        EnrollmentOccurrenceDto[] days = [.. enrolled.Session!.Occurrences.OrderBy(day => day.StartsAt)];
+        _fixture.Now = days[0].StartsAt.AddDays(-1);
+
+        return (session.Id, enrolled.Id, days);
+    }
+
+    // Read as JSON, so that a member the contract no longer carries can be looked for.
+    private static void ShouldName(DisciplineCaseDto facts, DateTimeOffset? start, DateTimeOffset? decision)
+    {
+        var json = JsonSerializer.SerializeToElement(facts);
+        json.GetProperty("StartsAt").Deserialize<DateTimeOffset?>().Should().Be(start);
+        json.GetProperty("ExcludedAt").Deserialize<DateTimeOffset?>().Should().Be(decision);
+        json.TryGetProperty("EndsAt", out _).Should().BeFalse("an exclusion has no end date");
     }
 
     /// <summary>

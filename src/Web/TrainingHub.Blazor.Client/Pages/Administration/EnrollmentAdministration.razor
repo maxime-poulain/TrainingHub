@@ -9,6 +9,7 @@
 @inject IStringLocalizer<AdministrationResources> L
 @inject IStringLocalizer<CommonResources> Common
 @inject IStringLocalizer<SessionResources> Sessions
+@inject IStringLocalizer<EnrollmentResources> Enrollments
 
 <MudContainer MaxWidth="MaxWidth.Medium" Class="my-4">
     <MudStack Spacing="3">
@@ -97,7 +98,11 @@
                     <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
                         <div>
                             <MudText Typo="Typo.subtitle1">@title</MudText>
-                            <MudText Typo="Typo.body2">@Sessions["ExclusionWindow", SessionTimes.Day(row.StartsAt), SessionTimes.Time(row.StartsAt), SessionTimes.Day(row.EndsAt), SessionTimes.Time(row.EndsAt)]</MudText>
+                            <MudText Typo="Typo.body2">
+                                @(row.StartsAt is { } start
+                                    ? Sessions["SessionStart", SessionTimes.Day(start), SessionTimes.Time(start)]
+                                    : Enrollments["StatusAwaitsNewDates"])
+                            </MudText>
                             @if (row.ExcludedAt is { } end)
                             {
                                 <MudText Typo="Typo.body2">@L["ExcludedAt", SessionTimes.Day(end), SessionTimes.Time(end)]</MudText>
@@ -207,8 +212,11 @@
                 return;
             }
 
+            var title = row.TrainingTitle ?? L["UnknownTraining"].Value;
             var confirm = await Dialogs.ShowMessageBoxAsync(L["ReinstateFor", name],
-                L["ReinstateExplanation", row.TrainingTitle ?? L["UnknownTraining"].Value, SessionTimes.Day(row.StartsAt)],
+                row.StartsAt is { } start
+                    ? L["ReinstateExplanation", title, SessionTimes.Day(start)]
+                    : L["ReinstateWithoutDates", title],
                 yesText: L["RestoreEnrollment"], cancelText: Common["Cancel"]);
             if (_disposed || confirm != true)
             {

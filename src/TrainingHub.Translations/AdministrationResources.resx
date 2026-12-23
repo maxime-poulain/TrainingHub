@@ -286,7 +286,7 @@
     <value>Correct attendance for {0} on {1} at {2}</value>
   </data>
   <data name="FindForExclusion" xml:space="preserve">
-    <value>Enter both names. Check the training and session dates before making a decision.</value>
+    <value>Enter both names. Check the training and the start of the session before making a decision.</value>
   </data>
   <data name="ReviewSessions" xml:space="preserve">
     <value>Review sessions</value>
@@ -308,6 +308,9 @@
   </data>
   <data name="ReinstateExplanation" xml:space="preserve">
     <value>This will correct the exclusion from {0} starting on {1}. The original decision will remain on record.</value>
+  </data>
+  <data name="ReinstateWithoutDates" xml:space="preserve">
+    <value>This will correct the exclusion from {0}, whose new dates are pending. The original decision will remain on record.</value>
   </data>
   <data name="Reinstated" xml:space="preserve">
     <value>Enrollment restored.</value>

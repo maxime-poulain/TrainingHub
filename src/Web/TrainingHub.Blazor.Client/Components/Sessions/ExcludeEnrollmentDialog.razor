@@ -1,6 +1,7 @@
 @using TrainingHub.Blazor.Client.Infrastructure
 @using TrainingHub.GeneratedClients
 @inject IStringLocalizer<SessionResources> L
+@inject IStringLocalizer<EnrollmentResources> Enrollments
 @inject IStringLocalizer<EvaluationResources> Motives
 
 <MudDialog>
@@ -8,7 +9,11 @@
         <MudStack Spacing="3">
             <div>
                 <MudText Typo="Typo.subtitle1">@Title</MudText>
-                <MudText Typo="Typo.body2">@L["ExclusionWindow", SessionTimes.Day(Case.StartsAt), SessionTimes.Time(Case.StartsAt), SessionTimes.Day(Case.EndsAt), SessionTimes.Time(Case.EndsAt)]</MudText>
+                <MudText Typo="Typo.body2">
+                    @(Case.StartsAt is { } start
+                        ? L["SessionStart", SessionTimes.Day(start), SessionTimes.Time(start)]
+                        : Enrollments["StatusAwaitsNewDates"])
+                </MudText>
             </div>
             <div class="th-exclusion-record">
                 <MudText Typo="Typo.subtitle2">@L["ReprimandCounts", Case.MinorReprimands.Count, Case.SeriousReprimands.Count]</MudText>

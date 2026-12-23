@@ -41,8 +41,8 @@ public static class DisciplineCaseProjections
         this Enrollment enrollment, TrainingSession session, string? title, DateTimeOffset now,
         IReadOnlyDictionary<Guid, decimal?> amounts)
     {
-        var startsAt = session.Occurrences.Min(day => day.FirstStart);
-        var endsAt = session.Occurrences.Max(day => day.Schedule.EndsAt);
+        // A former slot is an appointment no longer, so it is never named as the start (ENR-52, ENR-105).
+        var startsAt = session.Occurrences.Where(day => !day.AwaitsNewDate).Min(day => (DateTimeOffset?)day.FirstStart);
         var inProgress = EnrollmentDomainService.CheckDisciplineWindow(session, now).Match(() => true, _ => false);
         var reprimands = enrollment.Reprimands;
         var document = enrollment.ExclusionDocument;
@@ -52,7 +52,6 @@ public static class DisciplineCaseProjections
             TrainingSessionId = session.Id.Value,
             TrainingTitle = title,
             StartsAt = startsAt,
-            EndsAt = endsAt,
             InProgress = inProgress,
             ExcludedAt = enrollment.ExcludedAt,
             Motive = enrollment.ExclusionMotive?.Code,

@@ -528,8 +528,8 @@
   <data name="ExclusionExplanation" xml:space="preserve">
     <value>Justification to share with the participant</value>
   </data>
-  <data name="ExclusionWindow" xml:space="preserve">
-    <value>From {0} at {1} to {2} at {3} (Brussels time)</value>
+  <data name="SessionStart" xml:space="preserve">
+    <value>Session start: {0} at {1} (Brussels time)</value>
   </data>
   <data name="ReprimandCounts" xml:space="preserve">
     <value>Minor reprimands ({0}) · Serious reprimands ({1})</value>
@@ -610,7 +610,7 @@
     <value>Record reprimand</value>
   </data>
   <data name="DecisionAt" xml:space="preserve">
-    <value>Participation ended on {0} at {1} (Brussels time).</value>
+    <value>Exclusion decided on {0} at {1} (Brussels time), effective immediately.</value>
   </data>
   <data name="SignaturePolicy" xml:space="preserve">
     <value>You have 31 calendar days from the day after handover to sign. You may sign after declining. Without a timely signature the refund remains due and payment is blocked.</value>

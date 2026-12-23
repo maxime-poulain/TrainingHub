@@ -1,3 +1,4 @@
+using System.Text.Json;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ExcludeEnrollment;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RecordReprimand;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RefuseEnrollment;
@@ -459,6 +460,62 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// AC-ENR-86. Monday 15 and Friday 19 March, the Friday postponed without a new date and the
+    /// participant excluded on Wednesday 17: both reads name the Monday and the Wednesday, and carry
+    /// no end of the session (ENR-105).
+    /// </summary>
+    [Fact]
+    public async Task ExclusionFacts_WithAPostponedLastClass_NameTheStartAndTheDecision_AndNoEnd()
+    {
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
+        var (sessionId, enrollmentId, days) = await AnEnrollmentOverTwoDaysAsync(new DateOnly(2027, 3, 19));
+        await _fixture.PostponeWithoutDateAsync(sessionId, days[1].Id);
+        _fixture.Now = days[0].StartsAt.AddDays(2);
+        (await _fixture.SendAsync(Theft(sessionId, enrollmentId))).ShouldBeSuccess();
+
+        ShouldName((await _fixture.GetParticipantsAsync(sessionId))!.Items.Single().Discipline!, days[0].StartsAt, _fixture.Now);
+        ShouldName((await _fixture.GetDisciplineCasesAsync()).Items.Single(), days[0].StartsAt, _fixture.Now);
+    }
+
+    /// <summary>
+    /// ENR-52, ENR-105. The session begins with its first class that has a date: the former slot of a
+    /// postponed first class is never given as its start.
+    /// </summary>
+    [Fact]
+    public async Task ExclusionFacts_WithAPostponedFirstClass_StartWithTheNextOne()
+    {
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
+        var (sessionId, enrollmentId, days) = await AnEnrollmentOverTwoDaysAsync(new DateOnly(2027, 3, 19));
+        await _fixture.PostponeWithoutDateAsync(sessionId, days[0].Id);
+        _fixture.Now = days[1].StartsAt.AddHours(1);
+        (await _fixture.SendAsync(Theft(sessionId, enrollmentId))).ShouldBeSuccess();
+
+        ShouldName((await _fixture.GetParticipantsAsync(sessionId))!.Items.Single().Discipline!, days[1].StartsAt, _fixture.Now);
+        ShouldName((await _fixture.GetDisciplineCasesAsync()).Items.Single(), days[1].StartsAt, _fixture.Now);
+    }
+
+    /// <summary>ENR-52, ENR-105. While every class awaits a new date, the session has no start to name.</summary>
+    [Fact]
+    public async Task ExclusionFacts_WhileEveryClassAwaitsANewDate_NameNoStart()
+    {
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
+        var (sessionId, _, days) = await AnEnrollmentOverTwoDaysAsync(new DateOnly(2027, 3, 19));
+        await _fixture.PostponeWithoutDateAsync(sessionId, days[0].Id);
+        await _fixture.PostponeWithoutDateAsync(sessionId, days[1].Id);
+
+        ShouldName((await _fixture.GetDisciplineCasesAsync()).Items.Single(), null, null);
+    }
+
+    // Read as JSON, so that a member the contract no longer carries can be looked for.
+    private static void ShouldName(DisciplineCaseDto facts, DateTimeOffset? start, DateTimeOffset? decision)
+    {
+        var json = JsonSerializer.SerializeToElement(facts);
+        json.GetProperty("StartsAt").Deserialize<DateTimeOffset?>().Should().Be(start);
+        json.GetProperty("ExcludedAt").Deserialize<DateTimeOffset?>().Should().Be(decision);
+        json.TryGetProperty("EndsAt", out _).Should().BeFalse("an exclusion has no end date");
+    }
+
+    /// <summary>
     /// Past the former start of a class that awaits a new date, the roster offers the refusal the
     /// domain accepts, until the instant before the next class starts (ENR-35, ENR-52, #386).
     /// </summary>
@@ -519,9 +576,9 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
     };
 
     // A confirmed enrollment in a session of two days, read the day before the first one.
-    private async Task<(Guid SessionId, Guid EnrollmentId, EnrollmentOccurrenceDto[] Days)> AnEnrollmentOverTwoDaysAsync()
+    private async Task<(Guid SessionId, Guid EnrollmentId, EnrollmentOccurrenceDto[] Days)> AnEnrollmentOverTwoDaysAsync(DateOnly? secondDay = null)
     {
-        var sessionId = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var sessionId = await _fixture.APublishedHybridSessionOverTwoDaysAsync(secondDay: secondDay);
         var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = sessionId, Seat = "Onsite" };
         (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
         var enrolled = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;

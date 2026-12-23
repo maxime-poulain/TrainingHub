@@ -101,10 +101,12 @@ public static class ReadyDrafts
     /// </summary>
     /// <param name="fixture">The fixture the session is created in.</param>
     /// <param name="onsiteCapacity">The seats of the room.</param>
+    /// <param name="secondDay">The second day, when it is not 16 March.</param>
     /// <returns>The identifier of the session.</returns>
     public static async Task<Guid> APublishedHybridSessionOverTwoDaysAsync(
         this TrainingSessionCommandTestFixture fixture,
-        int onsiteCapacity = 12)
+        int onsiteCapacity = 12,
+        DateOnly? secondDay = null)
     {
         ArgumentNullException.ThrowIfNull(fixture);
 
@@ -114,7 +116,7 @@ public static class ReadyDrafts
             await fixture.SendAsync(new PlanTrainingOccurrenceCommand
             {
                 TrainingSessionId = trainingSessionId,
-                Day = new DateOnly(2027, 3, 16),
+                Day = secondDay ?? new DateOnly(2027, 3, 16),
                 StartsAt = new TimeOnly(9, 0),
                 EndsAt = new TimeOnly(12, 0)
             }),

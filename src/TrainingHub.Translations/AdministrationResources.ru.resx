@@ -286,7 +286,7 @@
     <value>Исправить отметку о посещении занятия «{0}» {1} в {2}</value>
   </data>
   <data name="FindForExclusion" xml:space="preserve">
-    <value>Введите имя и фамилию. Перед принятием решения проверьте курс и даты сессии.</value>
+    <value>Введите имя и фамилию. Перед принятием решения проверьте курс и начало сессии.</value>
   </data>
   <data name="ReviewSessions" xml:space="preserve">
     <value>Посмотреть сессии</value>
@@ -308,6 +308,9 @@
   </data>
   <data name="ReinstateExplanation" xml:space="preserve">
     <value>Исключение из сессии «{0}» с началом {1} будет отменено. Первоначальное решение сохранится в истории.</value>
+  </data>
+  <data name="ReinstateWithoutDates" xml:space="preserve">
+    <value>Исключение из сессии «{0}», новые даты которой уточняются, будет отменено. Первоначальное решение сохранится в истории.</value>
   </data>
   <data name="Reinstated" xml:space="preserve">
     <value>Запись восстановлена.</value>
