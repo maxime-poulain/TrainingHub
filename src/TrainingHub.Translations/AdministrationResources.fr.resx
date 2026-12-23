@@ -286,7 +286,7 @@
     <value>Corriger la présence pour {0} le {1} à {2}</value>
   </data>
   <data name="FindForExclusion" xml:space="preserve">
-    <value>Saisissez les nom et prénom. Vérifiez la formation et les dates de la session avant de décider.</value>
+    <value>Saisissez les nom et prénom. Vérifiez la formation et le début de la session avant de décider.</value>
   </data>
   <data name="ReviewSessions" xml:space="preserve">
     <value>Examiner les sessions</value>
@@ -308,6 +308,9 @@
   </data>
   <data name="ReinstateExplanation" xml:space="preserve">
     <value>L’exclusion de la session de {0} débutant le {1} sera corrigée. La décision initiale restera dans l’historique.</value>
+  </data>
+  <data name="ReinstateWithoutDates" xml:space="preserve">
+    <value>L’exclusion de la session de {0}, dont les nouvelles dates sont à convenir, sera corrigée. La décision initiale restera dans l’historique.</value>
   </data>
   <data name="Reinstated" xml:space="preserve">
     <value>Inscription rétablie.</value>

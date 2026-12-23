@@ -604,7 +604,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **ReprimandSeverity** | How serious a formal warning is | Three minor warnings, two serious warnings or one of each permit a decision. |
 | **DisciplinaryJustification** | The written reason for a reprimand, its correction or a reinstatement | Required, not blank, trimmed |
 | **ExclusionMotive** | The grounds and explanation for ending participation during a session | Physical assault, a death threat, harassment or theft can justify immediate exclusion. |
-| **ExclusionDocument** | Evidence of the individual handover and the response | A timely signature authorizes an established entitlement for settlement. Decided, not built yet: it states no end of the session (ENR-105). |
+| **ExclusionDocument** | Evidence of the individual handover and the response | A timely signature authorizes an established entitlement for settlement. It states when the session began and when the exclusion was decided, never an end of the session (ENR-105). |
 | **HandoverStep** | What staff attest about handing over an exclusion | `InPerson` or `Video` for the meeting, `Refused` when the participant does not sign, `Handwritten` or `Electronic` for the signature |
 | **CorrectedExclusion** | The original decision and its administrative correction | Retains the decision maker, grounds and time together with the administrator and the correction time. |
 | **EnrollmentStatus** | Where an enrollment stands | `Confirmed`, `Withdrawn`, `Left`, `Refused`, `Excluded` or `Canceled` with its session. Confirmation survives the last occurrence and carries no attendance verdict. |

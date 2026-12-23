@@ -564,13 +564,14 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     /// day after, so that a participant may change seat for one of them (ADR 0142).
     /// </summary>
     /// <param name="onsiteCapacity">The seats of the room.</param>
+    /// <param name="secondDay">The second day, when it is not the day after the first.</param>
     /// <returns>The session, as created.</returns>
-    public async Task<TrainingSessionDto> APublishedSessionOverTwoDaysAsync(int onsiteCapacity = 12)
+    public async Task<TrainingSessionDto> APublishedSessionOverTwoDaysAsync(int onsiteCapacity = 12, DateOnly? secondDay = null)
     {
         var session = await AReadyDraftAsync();
         (await RunAsync(service => service.PlanOccurrenceAsync(
             session.Id,
-            new TrainingOccurrencePlanningRequest { Day = SessionDay.AddDays(1), StartsAt = new TimeOnly(9, 0), EndsAt = new TimeOnly(12, 0) })))
+            new TrainingOccurrencePlanningRequest { Day = secondDay ?? SessionDay.AddDays(1), StartsAt = new TimeOnly(9, 0), EndsAt = new TimeOnly(12, 0) })))
             .ShouldBeSuccess();
         (await RunAsync(service => service.ChangeDeliveryAsync(
             session.Id, AHybridDelivery(onsiteCapacity), session.RowVersion))).ShouldBeSuccess();

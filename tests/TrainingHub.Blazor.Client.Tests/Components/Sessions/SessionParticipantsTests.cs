@@ -425,7 +425,6 @@ public sealed class SessionParticipantsTests : ComponentTest
             TrainingSessionId = SessionId,
             EnrollmentId = participant.EnrollmentId,
             StartsAt = new DateTimeOffset(2027, 3, 10, 8, 0, 0, TimeSpan.Zero),
-            EndsAt = new DateTimeOffset(2027, 3, 10, 12, 0, 0, TimeSpan.Zero),
             InProgress = true,
             MinorReprimands = [],
             SeriousReprimands = []
@@ -451,6 +450,37 @@ public sealed class SessionParticipantsTests : ComponentTest
         roster.WaitForAssertion(() => roster.Find(".th-participant-exclude").HasAttribute("disabled").Should().BeFalse());
         _sessions.Verify(client => client.ExcludeEnrollmentAsync(SessionId, participant.EnrollmentId,
             It.Is<ExcludeEnrollmentHttpRequest>(request => request.Motive == "Theft" && request.Explanation == "Item taken from the room")), confirm ? Times.Once() : Times.Never());
+    }
+
+    /// <summary>
+    /// ENR-52, ENR-105. Before confirming, the trainer reads when the session began, or that new dates
+    /// are pending, and never an end.
+    /// </summary>
+    [Theory]
+    [InlineData(true, "Session start: Monday, 15 March 2027 at 09:00 (Brussels time)")]
+    [InlineData(false, "New dates pending")]
+    public async Task TheExclusionDialog_NamesTheStart_AndNoEnd(bool dated, string expected)
+    {
+        var participant = AParticipant("Ada", "Lovelace", "Remote");
+        participant.Discipline = new DisciplineCaseHttpResponse
+        {
+            TrainingSessionId = SessionId,
+            EnrollmentId = participant.EnrollmentId,
+            StartsAt = dated ? new DateTimeOffset(2027, 3, 15, 8, 0, 0, TimeSpan.Zero) : null,
+            InProgress = true,
+            MinorReprimands = [],
+            SeriousReprimands = []
+        };
+        Answering(1, APage(1, 1, 1, participant));
+        var roster = Render<SessionParticipants>(parameters => parameters
+            .Add(view => view.TrainingSessionId, SessionId)
+            .Add(view => view.TrainingTitle, "Design"));
+        var dialog = Render<MudDialogProvider>();
+        await roster.InvokeAsync(() => roster.Find(".th-participant-exclude").Click());
+        dialog.WaitForAssertion(() => dialog.FindAll(".th-exclusion-confirm").Should().ContainSingle());
+
+        dialog.FindAll(".mud-dialog-content p").Select(line => line.TextContent.Trim()).Should().Contain(expected)
+            .And.NotContain(line => line.Contains(" to ", StringComparison.Ordinal) && line.Contains("(Brussels time)", StringComparison.Ordinal));
     }
 
     private async Task<IRenderedComponent<MudDialogProvider>> OpenAsync(IRenderedComponent<SessionParticipants> roster)

@@ -26214,18 +26214,11 @@ namespace TrainingHub.GeneratedClients
         public string? TrainingTitle { get; set; } = default!;
 
         /// <summary>
-        /// First start, including any interrupted start.
+        /// First start, including any interrupted start. Absent while every occurrence awaits a new date.
+        /// <br/>No end is given: an exclusion has none.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("startsAt")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.DateTimeOffset StartsAt { get; set; } = default!;
-
-        /// <summary>
-        /// Final end, exclusive.
-        /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("endsAt")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.DateTimeOffset EndsAt { get; set; } = default!;
+        public System.DateTimeOffset? StartsAt { get; set; } = default!;
 
         /// <summary>
         /// Whether the session is in progress at read time.

@@ -470,7 +470,6 @@ public static class SchedulingToHttpMappings
             EnrollmentId = item.EnrollmentId,
             TrainingTitle = item.TrainingTitle,
             StartsAt = item.StartsAt,
-            EndsAt = item.EndsAt,
             InProgress = item.InProgress,
             ExcludedAt = item.ExcludedAt,
             ThresholdMet = item.ThresholdMet,

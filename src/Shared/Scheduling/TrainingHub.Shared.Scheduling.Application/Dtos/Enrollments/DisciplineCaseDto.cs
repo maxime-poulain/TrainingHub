@@ -12,11 +12,11 @@ public sealed class DisciplineCaseDto
     /// <summary>Training title when reviewing multiple sessions.</summary>
     public string? TrainingTitle { get; init; }
 
-    /// <summary>First start, including any interrupted start.</summary>
-    public required DateTimeOffset StartsAt { get; init; }
-
-    /// <summary>Final end, exclusive.</summary>
-    public required DateTimeOffset EndsAt { get; init; }
+    /// <summary>
+    /// First start, including any interrupted start. Absent while every occurrence awaits a new date.
+    /// No end is given: an exclusion has none (ENR-105).
+    /// </summary>
+    public DateTimeOffset? StartsAt { get; init; }
 
     /// <summary>Whether the session is in progress at read time.</summary>
     public required bool InProgress { get; init; }

@@ -528,8 +528,8 @@
   <data name="ExclusionExplanation" xml:space="preserve">
     <value>Justification à communiquer au participant</value>
   </data>
-  <data name="ExclusionWindow" xml:space="preserve">
-    <value>Du {0} à {1} au {2} à {3} (heure de Bruxelles)</value>
+  <data name="SessionStart" xml:space="preserve">
+    <value>Début de la session : {0} à {1} (heure de Bruxelles)</value>
   </data>
   <data name="ReprimandCounts" xml:space="preserve">
     <value>Blâmes mineurs ({0}) · Blâmes majeurs ({1})</value>
@@ -610,7 +610,7 @@
     <value>Enregistrer le blâme</value>
   </data>
   <data name="DecisionAt" xml:space="preserve">
-    <value>La participation a pris fin le {0} à {1} (heure de Bruxelles).</value>
+    <value>Exclusion décidée le {0} à {1} (heure de Bruxelles), avec effet immédiat.</value>
   </data>
   <data name="SignaturePolicy" xml:space="preserve">
     <value>Vous disposez de 31 jours calendaires à compter du lendemain de la remise pour signer. Vous pouvez signer après un refus. Sans signature dans ce délai, le remboursement reste dû et le versement est bloqué.</value>

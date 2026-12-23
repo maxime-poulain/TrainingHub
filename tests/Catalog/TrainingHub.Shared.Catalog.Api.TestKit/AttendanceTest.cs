@@ -1543,14 +1543,16 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     /// <summary>
     /// ENR-44, ENR-45. The last class is postponed without a new date and its former end goes by: the
     /// session is not over, so both hosts still offer and accept the trainer's reprimand and the
-    /// administration's exclusion.
+    /// administration's exclusion. The case names the first class as the start, and no end (ENR-105).
     /// </summary>
     [Fact]
     public async Task Discipline_PastTheFormerEndOfAPostponedLastClass_IsStillOfferedAndAccepted()
     {
         using var trip = TravelToAMorningInBrussels();
         var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(weeklyRepeats: 1);
-        var last = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}")).GetProperty("occurrences")[1];
+        var occurrences = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}")).GetProperty("occurrences");
+        var first = occurrences[0];
+        var last = occurrences[1];
         (await trainer.PostAsJsonAsync("/TrainerReplacement/postpone", new
         {
             trainingSessionId = sessionId,
@@ -1569,13 +1571,55 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         var offered = (await trainer.GetFromJsonAsync<JsonElement>(roster)).GetProperty("items")[0].GetProperty("discipline");
         offered.ValueKind.Should().Be(JsonValueKind.Object, "the roster offers the decision");
         offered.GetProperty("inProgress").GetBoolean().Should().BeTrue();
+        ShouldStartWithoutAnEnd(offered, first.GetProperty("startsAt").GetDateTimeOffset());
         (await trainer.PostAsJsonAsync($"{roster}/{enrollmentId}/reprimands", new { severity = "Minor", justification = "Late reply" }))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var asked = Factory.Clock.GetUtcNow();
         (await administrator.PostAsJsonAsync($"/Administration/enrollments/sessions/{sessionId}/{enrollmentId}/exclude",
             new { motive = "Theft", explanation = "Private justification" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var answered = Factory.Clock.GetUtcNow();
 
         (await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}"))
             .GetProperty("status").GetString().Should().Be("Excluded");
+        var decided = await AdministrativeCaseAsync(administrator, trainer, roster);
+        ShouldStartWithoutAnEnd(decided, first.GetProperty("startsAt").GetDateTimeOffset());
+        decided.GetProperty("excludedAt").GetDateTimeOffset().Should().BeOnOrAfter(asked).And.BeOnOrBefore(answered);
+    }
+
+    /// <summary>
+    /// ENR-52, ENR-105. While the only class awaits a new date, both hosts answer the administration a
+    /// case with no start, rather than the former slot, and no end.
+    /// </summary>
+    [Fact]
+    public async Task Discipline_WhileTheOnlyClassAwaitsANewDate_NamesNeitherAStartNorAnEnd()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, _, _) = await ADayWithAParticipantAsync();
+        await PostponeTheOnlyDayAsync(trainer, sessionId, dayId);
+        var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+
+        ShouldStartWithoutAnEnd(
+            await AdministrativeCaseAsync(administrator, trainer, $"/TrainingSession/{sessionId}/enrollments"), start: null);
+    }
+
+    // The single case the administration finds under the name the trainer's roster gives.
+    private static async Task<JsonElement> AdministrativeCaseAsync(HttpClient administrator, HttpClient trainer, string roster)
+    {
+        const string root = "/Administration/enrollments/participants";
+        var row = (await trainer.GetFromJsonAsync<JsonElement>(roster)).GetProperty("items")[0];
+        var first = Uri.EscapeDataString(row.GetProperty("firstname").GetString()!);
+        var last = Uri.EscapeDataString(row.GetProperty("lastname").GetString()!);
+        var participant = (await administrator.GetFromJsonAsync<JsonElement>($"{root}?firstname={first}&lastname={last}"))
+            .GetProperty("items").EnumerateArray().Should().ContainSingle().Which.GetProperty("participantId").GetGuid();
+
+        return (await administrator.GetFromJsonAsync<JsonElement>($"{root}/{participant}/sessions"))
+            .GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+    }
+
+    private static void ShouldStartWithoutAnEnd(JsonElement discipline, DateTimeOffset? start)
+    {
+        discipline.GetProperty("startsAt").Deserialize<DateTimeOffset?>().Should().Be(start);
+        discipline.TryGetProperty("endsAt", out _).Should().BeFalse("an exclusion has no end date");
     }
 
     /// <summary>An administrative bookmark cannot outlive the account or the enrollment's operational window.</summary>

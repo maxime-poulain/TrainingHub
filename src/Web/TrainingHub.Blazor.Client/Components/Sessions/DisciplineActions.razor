@@ -52,14 +52,16 @@
                     @L[_target is null ? "RecordReprimand" : "CorrectReprimand"]
                 </MudButton>
             }
-            @if (Case.ExcludedAt is { } end)
+            @if (Case.ExcludedAt is { } decision)
             {
                 <MudText Typo="Typo.body2">@L["ExclusionMeeting"]</MudText>
                 <article @ref="_document" class="th-exclusion-document">
                     <h2>@L["ExclusionFor", Name]</h2>
                     <p>@(Title ?? Case.TrainingTitle)</p>
-                    <p>@L["ExclusionWindow", SessionTimes.Day(Case.StartsAt), SessionTimes.Time(Case.StartsAt), SessionTimes.Day(Case.EndsAt), SessionTimes.Time(Case.EndsAt)]</p>
-                    <p>@L["DecisionAt", SessionTimes.Day(end), SessionTimes.Time(end)]</p>
+                    <p>@(Case.StartsAt is { } start
+                        ? L["SessionStart", SessionTimes.Day(start), SessionTimes.Time(start)]
+                        : Enrollments["StatusAwaitsNewDates"])</p>
+                    <p>@L["DecisionAt", SessionTimes.Day(decision), SessionTimes.Time(decision)]</p>
                     @if (Case.Motive is { } motive)
                     {
                         <strong>@(ConductMotives.All.Contains(motive) ? Motives[motive] : L[motive])</strong>

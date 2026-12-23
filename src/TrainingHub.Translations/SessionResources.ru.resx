@@ -528,8 +528,8 @@
   <data name="ExclusionExplanation" xml:space="preserve">
     <value>Обоснование для участника</value>
   </data>
-  <data name="ExclusionWindow" xml:space="preserve">
-    <value>С {0} в {1} до {2} в {3} (брюссельское время)</value>
+  <data name="SessionStart" xml:space="preserve">
+    <value>Начало сессии: {0} в {1} (брюссельское время)</value>
   </data>
   <data name="ReprimandCounts" xml:space="preserve">
     <value>Незначительные нарушения ({0}) · Серьёзные нарушения ({1})</value>
@@ -610,7 +610,7 @@
     <value>Записать выговор</value>
   </data>
   <data name="DecisionAt" xml:space="preserve">
-    <value>Участие прекращено {0} в {1} (брюссельское время).</value>
+    <value>Решение об отчислении принято {0} в {1} (брюссельское время) и вступает в силу немедленно.</value>
   </data>
   <data name="SignaturePolicy" xml:space="preserve">
     <value>На подписание даётся 31 календарный день со дня, следующего за вручением. После отказа можно подписать документ. Без своевременной подписи право на возврат сохраняется, но выплата блокируется.</value>
