@@ -589,6 +589,34 @@ public sealed class MakeUpTests
         host.Session.Unpublish(_asked).ShouldBeSuccess();
     }
 
+    /// <summary>
+    /// ENR-83. Before the class begins and with nobody ever enrolled, a class of the host session is
+    /// rescheduled while its own trainer teaches it. One that awaits a colleague is not.
+    /// </summary>
+    [Fact]
+    public async Task HostSession_ReschedulesTheClassesItsTrainerTeaches()
+    {
+        var host = Host();
+        var other = TrainingOccurrenceId.Generate();
+        TrainingSessionPlanningDomainService.PlanOccurrence(host.Session, host.Calendar, other,
+            OccurrenceSchedule.Create(_asked.AddDays(6), _asked.AddDays(6).AddHours(3)).ShouldBeSuccess(), _asked).ShouldBeSuccess();
+        await BookedAsync(host);
+        TrainingSessionPlanningDomainService.ProposeReplacement(host.Session, TrainerCalendar.OpenFor(TrainerId.Generate()),
+            UserId.Generate(), [other], _asked).ShouldBeSuccess();
+
+        Moved(other, 14).ShouldContainError(TrainingSessionErrorCodes.InvalidReplacement);
+        Moved(Day(host).Id, 7).ShouldBeSuccess();
+
+        host.Session.HasEverHadAnEnrollment.Should().BeFalse();
+        host.Session.Occurrences.Single(day => day.Id == other).Reschedules.Should().BeEmpty();
+        host.Session.Occurrences.Single(day => day.Id != other).Reschedules.Should().ContainSingle();
+
+        Result Moved(TrainingOccurrenceId occurrence, int days) => TrainingSessionPlanningDomainService.RescheduleOccurrence(
+            host.Session, host.Calendar, occurrence,
+            OccurrenceSchedule.Create(_asked.AddDays(days), _asked.AddDays(days).AddHours(3)).ShouldBeSuccess(),
+            RescheduleReason.Planned, UserId.Generate(), _asked);
+    }
+
     /// <summary>SES-35, ENR-83. A colleague who declined another class of the host session frees nothing a guest holds.</summary>
     [Fact]
     public async Task HostSession_AfterADeclinedRequest_StillKeepsItsPromisesToAGuest()

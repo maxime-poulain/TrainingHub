@@ -1,5 +1,6 @@
 using System.Globalization;
 using AwesomeAssertions;
+using AwesomeAssertions.Execution;
 using Bunit;
 using Bunit.TestDoubles;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +21,9 @@ namespace TrainingHub.Blazor.Client.Tests.Pages.Sessions;
 /// </summary>
 public sealed class TrainingSessionTests : ComponentTest
 {
+    private const string ScheduleChanges = ".th-planning-add, .th-planning-repeat, .th-planning-move, .th-planning-remove";
+    private const string NoticeOfWhatIsFrozen = ".th-session-frozen, .th-session-guest, .th-session-place-changed";
+
     private static readonly Guid TrainingId = Guid.CreateVersion7();
 
     private readonly BunitAuthorizationContext _caller;
@@ -234,6 +238,152 @@ public sealed class TrainingSessionTests : ComponentTest
             var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, session.Id));
 
             page.WaitForAssertion(() => page.Find(".th-session-frozen").TextContent.Should().Contain(words));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>LIF-14. A completed session nobody ever joined changes no more than one somebody attended.</summary>
+    [Fact]
+    public async Task ACompletedSessionNobodyJoined_OffersNoChange()
+    {
+        var session = TrainingSessionSamples.Published(TrainingId);
+        session.Status = "Completed";
+
+        var page = await DescriptionOfAsync(session);
+
+        page.FindAll(".th-description-delivery input:not([disabled]), .th-description-delivery textarea:not([disabled]), .th-description-period input:not([disabled]), .th-description-minimum input:not([disabled]), .th-description-price input:not([disabled])").Should().BeEmpty();
+        page.FindAll(".th-delivery-save, .th-period-save, .th-minimum-save, .th-price-save").Should().BeEmpty();
+        page.FindAll(NoticeOfWhatIsFrozen).Should().BeEmpty();
+
+        await page.InvokeAsync(() => page.FindComponent<MudTabs>().Instance.ActivatePanelAsync(0, false));
+        page.WaitForAssertion(() => page.FindAll(".th-planning-day").Should().HaveCount(2));
+        page.FindAll(ScheduleChanges).Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// ENR-83. A guest from another session freezes the schedule of a session nobody enrolled in: its
+    /// occurrences are rescheduled, and it does not go back to draft.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AGuest_LeavesOnlyTheRescheduleToTheSchedule(bool remote)
+    {
+        var session = Reading(TrainingSessionSamples.WithAGuest(TrainingId, remote));
+
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, session.Id));
+
+        page.WaitForAssertion(() => page.FindAll(".th-planning-day").Should().HaveCount(2));
+        using (new AssertionScope())
+        {
+            page.FindAll(ScheduleChanges).Should().BeEmpty();
+            page.FindAll(".th-session-unpublish").Should().BeEmpty();
+            page.FindAll(".th-session-cancel").Should().ContainSingle();
+            page.FindAll(".th-planning-reschedule").Should().HaveCount(2);
+            page.FindAll(".th-session-guest").Should().ContainSingle();
+        }
+
+        page.FindAll(".th-session-frozen, .th-session-place-changed").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// SES-17. A guest, or an occurrence moved elsewhere and even moved back, freezes the mode and the
+    /// place alone: the room, the enrollment period, the minimum and the price still change.
+    /// </summary>
+    [Theory]
+    [InlineData("guest", ".th-session-guest")]
+    [InlineData("moved", ".th-session-place-changed")]
+    [InlineData("moved back", ".th-session-place-changed")]
+    public async Task AFrozenPlace_LeavesTheRestOfTheDescriptionOpen(string situation, string notice)
+    {
+        var session = situation switch
+        {
+            "guest" => TrainingSessionSamples.WithAGuest(TrainingId),
+            "moved" => TrainingSessionSamples.WithAMovedDay(TrainingId, "Rue Haute 5"),
+            _ => TrainingSessionSamples.WithAMovedDay(TrainingId, "Rue Haute 5", "Rue de la Loi 16")
+        };
+
+        var page = await DescriptionOfAsync(session);
+
+        page.Find(".th-delivery-mode input").HasAttribute("disabled").Should().BeTrue();
+        page.Find(".th-delivery-street input").HasAttribute("disabled").Should().BeTrue();
+        page.Find(".th-delivery-onsite-capacity input").HasAttribute("disabled").Should().BeFalse();
+        page.Find(".th-delivery-remote-url input").HasAttribute("disabled").Should().BeFalse();
+        page.FindAll(".th-delivery-save, .th-period-save, .th-minimum-save, .th-price-save").Should().HaveCount(4);
+        page.FindAll(NoticeOfWhatIsFrozen).Should().ContainSingle();
+        page.FindAll(notice).Should().ContainSingle();
+    }
+
+    /// <summary>SES-29. An occurrence moved elsewhere freezes no schedule: the session is still planned and taken back to draft.</summary>
+    [Fact]
+    public void AMovedDay_LeavesTheScheduleOpen()
+    {
+        var session = Reading(TrainingSessionSamples.WithAMovedDay(TrainingId, "Rue Haute 5"));
+
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, session.Id));
+
+        page.WaitForAssertion(() => page.FindAll(".th-session-place-changed").Should().ContainSingle());
+        page.FindAll(".th-planning-move").Should().HaveCount(2);
+        page.FindAll(".th-planning-add").Should().ContainSingle();
+        page.FindAll(".th-session-unpublish").Should().ContainSingle();
+    }
+
+    /// <summary>Each reason the place is frozen is told when both hold, and neither to a suspended trainer.</summary>
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void AGuestAndAMovedDay_AreBothTold_UnlessTheTrainerIsSuspended(bool suspended, int notices)
+    {
+        var session = TrainingSessionSamples.WithAMovedDay(TrainingId, "Rue Haute 5");
+        session.Occurrences[1].OnsiteSeatsTaken = 1;
+        Reading(session);
+        Standing.Setup(source => source.GetAsync()).ReturnsAsync(new TrainerStanding(suspended, null));
+
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, session.Id));
+
+        page.WaitForAssertion(() => page.FindAll(".th-planning-day").Should().HaveCount(2));
+        page.FindAll(".th-session-guest").Should().HaveCount(notices);
+        page.FindAll(".th-session-place-changed").Should().HaveCount(notices);
+        page.FindAll(ScheduleChanges).Should().BeEmpty();
+    }
+
+    /// <summary>After the first enrollment one notice says it all: a guest or a moved occurrence freezes nothing more.</summary>
+    [Fact]
+    public void OnceSomebodyEnrolled_TheFirstEnrollmentIsTheOnlyReasonTold()
+    {
+        var session = TrainingSessionSamples.WithAMovedDay(TrainingId, "Rue Haute 5");
+        session.EnrollmentHasBegun = true;
+        session.Occurrences[1].OnsiteSeatsTaken = 1;
+        Reading(session);
+
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, session.Id));
+
+        page.WaitForAssertion(() => page.FindAll(".th-session-frozen").Should().ContainSingle());
+        page.FindAll(".th-session-guest, .th-session-place-changed").Should().BeEmpty();
+    }
+
+    /// <summary>Each notice says in every language who or what freezes the place, and what a guest leaves open.</summary>
+    [Theory]
+    [InlineData("en", "A guest from another session", "You can reschedule an occurrence", "The place of at least one occurrence was changed separately")]
+    [InlineData("fr", "Un invité venu d’une autre session", "Vous pouvez reprogrammer une séance", "Le lieu d’au moins une séance a été modifié séparément")]
+    [InlineData("ru", "За гостем из другой сессии", "Занятие можно перенести", "Место проведения хотя бы одного занятия изменено отдельно")]
+    public void TheNotices_SayWhatFreezesThePlace(string culture, string guest, string open, string moved)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var session = TrainingSessionSamples.WithAMovedDay(TrainingId, "Rue Haute 5");
+            session.Occurrences[1].OnsiteSeatsTaken = 1;
+            Reading(session);
+
+            var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, session.Id));
+
+            page.WaitForAssertion(() => page.Find(".th-session-guest").TextContent.Should().Contain(guest).And.Contain(open));
+            page.Find(".th-session-place-changed").TextContent.Should().Contain(moved);
         }
         finally
         {

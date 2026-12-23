@@ -44,6 +44,45 @@ internal static class TrainingSessionSamples
         EnrollmentHasBegun = seatsTaken > 0
     };
 
+    /// <summary>
+    /// A published session of the trainer's own that nobody ever enrolled in, with a participant of
+    /// another session expected at its first day (ENR-83).
+    /// </summary>
+    /// <param name="trainingId">The training it delivers.</param>
+    /// <param name="remote">Whether the guest follows that day remotely.</param>
+    public static TrainingSessionHttpResponse WithAGuest(Guid trainingId, bool remote = false)
+    {
+        var session = Upcoming(trainingId);
+        var visited = session.Occurrences.First();
+        visited.OnsiteSeatsTaken = remote ? 0 : 1;
+        visited.RemoteSeatsTaken = remote ? 1 : 0;
+
+        return session;
+    }
+
+    /// <summary>A published session nobody joined, its first day moved from place to place (SES-29).</summary>
+    /// <param name="trainingId">The training it delivers.</param>
+    /// <param name="streets">Where that day was moved to, the oldest move first.</param>
+    public static TrainingSessionHttpResponse WithAMovedDay(Guid trainingId, params string[] streets)
+    {
+        var session = Upcoming(trainingId);
+        var moves = session.Occurrences.First().VenueChanges;
+        var held = session.Delivery!.Place!.Street;
+        foreach (var street in streets)
+        {
+            moves.Add(new VenueChangeHttpResponse { PreviousVenue = At(held), NewVenue = At(street), Reason = "Burst pipe.", ChangedAt = StartsAt.AddDays(-2) });
+            held = street;
+        }
+
+        return session;
+
+        static OccurrenceVenueHttpResponse At(string street) => new()
+        {
+            Place = new TrainingSessionPlaceHttpResponse { Street = street, PostalCode = "1000", City = "Brussels" },
+            OnsiteCapacity = 12
+        };
+    }
+
     /// <summary>The read of a session, with the version an edit sends back.</summary>
     /// <param name="session">The session.</param>
     /// <param name="version">The version, as the ETag carries it.</param>
@@ -64,6 +103,22 @@ internal static class TrainingSessionSamples
             Prerequisites = "A sentence long enough to describe it.",
             AcquiredSkills = "A sentence long enough to describe it."
         });
+
+    // What a trainer may still do depends on the clock the screen reads, so these days are always ahead.
+    private static TrainingSessionHttpResponse Upcoming(Guid trainingId)
+    {
+        var session = Published(trainingId);
+        var start = DateTimeOffset.UtcNow.AddDays(5);
+        foreach (var day in session.Occurrences)
+        {
+            day.StartsAt = start;
+            day.EndsAt = start.AddHours(3);
+            day.AssignedToOwner = true;
+            start = start.AddDays(1);
+        }
+
+        return session;
+    }
 
     private static TrainingOccurrenceHttpResponse Occurrence(DateTimeOffset startsAt, int seatsTaken = 0) => new()
     {

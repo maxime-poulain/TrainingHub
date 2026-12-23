@@ -466,6 +466,30 @@ public sealed class SessionPlanningTests : ComponentTest
         planning.FindAll(".th-planning-move, .th-planning-remove").Should().BeEmpty();
     }
 
+    /// <summary>
+    /// ENR-83. A guest opens the reschedule of the occurrences their trainer teaches. One given to a
+    /// colleague, or awaiting one, is refused by the server, unless it has lost its date.
+    /// </summary>
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, true)]
+    public void WithAGuest_ADayIsRescheduledOnlyWhereTheServerAcceptsIt(bool taughtByItsTrainer, bool postponed, bool offered)
+    {
+        Services.AddSingleton(Mock.Of<IAttendanceClient>());
+        var session = TrainingSessionSamples.WithAGuest(Guid.CreateVersion7());
+        var other = session.Occurrences[1];
+        other.AssignedToOwner = taughtByItsTrainer;
+        other.Postponed = postponed;
+
+        var planning = Render<SessionPlanning>(parameters => parameters
+            .Add(view => view.Session, session)
+            .Add(view => view.Reschedulable, true));
+
+        planning.FindAll($"#occurrence-{session.Occurrences[0].Id} .th-planning-reschedule").Should().ContainSingle();
+        planning.FindAll($"#occurrence-{other.Id} .th-planning-reschedule").Should().HaveCount(offered ? 1 : 0);
+    }
+
     /// <summary>A session read only shows its days and offers no way to change them.</summary>
     [Fact]
     public void AFrozenSession_ShowsItsDaysOnly()
