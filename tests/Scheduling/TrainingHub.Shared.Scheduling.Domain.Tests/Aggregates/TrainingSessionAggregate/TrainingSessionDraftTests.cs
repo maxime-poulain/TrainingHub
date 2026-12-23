@@ -177,7 +177,7 @@ public sealed class TrainingSessionDraftTests
         TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
                 session, calendar, unknown, Moments.ScheduleIn(days: 35), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.UnknownOccurrence);
-        TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, unknown)
+        TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, unknown, Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.UnknownOccurrence);
     }
 
@@ -190,7 +190,7 @@ public sealed class TrainingSessionDraftTests
         var (session, calendar) = Sessions.ReadyDraft();
 
         TrainingSessionPlanningDomainService.RemoveOccurrence(
-                session, calendar, session.OnlyOccurrenceId())
+                session, calendar, session.OnlyOccurrenceId(), Moments.Now)
             .ShouldBeSuccess();
 
         session.Occurrences.Should().BeEmpty();

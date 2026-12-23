@@ -24,7 +24,8 @@ stacks are compared at equal business scope.
   ([ADR 0121](../../../../docs/adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md),
   [ADR 0123](../../../../docs/adr/0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md),
   [ADR 0161](../../../../docs/adr/0161-preserve-the-enrollment-verdict-at-the-close.md)).
-  A draft changes freely; so does a published session until somebody enrolls. The first enrollment freezes
+  A draft changes freely; so does a published session until somebody enrolls, except
+  for an occurrence that has begun, which moves only through a reschedule. The first enrollment freezes
   the schedule, the delivery mode, the place, the enrollment period, the minimum number of
   participants and the price. From then on an occurrence moves through a reschedule: planned, at least
   forty-eight hours ahead, or unforeseen, with no notice owed.

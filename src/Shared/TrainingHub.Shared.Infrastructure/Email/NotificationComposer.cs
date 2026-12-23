@@ -1196,9 +1196,9 @@ public sealed class NotificationComposer(
     {
         ArgumentNullException.ThrowIfNull(offer);
 
+        var culture = Resolve(language);
         return Compose(language, () =>
         {
-            var culture = CultureInfo.CurrentCulture;
             var until = TimeZoneInfo.ConvertTime(offer.Deadline, Brussels).ToString("yyyy-MM-dd HH:mm:ss zzz", culture);
             return new Notification(
                 localizer[offer.Remote ? "RemoteSeatOfferedSubject" : "SeatOfferedSubject"],

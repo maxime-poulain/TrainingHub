@@ -194,7 +194,7 @@ public sealed class TrainerCalendarTests
                 session, calendar, occurrenceId, Moments.ScheduleIn(days: 10), Moments.Now)
             .ShouldBeSuccess();
 
-        TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, occurrenceId).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, occurrenceId, Moments.Now).ShouldBeSuccess();
 
         calendar.Commitments.Should().BeEmpty();
     }
@@ -215,7 +215,7 @@ public sealed class TrainerCalendarTests
                 other, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 21), Moments.Now.AddDays(2))
             .ShouldBeSuccess();
 
-        TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, occurrenceId).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, occurrenceId, Moments.Now).ShouldBeSuccess();
 
         session.Occurrences.Should().BeEmpty();
         calendar.Commitments.Should().ContainSingle();

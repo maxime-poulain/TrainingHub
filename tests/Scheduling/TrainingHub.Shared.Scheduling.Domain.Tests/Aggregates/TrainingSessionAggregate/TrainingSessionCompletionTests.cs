@@ -80,7 +80,7 @@ public sealed class TrainingSessionCompletionTests
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 40), Moments.Now),
             TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
                 session, calendar, occurrenceId, Moments.ScheduleIn(days: 40), Moments.Now),
-            TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, occurrenceId),
+            TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, occurrenceId, Moments.Now),
             TrainingSessionPlanningDomainService.RescheduleOccurrence(
                 session, calendar,
                 occurrenceId, Moments.ScheduleIn(days: 40), RescheduleReason.Planned, UserId.Generate(), Moments.Now),

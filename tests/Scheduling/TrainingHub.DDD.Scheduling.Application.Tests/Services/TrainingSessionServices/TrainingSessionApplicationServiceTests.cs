@@ -909,6 +909,36 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// An occurrence of a published session that has begun is neither moved nor removed by an
+    /// ordinary edit, and the refusal saves nothing.
+    /// </summary>
+    [Fact]
+    public async Task ChangeAndRemoveOccurrence_OnceItHasBegun_AreRefusedWithoutSaving()
+    {
+        var session = await AReadyDraftAsync();
+        var occurrenceId = await OnlyOccurrenceIdAsync(session.Id);
+        (await _fixture.RunAsync(service => service.PublishAsync(session.Id))).ShouldBeSuccess();
+        var before = (await _fixture.ReadSessionAsync(session.Id))!.Occurrences.Single().Schedule;
+        _fixture.Now = before.StartsAt;
+
+        (await _fixture.RunAsync(service => service.ChangeOccurrenceScheduleAsync(
+            session.Id,
+            occurrenceId,
+            new TrainingOccurrencePlanningRequest
+            {
+                Day = Day.AddDays(7),
+                StartsAt = new TimeOnly(9, 0),
+                EndsAt = new TimeOnly(12, 0)
+            },
+            session.RowVersion))).ShouldContainError(TrainingSessionErrorCodes.OccurrenceBegun);
+        (await _fixture.RunAsync(service => service.RemoveOccurrenceAsync(session.Id, occurrenceId, session.RowVersion)))
+            .ShouldContainError(TrainingSessionErrorCodes.OccurrenceBegun);
+
+        (await _fixture.ReadSessionAsync(session.Id))!.Occurrences.Single().Schedule.Should().Be(before);
+        (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Single().Schedule.Should().Be(before);
+    }
+
+    /// <summary>
     /// An occurrence of a published session is rescheduled: it moves, and its history keeps the
     /// previous hours, the reason, the instant, the caller's account and the note.
     /// </summary>

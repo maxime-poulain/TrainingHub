@@ -243,7 +243,7 @@ public static class TrainingSessionErrorCodes
     /// <summary>The selected occurrences or the proposed trainer cannot be used.</summary>
     public static readonly ErrorCode InvalidReplacement = new("TrainingSession.InvalidReplacement");
 
-    /// <summary>The occurrence has begun, so it can no longer be canceled on its own.</summary>
+    /// <summary>The occurrence has begun: it is no longer removed or canceled, and moves only by a reschedule.</summary>
     public static readonly ErrorCode OccurrenceBegun = new("TrainingSession.OccurrenceBegun");
 
     /// <summary>Nothing else is given or still to come, so the whole session is canceled instead.</summary>

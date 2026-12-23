@@ -444,7 +444,7 @@
     <value>Повторное подтверждение для этого расписания недоступно. Проверьте свою запись.</value>
   </data>
   <data name="TrainingSession.OccurrenceBegun" xml:space="preserve">
-    <value>Это занятие уже началось, отменить его больше нельзя.</value>
+    <value>Это занятие уже началось. Удалить или отменить его больше нельзя, а изменить дату можно только через перенос.</value>
   </data>
   <data name="TrainingSession.LastOccurrence" xml:space="preserve">
     <value>Других проведённых или предстоящих занятий нет: отмените всю сессию.</value>

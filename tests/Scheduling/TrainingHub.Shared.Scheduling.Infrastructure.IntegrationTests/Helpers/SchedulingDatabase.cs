@@ -27,6 +27,7 @@ public sealed class SchedulingDatabase : IAsyncLifetime
     private readonly MsSqlContainer _container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest")
         .Build();
 
+    private string _connectionString = null!;
     private IHost _host = null!;
 
     /// <summary>Starts the server, composes the module and applies its migrations.</summary>
@@ -38,23 +39,12 @@ public sealed class SchedulingDatabase : IAsyncLifetime
         // A database of the suite's own rather than the container's default: an application
         // schema does not belong in master, and the migration creates this one, exactly as a
         // host would on a new server.
-        var connectionString = new SqlConnectionStringBuilder(_container.GetConnectionString())
+        _connectionString = new SqlConnectionStringBuilder(_container.GetConnectionString())
         {
             InitialCatalog = "TrainingHub",
         }.ConnectionString;
 
-        var builder = Host.CreateApplicationBuilder();
-        builder.Configuration["ConnectionStrings:TrainingContext"] = connectionString;
-
-        // What the layers no context owns register in a host, reduced to what a save needs.
-        builder.Services
-            .AddSingleton(TimeProvider.System)
-            .AddSingleton<AuditableEntitiesInterceptor>()
-            .AddScoped<IDomainEventDispatcher, NoDomainEventDispatcher>()
-            .AddScoped<DomainEventInterceptor>()
-            .AddSchedulingInfrastructure(builder.Configuration);
-
-        _host = builder.Build();
+        _host = Compose(_ => { });
 
         await using var scope = OpenScope();
         await scope.ServiceProvider.GetRequiredService<SchedulingDbContext>().Database.MigrateAsync();
@@ -71,4 +61,28 @@ public sealed class SchedulingDatabase : IAsyncLifetime
     /// <summary>Opens a unit of work of its own: a context, its repositories, its commit.</summary>
     /// <returns>The scope the services are resolved from.</returns>
     public AsyncServiceScope OpenScope() => _host.Services.CreateAsyncScope();
+
+    /// <summary>
+    /// Composes the module over this database, with the registrations one test adds: a consumer of
+    /// an integration event, for example. The host is never started, so none of its workers runs.
+    /// </summary>
+    /// <param name="register">Adds the test's own services.</param>
+    /// <returns>The composed host, the caller's to dispose.</returns>
+    public IHost Compose(Action<IServiceCollection> register)
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration["ConnectionStrings:TrainingContext"] = _connectionString;
+
+        // What the layers no context owns register in a host, reduced to what a save needs.
+        builder.Services
+            .AddSingleton(TimeProvider.System)
+            .AddSingleton<AuditableEntitiesInterceptor>()
+            .AddScoped<IDomainEventDispatcher, NoDomainEventDispatcher>()
+            .AddScoped<DomainEventInterceptor>()
+            .AddSchedulingInfrastructure(builder.Configuration);
+
+        register(builder.Services);
+
+        return builder.Build();
+    }
 }

@@ -19,7 +19,8 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// <remarks>
 /// <para>
 /// <b>What freezes, and when.</b> A draft changes freely. A published session still changes freely
-/// for as long as nobody has enrolled. The first seat reserved freezes the schedule, the delivery
+/// for as long as nobody has enrolled, except for an occurrence that has begun, which an ordinary
+/// edit neither moves nor removes. The first seat reserved freezes the schedule, the delivery
 /// mode, the place, the enrollment period, the minimum number of participants and the price, and
 /// it stays frozen even if that seat is later given back: somebody was promised these dates. The
 /// room's capacity may still rise and the remote room's address may still change. From then on an
@@ -276,8 +277,9 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     /// trainer's calendar has moved it too.
     /// </summary>
     /// <remarks>
-    /// Allowed only while nobody has enrolled. After that the same change is a
-    /// <see cref="RescheduleOccurrence"/>, with its notice and its history. Reached through
+    /// Allowed only while nobody has enrolled and, once published, until the occurrence begins.
+    /// After that the same change is a <see cref="RescheduleOccurrence"/>, with its history, so
+    /// that a session that has begun stays begun (LIF-05). Reached through
     /// <see cref="TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule"/>.
     /// </remarks>
     /// <param name="occurrenceId">The occurrence to change.</param>
@@ -298,6 +300,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
         }
 
         return EnsureTheScheduleCanBeEdited()
+            .Bind(() => EnsureItHasNotBegun(occurrence, now))
             .Bind(() => EnsureFits(schedule, now, moved: occurrence))
             .Bind(commitTheTrainer)
             .Tap(() => occurrence.ChangeSchedule(schedule));
@@ -311,13 +314,14 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     /// frees the trainer once the occurrence is gone: nothing refuses giving a slot back today.
     /// </remarks>
     /// <param name="occurrenceId">The occurrence to remove.</param>
+    /// <param name="now">The present instant.</param>
     /// <returns>
-    /// Success, or a refusal: the schedule is frozen, the occurrence is unknown, or it is the last
-    /// one of a published session.
+    /// Success, or a refusal: the schedule is frozen, the occurrence is unknown, or the session is
+    /// published and the occurrence has begun or is its last one.
     /// </returns>
-    internal Result RemoveOccurrence(TrainingOccurrenceId occurrenceId)
+    internal Result RemoveOccurrence(TrainingOccurrenceId occurrenceId, DateTimeOffset now)
         => EnsureTheScheduleCanBeEdited()
-            .Bind(() => Remove(occurrenceId));
+            .Bind(() => Remove(occurrenceId, now));
 
     /// <summary>
     /// Says how the session is delivered, or changes it.
@@ -1186,7 +1190,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
             ? Result.Failure(TrainingSessionErrorCodes.NoSeatToRelease, "No seat of that kind is taken for that occurrence.")
             : Result.Success();
 
-    private Result Remove(TrainingOccurrenceId occurrenceId)
+    private Result Remove(TrainingOccurrenceId occurrenceId, DateTimeOffset now)
     {
         var occurrence = _occurrences.Find(candidate => candidate.Id == occurrenceId);
         if (occurrence is null)
@@ -1194,16 +1198,23 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
             return UnknownOccurrence();
         }
 
-        if (Status == TrainingSessionStatus.Published && _occurrences.Count == 1)
-        {
-            return Result.Failure(TrainingSessionErrorCodes.NoOccurrence,
-                "A published session keeps at least one occurrence.");
-        }
-
-        _occurrences.Remove(occurrence);
-
-        return Result.Success();
+        return EnsureItHasNotBegun(occurrence, now)
+            .Bind(() => Status == TrainingSessionStatus.Published && _occurrences.Count == 1
+                ? Result.Failure(TrainingSessionErrorCodes.NoOccurrence,
+                    "A published session keeps at least one occurrence.")
+                : Result.Success())
+            .Tap(() => _occurrences.Remove(occurrence));
     }
+
+    // An ordinary edit leaves no trace, so it would erase the start that HasBegun remembers. A
+    // draft was offered to nobody, and its past dates are still corrected.
+    private Result EnsureItHasNotBegun(TrainingOccurrence occurrence, DateTimeOffset now)
+        => Status == TrainingSessionStatus.Published && occurrence.FirstStart <= now
+            ? OccurrenceBegun()
+            : Result.Success();
+
+    private static Result OccurrenceBegun() => Result.Failure(TrainingSessionErrorCodes.OccurrenceBegun,
+        "This occurrence has begun. It can no longer be removed or canceled, and moves only through a reschedule.");
 
     /// <summary>
     /// Refuses a session that is canceled or completed, which no longer changes (ADR 0145).

@@ -697,7 +697,8 @@ public sealed class TrainingSessionController(
     /// </summary>
     /// <remarks>
     /// An edit of what the session says, so it is made on the version the caller read, sent in
-    /// <c>If-Match</c>. Allowed until somebody enrolls; after that a move is a reschedule.
+    /// <c>If-Match</c>. Allowed until somebody enrolls or, once the session is published, until the
+    /// occurrence begins; after that a move is a reschedule.
     /// </remarks>
     /// <param name="trainingSessionId">The session the route names.</param>
     /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
@@ -707,7 +708,7 @@ public sealed class TrainingSessionController(
     /// <returns>
     /// 200 OK with the session and its new version as an <c>ETag</c>.
     /// 400 Bad Request when the hours do not exist in Brussels, start in the past, overlap another
-    /// occurrence of the session, or somebody has enrolled.
+    /// occurrence of the session, somebody has enrolled, or a published occurrence has begun.
     /// 403 Forbidden when the caller is suspended.
     /// 404 Not Found when the caller has no such session, or it no such occurrence.
     /// 409 Conflict when the trainer is committed elsewhere at those hours.
@@ -748,7 +749,8 @@ public sealed class TrainingSessionController(
     /// </summary>
     /// <remarks>
     /// An edit of what the session says, made on the version sent in <c>If-Match</c>. Allowed until
-    /// somebody enrolls, and never for the last occurrence of a published session.
+    /// somebody enrolls, and never for the last occurrence of a published session or for one of its
+    /// occurrences that has begun.
     /// </remarks>
     /// <param name="trainingSessionId">The session the route names.</param>
     /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
@@ -756,8 +758,8 @@ public sealed class TrainingSessionController(
     /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
     /// <returns>
     /// 200 OK with the session and its new version as an <c>ETag</c>.
-    /// 400 Bad Request when somebody has enrolled, or the occurrence is the last of a published
-    /// session.
+    /// 400 Bad Request when somebody has enrolled, or the occurrence of a published session is its
+    /// last or has begun.
     /// 403 Forbidden when the caller is suspended.
     /// 404 Not Found when the caller has no such session, or it no such occurrence.
     /// 412 Precondition Failed when the session changed since the caller read it.

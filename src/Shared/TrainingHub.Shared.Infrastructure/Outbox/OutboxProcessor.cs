@@ -20,11 +20,12 @@ namespace TrainingHub.Shared.Infrastructure.Outbox;
 /// settled per consumer: every success lands in the delivery ledger in that same save, so a crash
 /// or a failing neighbor re-runs at most the consumers of the message in flight that had not yet
 /// settled — the platform-side half of the deduplication ADR 0024 promised on the envelope's id
-/// (ADR 0025, ADR 0034).
+/// (ADR 0025, ADR 0034). The session is the outbox's alone: the dispatch runs the consumers through
+/// sessions of their own, so a save one of them lost never stands in the way of recording it.
 /// </remarks>
 public sealed class OutboxProcessor(
     OutboxSession outbox,
-    IntegrationEventDispatcher dispatcher,
+    FactDispatch dispatch,
     TimeProvider timeProvider,
     IOptions<OutboxOptions> options,
     ILogger<OutboxProcessor> logger)
@@ -73,7 +74,7 @@ public sealed class OutboxProcessor(
             {
                 var fact = IntegrationEventSerializer.Deserialize(message.Name, message.Version, message.Payload);
                 var alreadyDelivered = await DeliveredConsumersOfAsync(message, cancellationToken);
-                var outcome = await dispatcher.DispatchAsync(fact, alreadyDelivered, cancellationToken);
+                var outcome = await dispatch(fact, alreadyDelivered, cancellationToken);
 
                 // Each success is written to the ledger in the same save as the message's
                 // outcome, so a retry re-runs only the consumers still owed (ADR 0034).
@@ -104,9 +105,9 @@ public sealed class OutboxProcessor(
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                // What reaches this catch never ran a consumer: a payload nobody can deserialize
-                // or a fact with no route fails before the dispatch loop starts, so there is no
-                // outcome to split and the whole message fails, exactly as before ADR 0034. No
+                // What reaches this catch never ran a consumer: a payload nobody can deserialize,
+                // or consumers the container cannot build, fails before the dispatch loop starts,
+                // so there is no outcome to split and the whole message fails, exactly as before ADR 0034. No
                 // consumer span exists to carry the cause, so the delivery span does — the one
                 // place this exception appears in the trace.
                 activity?.AddException(exception);

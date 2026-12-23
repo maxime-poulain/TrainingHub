@@ -535,7 +535,7 @@ public sealed class MakeUpTests
         var host = Host();
         var makeUp = await BookedAsync(host);
 
-        TrainingSessionPlanningDomainService.RemoveOccurrence(host.Session, host.Calendar, Day(host).Id)
+        TrainingSessionPlanningDomainService.RemoveOccurrence(host.Session, host.Calendar, Day(host).Id, _asked)
             .ShouldContainError(TrainingSessionErrorCodes.ScheduleFrozen);
         TrainingSessionPlanningDomainService.ChangeDelivery(host.Session, host.Calendar, Deliveries.Remote(), _asked)
             .ShouldContainError(TrainingSessionErrorCodes.DeliveryFrozen);

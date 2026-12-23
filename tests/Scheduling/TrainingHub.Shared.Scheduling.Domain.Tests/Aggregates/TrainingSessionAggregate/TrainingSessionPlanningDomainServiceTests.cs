@@ -223,7 +223,7 @@ public sealed class TrainingSessionPlanningDomainServiceTests
                 session, stranger, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 40), Moments.Now),
             () => TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
                 session, stranger, occurrenceId, Moments.ScheduleIn(days: 40), Moments.Now),
-            () => TrainingSessionPlanningDomainService.RemoveOccurrence(session, stranger, occurrenceId),
+            () => TrainingSessionPlanningDomainService.RemoveOccurrence(session, stranger, occurrenceId, Moments.Now),
             () => TrainingSessionPlanningDomainService.RescheduleOccurrence(
                 session, stranger, occurrenceId, Moments.ScheduleIn(days: 40), RescheduleReason.Planned,
                 UserId.Generate(), Moments.Now),

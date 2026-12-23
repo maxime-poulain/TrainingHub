@@ -104,16 +104,18 @@ public static partial class TrainingSessionPlanningDomainService
     /// <param name="trainingSession">The session the occurrence belongs to.</param>
     /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
     /// <param name="occurrenceId">The occurrence to remove.</param>
+    /// <param name="now">The present instant.</param>
     /// <returns>Success, or the rule of the session or of the calendar that refused it.</returns>
     public static Result RemoveOccurrence(
         TrainingSession trainingSession,
         TrainerCalendar trainerCalendar,
-        TrainingOccurrenceId occurrenceId)
+        TrainingOccurrenceId occurrenceId,
+        DateTimeOffset now)
     {
         EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
         ArgumentNullException.ThrowIfNull(occurrenceId);
 
-        return trainingSession.RemoveOccurrence(occurrenceId)
+        return trainingSession.RemoveOccurrence(occurrenceId, now)
             .Bind(() => trainerCalendar.Release(occurrenceId));
     }
 

@@ -222,7 +222,7 @@ public abstract class ApiFactory<TEntryPoint>
             // The failing neighbor production does not have: appended after AddInfrastructure's
             // registrations, so it runs after the welcome-email consumer — the interleaving the
             // per-consumer isolation proof needs (ADR 0034). A singleton, so its once-only memory
-            // survives the worker's per-batch scopes; it acts only on marked registrations.
+            // survives the worker's per-message scopes; it acts only on marked registrations.
             services.AddSingleton<IIntegrationEventHandler<TrainerCreatedIntegrationEvent>,
                 FailOnceWhenTrainerCreatedIntegrationEventHandler>();
 

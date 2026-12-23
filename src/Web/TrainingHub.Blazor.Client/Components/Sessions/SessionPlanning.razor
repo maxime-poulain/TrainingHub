@@ -11,7 +11,7 @@
 @inject IStringLocalizer<CommonResources> Common
 
 @* The occurrences of a session, the earliest first, and the ways to change them: while
-   nobody has enrolled, plan one or more, move one, remove one; once somebody has, reschedule one, which is
+   nobody has enrolled, plan one or more, move one, remove one; once somebody has or it has begun, reschedule one, which is
    recorded beside the occurrence rather than written over it. Each goes through the trainer's calendar
    with the session (ADR 0117), so a time slot already taken elsewhere is refused by name. *@
 <MudStack Spacing="3" Class="pt-4">
@@ -23,6 +23,8 @@
     @foreach (var occurrence in Session.Occurrences)
     {
         var anchor = $"occurrence-{occurrence.Id}";
+        var now = DateTimeOffset.UtcNow;
+        var begun = AttendanceAccess.HasBegun(Session, occurrence, now);
         <MudPaper Outlined="true" Class="@($"pa-3 th-planning-day {(anchor == _target ? "th-planning-target" : null)}")" id="@anchor">
             <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Wrap="Wrap.Wrap">
                 <DayTicket StartsAt="occurrence.StartsAt" EndsAt="occurrence.EndsAt">
@@ -51,7 +53,7 @@
                         @(occurrence.PostponedAt is { } since ? CalendarText["PostponedSince", SessionTimes.Day(since)] : CalendarText["Postponed"])
                     </MudText>
                 }
-                @if (AttendanceAccess.HasBegun(Session, occurrence, DateTimeOffset.UtcNow))
+                @if (begun)
                 {
                     <MudButton Href="@($"/sessions/{Session.Id}/attendance/{occurrence.Id}")"
                                StartIcon="@Icons.Material.Filled.FactCheck" Variant="Variant.Outlined"
@@ -59,7 +61,7 @@
                         @AttendanceText["Title"]
                     </MudButton>
                 }
-                @if (occurrence.Postponed ? Reschedulable || Editable : Reschedulable && occurrence.EndsAt > DateTimeOffset.UtcNow)
+                @if (occurrence.Postponed ? Reschedulable || Editable : (Reschedulable || (Editable && begun)) && occurrence.EndsAt > now)
                 {
                     <MudButton Size="Size.Small"
                                Variant="Variant.Text"
@@ -70,7 +72,7 @@
                         @L["Reschedule"]
                     </MudButton>
                 }
-                else if (Editable)
+                else if (Editable && !begun)
                 {
                     <MudStack Row="true" Spacing="1">
                         <MudButton Size="Size.Small"
