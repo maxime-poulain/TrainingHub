@@ -53,6 +53,23 @@ public sealed class TrainingOccurrenceChangeCommandHandlerTests : IAsyncLifetime
             .Should().Be(occurrence.Schedule);
     }
 
+    /// <summary>SES-35. Once a colleague declined, a new time is stored with the class given back.</summary>
+    [Fact]
+    public async Task ChangeOccurrenceSchedule_AfterADeclinedReplacement_ForgetsTheSearch()
+    {
+        var sessionId = await _fixture.AReadyDraftAsync();
+        (await _fixture.SendAsync(new PublishTrainingSessionCommand { TrainingSessionId = sessionId })).ShouldBeSuccess();
+        var occurrenceId = await OnlyOccurrenceIdAsync(sessionId);
+        await _fixture.DeclineCoverAsync(sessionId, occurrenceId);
+
+        (await _fixture.SendAsync(Move(sessionId, occurrenceId, expectedVersion: []))).ShouldBeSuccess();
+
+        var occurrence = (await _fixture.ReadSessionAsync(sessionId))!.Occurrences.Single();
+        occurrence.Schedule.StartsAt.Should().Be(new DateTimeOffset(2027, 3, 15, 12, 0, 0, TimeSpan.Zero));
+        occurrence.NeedsReplacement.Should().BeFalse();
+        (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Single().Schedule.Should().Be(occurrence.Schedule);
+    }
+
     /// <summary>
     /// An occurrence the session does not have is refused by name.
     /// </summary>

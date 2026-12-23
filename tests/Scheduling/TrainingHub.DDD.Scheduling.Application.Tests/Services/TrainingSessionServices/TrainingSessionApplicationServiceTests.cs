@@ -739,6 +739,31 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
         (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Should().ContainSingle();
     }
 
+    /// <summary>SES-35. Once a colleague declined, a return to draft or a new time is stored with the class given back.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ADeclinedReplacement_IsForgottenByAReturnToDraftOrANewTime(bool toDraft)
+    {
+        var session = await AReadyDraftAsync();
+        (await _fixture.RunAsync(service => service.PublishAsync(session.Id))).ShouldBeSuccess();
+        var occurrenceId = await OnlyOccurrenceIdAsync(session.Id);
+        await _fixture.DeclineCoverAsync(session.Id, occurrenceId);
+        var read = await _fixture.ReadBackAsync(session.Id);
+        read.Occurrences.Single().AssignedToOwner.Should().BeFalse();
+
+        (await _fixture.RunAsync(service => toDraft
+            ? service.UnpublishAsync(session.Id)
+            : service.ChangeOccurrenceScheduleAsync(
+                session.Id, occurrenceId, Request(new TimeOnly(13, 0), new TimeOnly(16, 0)), read.RowVersion))).ShouldBeSuccess();
+
+        var stored = (await _fixture.ReadSessionAsync(session.Id))!;
+        stored.Status.Should().Be(toDraft ? TrainingSessionStatus.Draft : TrainingSessionStatus.Published);
+        stored.Occurrences.Single().NeedsReplacement.Should().BeFalse();
+        (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Single().Schedule
+            .Should().Be(stored.Occurrences.Single().Schedule);
+    }
+
     /// <summary>A draft is not unpublished: it is refused by name.</summary>
     [Fact]
     public async Task Unpublish_ADraft_IsRefused()

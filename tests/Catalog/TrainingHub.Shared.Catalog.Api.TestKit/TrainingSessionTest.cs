@@ -516,6 +516,55 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         (await trainer.PostAsync($"{url}/unpublish", content: null)).StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
+    /// <summary>
+    /// AC-SES-19. A colleague who has yet to answer holds the session as it is published. Once they
+    /// decline, its trainer takes it back to a draft and may publish it again.
+    /// </summary>
+    [Fact]
+    public async Task ASessionWhoseColleagueDeclined_ReturnsToDraft_ButNotWhileTheyMayAnswer()
+    {
+        var (trainer, colleague, sessionId, _) = await ASessionWithAColleagueAskedAsync();
+        var url = $"/TrainingSession/{sessionId}";
+
+        await ShouldBeRefusedWithAsync(await trainer.PostAsync($"{url}/unpublish", content: null),
+            HttpStatusCode.BadRequest, "TrainingSession.InvalidReplacement");
+        (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("status").GetString().Should().Be("Published");
+
+        await DeclineAsync(colleague, sessionId);
+
+        (await trainer.PostAsync($"{url}/unpublish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var draft = await trainer.GetFromJsonAsync<JsonElement>(url);
+        draft.GetProperty("status").GetString().Should().Be("Draft");
+        draft.GetProperty("occurrences")[0].GetProperty("assignedToOwner").GetBoolean().Should().BeTrue();
+        (await trainer.PostAsync($"{url}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    /// <summary>
+    /// SES-35. The same class keeps its hours while the colleague may answer. Once they decline, the
+    /// trainer who gives it another time is to teach it.
+    /// </summary>
+    [Fact]
+    public async Task AClassWhoseColleagueDeclined_IsItsTrainersAgainOnceMoved()
+    {
+        var (trainer, colleague, sessionId, occurrenceId) = await ASessionWithAColleagueAskedAsync();
+        var url = $"/TrainingSession/{sessionId}";
+        var moved = new { day = SessionJourneys.Iso(Day), startsAt = "13:00:00", endsAt = "16:00:00" };
+
+        await ShouldBeRefusedWithAsync(
+            await trainer.PutWithIfMatchAsync($"{url}/occurrences/{occurrenceId}", moved, await trainer.GetETagAsync(url)),
+            HttpStatusCode.BadRequest, "TrainingSession.InvalidReplacement");
+
+        await DeclineAsync(colleague, sessionId);
+        (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("occurrences")[0]
+            .GetProperty("assignedToOwner").GetBoolean().Should().BeFalse("the class still seeks a colleague");
+
+        var answer = await trainer.PutWithIfMatchAsync($"{url}/occurrences/{occurrenceId}", moved, await trainer.GetETagAsync(url));
+
+        answer.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await answer.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("occurrences")[0]
+            .GetProperty("assignedToOwner").GetBoolean().Should().BeTrue();
+    }
+
     /// <summary>Both hosts refuse an empty session's return to draft once its first occurrence starts.</summary>
     [Fact]
     public async Task AnEmptySessionUnderWay_CannotReturnToDraft()
@@ -985,6 +1034,30 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         await DescribeAsync(trainer, url, AnEnrollmentPeriod);
 
         return sessionId;
+    }
+
+    // A published session nobody enrolled in, whose trainer has just asked a colleague to teach its only class.
+    private async Task<(HttpClient Trainer, HttpClient Colleague, Guid SessionId, Guid OccurrenceId)> ASessionWithAColleagueAskedAsync()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await AReadySessionOfAsync(trainer);
+        var url = $"/TrainingSession/{sessionId}";
+        (await trainer.PostAsync($"{url}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var occurrenceId = (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("occurrences")[0].GetProperty("id").GetGuid();
+        var colleague = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var candidateId = (await colleague.GetFromJsonAsync<JsonElement>("/Trainer/me")).GetProperty("id").GetGuid();
+        var proposal = new { trainingSessionId = sessionId, candidateId, occurrenceIds = new[] { occurrenceId }, qualificationConfirmed = true };
+        (await trainer.PostAsJsonAsync("/TrainerReplacement/propose", proposal)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        return (trainer, colleague, sessionId, occurrenceId);
+    }
+
+    private static async Task DeclineAsync(HttpClient colleague, Guid sessionId)
+    {
+        var invitationId = (await colleague.GetFromJsonAsync<JsonElement>("/TrainerReplacement"))
+            .GetProperty("items")[0].GetProperty("slots")[0].GetProperty("invitationId").GetGuid();
+        (await colleague.PostAsJsonAsync("/TrainerReplacement/answer", new { trainingSessionId = sessionId, invitationId, accept = false }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
     // Polls a session's status until it reads what is awaited or the delivery worker has had ample

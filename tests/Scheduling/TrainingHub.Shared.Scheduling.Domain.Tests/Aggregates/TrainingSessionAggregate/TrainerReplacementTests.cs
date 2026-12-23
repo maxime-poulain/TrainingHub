@@ -203,4 +203,360 @@ public sealed class TrainerReplacementTests
         initial.Commitments.Single().TrainingOccurrenceId.Should().Be(day.Id);
         _candidate.Commitments.Should().BeEmpty();
     }
+
+    /// <summary>
+    /// SES-35, AC-SES-19. A request nobody will answer any more leaves the return to draft open. The
+    /// class is its trainer's again, so the session published again is not postponed for want of a colleague.
+    /// </summary>
+    [Theory]
+    [InlineData("Declined", "Declined")]
+    [InlineData("ReportedThenDeclined", "Declined")]
+    [InlineData("Unavailable", "Unavailable")]
+    [InlineData("Suspended", "Unavailable")]
+    [InlineData("ExpiredByTheWorker", "Expired")]
+    [InlineData("ExpiredBeforeTheWorker", "Expired")]
+    public void Unpublish_AfterAnEndedRequest_GivesTheClassBackToItsTrainer(string end, string outcome)
+    {
+        var (session, initial) = Sessions.Published();
+        var day = session.Occurrences.Single();
+        var start = day.Schedule.StartsAt;
+        var now = AskAndEnd(session, initial, day, end);
+
+        session.Unpublish(now).ShouldBeSuccess();
+
+        session.Status.Should().Be(TrainingSessionStatus.Draft);
+        session.Replacements.Single().Outcome.Should().Be(outcome);
+        day.NeedsReplacement.Should().BeFalse();
+        day.ReplacementTrainerId.Should().BeNull();
+        initial.Commitments.Single().TrainingOccurrenceId.Should().Be(day.Id);
+        session.PublishOnOffer(initial, now).ShouldBeSuccess();
+        session.ExpireReplacements(start).ShouldBeSuccess();
+        day.PostponedAt.Should().BeNull();
+        AttendanceSheet.Open(session, day.Id, [], start).ShouldBeSuccess().TrainerId.Should().Be(initial.Id);
+    }
+
+    /// <summary>
+    /// The worker reads no draft, so the return to draft settles a late request itself: the requester is
+    /// told once, of the same request and the same time as the worker would have said.
+    /// </summary>
+    [Fact]
+    public void Unpublish_WithALateRequest_SettlesItOnceAsTheWorkerWould()
+    {
+        var (session, initial) = Sessions.Published();
+        var now = AskAndEnd(session, initial, session.Occurrences.Single(), "ExpiredBeforeTheWorker");
+        var request = session.Replacements.Single();
+        session.ClearDomainEvents();
+
+        session.Unpublish(now).ShouldBeSuccess();
+        session.ExpireReplacements(now.AddMinutes(1)).ShouldBeSuccess();
+
+        request.AnsweredAt.Should().Be(now);
+        session.DomainEvents.Should().ContainSingle().Which.Should().Be(new TrainerReplacementChangedDomainEvent(
+            session.Id, session.TrainingId, request.Id, _candidate.Id, initial.Id, _requester,
+            ReplacementOutcome.Expired, request.ProposedSchedule!));
+        TrainingSessionPlanningDomainService.AnswerReplacement(session, _candidate, request.Id, true, true,
+                new Dictionary<TrainerId, TrainerCalendar> { [initial.Id] = initial }, now, _account)
+            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        _candidate.Commitments.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// SES-35, SES-16. An ended request no longer freezes the schedule, and the class still seeks its
+    /// trainer while the others change.
+    /// </summary>
+    [Theory]
+    [InlineData("Declined")]
+    [InlineData("ReportedThenDeclined")]
+    [InlineData("Unavailable")]
+    [InlineData("Suspended")]
+    [InlineData("ExpiredByTheWorker")]
+    [InlineData("ExpiredBeforeTheWorker")]
+    public void Schedule_AfterAnEndedRequest_IsRewrittenFreely(string end)
+    {
+        var (session, initial) = Sessions.PublishedOverTwoDays();
+        var days = session.Occurrences.OrderBy(item => item.Schedule.StartsAt).ToArray();
+        var now = AskAndEnd(session, initial, days[0], end);
+
+        TrainingSessionPlanningDomainService.PlanOccurrence(session, initial, TrainingOccurrenceId.Generate(),
+            Moments.ScheduleIn(32), now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.AddOccurrences(session, initial,
+            [OccurrenceSchedule.Create(Moments.Now.AddDays(33), Moments.Now.AddDays(33).AddHours(3))], now).ShouldBeSuccess();
+        days[0].NeedsReplacement.Should().BeTrue();
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(session, initial, days[0].Id, Moments.ScheduleIn(36), now)
+            .ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.RemoveOccurrence(session, initial, days[1].Id, now).ShouldBeSuccess();
+
+        session.Occurrences.Select(item => item.Schedule).Should().BeEquivalentTo(
+            [Moments.ScheduleIn(32), Moments.ScheduleIn(33), Moments.ScheduleIn(36)]);
+        initial.Commitments.Select(item => item.Schedule).Should().BeEquivalentTo(session.Occurrences.Select(item => item.Schedule));
+    }
+
+    /// <summary>
+    /// SES-35. A trainer who gives a class another time once its request has ended is to teach it. Its new
+    /// start passes without a postponement, and nobody may take up the late request any more.
+    /// </summary>
+    [Theory]
+    [InlineData("Declined", "Declined")]
+    [InlineData("ReportedThenDeclined", "Declined")]
+    [InlineData("Unavailable", "Unavailable")]
+    [InlineData("Suspended", "Unavailable")]
+    [InlineData("ExpiredByTheWorker", "Expired")]
+    [InlineData("ExpiredBeforeTheWorker", "Expired")]
+    public void ChangeOccurrenceSchedule_AfterAnEndedRequest_GivesTheClassBackToItsTrainer(string end, string outcome)
+    {
+        var (session, initial) = Sessions.Published();
+        var day = session.Occurrences.Single();
+        var moved = Moments.ScheduleIn(36);
+        var now = AskAndEnd(session, initial, day, end);
+        session.ClearDomainEvents();
+
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(session, initial, day.Id, moved, now).ShouldBeSuccess();
+
+        day.NeedsReplacement.Should().BeFalse();
+        day.ReplacementTrainerId.Should().BeNull();
+        initial.Commitments.Single().Schedule.Should().Be(moved);
+        session.Replacements.Single().Outcome.Should().Be(outcome);
+        session.DomainEvents.OfType<TrainerReplacementChangedDomainEvent>().Select(fact => fact.Outcome).Should()
+            .Equal(end == "ExpiredBeforeTheWorker" ? [ReplacementOutcome.Expired] : []);
+        session.ExpireReplacements(moved.StartsAt).ShouldBeSuccess();
+        day.PostponedAt.Should().BeNull();
+        AttendanceSheet.Open(session, day.Id, [], moved.StartsAt).ShouldBeSuccess().TrainerId.Should().Be(initial.Id);
+    }
+
+    /// <summary>SES-35. Only a new time gives the class back: neither the time it already had nor a move of another class does.</summary>
+    [Theory]
+    [InlineData("Declined")]
+    [InlineData("ExpiredBeforeTheWorker")]
+    public void ChangeOccurrenceSchedule_ToTheSameTimeOrOfAnotherClass_KeepsTheSearch(string end)
+    {
+        var (session, initial) = Sessions.PublishedOverTwoDays();
+        var days = session.Occurrences.OrderBy(item => item.Schedule.StartsAt).ToArray();
+        var now = AskAndEnd(session, initial, days[0], end);
+        var outcome = session.Replacements.Single().Outcome;
+        session.ClearDomainEvents();
+
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(session, initial, days[0].Id, days[0].Schedule, now)
+            .ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(session, initial, days[1].Id, Moments.ScheduleIn(36), now)
+            .ShouldBeSuccess();
+
+        days[0].NeedsReplacement.Should().BeTrue();
+        session.Replacements.Single().Outcome.Should().Be(outcome);
+        session.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>SES-35. A new time the trainer's calendar refuses leaves the class, its search and the late request as they were.</summary>
+    [Theory]
+    [InlineData("Declined")]
+    [InlineData("ExpiredBeforeTheWorker")]
+    public void ChangeOccurrenceSchedule_RefusedByTheCalendar_KeepsTheSearch(string end)
+    {
+        var (session, initial) = Sessions.Published();
+        var day = session.Occurrences.Single();
+        var schedule = day.Schedule;
+        var now = AskAndEnd(session, initial, day, end);
+        var outcome = session.Replacements.Single().Outcome;
+        var other = Sessions.DraftFor(initial).Session;
+        TrainingSessionPlanningDomainService.PlanOccurrence(other, initial, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(36), now)
+            .ShouldBeSuccess();
+        session.ClearDomainEvents();
+
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(session, initial, day.Id, Moments.ScheduleIn(36), now)
+            .ShouldContainError(TrainerCalendarErrorCodes.Overlap);
+
+        day.Schedule.Should().Be(schedule);
+        day.NeedsReplacement.Should().BeTrue();
+        initial.Commitments.Single(item => item.TrainingOccurrenceId == day.Id).Schedule.Should().Be(schedule);
+        session.Replacements.Single().Outcome.Should().Be(outcome);
+        session.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>SES-35. An ended request no longer freezes the mode or the place, and the class still seeks its trainer.</summary>
+    [Theory]
+    [InlineData("Declined")]
+    [InlineData("Unavailable")]
+    [InlineData("ExpiredByTheWorker")]
+    [InlineData("ExpiredBeforeTheWorker")]
+    public void ChangeDelivery_AfterAnEndedRequest_ChangesTheModeAndThePlace(string end)
+    {
+        var (session, initial) = Sessions.Published();
+        var now = AskAndEnd(session, initial, session.Occurrences.Single(), end);
+
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, initial, Deliveries.Remote(), now).ShouldBeSuccess();
+
+        session.Delivery.Should().Be(Deliveries.Remote());
+        session.Occurrences.Single().NeedsReplacement.Should().BeTrue();
+    }
+
+    /// <summary>The class seeking a trainer can itself be taken out once the request has ended.</summary>
+    [Theory]
+    [InlineData("Declined")]
+    [InlineData("ExpiredBeforeTheWorker")]
+    public void RemoveOccurrence_AfterItsRequestEnded_TakesItOut(string end)
+    {
+        var (session, initial) = Sessions.PublishedOverTwoDays();
+        var days = session.Occurrences.OrderBy(item => item.Schedule.StartsAt).ToArray();
+        var now = AskAndEnd(session, initial, days[0], end);
+
+        TrainingSessionPlanningDomainService.RemoveOccurrence(session, initial, days[0].Id, now).ShouldBeSuccess();
+        session.ExpireReplacements(now).ShouldBeSuccess();
+
+        session.Occurrences.Should().ContainSingle().Which.Should().Be(days[1]);
+        initial.Commitments.Single().TrainingOccurrenceId.Should().Be(days[1].Id);
+    }
+
+    /// <summary>
+    /// SES-35, AC-SES-19. What is still being arranged holds the session as it stands, up to the last
+    /// instant a colleague may answer.
+    /// </summary>
+    [Theory]
+    [InlineData("Pending")]
+    [InlineData("Accepted")]
+    [InlineData("SubstituteWithdrawn")]
+    [InlineData("Postponed")]
+    [InlineData("MissedStart")]
+    [InlineData("AbsenceReported")]
+    public void LiveArrangement_BlocksTheReturnToDraftTheScheduleAndThePlace(string situation)
+    {
+        var (session, initial) = Sessions.PublishedOverTwoDays();
+        var days = session.Occurrences.OrderBy(item => item.Schedule.StartsAt).ToArray();
+        var now = Arrange(session, initial, days[0], situation);
+        var schedules = session.Occurrences.Select(item => item.Schedule).ToArray();
+        var requests = session.Replacements.Select(item => item.Outcome).ToArray();
+        var delivery = session.Delivery;
+        var needed = days[0].NeedsReplacement;
+        var commitments = initial.Commitments.Count;
+        session.ClearDomainEvents();
+
+        session.Unpublish(now).ShouldContainError(TrainingSessionErrorCodes.InvalidReplacement);
+        TrainingSessionPlanningDomainService.PlanOccurrence(session, initial, TrainingOccurrenceId.Generate(),
+            Moments.ScheduleIn(32), now).ShouldContainError(TrainingSessionErrorCodes.InvalidReplacement);
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(session, initial, days[1].Id, Moments.ScheduleIn(36), now)
+            .ShouldContainError(TrainingSessionErrorCodes.InvalidReplacement);
+        TrainingSessionPlanningDomainService.RemoveOccurrence(session, initial, days[1].Id, now)
+            .ShouldContainError(TrainingSessionErrorCodes.InvalidReplacement);
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, initial, Deliveries.Remote(), now)
+            .ShouldContainError(TrainingSessionErrorCodes.DeliveryFrozen);
+
+        session.Status.Should().Be(TrainingSessionStatus.Published);
+        session.Occurrences.Select(item => item.Schedule).Should().Equal(schedules);
+        session.Replacements.Select(item => item.Outcome).Should().Equal(requests);
+        session.Delivery.Should().Be(delivery);
+        days[0].NeedsReplacement.Should().Be(needed);
+        initial.Commitments.Should().HaveCount(commitments);
+        session.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// The other causes stay. A refusal settles nothing: the late request waits for the worker and the
+    /// class still seeks its trainer.
+    /// </summary>
+    [Theory]
+    [InlineData("Enrollment")]
+    [InlineData("Begun")]
+    public void Unpublish_RefusedForAnotherReason_LeavesTheLateRequestAsItWas(string situation)
+    {
+        var (session, initial) = Sessions.PublishedOverTwoDays();
+        var days = session.Occurrences.OrderBy(item => item.Schedule.StartsAt).ToArray();
+        var now = AskAndEnd(session, initial, days[1], "ExpiredBeforeTheWorker");
+        if (situation == "Enrollment")
+        {
+            session.ReserveSeat(DeliveryChoice.Onsite, now).ShouldBeSuccess();
+        }
+        else
+        {
+            now = days[0].Schedule.StartsAt;
+        }
+
+        session.ClearDomainEvents();
+
+        session.Unpublish(now).ShouldContainError(situation == "Enrollment"
+            ? TrainingSessionErrorCodes.HasParticipants
+            : TrainingSessionErrorCodes.AlreadyStarted);
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(session, initial, days[0].Id, Moments.ScheduleIn(36), now)
+            .ShouldContainError(situation == "Enrollment"
+                ? TrainingSessionErrorCodes.ScheduleFrozen
+                : TrainingSessionErrorCodes.OccurrenceBegun);
+
+        session.Status.Should().Be(TrainingSessionStatus.Published);
+        session.Replacements.Single().Outcome.Should().Be(TrainerReplacement.Pending);
+        days[1].NeedsReplacement.Should().BeTrue();
+        session.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>Asks the colleague to teach one class, ends the request in the way named and answers the instant it ended.</summary>
+    private DateTimeOffset AskAndEnd(TrainingSession session, TrainerCalendar initial, TrainingOccurrence day, string end)
+    {
+        if (end.StartsWith("Expired", StringComparison.Ordinal))
+        {
+            var expiry = AskForAnEarlierTime(session, day);
+            if (end == "ExpiredByTheWorker")
+            {
+                session.ExpireReplacements(expiry).ShouldBeSuccess();
+            }
+
+            return expiry;
+        }
+
+        if (end == "ReportedThenDeclined")
+        {
+            session.RequestReplacement([day.Id], Moments.Now).ShouldBeSuccess();
+        }
+
+        TrainingSessionPlanningDomainService.ProposeReplacement(session, _candidate, _requester, [day.Id], Moments.Now).ShouldBeSuccess();
+        if (end == "Suspended")
+        {
+            TrainingSessionPlanningDomainService.WithdrawSubstitute(session, _candidate, Moments.Now).ShouldBeSuccess();
+        }
+        else
+        {
+            Answer(session, initial, accept: end == "Unavailable", eligible: end != "Unavailable");
+        }
+
+        return Moments.Now;
+    }
+
+    /// <summary>Brings one class to a state that still holds the session, and answers the instant it is judged at.</summary>
+    private DateTimeOffset Arrange(TrainingSession session, TrainerCalendar initial, TrainingOccurrence day, string situation)
+    {
+        switch (situation)
+        {
+            case "Pending":
+                return AskForAnEarlierTime(session, day).AddTicks(-1);
+            case "Accepted" or "SubstituteWithdrawn":
+                TrainingSessionPlanningDomainService.ProposeReplacement(session, _candidate, _requester, [day.Id], Moments.Now)
+                    .ShouldBeSuccess();
+                Answer(session, initial, accept: true, eligible: true);
+                if (situation == "SubstituteWithdrawn")
+                {
+                    TrainingSessionPlanningDomainService.WithdrawSubstitute(session, _candidate, Moments.Now).ShouldBeSuccess();
+                }
+
+                return Moments.Now;
+            case "Postponed":
+                TrainingSessionPlanningDomainService.PostponeWithoutDate(session, initial, day.Id, Moments.Now).ShouldBeSuccess();
+                return Moments.Now;
+            case "MissedStart":
+                AskAndEnd(session, initial, day, "Declined");
+                return day.Schedule.StartsAt;
+            default:
+                session.RequestReplacement([day.Id], Moments.Now).ShouldBeSuccess();
+                return Moments.Now;
+        }
+    }
+
+    // Enrollment stays open past the time proposed, as it does when the trainer extends it meanwhile.
+    private DateTimeOffset AskForAnEarlierTime(TrainingSession session, TrainingOccurrence day)
+    {
+        var proposed = Moments.ScheduleIn(25);
+        TrainingSessionPlanningDomainService.ProposeReplacement(session, _candidate, _requester, [day.Id], Moments.Now, proposed)
+            .ShouldBeSuccess();
+        session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now.AddDays(-7), Moments.Now.AddDays(29)).ShouldBeSuccess(),
+            Moments.Now).ShouldBeSuccess();
+        return proposed.StartsAt;
+    }
+
+    private void Answer(TrainingSession session, TrainerCalendar initial, bool accept, bool eligible)
+        => TrainingSessionPlanningDomainService.AnswerReplacement(session, _candidate, session.Replacements.Single().Id, accept, eligible,
+            new Dictionary<TrainerId, TrainerCalendar> { [initial.Id] = initial }, Moments.Now, _account).ShouldBeSuccess();
 }

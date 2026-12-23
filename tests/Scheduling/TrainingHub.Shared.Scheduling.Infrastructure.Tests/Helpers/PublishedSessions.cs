@@ -417,6 +417,31 @@ public static class PublishedSessions
     }
 
     /// <summary>
+    /// Asks a colleague to teach one occurrence of a stored session, and lets them decline.
+    /// </summary>
+    /// <param name="store">The store that holds the session and its trainer's calendar.</param>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="occurrenceId">The occurrence the colleague will not teach.</param>
+    /// <param name="now">The instant of the request and of the answer.</param>
+    /// <returns>A task that completes once the answer is stored.</returns>
+    public static async Task DeclineCoverAsync(
+        SchedulingStore store, Guid trainingSessionId, Guid occurrenceId, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        await using var context = store.OpenSession();
+        var session = (await new TrainingSessionRepository(context).GetByIdAsync(TrainingSessionId.Create(trainingSessionId)))!;
+        var colleague = TrainerCalendar.OpenFor(TrainerId.Generate());
+
+        TrainingSessionPlanningDomainService.ProposeReplacement(
+                session, colleague, UserId.Generate(), [TrainingOccurrenceId.Create(occurrenceId)], now)
+            .ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.AnswerReplacement(session, colleague, session.Replacements.Single().Id, false, true,
+                new Dictionary<TrainerId, TrainerCalendar>(), now, UserId.Generate())
+            .ShouldBeSuccess();
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+    }
+
+    /// <summary>
     /// Takes the training of a stored session off the offer, so that the session is kept for the
     /// participants it has and takes nobody else (ADR 0118).
     /// </summary>

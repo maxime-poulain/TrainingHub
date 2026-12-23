@@ -753,6 +753,13 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     public Task LeaveCoverUnansweredAsync(Guid trainingSessionId, Guid occurrenceId, TrainerId colleague)
         => PublishedSessions.LeaveCoverUnansweredAsync(_store, trainingSessionId, occurrenceId, colleague, Now);
 
+    /// <summary>Asks a colleague to teach one occurrence at <see cref="Now"/>, and lets them decline.</summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="occurrenceId">The occurrence.</param>
+    /// <returns>A task that completes once the answer is stored.</returns>
+    public Task DeclineCoverAsync(Guid trainingSessionId, Guid occurrenceId)
+        => PublishedSessions.DeclineCoverAsync(_store, trainingSessionId, occurrenceId, Now);
+
     /// <summary>Takes the training of a session with participants off the offer at <see cref="Now"/> (ADR 0118).</summary>
     /// <param name="trainingSessionId">The session, kept for the participants it has.</param>
     /// <returns>A task that completes once the session is stored kept.</returns>
