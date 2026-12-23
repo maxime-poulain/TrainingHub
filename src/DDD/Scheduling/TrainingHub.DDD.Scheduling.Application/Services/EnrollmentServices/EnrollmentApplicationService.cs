@@ -178,6 +178,7 @@ public interface IEnrollmentApplicationService
 /// </param>
 /// <param name="trainingPrerequisites">What the Catalog asks a participant to confirm (ADR 0203).</param>
 /// <param name="trainingOffers">Which trainings anybody can still open in the catalog (ADR 0185).</param>
+/// <param name="trainerPages">Which refusing trainers still have a public page (ADR 0208).</param>
 /// <param name="accounts">Check the participant account before an administrative read.</param>
 /// <param name="feedback">The open surveys that invite the participant (ADR 0204).</param>
 /// <param name="waitingEntries">The caller’s private waiting request.</param>
@@ -196,6 +197,7 @@ public sealed class EnrollmentApplicationService(
     ITrainingTitleQuery trainingTitles,
     ITrainingPrerequisitesQuery trainingPrerequisites,
     ITrainingOfferQuery trainingOffers,
+    ITrainerPublicPageQuery trainerPages,
     IExclusionRefundQuery exclusions,
     IEnrollmentRefundQuery refunds,
     IFeedbackInvitationQuery feedback,
@@ -395,6 +397,7 @@ public sealed class EnrollmentApplicationService(
             sessions.ToDictionary(session => session.Id.Value, session => session.ToEnrollmentSessionDto()),
             trainingTitles,
             trainingOffers,
+            trainerPages,
             refunds,
             exclusions,
             now,
@@ -439,7 +442,8 @@ public sealed class EnrollmentApplicationService(
         }
 
         var read = await enrollment.ToDto().WithSessionAsync(
-            session?.ToEnrollmentSessionDto(), trainingTitles, trainingOffers, refunds, exclusions, now, cancellationToken);
+            session?.ToEnrollmentSessionDto(), trainingTitles, trainingOffers, trainerPages, refunds, exclusions, now,
+            cancellationToken);
         var detail = await read.WithFeedbackAsync(feedback, now, cancellationToken);
         if (!detail.NeedsAttendanceSheets(now))
         {

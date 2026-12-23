@@ -95,6 +95,7 @@ public static class EnrollmentSessionProjections
     /// <param name="sessions">Their sessions' facts, by session.</param>
     /// <param name="titles">Where a training's title is asked.</param>
     /// <param name="offers">Where it is asked which trainings are still on offer.</param>
+    /// <param name="pages">Where it is asked which refusing trainers still have a public page.</param>
     /// <param name="refunds">Refunds after cancellation or completion.</param>
     /// <param name="exclusions">Prorated refunds established for exclusions.</param>
     /// <param name="now">The instant shared by every enrollment in this read.</param>
@@ -105,6 +106,7 @@ public static class EnrollmentSessionProjections
         IReadOnlyDictionary<Guid, EnrollmentSessionDto> sessions,
         ITrainingTitleQuery titles,
         ITrainingOfferQuery offers,
+        ITrainerPublicPageQuery pages,
         IEnrollmentRefundQuery refunds,
         IExclusionRefundQuery exclusions,
         DateTimeOffset now,
@@ -114,10 +116,12 @@ public static class EnrollmentSessionProjections
         ArgumentNullException.ThrowIfNull(sessions);
         ArgumentNullException.ThrowIfNull(titles);
         ArgumentNullException.ThrowIfNull(offers);
+        ArgumentNullException.ThrowIfNull(pages);
         ArgumentNullException.ThrowIfNull(refunds);
         ArgumentNullException.ThrowIfNull(exclusions);
 
         var titled = await TitledAsync(sessions, titles, offers, cancellationToken);
+        var reachable = await ReachableTrainersAsync(page.Items, sessions, pages, cancellationToken);
 
         var amounts = await refunds.GetByEnrollmentIdsAsync(
             [.. page.Items.Where(item => NeedsRefundDecision(item, sessions.GetValueOrDefault(item.TrainingSessionId))).Select(item => item.Id)], cancellationToken);
@@ -126,7 +130,7 @@ public static class EnrollmentSessionProjections
             [.. page.Items.Where(item => item.ExcludedAt.HasValue).Select(item => item.Id)], cancellationToken);
 
         return page.Map(enrollment => ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId),
-            amounts.GetValueOrDefault(enrollment.Id), prorated.GetValueOrDefault(enrollment.Id), now));
+            amounts.GetValueOrDefault(enrollment.Id), prorated.GetValueOrDefault(enrollment.Id), reachable, now));
     }
 
     /// <summary>
@@ -136,6 +140,7 @@ public static class EnrollmentSessionProjections
     /// <param name="session">Its session's facts, or <see langword="null"/> when none was found.</param>
     /// <param name="titles">Where a training's title is asked.</param>
     /// <param name="offers">Where it is asked whether the training is still on offer.</param>
+    /// <param name="pages">Where it is asked which refusing trainers still have a public page.</param>
     /// <param name="refunds">Refunds after cancellation or completion.</param>
     /// <param name="exclusions">Prorated refunds established for exclusions.</param>
     /// <param name="now">The instant shared by every enrollment in this read.</param>
@@ -146,6 +151,7 @@ public static class EnrollmentSessionProjections
         EnrollmentSessionDto? session,
         ITrainingTitleQuery titles,
         ITrainingOfferQuery offers,
+        ITrainerPublicPageQuery pages,
         IEnrollmentRefundQuery refunds,
         IExclusionRefundQuery exclusions,
         DateTimeOffset now,
@@ -154,6 +160,7 @@ public static class EnrollmentSessionProjections
         ArgumentNullException.ThrowIfNull(enrollment);
         ArgumentNullException.ThrowIfNull(titles);
         ArgumentNullException.ThrowIfNull(offers);
+        ArgumentNullException.ThrowIfNull(pages);
         ArgumentNullException.ThrowIfNull(refunds);
         ArgumentNullException.ThrowIfNull(exclusions);
 
@@ -165,6 +172,7 @@ public static class EnrollmentSessionProjections
         }
 
         var titled = await TitledAsync(sessions, titles, offers, cancellationToken);
+        var reachable = await ReachableTrainersAsync([enrollment], sessions, pages, cancellationToken);
 
         var amount = NeedsRefundDecision(enrollment, session)
             ? (await refunds.GetByEnrollmentIdsAsync([enrollment.Id], cancellationToken)).GetValueOrDefault(enrollment.Id)
@@ -174,7 +182,7 @@ public static class EnrollmentSessionProjections
             ? (await exclusions.GetByEnrollmentIdsAsync([enrollment.Id], cancellationToken)).GetValueOrDefault(enrollment.Id)
             : null;
 
-        return ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId), amount, prorated, now);
+        return ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId), amount, prorated, reachable, now);
     }
 
     private static bool NeedsRefundDecision(EnrollmentDto enrollment, EnrollmentSessionDto? session) =>
@@ -216,6 +224,28 @@ public static class EnrollmentSessionProjections
             });
     }
 
+    // The trainers who refused one of these enrollments and can still be written to: those with a
+    // public page, which the Catalog alone knows (ADR 0208). Enrollments nobody refused ask nothing.
+    private static async Task<IReadOnlySet<Guid>> ReachableTrainersAsync(
+        IEnumerable<EnrollmentDto> enrollments,
+        IReadOnlyDictionary<Guid, EnrollmentSessionDto> sessions,
+        ITrainerPublicPageQuery pages,
+        CancellationToken cancellationToken)
+    {
+        Guid[] refusing =
+        [
+            .. enrollments
+                .Where(enrollment => enrollment.RefusedAt.HasValue)
+                .Select(enrollment => sessions.GetValueOrDefault(enrollment.TrainingSessionId)?.TrainerId)
+                .OfType<Guid>()
+                .Distinct()
+        ];
+
+        return refusing.Length > 0
+            ? await pages.FindWithPublicPageAsync(refusing, cancellationToken)
+            : new HashSet<Guid>();
+    }
+
     // The session as this enrollment's holder reads it: each occurrence with the seat they hold for it
     // (ADR 0142), the access of those seats while they take part, and never what the session gives
     // every seat (ADR 0138). An occurrence awaiting a new date keeps a former slot, which is no
@@ -225,6 +255,7 @@ public static class EnrollmentSessionProjections
         EnrollmentSessionDto? session,
         EnrollmentRefundDto? refund,
         decimal? exclusionRefund,
+        IReadOnlySet<Guid> reachableTrainers,
         DateTimeOffset now)
     {
         if (session is null)
@@ -307,7 +338,9 @@ public static class EnrollmentSessionProjections
             PartialRefundDue = refund?.PartialRefundDue,
             RefundPending = refund?.RefundPending ?? false,
             ExclusionRefundDue = exclusionRefund,
-            RefusedByTrainerId = enrollment.RefusedAt.HasValue ? session.TrainerId : null,
+            RefusedByTrainerId = enrollment.RefusedAt.HasValue && reachableTrainers.Contains(session.TrainerId)
+                ? session.TrainerId
+                : null,
             Session = session with
             {
                 // A place an occurrence moved to is read as the usual one is: by whoever sits in it.

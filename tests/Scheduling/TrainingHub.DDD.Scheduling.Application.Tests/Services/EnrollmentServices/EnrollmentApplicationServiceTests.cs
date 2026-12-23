@@ -896,6 +896,45 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// A refused participant reads which trainer to write to on both of their reads while that trainer
+    /// has a public page, and nothing once they have none. The refusal itself is still read
+    /// (ENR-107, ADR 0208).
+    /// </summary>
+    [Fact]
+    public async Task MyEnrollments_NameTheRefusingTrainer_OnlyWhileTheyHaveAPublicPage()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+        (await _fixture.RunAsync(service => service.RefuseEnrollmentAsync(session.Id, enrolled.Id, "ArrivesLate", null)))
+            .ShouldBeSuccess();
+
+        foreach (var enrollment in await BothMemberReadsAsync(enrolled.Id))
+        {
+            enrollment.Status.Should().Be("Refused");
+            enrollment.RefusedByTrainerId.Should().Be(_fixture.Caller.Value);
+        }
+
+        _fixture.TakeDownThePageOf(_fixture.Caller);
+
+        foreach (var enrollment in await BothMemberReadsAsync(enrolled.Id))
+        {
+            enrollment.Status.Should().Be("Refused");
+            enrollment.RefusedAt.Should().NotBeNull();
+            enrollment.FullRefundDue.Should().Be(544.50m);
+            enrollment.RefusedByTrainerId.Should().BeNull("a link to a trainer without a public page leads nowhere");
+        }
+    }
+
+    // The page of the member's enrollments, which holds this one alone, then the enrollment itself.
+    private async Task<EnrollmentDto[]> BothMemberReadsAsync(Guid enrollmentId)
+    {
+        var page = await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest()));
+        var detailResult = await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollmentId));
+
+        return [page.Items.Single(), detailResult.ShouldBeSuccess()];
+    }
+
+    /// <summary>
     /// A training the Catalog does not name is no reason to refuse the seat: the enrollment is taken
     /// and keeps no title (ENR-49).
     /// </summary>

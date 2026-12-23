@@ -30,6 +30,7 @@ public sealed class EnrollmentNoticeConsumerTests
     private readonly Mock<IParticipantAccountQuery> _participants = new();
     private readonly Mock<ITrainerAccountQuery> _trainer = new();
     private readonly Mock<ITrainingTitleQuery> _titles = new();
+    private readonly Mock<ITrainerPublicPageQuery> _pages = new();
     private readonly Mock<INotificationComposer> _composer = new(MockBehavior.Strict);
     private readonly List<EmailMessage> _sent = [];
     private readonly Mock<IEmailSender> _emailSender = new();
@@ -577,6 +578,13 @@ public sealed class EnrollmentNoticeConsumerTests
             .Setup(query => query.GetByEnrollmentIdAsync(enrollmentId, ParticipantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "en") { SeatHasAPrice = hasAPrice });
 
+    private void TheTrainerHasAPublicPage(bool hasAPage) =>
+        _pages
+            .Setup(query => query.FindWithPublicPageAsync(
+                It.Is<IReadOnlyCollection<Guid>>(asked => asked.SequenceEqual(new[] { TrainerId })),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(hasAPage ? new HashSet<Guid> { TrainerId } : []);
+
     /// <summary>
     /// Only the participant receives a refusal and erasure stops delivery. Whether a refund is owed is
     /// their seat's to say (FIN-02).
@@ -586,10 +594,11 @@ public sealed class EnrollmentNoticeConsumerTests
     [InlineData(false)]
     public async Task ARefusalGoesOnlyToTheParticipant(bool seatHasAPrice)
     {
+        TheTrainerHasAPublicPage(true);
         var fact = new EnrollmentRefusedIntegrationEvent(
             Guid.CreateVersion7(), Guid.CreateVersion7(), TrainingId, TrainerId, ParticipantId);
         var consumer = new NotifyParticipantWhenEnrollmentRefusedIntegrationEventHandler(
-            _participants.Object, _titles.Object, _composer.Object, _emailSender.Object);
+            _participants.Object, _titles.Object, _pages.Object, _composer.Object, _emailSender.Object);
 
         await consumer.HandleAsync(fact, CancellationToken.None);
         _sent.Should().BeEmpty();
@@ -599,6 +608,56 @@ public sealed class EnrollmentNoticeConsumerTests
             .Returns(new Notification("subject", "body"));
         await consumer.HandleAsync(fact, CancellationToken.None);
         _sent.Should().ContainSingle().Which.Should().Be(new EmailMessage("ada@example.org", "subject", "body"));
+    }
+
+    /// <summary>
+    /// A trainer with no public page when the refusal is delivered is not named to the composer, so the
+    /// notice has no way to write to them. The participant is told all the same (ENR-107, ADR 0208).
+    /// </summary>
+    [Fact]
+    public async Task ARefusalByATrainerWithoutAPublicPage_IsStillAnnounced_WithoutAWayToWriteToThem()
+    {
+        var fact = new EnrollmentRefusedIntegrationEvent(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), TrainingId, TrainerId, ParticipantId);
+        ParticipantHasASeat(fact.EnrollmentId, hasAPrice: true);
+        TheTrainerHasAPublicPage(false);
+        Guid? named = Guid.Empty;
+        _composer
+            .Setup(composer => composer.EnrollmentRefused("en", "Ada Lovelace", "Advanced C#", It.IsAny<Guid?>(), true))
+            .Callback<string?, string, string?, Guid?, bool>((_, _, _, trainerId, _) => named = trainerId)
+            .Returns(new Notification("subject", "body"));
+
+        await new NotifyParticipantWhenEnrollmentRefusedIntegrationEventHandler(
+                _participants.Object, _titles.Object, _pages.Object, _composer.Object, _emailSender.Object)
+            .HandleAsync(fact, CancellationToken.None);
+
+        named.Should().BeNull("a link to a trainer without a public page leads nowhere");
+        _sent.Should().ContainSingle().Which.Should().Be(new EmailMessage("ada@example.org", "subject", "body"));
+    }
+
+    /// <summary>
+    /// The page is asked for when the notice is delivered, and an answer that fails sends nothing: the
+    /// outbox delivers the refusal again (ADR 0208).
+    /// </summary>
+    [Fact]
+    public async Task ARefusal_WhoseTrainersPageCannotBeAskedFor_SendsNothing()
+    {
+        var fact = new EnrollmentRefusedIntegrationEvent(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), TrainingId, TrainerId, ParticipantId);
+        ParticipantHasASeat(fact.EnrollmentId, hasAPrice: true);
+        _composer
+            .Setup(composer => composer.EnrollmentRefused("en", "Ada Lovelace", "Advanced C#", It.IsAny<Guid?>(), true))
+            .Returns(new Notification("subject", "body"));
+        _pages
+            .Setup(query => query.FindWithPublicPageAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new TimeoutException());
+
+        var delivery = () => new NotifyParticipantWhenEnrollmentRefusedIntegrationEventHandler(
+                _participants.Object, _titles.Object, _pages.Object, _composer.Object, _emailSender.Object)
+            .HandleAsync(fact, CancellationToken.None);
+
+        await delivery.Should().ThrowAsync<TimeoutException>();
+        _sent.Should().BeEmpty();
     }
 
     /// <summary>A retry after erasure, release, rejoining or expiry cannot revive an old invitation.</summary>

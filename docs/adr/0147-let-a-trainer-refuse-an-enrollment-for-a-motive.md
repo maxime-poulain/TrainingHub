@@ -1,6 +1,6 @@
 # 0147 — Let a trainer refuse an enrollment for a motive
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0208](0208-link-a-refused-participant-to-the-trainer-only-while-they-have-a-public-page.md): a refused participant is given the way to write to the trainer only while that trainer has a public page; the decision is built, its Verification section predates that, and 0208 says what defends it today
 - **Date:** 2026-12-18
 
 ## Context

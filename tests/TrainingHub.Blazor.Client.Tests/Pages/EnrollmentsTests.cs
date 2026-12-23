@@ -1633,6 +1633,29 @@ public sealed class EnrollmentsTests : ComponentTest
         page.Markup.Should().NotContain("DisturbsOthers").And.NotContain("Private observation").And.NotContain("meet.example.org");
     }
 
+    /// <summary>
+    /// A refusal that names no trainer, theirs having no public page, still says what happened and what
+    /// is owed, and offers no link that would lead nowhere (ENR-107, ADR 0208).
+    /// </summary>
+    [Fact]
+    public void ARefusalWithoutATrainerToWriteTo_KeepsTheNoticeAndTheRefund_AndOffersNoLink()
+    {
+        var refusedAt = new DateTimeOffset(2027, 3, 1, 23, 30, 0, TimeSpan.Zero);
+        var enrollment = AnEnrollment(Guid.CreateVersion7(), "Event storming", status: "Refused");
+        enrollment.RefusedAt = refusedAt;
+        enrollment.FullRefundDue = 544.50;
+        Listing(enrollment);
+
+        var page = Render<Enrollments>();
+
+        page.Find(".th-enrollment-status").TextContent.Trim().Should().Be("Refused");
+        page.Find(".th-enrollment-refusal").TextContent.Trim().Should()
+            .Be($"The trainer refused your enrollment on {SessionTimes.Day(refusedAt)}.");
+        page.Find(".th-enrollment-refund").TextContent.Should().Contain("owed a full refund of 544.50 €");
+        page.FindAll(".th-enrollment-contact").Should().BeEmpty();
+        page.Markup.Should().NotContain("/catalog/trainers/").And.NotContain("Write to the trainer");
+    }
+
     /// <summary>The participant's notice and contact link use their language even without a date.</summary>
     [Theory]
     [InlineData("fr", "Refusée", "Le formateur a refusé", "remboursement intégral", "Écrire au formateur")]

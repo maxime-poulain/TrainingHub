@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Catalog.Application.Catalog;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
@@ -36,6 +37,7 @@ public sealed class CatalogDetailQueryTests : IAsyncLifetime
     private readonly InMemoryObjectStore _objects = new();
     private TrainingContext _context = null!;
     private ICatalogDetailQuery _detail = null!;
+    private ITrainerPublicPageQuery _pages = null!;
     private ITrainerPhotoStore _photos = null!;
 
     /// <summary>Opens the connection the database lives inside, and builds the schema on it.</summary>
@@ -54,7 +56,9 @@ public sealed class CatalogDetailQueryTests : IAsyncLifetime
         // read has to get right, and a stubbed ITrainerPhotoStore would agree with the reader by
         // construction.
         _photos = new TrainerPhotoStore(_objects);
-        _detail = new CatalogDetailQuery(_context, _photos);
+        var adapter = new CatalogDetailQuery(_context, _photos);
+        _detail = adapter;
+        _pages = adapter;
     }
 
     /// <summary>Closes the context and, with the connection, the database itself.</summary>
@@ -668,6 +672,55 @@ public sealed class CatalogDetailQueryTests : IAsyncLifetime
         var portrait = await _detail.FindTrainerPortraitAsync(trainer.Id.Value, photo.PhotoId.Value);
 
         portrait.Should().BeNull("a store is a separate system, and an error nobody can act on is worse");
+    }
+
+    /// <summary>
+    /// Of several trainers, exactly those whose public page answers are said to have one, and the two
+    /// questions are asked of the same store so that neither can disagree with the other (ADR 0208).
+    /// </summary>
+    [Fact]
+    public async Task FindWithPublicPageAsync_NamesExactlyTheTrainersWhosePageAnswers()
+    {
+        var offering = await GivenTrainerAsync("Ada", "Lovelace");
+        await GivenIndexEntryAsync(await GivenTrainingAsync(offering, "Domain Driven Design"), offering, isPublished: true, isTrainerHidden: false);
+        await GivenIndexEntryAsync(await GivenTrainingAsync(offering, "Event Storming"), offering, isPublished: true, isTrainerHidden: false);
+        await GivenIndexEntryAsync(await GivenTrainingAsync(offering, "A Draft"), offering, isPublished: false, isTrainerHidden: false);
+        var withdrawn = await GivenTrainerAsync("Grace", "Hopper");
+        await GivenIndexEntryAsync(await GivenTrainingAsync(withdrawn, "Compilers"), withdrawn, isPublished: false, isTrainerHidden: false);
+        var suspended = await GivenTrainerAsync("Alan", "Turing");
+        await GivenIndexEntryAsync(await GivenTrainingAsync(suspended, "Computability"), suspended, isPublished: true, isTrainerHidden: true);
+        var withoutTraining = await GivenTrainerAsync("Edsger", "Dijkstra");
+        var erased = await GivenTrainerAsync("Barbara", "Liskov");
+        await GivenIndexEntryAsync(await GivenTrainingAsync(erased, "Substitution"), erased, isPublished: true, isTrainerHidden: false);
+        await _context.Trainings.Where(training => training.TrainerId == erased.Id).ExecuteDeleteAsync();
+        await _context.Trainers.Where(trainer => trainer.Id == erased.Id).ExecuteDeleteAsync();
+        Guid[] asked =
+        [
+            offering.Id.Value, withdrawn.Id.Value, suspended.Id.Value, withoutTraining.Id.Value, erased.Id.Value,
+            Guid.CreateVersion7(), Guid.Empty, offering.Id.Value
+        ];
+
+        var withAPage = await _pages.FindWithPublicPageAsync(asked);
+
+        withAPage.Should().BeEquivalentTo([offering.Id.Value]);
+        foreach (var trainerId in asked.Where(id => id != Guid.Empty))
+        {
+            (await _detail.FindOfferedTrainerAsync(trainerId) is not null).Should().Be(withAPage.Contains(trainerId));
+        }
+    }
+
+    /// <summary>
+    /// A trainer who is not asked about is not named, whoever they are, and asking about nobody
+    /// answers nobody.
+    /// </summary>
+    [Fact]
+    public async Task FindWithPublicPageAsync_NamesNobodyItWasNotAskedAbout()
+    {
+        var offering = await GivenTrainerAsync("Ada", "Lovelace");
+        await GivenIndexEntryAsync(await GivenTrainingAsync(offering, "Domain Driven Design"), offering, isPublished: true, isTrainerHidden: false);
+
+        (await _pages.FindWithPublicPageAsync([Guid.CreateVersion7()])).Should().BeEmpty();
+        (await _pages.FindWithPublicPageAsync([])).Should().BeEmpty();
     }
 
     private async Task<TrainerPhoto> GivenPortraitAsync(Trainer trainer)

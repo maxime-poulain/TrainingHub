@@ -412,13 +412,19 @@ public interface INotificationComposer
     /// <summary>Invites the holder to reconfirm the first class in My enrollments.</summary>
     Notification ReconfirmationInvitation(string? language, string recipient, string? title, DateTimeOffset startsAt);
 
-    /// <summary>Gives the participant a way to contact the trainer following a refusal.</summary>
+    /// <summary>
+    /// Tells the participant that the trainer refused them, and gives them a way to write to that
+    /// trainer when there is one (ADR 0208).
+    /// </summary>
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="recipient">The participant's name, as the greeting should say it.</param>
     /// <param name="title">The training's title, or <see langword="null"/> when none was found.</param>
-    /// <param name="trainerId">The trainer whose public page the notice links to.</param>
+    /// <param name="trainerId">
+    /// The trainer whose public page the notice links to, or <see langword="null"/> when they have
+    /// none: the notice then leaves out the link and the sentence that introduces it.
+    /// </param>
     /// <param name="seatHasAPrice">Whether they agreed to a price, and are therefore owed all of it (FIN-02).</param>
-    Notification EnrollmentRefused(string? language, string recipient, string? title, Guid trainerId, bool seatHasAPrice);
+    Notification EnrollmentRefused(string? language, string recipient, string? title, Guid? trainerId, bool seatHasAPrice);
 
     /// <summary>Invites the member to accept a reserved place, without revealing access details.</summary>
     Notification SeatOffered(string? language, string recipient, string? title, SeatOfferDetails offer);

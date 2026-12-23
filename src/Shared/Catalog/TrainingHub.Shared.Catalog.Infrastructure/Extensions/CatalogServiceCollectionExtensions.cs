@@ -168,6 +168,10 @@ public static class CatalogServiceCollectionExtensions
             .AddScoped<ITrainingSearchQuery, TrainingSearchQuery>()
             // The catalog's read by identifier: visibility from the index, content from the write
             // model, and the two never confused (ADR 0062).
-            .AddScoped<ICatalogDetailQuery, CatalogDetailQuery>();
+            .AddScoped<ICatalogDetailQuery, CatalogDetailQuery>()
+            // Whether a trainer has a public page, asked by Scheduling before it links a refused
+            // participant to one. The adapter that serves the page answers, so the two agree
+            // (ADR 0208).
+            .AddScoped<ITrainerPublicPageQuery, CatalogDetailQuery>();
     }
 }
