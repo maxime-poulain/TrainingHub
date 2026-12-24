@@ -49,6 +49,15 @@ public sealed class NotifyPeopleWhenTrainerReplacementChangedIntegrationEventHan
             await sender.SendAsync(new EmailMessage(recipient.EmailAddress, notice.Subject, notice.Body), cancellationToken);
         }
 
+        // The colleague who held a postponed class reads what it changes for them, not what its trainer reads.
+        if (outcome == "Postponed" && integrationEvent.CandidateId is Guid holder
+            && await trainers.GetByTrainerIdAsync(holder, cancellationToken) is { } former)
+        {
+            var notice = composer.HeldClassPostponed(former.Language, $"{former.Firstname} {former.Lastname}", title,
+                integrationEvent.FirstStart, wasAskedBack: integrationEvent.ProposalId is not null);
+            await sender.SendAsync(new EmailMessage(former.EmailAddress, notice.Subject, notice.Body), cancellationToken);
+        }
+
         async Task IncludeTrainerAsync(Guid trainerId)
         {
             if (await trainers.GetByTrainerIdAsync(trainerId, cancellationToken) is { } trainer)

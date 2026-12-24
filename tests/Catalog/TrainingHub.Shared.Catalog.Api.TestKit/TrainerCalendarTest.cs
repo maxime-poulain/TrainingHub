@@ -12,7 +12,7 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 /// </summary>
 /// <typeparam name="TFactory">The suite's fixture.</typeparam>
 public abstract class TrainerCalendarTest<TFactory>(TFactory factory) : IntegrationTest<TFactory>(factory)
-    where TFactory : IResettableDatabase, IServiceScopeSource, IHttpClientSource, IClockSource
+    where TFactory : IResettableDatabase, IServiceScopeSource, IHttpClientSource, IClockSource, IMailboxSource
 {
     /// <summary>Both hosts preserve the owner and transfer the duty only after the invited colleague agrees.</summary>
     [Fact]
@@ -158,6 +158,41 @@ public abstract class TrainerCalendarTest<TFactory>(TFactory factory) : Integrat
             response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
             (await response.Content.ReadAsStringAsync()).Should().Contain(code);
         }
+    }
+
+    /// <summary>
+    /// NOT-54. Whoever postpones a class a colleague agreed to teach, that colleague is told by email, and the
+    /// trainer still receives the notice of theirs.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APostponedClass_IsToldToTheColleagueWhoHeldIt(bool administration)
+    {
+        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var colleague = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var candidateId = (await colleague.GetFromJsonAsync<JsonElement>("/Trainer/me")).GetProperty("id").GetGuid();
+        var trainingSessionId = await APublishedSessionOfAsync(owner);
+        var shown = await SlotAsync(owner);
+        var occurrenceId = shown.GetProperty("occurrenceId").GetGuid();
+        await ShouldAnswerAsync(owner, "/propose",
+            new { trainingSessionId, candidateId, occurrenceIds = new[] { occurrenceId }, qualificationConfirmed = true },
+            HttpStatusCode.NoContent);
+        var invitationId = (await SlotAsync(colleague)).GetProperty("invitationId").GetGuid();
+        await ShouldAnswerAsync(colleague, "/answer", new { trainingSessionId, invitationId, accept = true }, HttpStatusCode.NoContent);
+
+        var organizer = administration ? await AuthHelper.SignInAsAdministratorAsync(Factory) : owner;
+        (await organizer.PostAsJsonAsync((administration ? "/Administration/replacements" : Duties) + "/postpone",
+                new { trainingSessionId, occurrenceId, expectedStart = shown.GetProperty("startsAt").GetDateTimeOffset() }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await Mailbox.WaitForEmailAsync(Factory, await AddressAsync(colleague), "The class you agreed to teach is postponed"))
+            .Should().Contain("Your time is free");
+        (await Mailbox.WaitForEmailAsync(Factory, await AddressAsync(owner), "Class postponed. A new date will follow."))
+            .Should().NotContain("Your time is free");
+
+        static async Task<string> AddressAsync(HttpClient client)
+            => (await client.GetFromJsonAsync<JsonElement>("/Auth/me")).GetProperty("email").GetString()!;
     }
 
     private const string Duties = "/TrainerReplacement";

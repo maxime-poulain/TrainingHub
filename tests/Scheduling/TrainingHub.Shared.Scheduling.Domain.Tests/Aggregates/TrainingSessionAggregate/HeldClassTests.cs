@@ -212,6 +212,62 @@ public sealed class HeldClassTests
         Facts(session).Select(fact => fact.Outcome.Name).Should().Equal("GivenUp", "Postponed");
     }
 
+    /// <summary>
+    /// NOT-54. The fact names the colleague who held the class when it was postponed: once it has a new date it is
+    /// its trainer's again, and nobody could tell who had to be told. A request to give it back ends in that fact.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PostponeWithoutDate_OfAHeldClass_NamesItsColleagueOnce(bool askedBack)
+    {
+        var (session, trainer) = Sessions.Published();
+        var day = session.Occurrences.Single();
+        HandOver(session, trainer, day);
+        if (askedBack)
+        {
+            TrainingSessionPlanningDomainService.RequestReturn(session, trainer, _requester, day.Id, Moments.Now).ShouldBeSuccess();
+        }
+
+        session.ClearDomainEvents();
+
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(session, _colleague, day.Id, Moments.Now).ShouldBeSuccess();
+
+        var fact = Facts(session).Should().ContainSingle().Which;
+        fact.Outcome.Name.Should().Be("Postponed");
+        fact.CandidateId.Should().Be(_colleague.Id);
+        (fact.ProposalId == session.Replacements.Last().Id).Should().Be(askedBack);
+        session.Replacements.Last().Outcome.Should().Be(askedBack ? "ReturnWithdrawn" : "Accepted");
+        _colleague.Commitments.Should().BeEmpty();
+    }
+
+    /// <summary>NOT-54. Nobody is named for a class its trainer was to teach, a class given up or an uncovered start.</summary>
+    [Theory]
+    [InlineData("NeverCovered")]
+    [InlineData("GivenUp")]
+    [InlineData("UncoveredStart")]
+    public void Postponement_OfAClassNobodyHolds_NamesNoColleague(string situation)
+    {
+        var (session, trainer) = Sessions.Published();
+        var day = session.Occurrences.Single();
+        if (situation != "NeverCovered")
+        {
+            HandOver(session, trainer, day);
+            TrainingSessionPlanningDomainService.GiveUpClass(session, _colleague, day.Id, Moments.Now).ShouldBeSuccess();
+        }
+
+        session.ClearDomainEvents();
+
+        (situation == "UncoveredStart"
+            ? session.ExpireReplacements(day.Schedule.StartsAt)
+            : TrainingSessionPlanningDomainService.PostponeWithoutDate(session, trainer, day.Id, Moments.Now)).ShouldBeSuccess();
+
+        var fact = Facts(session).Should().ContainSingle().Which;
+        fact.Outcome.Name.Should().Be("Postponed");
+        fact.CandidateId.Should().BeNull();
+        fact.ProposalId.Should().BeNull();
+    }
+
     /// <summary>SES-38. Nobody covers the class given up, so it is postponed at its start and not a tick before.</summary>
     [Fact]
     public void AClassGivenUp_ThatNobodyCovers_IsPostponedAtItsStart()

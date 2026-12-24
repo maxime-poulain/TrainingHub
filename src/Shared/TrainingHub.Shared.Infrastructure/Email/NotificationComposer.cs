@@ -816,6 +816,22 @@ public sealed class NotificationComposer(
     }
 
     /// <inheritdoc />
+    public Notification HeldClassPostponed(
+        string? language, string recipient, string? title, DateTimeOffset startsAt, bool wasAskedBack)
+    {
+        return Compose(language, () =>
+        {
+            var culture = CultureInfo.CurrentUICulture;
+            var subject = localizer["HeldClassPostponed"];
+            return new Notification(subject, Paragraphs(localizer["SessionCanceledGreeting", recipient],
+                title ?? string.Empty, subject, $"{Day(startsAt, culture)} {Time(startsAt, culture)}",
+                localizer["HeldClassPostponedBody"],
+                wasAskedBack ? localizer["HeldClassPostponedAnswer"] : string.Empty,
+                localizer["SessionCanceledSignature"]));
+        });
+    }
+
+    /// <inheritdoc />
     public Notification EnrollmentRefused(
         string? language, string recipient, string? title, Guid? trainerId, bool seatHasAPrice)
         => Compose(language, () => new Notification(

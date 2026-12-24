@@ -477,9 +477,11 @@ public sealed class ClassReturnTests
         session.DomainEvents.Should().BeEmpty();
     }
 
-    /// <summary>An organizer who ends the class ends the question, and the colleague is told they no longer need to answer.</summary>
+    /// <summary>
+    /// An organizer who ends the class ends the question, and the colleague is told they no longer need to answer.
+    /// A postponement says it in its own fact (NOT-54).
+    /// </summary>
     [Theory]
-    [InlineData("Postponed")]
     [InlineData("ClassCanceled")]
     [InlineData("SessionCanceled")]
     [InlineData("TrainerWithdrawn")]
@@ -493,7 +495,6 @@ public sealed class ClassReturnTests
 
         (situation switch
         {
-            "Postponed" => TrainingSessionPlanningDomainService.PostponeWithoutDate(session, _colleague, day.Id, Moments.Now),
             "ClassCanceled" => TrainingSessionPlanningDomainService.CancelOccurrence(
                 session, _colleague, day.Id, Cancellations.ByTheTrainer(Moments.Now), []),
             "SessionCanceled" => TrainingSessionPlanningDomainService.Cancel(session, trainer, Cancellations.ByTheTrainer(Moments.Now)),
