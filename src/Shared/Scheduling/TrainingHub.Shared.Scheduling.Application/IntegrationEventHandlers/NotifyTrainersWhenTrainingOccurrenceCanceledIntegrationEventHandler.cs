@@ -12,7 +12,8 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// </summary>
 /// <remarks>
 /// The administration may have decided it, and the fact does not say who did, so the responsible
-/// trainer is always told, as they are of a postponement.
+/// trainer is always told, as they are of a postponement. A colleague who was asked to give the class
+/// back reads here that they need not answer, and receives no other email about it (NOT-55).
 /// </remarks>
 public sealed class NotifyTrainersWhenTrainingOccurrenceCanceledIntegrationEventHandler(
     ITrainerAccountQuery trainers,
@@ -42,7 +43,8 @@ public sealed class NotifyTrainersWhenTrainingOccurrenceCanceledIntegrationEvent
             }
 
             var notice = composer.OccurrenceCanceledForItsTrainer(
-                trainer.Language, $"{trainer.Firstname} {trainer.Lastname}", title, integrationEvent.StartsAt, integrationEvent.Cause);
+                trainer.Language, $"{trainer.Firstname} {trainer.Lastname}", title, integrationEvent.StartsAt, integrationEvent.Cause,
+                wasAskedBack: integrationEvent.WasAskedBack && trainerId == integrationEvent.AssignedTrainerId);
             await emailSender.SendAsync(new EmailMessage(trainer.EmailAddress, notice.Subject, notice.Body), cancellationToken);
         }
     }

@@ -478,31 +478,55 @@ public sealed class ClassReturnTests
     }
 
     /// <summary>
-    /// An organizer who ends the class ends the question, and the colleague is told they no longer need to answer.
-    /// A postponement says it in its own fact (NOT-54).
+    /// NOT-55. Whoever cancels the class, or the whole session, ends the question without a fact of its own: the
+    /// cancellation tells the colleague, once.
     /// </summary>
+    /// <param name="wholeSession">Whether the whole session is canceled, rather than the class alone.</param>
     [Theory]
-    [InlineData("ClassCanceled")]
-    [InlineData("SessionCanceled")]
-    [InlineData("TrainerWithdrawn")]
-    public void UnansweredReturn_OfAClassThatIsOver_IsWithdrawn(string situation)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UnansweredReturn_OfACanceledClass_EndsWithoutAFactOfItsOwn(bool wholeSession)
     {
-        var (session, trainer) = Sessions.PublishedOverTwoDays();
-        var day = session.Occurrences.MinBy(item => item.Schedule.StartsAt)!;
-        HandOver(session, trainer, day);
-        TrainingSessionPlanningDomainService.RequestReturn(session, trainer, _requester, day.Id, Moments.Now).ShouldBeSuccess();
-        session.ClearDomainEvents();
+        var (session, trainer, day) = AskedBack();
 
-        (situation switch
+        (wholeSession
+            ? TrainingSessionPlanningDomainService.Cancel(session, trainer, Cancellations.ByTheTrainer(Moments.Now))
+            : TrainingSessionPlanningDomainService.CancelOccurrence(
+                session, _colleague, day.Id, Cancellations.ByTheTrainer(Moments.Now), [])).ShouldBeSuccess();
+
+        session.Replacements.Last().Should().BeEquivalentTo(new { Outcome = "ReturnWithdrawn", AnsweredAt = Moments.Now });
+        Facts(session).Should().BeEmpty();
+        if (wholeSession)
         {
-            "ClassCanceled" => TrainingSessionPlanningDomainService.CancelOccurrence(
-                session, _colleague, day.Id, Cancellations.ByTheTrainer(Moments.Now), []),
-            "SessionCanceled" => TrainingSessionPlanningDomainService.Cancel(session, trainer, Cancellations.ByTheTrainer(Moments.Now)),
-            _ => TrainingSessionPlanningDomainService.WithdrawSubstitute(session, trainer, Moments.Now)
-        }).ShouldBeSuccess();
+            FreedColleagues.WereAskedBack(session, day.Id).Should().BeTrue();
+        }
+        else
+        {
+            var canceled = session.DomainEvents.OfType<TrainingOccurrenceCanceledDomainEvent>().Single();
+            canceled.EndedReturnId.Should().Be(session.Replacements.Last().Id);
+            canceled.AssignedTrainerId.Should().Be(_colleague.Id);
+        }
+    }
 
-        session.Replacements.Last().Outcome.Should().Be("ReturnWithdrawn");
-        Facts(session).Should().ContainSingle(fact => fact.Outcome.Name == "ReturnWithdrawn").Which.CandidateId.Should().Be(_colleague.Id);
+    /// <summary>
+    /// The question still ends with its own notice when no cancellation tells the colleague: its trainer is withdrawn
+    /// from a class that goes on, or the class had begun before anybody recorded that the question expired.
+    /// </summary>
+    /// <param name="begun">Whether the session is canceled once the class has begun.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UnansweredReturn_ThatNoCancellationTells_IsWithdrawnWithItsOwnNotice(bool begun)
+    {
+        var (session, trainer, day) = AskedBack();
+
+        (begun
+            ? TrainingSessionPlanningDomainService.Cancel(session, trainer, Cancellations.ByTheTrainer(day.Schedule.StartsAt))
+            : TrainingSessionPlanningDomainService.WithdrawSubstitute(session, trainer, Moments.Now)).ShouldBeSuccess();
+
+        var fact = Facts(session).Should().ContainSingle().Which;
+        fact.Outcome.Name.Should().Be("ReturnWithdrawn");
+        fact.CandidateId.Should().Be(_colleague.Id);
     }
 
     /// <summary>When the colleague is suspended before answering, nobody is left to consent and the trainer only has to confirm.</summary>
@@ -523,6 +547,16 @@ public sealed class ClassReturnTests
             .Equal(("Unavailable", _colleague.Id), ("Pending", trainer.Id));
         TrainingSessionPlanningDomainService.TakeBackAbsence(session, trainer, day.Id, Moments.Now).ShouldBeSuccess();
         trainer.Commitments.Single().TrainingOccurrenceId.Should().Be(day.Id);
+    }
+
+    private (TrainingSession Session, TrainerCalendar Trainer, TrainingOccurrence Day) AskedBack()
+    {
+        var (session, trainer) = Sessions.PublishedOverTwoDays();
+        var day = session.Occurrences.MinBy(item => item.Schedule.StartsAt)!;
+        HandOver(session, trainer, day);
+        TrainingSessionPlanningDomainService.RequestReturn(session, trainer, _requester, day.Id, Moments.Now).ShouldBeSuccess();
+        session.ClearDomainEvents();
+        return (session, trainer, day);
     }
 
     private static IEnumerable<TrainerReplacementChangedDomainEvent> Facts(TrainingSession session)

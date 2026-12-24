@@ -26,7 +26,8 @@ public sealed class PublishIntegrationEventWhenTrainingOccurrenceCanceledDomainE
                 notification.TrainerId.Value,
                 notification.AssignedTrainerId.Value,
                 notification.Cause.Name,
-                notification.Schedule.StartsAt),
+                notification.Schedule.StartsAt,
+                notification.EndedReturnId is not null),
             cancellationToken);
     }
 }

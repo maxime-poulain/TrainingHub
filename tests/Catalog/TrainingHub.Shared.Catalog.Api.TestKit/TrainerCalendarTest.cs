@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
@@ -193,6 +194,53 @@ public abstract class TrainerCalendarTest<TFactory>(TFactory factory) : Integrat
 
         static async Task<string> AddressAsync(HttpClient client)
             => (await client.GetFromJsonAsync<JsonElement>("/Auth/me")).GetProperty("email").GetString()!;
+    }
+
+    /// <summary>
+    /// NOT-55. A colleague holds three classes. One is canceled alone, then the whole session: they receive one email
+    /// for each cancellation, even though both classes were asked back, and never the note of the trainer.
+    /// </summary>
+    [Fact]
+    public async Task ACanceledSession_IsToldOnceToTheColleagueWhoHeldItsClasses()
+    {
+        const string classCanceled = "One of your classes is canceled";
+        const string sessionCanceled = "A session you agreed to teach in is canceled";
+        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var colleague = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var candidateId = (await colleague.GetFromJsonAsync<JsonElement>("/Trainer/me")).GetProperty("id").GetGuid();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var trainingSessionId = await APublishedSessionOfAsync(owner, "A training taught together", new SessionPlan(
+            PlanningDay, "09:00:00", "12:00:00", today.AddDays(-1), "09:00:00", today.AddDays(20), "18:00:00", 2), weeklyRepeats: 2);
+        var slots = (await owner.GetFromJsonAsync<JsonElement>(Duties)).GetProperty("items")[0].GetProperty("slots").EnumerateArray()
+            .Select(slot => new
+            {
+                trainingSessionId,
+                occurrenceId = slot.GetProperty("occurrenceId").GetGuid(),
+                expectedStart = slot.GetProperty("startsAt").GetDateTimeOffset()
+            }).ToArray();
+        await ShouldAnswerAsync(owner, "/propose",
+            new { trainingSessionId, candidateId, occurrenceIds = slots.Select(slot => slot.occurrenceId), qualificationConfirmed = true },
+            HttpStatusCode.NoContent);
+        var invitationId = (await SlotAsync(colleague)).GetProperty("invitationId").GetGuid();
+        await ShouldAnswerAsync(colleague, "/answer", new { trainingSessionId, invitationId, accept = true }, HttpStatusCode.NoContent);
+        await ShouldAnswerAsync(owner, "/request-return", slots[0], HttpStatusCode.NoContent);
+        await ShouldAnswerAsync(owner, "/request-return", slots[1], HttpStatusCode.NoContent);
+
+        await ShouldAnswerAsync(owner, "/cancel",
+            new { trainingSessionId, slots[0].occurrenceId, slots[0].expectedStart, cause = "Other" }, HttpStatusCode.NoContent);
+        (await owner.PostAsJsonAsync($"/TrainingSession/{trainingSessionId}/cancel", new { cause = "TrainerUnavailable", note = "Taken ill." }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var address = (await colleague.GetFromJsonAsync<JsonElement>("/Auth/me")).GetProperty("email").GetString()!;
+        (await Mailbox.WaitForEmailAsync(Factory, address, classCanceled)).Should().Contain("You no longer need to reply");
+        var notice = await Mailbox.WaitForEmailAsync(Factory, address, sessionCanceled);
+        notice.Should().Contain(English(PlanningDay.AddDays(7))).And.Contain(English(PlanningDay.AddDays(14)))
+            .And.NotContain(English(PlanningDay), "that class was canceled before, with an email of its own")
+            .And.Contain("Your time is free").And.Contain("You no longer need to reply").And.NotContain("Taken ill.");
+        (await Mailbox.NothingEverArrivesAsync(Factory, address, "You no longer need to reply to the request to give this class back"))
+            .Should().BeTrue("each cancellation already says it");
+
+        static string English(DateOnly day) => day.ToString("D", CultureInfo.GetCultureInfo("en"));
     }
 
     private const string Duties = "/TrainerReplacement";

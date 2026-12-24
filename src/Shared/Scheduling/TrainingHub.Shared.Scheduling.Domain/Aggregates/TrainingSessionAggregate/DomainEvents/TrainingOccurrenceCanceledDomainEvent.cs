@@ -19,6 +19,9 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// <param name="AssignedTrainerId">The trainer who was to teach it: the session's, or a colleague.</param>
 /// <param name="Cause">Why it was called off.</param>
 /// <param name="Schedule">When it was to take place.</param>
+/// <param name="EndedReturnId">
+/// The request to give the class back that this cancellation ended, or <see langword="null"/> when nobody was asked.
+/// </param>
 public sealed record TrainingOccurrenceCanceledDomainEvent(
     TrainingSessionId TrainingSessionId,
     TrainingId TrainingId,
@@ -26,4 +29,5 @@ public sealed record TrainingOccurrenceCanceledDomainEvent(
     TrainerId TrainerId,
     TrainerId AssignedTrainerId,
     CancellationCause Cause,
-    OccurrenceSchedule Schedule) : IDomainEvent;
+    OccurrenceSchedule Schedule,
+    TrainerReplacementId? EndedReturnId = null) : IDomainEvent;

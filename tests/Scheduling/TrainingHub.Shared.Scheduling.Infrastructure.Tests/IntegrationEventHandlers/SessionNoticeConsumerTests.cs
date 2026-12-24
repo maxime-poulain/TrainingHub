@@ -12,8 +12,9 @@ using Xunit;
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.IntegrationEventHandlers;
 
 /// <summary>
-/// Behavior covered for the three consumers that tell people about a session: its participants of
-/// a cancellation and of a moved day, its trainer of a cancellation the system decided (ADR 0132).
+/// Behavior covered for the four consumers that tell people about a session: its participants of
+/// a cancellation and of a moved day, its trainer of a cancellation the system decided (ADR 0132),
+/// and the colleagues who were still to teach one of its classes (NOT-55).
 /// </summary>
 /// <remarks>
 /// Two things are pinned, as for the Catalog's notices. Each participant is written to at their own
@@ -33,6 +34,7 @@ public sealed class SessionNoticeConsumerTests
     private readonly Mock<ITrainingOfferQuery> _offer = new();
     private readonly Mock<ISessionCancellationDeliveryQuery> _delivery = new();
     private readonly Mock<IEnrollmentRefundQuery> _refunds = new();
+    private readonly Mock<IFreedColleagueQuery> _colleagues = new();
     private readonly Mock<INotificationComposer> _composer = new(MockBehavior.Strict);
     private readonly List<EmailMessage> _sent = [];
     private readonly Mock<IEmailSender> _emailSender = new();
@@ -328,11 +330,53 @@ public sealed class SessionNoticeConsumerTests
     }
 
     /// <summary>
-    /// The three consumers, own stable names.
+    /// NOT-55. Whoever canceled the session, each colleague receives one email with all their classes, in their own
+    /// language. One whose account is gone is passed over.
+    /// </summary>
+    [Theory]
+    [InlineData("TrainerUnavailable", false)]
+    [InlineData("TrainerWithdrawn", true)]
+    public async Task ACancellation_IsWrittenOnceToEachColleagueWhoWasStillToTeach(string cause, bool byTheSystem)
+    {
+        var (first, gone, second) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        DateTimeOffset[] starts = [StartsAt, StartsAt.AddDays(7)];
+        Freeing(new FreedColleagueDto(first, starts, true), new FreedColleagueDto(gone, [StartsAt], false),
+            new FreedColleagueDto(second, [StartsAt], false));
+        AccountOf(first, new TrainerAccountDto("grace@example.org", "Grace", "Hopper", "ru"));
+        AccountOf(second, new TrainerAccountDto("alan@example.org", "Alan", "Turing", "fr"));
+        Titled("Advanced C#");
+        _composer.Setup(composer => composer.HeldClassesCanceled("ru", "Grace Hopper", "Advanced C#", starts, true))
+            .Returns(new Notification("subject ru", "body ru"));
+        _composer.Setup(composer => composer.HeldClassesCanceled("fr", "Alan Turing", "Advanced C#", new[] { StartsAt }, false))
+            .Returns(new Notification("subject fr", "body fr"));
+
+        await ColleaguesOfACancellation().HandleAsync(Canceled(cause, byTheSystem), CancellationToken.None);
+
+        _sent.Should().Equal(
+            new EmailMessage("grace@example.org", "subject ru", "body ru"),
+            new EmailMessage("alan@example.org", "subject fr", "body fr"));
+    }
+
+    /// <summary>NOT-55. A session whose trainer taught every class writes to no colleague.</summary>
+    [Fact]
+    public async Task ACancellation_WithNoColleagueToTell_WritesToNobody()
+    {
+        Freeing();
+
+        await ColleaguesOfACancellation().HandleAsync(Canceled("Other", byTheSystem: false), CancellationToken.None);
+
+        _sent.Should().BeEmpty();
+        _trainer.VerifyNoOtherCalls();
+        _titles.VerifyNoOtherCalls();
+    }
+
+    /// <summary>
+    /// The four consumers, own stable names.
     /// </summary>
     [Fact]
-    public void TheThreeConsumers_OwnStableNames()
+    public void TheFourConsumers_OwnStableNames()
     {
+        ColleaguesOfACancellation().ConsumerName.Should().Be("NotifyColleaguesOfCancellation");
         ParticipantsOfACancellation().ConsumerName.Should().Be("NotifyParticipantsOfCancellation");
         TrainerOfACancellation().ConsumerName.Should().Be("NotifyTrainerOfCancellation");
         new NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler(
@@ -346,6 +390,20 @@ public sealed class SessionNoticeConsumerTests
     private NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler TrainerOfACancellation() =>
         new(_trainer.Object, _participants.Object, _titles.Object, _composer.Object, _emailSender.Object,
             NullLogger<NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler>.Instance);
+
+    private NotifyColleaguesWhenTrainingSessionCanceledIntegrationEventHandler ColleaguesOfACancellation() =>
+        new(_colleagues.Object, _trainer.Object, _titles.Object, _composer.Object, _emailSender.Object,
+            NullLogger<NotifyColleaguesWhenTrainingSessionCanceledIntegrationEventHandler>.Instance);
+
+    private void Freeing(params FreedColleagueDto[] colleagues) =>
+        _colleagues
+            .Setup(query => query.GetByTrainingSessionIdAsync(SessionId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(colleagues);
+
+    private void AccountOf(Guid colleague, TrainerAccountDto account) =>
+        _trainer
+            .Setup(query => query.GetByTrainerIdAsync(colleague, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(account);
 
     private static TrainingSessionCanceledIntegrationEvent Canceled(string cause, bool byTheSystem) =>
         new(SessionId, TrainingId, TrainerId, cause, byTheSystem, StartsAt);

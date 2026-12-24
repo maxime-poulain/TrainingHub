@@ -189,7 +189,8 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<IIntegrationEventHandler<AccountErasedIntegrationEvent>,
                 WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler>()
             // The notices Scheduling's own facts produce: the participants of a canceled session
-            // or of a moved occurrence, and the trainer of a session the system called off. Who to tell
+            // or of a moved occurrence, the trainer of a session the system called off, and the
+            // colleagues who were still to teach one of its classes (NOT-55). Who to tell
             // is read when the notice is sent, through the port below (ADR 0132).
             .AddScoped<IParticipantAccountQuery, ParticipantAccountQuery>()
             // How an enrollment's holder gets in, read when their confirmation is mailed (ADR 0138).
@@ -197,6 +198,7 @@ public static class SchedulingServiceCollectionExtensions
             // The remote room in force, read when its participants are told it changed (ADR 0139).
             .AddScoped<IRemoteRoomQuery, RemoteRoomQuery>()
             .AddScoped<ISessionCancellationDeliveryQuery, SessionCancellationDeliveryQuery>()
+            .AddScoped<IFreedColleagueQuery, FreedColleagueQuery>()
             .AddScoped<IEnrollmentRefundQuery, EnrollmentRefundQuery>()
             .AddScoped<IExclusionRefundQuery, ExclusionRefundQuery>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionMaintainedIntegrationEvent>,
@@ -207,6 +209,8 @@ public static class SchedulingServiceCollectionExtensions
                 NotifyParticipantsWhenTrainingSessionCanceledIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>,
                 NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>,
+                NotifyColleaguesWhenTrainingSessionCanceledIntegrationEventHandler>()
             // One class called off while the session goes on: its participants by email and by text,
             // and the trainers it concerns (ADR 0194).
             .AddScoped<IIntegrationEventHandler<TrainingOccurrenceCanceledIntegrationEvent>,

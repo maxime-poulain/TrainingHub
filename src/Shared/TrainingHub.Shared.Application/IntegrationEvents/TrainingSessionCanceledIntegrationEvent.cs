@@ -7,11 +7,12 @@ namespace TrainingHub.Shared.Application.IntegrationEvents;
 /// <remarks>
 /// Scheduling's first fact, staged in Scheduling's own outbox by the save that canceled the session
 /// (ADR 0132). Its participants are told, and so is the trainer when the decision was not theirs.
+/// So is each colleague who was still to teach one of its classes (NOT-55).
 /// <para>
 /// The cause travels with the fact because it is part of it, and it is what the notices read. The
 /// note the trainer may have written does not: it is confidential, and a notice reads the cause and
-/// nothing else. Neither do the participants: who is enrolled is answered where the notice is sent,
-/// as an address is (ADR 0056).
+/// nothing else. Neither do the participants or the colleagues: who is enrolled, and who
+/// was to teach which class, is answered where the notice is sent, as an address is (ADR 0056).
 /// </para>
 /// </remarks>
 /// <param name="TrainingSessionId">The identifier of the canceled session.</param>

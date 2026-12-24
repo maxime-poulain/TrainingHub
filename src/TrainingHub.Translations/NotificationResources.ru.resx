@@ -631,6 +631,12 @@
   <data name="HeldClassPostponed" xml:space="preserve"><value>Занятие, которое вы согласились провести, перенесено</value></data>
   <data name="HeldClassPostponedBody" xml:space="preserve"><value>Новая дата пока не назначена. Это время у вас снова свободно: приезжать и подключаться не нужно.</value></data>
   <data name="HeldClassPostponedAnswer" xml:space="preserve"><value>Отвечать на запрос о возврате занятия больше не нужно.</value></data>
+  <data name="HeldClassesCanceledSubject" xml:space="preserve"><value>Сессия, в которой вы согласились вести занятия, отменена</value></data>
+  <data name="HeldClassesCanceledBody" xml:space="preserve"><value>Сессия курса «{0}» отменена целиком. Вам больше не нужно вести занятия:</value></data>
+  <data name="HeldClassesCanceledBodyUntitled" xml:space="preserve"><value>Сессия отменена целиком. Вам больше не нужно вести занятия:</value></data>
+  <data name="HeldClassesCanceledClass" xml:space="preserve"><value>{0}, {1} по брюссельскому времени</value></data>
+  <data name="HeldClassesCanceledFree" xml:space="preserve"><value>Это время у вас снова свободно: приезжать и подключаться не нужно.</value></data>
+  <data name="HeldClassesCanceledAnswer" xml:space="preserve"><value>Отвечать на запрос о возврате занятия больше не нужно.</value></data>
   <data name="OccurrenceRescheduledTravel" xml:space="preserve">
     <value>Проверьте время на дорогу между занятиями. Доступное / рекомендуемое время в минутах, время Брюсселя — {0}. Оба занятия остаются в вашем расписании.</value>
   </data>

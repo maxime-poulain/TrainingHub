@@ -63,20 +63,25 @@ public sealed class SchedulingFactTranslationTests
         _publisher.VerifyNoOtherCalls();
     }
 
-    /// <summary>A class called off is announced with its cause and both trainers it concerns, never its note.</summary>
-    [Fact]
-    public async Task ACanceledClass_IsPublishedWithItsCauseAndItsTrainers()
+    /// <summary>
+    /// A class called off is announced with its cause and both trainers it concerns, never its note. It says whether
+    /// the assigned one still had to answer a request to give it back (NOT-55).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACanceledClass_IsPublishedWithItsCauseAndItsTrainers(bool askedBack)
     {
         var canceled = new TrainingOccurrenceCanceledDomainEvent(TrainingSessionId.Generate(), TrainingId.Generate(),
             TrainingOccurrenceId.Generate(), TrainerId.Generate(), TrainerId.Generate(), CancellationCause.VenueUnavailable,
-            Moments.ScheduleIn(30));
+            Moments.ScheduleIn(30), askedBack ? TrainerReplacementId.Generate() : null);
 
         await new PublishIntegrationEventWhenTrainingOccurrenceCanceledDomainEventHandler(_publisher.Object)
             .Handle(canceled, CancellationToken.None);
 
         _published.Should().Be(new TrainingOccurrenceCanceledIntegrationEvent(canceled.TrainingSessionId.Value,
             canceled.TrainingOccurrenceId.Value, canceled.TrainingId.Value, canceled.TrainerId.Value,
-            canceled.AssignedTrainerId.Value, "VenueUnavailable", canceled.Schedule.StartsAt));
+            canceled.AssignedTrainerId.Value, "VenueUnavailable", canceled.Schedule.StartsAt, askedBack));
     }
 
     /// <summary>NOT-30. A move names when it was confirmed, never the address or the reason.</summary>

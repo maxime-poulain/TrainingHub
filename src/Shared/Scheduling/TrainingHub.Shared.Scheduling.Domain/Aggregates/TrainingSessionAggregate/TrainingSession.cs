@@ -802,6 +802,12 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
         Status = TrainingSessionStatus.Canceled;
         AdvanceWaitingList(cancellation.CanceledAt);
         Cancellation = cancellation;
+        foreach (var occurrence in FreedColleagues.ClassesTheyWereToTeach(this))
+        {
+            // The cancellation tells the colleague that they are free, so the question ends without its own notice.
+            EndTheReturnOf(occurrence.Id, cancellation.CanceledAt);
+        }
+
         foreach (var proposal in _replacements.Where(item => item.IsUnanswered))
         {
             End(proposal, proposal.AsksForAReturn ? ReplacementOutcome.ReturnWithdrawn : ReplacementOutcome.Expired, cancellation.CanceledAt);

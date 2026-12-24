@@ -6,11 +6,13 @@ using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
+using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 using Xunit;
@@ -295,6 +297,41 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
         (await ReadCalendarAsync(colleague.Id)).Commitments.Should().BeEmpty();
     }
 
+    /// <summary>
+    /// NOT-55. A trainer leaves while a colleague still has to teach two of their classes, one of them asked back. The
+    /// stored session names that colleague once, with both classes, even after a second delivery.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WithdrawingTheTrainer_FreesTheColleagueOnce(bool suspended)
+    {
+        var (session, principal) = Sessions.PublishedOverTwoDays();
+        var colleague = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var days = session.Occurrences.OrderBy(day => day.Schedule.StartsAt).ToList();
+        TrainingSessionPlanningDomainService.ProposeReplacement(
+            session, colleague, UserId.Generate(), days.ConvertAll(day => day.Id), Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.AnswerReplacement(
+            session, colleague, session.Replacements.Single().Id, true, true,
+            new Dictionary<TrainerId, TrainerCalendar> { [principal.Id] = principal }, Moments.Now, UserId.Generate()).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.RequestReturn(session, principal, UserId.Generate(), days[1].Id, Moments.Now).ShouldBeSuccess();
+        await StoreAsync(principal, session);
+        await StoreAsync(colleague);
+        (await FreedByAsync(session.Id)).Should().BeEmpty("the session still takes place");
+        IntegrationEvent fact = suspended
+            ? new TrainerSuspendedIntegrationEvent(principal.Id.Value, "Repeated breaches.")
+            : new TrainerDeletedIntegrationEvent(principal.Id.Value, PhotoId: null);
+
+        await DeliverAsync(fact);
+        await DeliverAsync(fact);
+
+        (await ReadAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Canceled);
+        (await FreedByAsync(session.Id)).Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new FreedColleagueDto(colleague.Id.Value, days.ConvertAll(day => day.Schedule.StartsAt), WasAskedBack: true),
+            options => options.WithStrictOrdering());
+        (await FreedByAsync(TrainingSessionId.Generate())).Should().BeEmpty();
+    }
+
     /// <summary>A trainer can have a private calendar without having any sessions at all.</summary>
     [Theory]
     [InlineData(true)]
@@ -394,6 +431,13 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
         };
 
         await delivery;
+    }
+
+    private async Task<IReadOnlyList<FreedColleagueDto>> FreedByAsync(TrainingSessionId id)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new FreedColleagueQuery(context).GetByTrainingSessionIdAsync(id.Value);
     }
 
     private async Task<TrainingSession?> ReadAsync(TrainingSessionId id)

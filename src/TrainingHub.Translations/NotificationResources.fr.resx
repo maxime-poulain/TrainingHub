@@ -631,6 +631,12 @@
   <data name="HeldClassPostponed" xml:space="preserve"><value>Le cours que vous aviez accepté d’assurer est reporté</value></data>
   <data name="HeldClassPostponedBody" xml:space="preserve"><value>Aucune nouvelle date n’est encore fixée. Votre créneau est de nouveau libre : vous n’avez pas à venir ni à vous connecter.</value></data>
   <data name="HeldClassPostponedAnswer" xml:space="preserve"><value>Vous n’avez plus à répondre à la demande de rendre ce cours.</value></data>
+  <data name="HeldClassesCanceledSubject" xml:space="preserve"><value>Une session où vous aviez accepté de donner cours est annulée</value></data>
+  <data name="HeldClassesCanceledBody" xml:space="preserve"><value>La session de la formation « {0} » est annulée dans son ensemble. Vous n’avez plus à donner cours :</value></data>
+  <data name="HeldClassesCanceledBodyUntitled" xml:space="preserve"><value>La session est annulée dans son ensemble. Vous n’avez plus à donner cours :</value></data>
+  <data name="HeldClassesCanceledClass" xml:space="preserve"><value>Le {0} à {1}, heure de Bruxelles</value></data>
+  <data name="HeldClassesCanceledFree" xml:space="preserve"><value>Votre temps est de nouveau libre : vous n’avez pas à venir ni à vous connecter.</value></data>
+  <data name="HeldClassesCanceledAnswer" xml:space="preserve"><value>Vous n’avez plus à répondre à la demande de rendre un cours.</value></data>
   <data name="OccurrenceRescheduledTravel" xml:space="preserve">
     <value>Vérifiez votre temps de trajet entre les cours. Temps disponible / temps conseillé en minutes, heure de Bruxelles — {0}. Vos deux engagements sont maintenus.</value>
   </data>

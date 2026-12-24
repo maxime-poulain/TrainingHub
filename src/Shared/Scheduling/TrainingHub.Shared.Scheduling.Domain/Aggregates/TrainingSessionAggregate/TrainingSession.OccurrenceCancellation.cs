@@ -64,6 +64,9 @@ public sealed partial class TrainingSession
             .Bind(release)
             .Tap(() =>
             {
+                // One fact tells the colleague that the class is off and that the question about it is gone (NOT-55).
+                var question = EndTheReturnOf(occurrence.Id, now);
+
                 // An invitation is announced by its slot, so it ends while the occurrence still has one.
                 EndInvitationsFor(occurrence.Id, now);
                 var first = FirstSchedule;
@@ -71,7 +74,7 @@ public sealed partial class TrainingSession
                 _canceledOccurrences.Add(canceled);
                 RenewIfFirstScheduleChanged(first);
                 AddDomainEvent(new TrainingOccurrenceCanceledDomainEvent(Id, TrainingId, occurrence.Id, TrainerId,
-                    occurrence.ReplacementTrainerId ?? TrainerId, canceled.Cancellation.Cause, occurrence.Schedule));
+                    occurrence.ReplacementTrainerId ?? TrainerId, canceled.Cancellation.Cause, occurrence.Schedule, question));
 
                 // The fullest occurrence may be the one that left, which frees places on the others.
                 AdvanceWaitingList(now);

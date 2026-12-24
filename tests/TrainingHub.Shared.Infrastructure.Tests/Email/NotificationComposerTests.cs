@@ -124,6 +124,37 @@ public sealed class NotificationComposerTests
         toItsTrainer.Body.Should().NotContain(body);
     }
 
+    /// <summary>
+    /// NOT-55. The colleague reads in their language that the session is canceled, which of their classes are off in
+    /// Brussels time and that they are free. Only somebody who was asked to give a class back reads that they need not
+    /// answer, here or in the notice of one canceled class.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "A session you agreed to teach in is canceled", "Your time is free, and you do not have to come or connect.", "You no longer need to reply")]
+    [InlineData("fr", "Une session où vous aviez accepté de donner cours est annulée", "vous n’avez pas à venir ni à vous connecter.", "Vous n’avez plus à répondre")]
+    [InlineData("ru", "Сессия, в которой вы согласились вести занятия, отменена", "приезжать и подключаться не нужно.", "Отвечать на запрос")]
+    public void ACanceledSession_FreesTheColleagueOfEachClass(string language, string subject, string free, string answer)
+    {
+        var culture = CultureInfo.GetCultureInfo(language);
+        var first = new DateTimeOffset(2027, 3, 26, 8, 0, 0, TimeSpan.Zero);
+        var second = new DateTimeOffset(2027, 3, 29, 8, 0, 0, TimeSpan.Zero);
+
+        var notice = _sut.HeldClassesCanceled(language, Recipient, "Introduction to .NET", [first, second], wasAskedBack: false);
+        var asked = _sut.HeldClassesCanceled(language, Recipient, title: null, [first], wasAskedBack: true);
+
+        notice.Subject.Should().Be(subject);
+        notice.Body.Should().Contain(Recipient).And.Contain("Introduction to .NET").And.Contain(free).And.NotContain(answer);
+        var paragraphs = notice.Body.Split("\n\n");
+        paragraphs[2].Should().Contain(Brussels(26, 9, "D")).And.Contain(Brussels(26, 9, "t"));
+        paragraphs[3].Should().Contain(Brussels(29, 10, "D")).And.Contain(Brussels(29, 10, "t"));
+        asked.Body.Should().Contain(answer).And.Contain(Brussels(26, 9, "D")).And.NotContain(Brussels(29, 10, "D")).And.NotContain("{0}");
+        _sut.OccurrenceCanceledForItsTrainer(language, Recipient, null, first, "Other", wasAskedBack: true).Body.Should().Contain(answer);
+        _sut.OccurrenceCanceledForItsTrainer(language, Recipient, null, first, "Other", wasAskedBack: false).Body.Should().NotContain(answer);
+
+        string Brussels(int day, int hour, string format)
+            => new DateTime(2027, 3, day, hour, 0, 0, DateTimeKind.Unspecified).ToString(format, culture);
+    }
+
     /// <summary>An undated postponement identifies the original Brussels start and tells the reader what to do.</summary>
     [Theory]
     [InlineData("en", "Your TrainingHub class has been postponed",
@@ -181,7 +212,7 @@ public sealed class NotificationComposerTests
         var notice = _sut.OccurrenceCanceled(language, Recipient, "Introduction to .NET", startsAt, "VenueUnavailable", seatHasAPrice: true);
         var free = _sut.OccurrenceCanceled(language, Recipient, "Introduction to .NET", startsAt, "VenueUnavailable", seatHasAPrice: false);
         var text = _sut.OccurrenceCanceledText(language, null, startsAt);
-        var trainer = _sut.OccurrenceCanceledForItsTrainer(language, Recipient, null, startsAt, "Other");
+        var trainer = _sut.OccurrenceCanceledForItsTrainer(language, Recipient, null, startsAt, "Other", wasAskedBack: false);
 
         notice.Subject.Should().Be(subject);
         notice.Body.Should().Contain(Recipient).And.Contain("Introduction to .NET").And.Contain(day)
