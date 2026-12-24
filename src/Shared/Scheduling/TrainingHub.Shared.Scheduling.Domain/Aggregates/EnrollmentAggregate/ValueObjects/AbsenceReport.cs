@@ -53,7 +53,7 @@ public sealed class AbsenceReport : ValueObject
         if ((reviewedBy is not null) != accepted.HasValue || reviewedAt.HasValue != accepted.HasValue
             || reviewedAt < reportedAt || (accepted.HasValue && !justificationRequested))
         {
-            return Result<AbsenceReport>.Failure(EnrollmentErrorCodes.InvalidAbsence, "Invalid absence review.");
+            return Result<AbsenceReport>.Failure(EnrollmentErrorCodes.InvalidAbsence, "This absence review is not valid.");
         }
 
         return Result<AbsenceReport>.Success(

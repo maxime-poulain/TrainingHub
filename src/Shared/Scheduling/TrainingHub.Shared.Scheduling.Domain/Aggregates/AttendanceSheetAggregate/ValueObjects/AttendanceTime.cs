@@ -62,7 +62,7 @@ public sealed class AttendanceTime : ValueObject
             || (breaks is not null && !Fits(breaks, schedule.StartsAt, limit, false)))
         {
             return Result<AttendanceTime>.Failure(AttendanceSheetErrorCodes.InvalidAttendanceTime,
-                "Enter observed times within the occurrence, in order, without overlaps or incomplete breaks.");
+                "Enter observed times in whole minutes, within the occurrence and in order, without overlaps or incomplete breaks.");
         }
 
         return Result<AttendanceTime>.Success(new AttendanceTime(schedule, [.. visits], breaks?.ToArray(),

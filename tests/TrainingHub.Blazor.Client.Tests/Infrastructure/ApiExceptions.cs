@@ -141,7 +141,7 @@ internal static class ApiExceptions
     /// <summary>The 409 of a member whose offer no longer states the terms they reviewed.</summary>
     public static ApiException<ProblemDetails> OfferChanged()
     {
-        var exception = Refused(409, "The offer has changed. Review the current dates, delivery and price before confirming.");
+        var exception = Refused(409, "The offer has changed. Review the current dates, delivery and price before transferring.");
         exception.Result.AdditionalProperties["domainErrors"] = JsonSerializer.SerializeToElement(new[]
         {
             new { errorCode = "Enrollment.OfferChanged", errorMessage = exception.Result.Detail }

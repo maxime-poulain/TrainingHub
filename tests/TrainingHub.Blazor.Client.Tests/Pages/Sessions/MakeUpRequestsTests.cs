@@ -174,7 +174,7 @@ public sealed class MakeUpRequestsTests : ComponentTest
 
     /// <summary>A class refused leaves the others. A request answered meanwhile leaves nothing to propose.</summary>
     [Theory]
-    [InlineData(400, "Every seat in the room is taken.", false)]
+    [InlineData(400, "Every seat in the room is taken for that occurrence.", false)]
     [InlineData(409, "This request changed or was already answered. Review it again.", true)]
     [InlineData(0, "Your answer may not have reached us.", true)]
     public async Task ARefusedProposal_IsReadInTheDialog(int status, string message, bool stale)
@@ -206,7 +206,7 @@ public sealed class MakeUpRequestsTests : ComponentTest
         Listing(ARequest("Requested", AHost(2, days[0].Id)));
         Giving(1, 1, ASession("Published", days));
         _requests.Setup(client => client.ProposeMakeUpAsync(It.IsAny<Guid>(), It.IsAny<MakeUpClassHttpRequest>()))
-            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, "Every seat in the room is taken."));
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, "Every seat in the room is taken for that occurrence."));
 
         var (_, dialogs) = await OpenAsync(".th-make-up-propose");
         dialogs.WaitForAssertion(() => dialogs.FindAll(".th-propose-class").Should().HaveCount(9));
@@ -215,7 +215,7 @@ public sealed class MakeUpRequestsTests : ComponentTest
         dialogs.WaitForAssertion(() => dialogs.FindAll(".th-make-up-error").Should().ContainSingle());
         dialogs.FindAll(".th-propose-holds, .th-propose-classes, .th-make-up-error").Select(part => part.ClassList.First(name => name.StartsWith("th-", StringComparison.Ordinal)))
             .Should().Equal("th-propose-holds", "th-propose-classes", "th-make-up-error");
-        dialogs.Find(".mud-dialog-actions [role=alert] .th-make-up-error").TextContent.Should().Contain("Every seat in the room is taken.");
+        dialogs.Find(".mud-dialog-actions [role=alert] .th-make-up-error").TextContent.Should().Contain("Every seat in the room is taken for that occurrence.");
     }
 
     /// <summary>

@@ -160,7 +160,7 @@ public sealed partial class TrainingSession
 
         if (Status != TrainingSessionStatus.Published)
         {
-            return InvalidReplacement();
+            return UnpublishedClasses();
         }
 
         return occurrence.FirstStart <= now

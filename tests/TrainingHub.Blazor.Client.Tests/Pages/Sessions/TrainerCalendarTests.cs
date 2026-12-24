@@ -228,7 +228,7 @@ public sealed class TrainerCalendarTests : ComponentTest
 
     /// <summary>Refusals remain beside the editable values and never report success.</summary>
     [Theory]
-    [InlineData(400, "Unavailability must end after it starts and in the future.")]
+    [InlineData(400, "Unavailability must end in the future.")]
     [InlineData(403, "You are no longer allowed")]
     [InlineData(503, "Check your calendar")]
     public void ARefusedEdit_PreservesTheInputAndExplainsTheFailure(int status, string message)

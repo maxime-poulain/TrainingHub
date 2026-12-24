@@ -193,7 +193,8 @@ public sealed partial class TrainingSession
                 ? Result.Failure(TrainingSessionErrorCodes.SeatsExhausted, "There is no seat left.")
                 : Result.Success())
             .Bind(() => (approval is not null || entry.IsPriorityOffer) && reviewedOffer != LateOfferRevision.For(this, entry.Id, choice)
-                ? Result.Failure(EnrollmentErrorCodes.OfferChanged, "Review the current invitation before accepting.")
+                ? Result.Failure(EnrollmentErrorCodes.OfferChanged,
+                    "The invitation has changed. Review the current dates, delivery and price before accepting.")
                 : Result.Success())
             .Bind(checkAvailability)
             .Tap(() =>

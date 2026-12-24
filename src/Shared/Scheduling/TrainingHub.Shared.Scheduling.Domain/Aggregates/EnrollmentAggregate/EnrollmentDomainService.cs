@@ -331,7 +331,7 @@ public static partial class EnrollmentDomainService
         {
             if (session.Status != TrainingSessionStatus.Published || !session.HasBegun(now))
             {
-                return Result.Failure(EnrollmentErrorCodes.SessionNotStarted, "The session has not started.");
+                return Result.Failure(EnrollmentErrorCodes.SessionNotStarted, "The session has not started yet.");
             }
 
             return session.IsOver(now)

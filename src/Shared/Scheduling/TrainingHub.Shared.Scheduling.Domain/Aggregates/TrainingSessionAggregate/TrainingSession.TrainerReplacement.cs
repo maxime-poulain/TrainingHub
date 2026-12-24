@@ -23,7 +23,7 @@ public sealed partial class TrainingSession
 
         if (Status != TrainingSessionStatus.Published)
         {
-            return InvalidReplacement();
+            return UnpublishedClasses();
         }
 
         if (occurrence.PostponedAt is not null)
@@ -31,9 +31,14 @@ public sealed partial class TrainingSession
             return Result.Success();
         }
 
-        if (occurrence.FirstStart <= now || (occurrence.ReplacementTrainerId ?? TrainerId) != assignedTrainer)
+        if (occurrence.FirstStart <= now)
         {
-            return InvalidReplacement();
+            return Result.Failure(TrainingSessionErrorCodes.InvalidReplacement, "This class has begun. It can no longer be postponed.");
+        }
+
+        if ((occurrence.ReplacementTrainerId ?? TrainerId) != assignedTrainer)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.InvalidReplacement, "This class is taught by somebody else.");
         }
 
         return release().Tap(() =>
@@ -71,10 +76,15 @@ public sealed partial class TrainingSession
     {
         ArgumentNullException.ThrowIfNull(selection);
         var selected = _occurrences.FindAll(item => selection.Contains(item.Id));
-        if (Status != TrainingSessionStatus.Published || selected.Count == 0 || selected.Count != selection.Count
-            || selected.Exists(item => item.FirstStart <= now))
+        if (Status != TrainingSessionStatus.Published)
         {
-            return InvalidReplacement();
+            return UnpublishedClasses();
+        }
+
+        if (selected.Count == 0 || selected.Count != selection.Count || selected.Exists(item => item.FirstStart <= now))
+        {
+            return Result.Failure(TrainingSessionErrorCodes.InvalidReplacement,
+                "Select at least one class of this session. None of them may have begun.");
         }
 
         return EnsureNoColleagueHolds(selected).Bind(() =>
@@ -82,7 +92,8 @@ public sealed partial class TrainingSession
             if (selected.Exists(item => item.NeedsReplacement)
                 || _replacements.Exists(request => request.AwaitsAnAnswer(now) && request.Selection.Any(selection.Contains)))
             {
-                return InvalidReplacement();
+                return Result.Failure(TrainingSessionErrorCodes.InvalidReplacement,
+                    "An absence is already reported for at least one of these classes.");
             }
 
             foreach (var item in selected)
@@ -290,6 +301,15 @@ public sealed partial class TrainingSession
             proposal.ProposedSchedule ?? _occurrences.Where(item => proposal.Selection.Contains(item.Id))
                 .MinBy(item => item.Schedule.StartsAt)!.Schedule));
 
+    private static Result UnpublishedClasses()
+        => Result.Failure(TrainingSessionErrorCodes.InvalidReplacement,
+            "This session is not published, so nobody can postpone its classes or change who teaches them.");
+
+    private static Result HeldByAReplacement()
+        => Result.Failure(TrainingSessionErrorCodes.InvalidReplacement,
+            "A colleague was asked to teach at least one occurrence, or it still needs a trainer. This change is not possible for now.");
+
     private static Result InvalidReplacement()
-        => Result.Failure(TrainingSessionErrorCodes.InvalidReplacement, "Select another eligible colleague and future occurrences.");
+        => Result.Failure(TrainingSessionErrorCodes.InvalidReplacement,
+            "Select another eligible colleague and future occurrences. Only one occurrence can change date at a time.");
 }

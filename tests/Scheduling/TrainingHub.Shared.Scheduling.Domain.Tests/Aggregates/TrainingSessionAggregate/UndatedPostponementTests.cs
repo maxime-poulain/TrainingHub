@@ -63,9 +63,9 @@ public sealed class UndatedPostponementTests
         var day = session.Occurrences.Single();
 
         TrainingSessionPlanningDomainService.PostponeWithoutDate(session, _candidate, day.Id, Moments.Now)
-            .ShouldContainError(TrainingSessionErrorCodes.InvalidReplacement);
+            .ShouldBeRefusedWith(TrainingSessionErrorCodes.InvalidReplacement, "This class is taught by somebody else.");
         TrainingSessionPlanningDomainService.PostponeWithoutDate(session, initial, day.Id, day.Schedule.StartsAt)
-            .ShouldContainError(TrainingSessionErrorCodes.InvalidReplacement);
+            .ShouldBeRefusedWith(TrainingSessionErrorCodes.InvalidReplacement, "This class has begun. It can no longer be postponed.");
 
         initial.Commitments.Should().ContainSingle();
         day.NeedsReplacement.Should().BeFalse();

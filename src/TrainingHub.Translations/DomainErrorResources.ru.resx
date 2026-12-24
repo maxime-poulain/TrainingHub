@@ -21,46 +21,82 @@
   <data name="AttendanceSheet.NotOver" xml:space="preserve">
     <value>Это занятие ещё не закончилось: его лист посещаемости нельзя закрыть раньше.</value>
   </data>
-  <data name="AttendanceSheet.NotInterrupted" xml:space="preserve">
+  <data name="AttendanceSheet.NotInterrupted.TaughtMinutes" xml:space="preserve">
+    <value>Продолжительность нужно указывать только для прерванного занятия.</value>
+  </data>
+  <data name="AttendanceSheet.NotInterrupted.Cancellation" xml:space="preserve">
     <value>Отмена сессии не прервала это занятие.</value>
   </data>
-  <data name="AttendanceSheet.NotStarted" xml:space="preserve">
-    <value>Это занятие ещё не началось: лист посещаемости не открывается, и отметки не ставятся раньше.</value>
+  <data name="AttendanceSheet.NotStarted.Sheet" xml:space="preserve">
+    <value>Это занятие ещё не началось: до его начала нельзя ни открыть лист посещаемости, ни поставить отметку.</value>
+  </data>
+  <data name="AttendanceSheet.NotStarted.Correction" xml:space="preserve">
+    <value>Это занятие ещё не началось.</value>
   </data>
   <data name="AttendanceSheet.NotYetPresumable" xml:space="preserve">
     <value>Занятие, которое никто не подтвердил, считается проведённым через семь дней после его окончания.</value>
   </data>
-  <data name="AttendanceSheet.InvalidOutcome" xml:space="preserve">
+  <data name="AttendanceSheet.InvalidOutcome.NotCorrectable" xml:space="preserve">
+    <value>Исправление возможно, только если занятие считается проведённым без подтверждения или его продолжительность уже указана.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidOutcome.Parts" xml:space="preserve">
     <value>Эти данные не образуют допустимый итог занятия.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidOutcome.TeachingRecords" xml:space="preserve">
+    <value>Записи о продолжительности не соответствуют итогу этого занятия.</value>
   </data>
   <data name="AttendanceSheet.RecordingClosed" xml:space="preserve">
     <value>Для этого занятия ввод сведений о посещаемости закрыт.</value>
   </data>
-  <data name="AttendanceSheet.InvalidCorrection" xml:space="preserve">
-    <value>Исправление должно заменять существующую отметку на другую.</value>
+  <data name="AttendanceSheet.InvalidCorrection.SameMinutes" xml:space="preserve">
+    <value>Исправление должно изменить продолжительность занятия.</value>
   </data>
-  <data name="AttendanceSheet.InvalidCorrectionReason" xml:space="preserve">
-    <value>Укажите причину длиной от 1 до 500 символов.</value>
+  <data name="AttendanceSheet.InvalidCorrection.SameMark" xml:space="preserve">
+    <value>Исправление должно заменять поставленную отметку на другую.</value>
   </data>
-  <data name="AttendanceSheet.MarkLocked" xml:space="preserve">
+  <data name="AttendanceSheet.InvalidCorrection.Reason" xml:space="preserve">
+    <value>Причина указывается для исправления, внесённого администрацией, и только для него.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidCorrection.History" xml:space="preserve">
+    <value>История исправлений не соответствует поставленной отметке.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidCorrectionReason.Missing" xml:space="preserve">
+    <value>Укажите причину исправления.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidCorrectionReason.Length" xml:space="preserve">
+    <value>Укажите причину длиной от 1 до {0} символов.</value>
+  </data>
+  <data name="AttendanceSheet.MarkLocked.Mark" xml:space="preserve">
     <value>Только администратор может изменить эту отметку о посещении.</value>
   </data>
+  <data name="AttendanceSheet.MarkLocked.Times" xml:space="preserve">
+    <value>Только администратор может изменить это время участия.</value>
+  </data>
   <data name="AttendanceSheet.InvalidObservation" xml:space="preserve">
-    <value>Введите наблюдение длиной от 1 до 500 символов.</value>
+    <value>Введите наблюдение длиной от 1 до {0} символов.</value>
   </data>
   <data name="AttendanceSheet.MarkRequired" xml:space="preserve">
     <value>Отметьте посещаемость перед добавлением наблюдения.</value>
   </data>
   <data name="AttendanceSheet.UnknownCause" xml:space="preserve">
-    <value>Если занятие не состоялось, выберите TrainerUnavailable, VenueUnavailable или Other.</value>
+    <value>«{0}» не является причиной, по которой занятие не состоялось. Возможные причины: TrainerUnavailable, VenueUnavailable или Other.</value>
   </data>
-  <data name="AttendanceSheet.UnknownMark" xml:space="preserve">
-    <value>Такую отметку тренер не ставит: Present, Late или Absent.</value>
+  <data name="AttendanceSheet.UnknownMark.Name" xml:space="preserve">
+    <value>Преподаватель не может поставить отметку «{0}». Возможные отметки: Present, Late или Absent.</value>
   </data>
-  <data name="AttendanceSheet.UnknownOccurrence" xml:space="preserve">
+  <data name="AttendanceSheet.UnknownMark.NotRecorded" xml:space="preserve">
+    <value>Выберите Present, Late или Absent.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownOccurrence.OtherSheet" xml:space="preserve">
+    <value>Этот лист посещаемости относится к другому занятию.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownOccurrence.NotInSession" xml:space="preserve">
     <value>В этой сессии нет такого занятия.</value>
   </data>
-  <data name="AttendanceSheet.UnknownParticipant" xml:space="preserve">
+  <data name="AttendanceSheet.UnknownParticipant.NoCorrectedEnrollment" xml:space="preserve">
+    <value>У этого участника нет восстановленной записи на сессию.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownParticipant.NoSeat" xml:space="preserve">
     <value>По этой записи не было места на этом занятии.</value>
   </data>
   <data name="Enrollment.AlreadyEnrolled" xml:space="preserve">
@@ -84,13 +120,19 @@
   <data name="MakeUp.AlreadyMadeUp" xml:space="preserve">
     <value>Вы уже отработали это занятие.</value>
   </data>
-  <data name="MakeUp.InvalidHost" xml:space="preserve">
+  <data name="MakeUp.InvalidHost.NoDate" xml:space="preserve">
+    <value>Выберите занятие, у которого есть дата.</value>
+  </data>
+  <data name="MakeUp.InvalidHost.OtherSession" xml:space="preserve">
     <value>Выберите занятие того же курса в сессии, на которую участник не записан.</value>
   </data>
   <data name="MakeUp.PlaceAlreadyHeld" xml:space="preserve">
     <value>У участника уже есть место для отработки на этом занятии. Выберите другое.</value>
   </data>
-  <data name="MakeUp.Changed" xml:space="preserve">
+  <data name="MakeUp.Changed.Date" xml:space="preserve">
+    <value>Дата этого занятия изменилась с тех пор, как вы её видели. Проверьте её перед подтверждением.</value>
+  </data>
+  <data name="MakeUp.Changed.Request" xml:space="preserve">
     <value>Этот запрос изменился или на него уже ответили. Просмотрите его снова.</value>
   </data>
   <data name="MakeUp.ProposalExpired" xml:space="preserve">
@@ -105,17 +147,32 @@
   <data name="Enrollment.BreakAlreadyOpen" xml:space="preserve">
     <value>У вас уже есть перерыв. Отзовите запрос или вернитесь, прежде чем просить о другом.</value>
   </data>
-  <data name="Enrollment.BreakChanged" xml:space="preserve">
-    <value>Перерыв или его занятия изменились. Проверьте актуальные даты и повторите попытку.</value>
+  <data name="Enrollment.InvalidBreak.FirstClass" xml:space="preserve">
+    <value>Перерыв не может включать ваше первое занятие. Откажитесь от участия в сессии или выберите другую.</value>
   </data>
-  <data name="Enrollment.InvalidBreak" xml:space="preserve">
-    <value>Выберите идущие подряд занятия после вашего первого занятия и занятие, на которое вы вернётесь.</value>
+  <data name="Enrollment.InvalidBreak.Consecutive" xml:space="preserve">
+    <value>Выберите все занятия между первым, которое вы пропустите, и тем, на которое вы вернётесь.</value>
+  </data>
+  <data name="Enrollment.InvalidBreak.AnswerBeforeRequest" xml:space="preserve">
+    <value>На запрос о перерыве отвечают после его отправки.</value>
+  </data>
+  <data name="Enrollment.InvalidBreak.Return" xml:space="preserve">
+    <value>Выберите занятия, которые пропустите, и более позднее занятие, на которое вернётесь.</value>
+  </data>
+  <data name="Enrollment.InvalidBreak.End" xml:space="preserve">
+    <value>Этот перерыв не мог закончиться таким образом.</value>
+  </data>
+  <data name="Enrollment.InvalidBreak.StartShown" xml:space="preserve">
+    <value>Укажите для каждого занятия дату и время начала, которые вы видели.</value>
   </data>
   <data name="Enrollment.OnBreak" xml:space="preserve">
     <value>На этом занятии у вас перерыв. Вернитесь, прежде чем менять место.</value>
   </data>
-  <data name="Enrollment.InvalidAbsence" xml:space="preserve">
-    <value>Нельзя изменить уведомление об отсутствии или решение по нему.</value>
+  <data name="Enrollment.InvalidAbsence.NotReviewable" xml:space="preserve">
+    <value>Нельзя изменить сообщение об отсутствии или решение по нему.</value>
+  </data>
+  <data name="Enrollment.InvalidAbsence.Review" xml:space="preserve">
+    <value>Это решение по сообщению об отсутствии некорректно.</value>
   </data>
   <data name="Enrollment.NotActive" xml:space="preserve">
     <value>Эта запись больше не занимает место.</value>
@@ -171,8 +228,11 @@
   <data name="TrainerCalendar.Unavailable" xml:space="preserve">
     <value>Тренер недоступен во время этого занятия.</value>
   </data>
-  <data name="TrainerCalendar.InvalidUnavailability" xml:space="preserve">
-    <value>Период недоступности должен заканчиваться после начала и в будущем.</value>
+  <data name="TrainerCalendar.InvalidUnavailability.Past" xml:space="preserve">
+    <value>Период недоступности должен заканчиваться в будущем.</value>
+  </data>
+  <data name="TrainerCalendar.InvalidUnavailability.Order" xml:space="preserve">
+    <value>Период недоступности должен заканчиваться позже, чем начинается.</value>
   </data>
   <data name="TrainingSession.InvalidRoomCode" xml:space="preserve">
     <value>Для кода аудитории используйте от 1 до 40 букв (A–Z), цифр или дефисов.</value>
@@ -216,14 +276,20 @@
   <data name="Training.WithholdingReasonEmpty" xml:space="preserve">
     <value>Изъятие тренинга должно указывать причину.</value>
   </data>
-  <data name="TrainingSession.AlreadyOver" xml:space="preserve">
+  <data name="TrainingSession.AlreadyOver.Ended" xml:space="preserve">
+    <value>Сессия уже завершилась.</value>
+  </data>
+  <data name="TrainingSession.AlreadyOver.Occurrences" xml:space="preserve">
     <value>Все занятия этой сессии уже прошли: её больше нельзя отменить или вернуть в черновик.</value>
   </data>
   <data name="TrainingSession.AlreadyStarted" xml:space="preserve">
     <value>Начавшуюся сессию нельзя вернуть в черновики.</value>
   </data>
-  <data name="TrainingSession.Canceled" xml:space="preserve">
+  <data name="TrainingSession.Canceled.Session" xml:space="preserve">
     <value>Эта сессия отменена и больше не меняется.</value>
+  </data>
+  <data name="TrainingSession.Canceled.Sheet" xml:space="preserve">
+    <value>Преподаватель не может открыть новый лист посещаемости после отмены сессии.</value>
   </data>
   <data name="TrainingSession.CapacityBelowOccupancy" xml:space="preserve">
     <value>Вместимость зала не может быть меньше числа уже занятых и зарезервированных в нём мест.</value>
@@ -291,11 +357,20 @@
   <data name="TrainingSession.OccurrenceAlreadyOver" xml:space="preserve">
     <value>Прошедшее занятие больше нельзя перенести.</value>
   </data>
-  <data name="TrainingSession.OccurrenceEndsBeforeItStarts" xml:space="preserve">
-    <value>Занятие заканчивается после начала.</value>
+  <data name="TrainingSession.OccurrenceEndsBeforeItStarts.Order" xml:space="preserve">
+    <value>Занятие заканчивается позже, чем начинается.</value>
   </data>
-  <data name="TrainingSession.OccurrenceStarted" xml:space="preserve">
-    <value>Занятие уже началось. Изменить место больше нельзя.</value>
+  <data name="TrainingSession.OccurrenceEndsBeforeItStarts.LastDay" xml:space="preserve">
+    <value>Следующая полночь выходит за пределы календаря.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceStarted.Break" xml:space="preserve">
+    <value>Одно из занятий этого перерыва уже началось. Выберите более поздние занятия.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceStarted.Seat" xml:space="preserve">
+    <value>Место больше нельзя изменить, потому что это занятие уже началось.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceStarted.Guest" xml:space="preserve">
+    <value>Это занятие уже началось.</value>
   </data>
   <data name="TrainingSession.OccurrencesOverlap" xml:space="preserve">
     <value>Два занятия одной сессии не могут пересекаться.</value>
@@ -321,8 +396,20 @@
   <data name="TrainingSession.SeatNotOffered" xml:space="preserve">
     <value>В этой сессии нет мест такого типа.</value>
   </data>
-  <data name="TrainingSession.SeatsExhausted" xml:space="preserve">
-    <value>Все места в зале заняты.</value>
+  <data name="TrainingSession.SeatsExhausted.Reserved" xml:space="preserve">
+    <value>Вместо этого примите зарезервированное для вас место.</value>
+  </data>
+  <data name="TrainingSession.SeatsExhausted.Priority" xml:space="preserve">
+    <value>Не осталось мест, которые можно предложить до открытия записи.</value>
+  </data>
+  <data name="TrainingSession.SeatsExhausted.Room" xml:space="preserve">
+    <value>Как минимум на одном занятии все места в зале заняты.</value>
+  </data>
+  <data name="TrainingSession.SeatsExhausted.Occurrence" xml:space="preserve">
+    <value>Все места в зале на это занятие заняты.</value>
+  </data>
+  <data name="TrainingSession.SeatsExhausted.NoneLeft" xml:space="preserve">
+    <value>Свободных мест не осталось.</value>
   </data>
   <data name="TrainingSession.TrainingNotOnOffer" xml:space="preserve">
     <value>Курс этой сессии не предлагается, поэтому сессию нельзя опубликовать.</value>
@@ -345,14 +432,29 @@
   <data name="AttendanceSheet.EvaluationClosed" xml:space="preserve">
     <value>Период оценки этого занятия закрыт.</value>
   </data>
-  <data name="AttendanceSheet.AttendanceRequired" xml:space="preserve">
-    <value>Сначала отметьте присутствие или опоздание участника, затем укажите время участия или оценку.</value>
+  <data name="AttendanceSheet.AttendanceRequired.Evaluation" xml:space="preserve">
+    <value>Отметьте присутствие или опоздание участника, прежде чем ставить оценку.</value>
   </data>
-  <data name="Enrollment.InvalidMotive" xml:space="preserve">
-    <value>Выберите основание из списка.</value>
+  <data name="AttendanceSheet.AttendanceRequired.Times" xml:space="preserve">
+    <value>Отметьте присутствие или опоздание, прежде чем указывать время участия.</value>
   </data>
-  <data name="Enrollment.InvalidExplanation" xml:space="preserve">
-    <value>Проверьте обоснование решения.</value>
+  <data name="Enrollment.InvalidMotive.Refusal" xml:space="preserve">
+    <value>Выберите причину отказа, связанную с поведением.</value>
+  </data>
+  <data name="Enrollment.InvalidMotive.Exclusion" xml:space="preserve">
+    <value>Выберите из списка причину исключения.</value>
+  </data>
+  <data name="Enrollment.InvalidExplanation.Conduct" xml:space="preserve">
+    <value>Пояснение даётся только к причине Other. Оно должно содержать от 1 до {0} символов.</value>
+  </data>
+  <data name="Enrollment.InvalidExplanation.Correction" xml:space="preserve">
+    <value>Исправление вносится после выговора, с указанием автора, времени и причины.</value>
+  </data>
+  <data name="Enrollment.InvalidExplanation.Justification" xml:space="preserve">
+    <value>И выговор, и его исправление, и восстановление записи на сессию требуют письменного обоснования.</value>
+  </data>
+  <data name="Enrollment.InvalidExplanation.Exclusion" xml:space="preserve">
+    <value>Для исключения участника нужно письменное обоснование.</value>
   </data>
   <data name="Enrollment.RefusedByTheTrainer" xml:space="preserve">
     <value>Преподаватель отклонил вашу запись на эту сессию.</value>
@@ -363,8 +465,11 @@
   <data name="TrainingSession.OccurrenceDayUnavailable" xml:space="preserve">
     <value>Занятие не может начинаться в воскресенье или официальный праздничный день в Бельгии.</value>
   </data>
-  <data name="TrainingSession.InvalidRepetition" xml:space="preserve">
-    <value>Выберите повторение по дням или неделям, количество от 1 до 1000 и дату начала, позволяющую разместить все занятия.</value>
+  <data name="TrainingSession.InvalidRepetition.Count" xml:space="preserve">
+    <value>Выберите от 1 до 1000 занятий.</value>
+  </data>
+  <data name="TrainingSession.InvalidRepetition.Selection" xml:space="preserve">
+    <value>Выберите ежедневное или еженедельное повторение, число занятий от 1 до 1000 и дату начала, при которой можно запланировать все занятия.</value>
   </data>
   <data name="TrainingSession.RoomAvailable" xml:space="preserve">
     <value>Есть свободное очное место. Вы можете записаться напрямую.</value>
@@ -387,14 +492,23 @@
   <data name="Enrollment.NotAuthorized" xml:space="preserve">
     <value>Вы не можете принять это решение по данной записи.</value>
   </data>
-  <data name="Enrollment.NotExcluded" xml:space="preserve">
-    <value>Участник больше не исключён.</value>
+  <data name="Enrollment.NotExcluded.Handover" xml:space="preserve">
+    <value>Сначала участника исключают, затем вручают ему решение.</value>
+  </data>
+  <data name="Enrollment.NotExcluded.Reinstatement" xml:space="preserve">
+    <value>Восстановить можно только запись исключённого участника.</value>
+  </data>
+  <data name="Enrollment.NotExcluded.CorrectionTime" xml:space="preserve">
+    <value>На момент этого исправления участник не был исключён.</value>
   </data>
   <data name="Enrollment.InvalidReprimand" xml:space="preserve">
     <value>Выберите ещё не исправленный выговор.</value>
   </data>
-  <data name="Enrollment.InvalidDocument" xml:space="preserve">
-    <value>Сначала отметьте вручение, затем возможный отказ и подпись.</value>
+  <data name="Enrollment.InvalidDocument.Order" xml:space="preserve">
+    <value>Беседу, отказ и подпись нужно отмечать по порядку.</value>
+  </data>
+  <data name="Enrollment.InvalidDocument.Step" xml:space="preserve">
+    <value>Укажите InPerson, Video, Refused, Handwritten или Electronic.</value>
   </data>
   <data name="AttendanceSheet.InvalidTaughtMinutes" xml:space="preserve">
     <value>Продолжительность занятия не может быть отрицательной.</value>
@@ -405,14 +519,61 @@
   <data name="AttendanceSheet.TeachingRecordChanged" xml:space="preserve">
     <value>Продолжительность занятия изменилась. Проверьте её и повторите попытку.</value>
   </data>
-  <data name="TrainingSession.InvalidReplacement" xml:space="preserve"><value>Выберите подходящего коллегу и будущие занятия. Перенести можно только одно занятие за раз.</value></data>
+  <data name="TrainingSession.InvalidReplacement.Selection" xml:space="preserve">
+    <value>Выберите другого подходящего коллегу и будущие занятия. Перенести можно только одно занятие за раз.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Held" xml:space="preserve">
+    <value>Как минимум для одного занятия запрошена замена или пока нет преподавателя. Сейчас такое изменение невозможно.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Reschedule" xml:space="preserve">
+    <value>Занятие, переданное коллеге или пока остающееся без преподавателя, перенести нельзя.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Unpublished" xml:space="preserve">
+    <value>Эта сессия не опубликована, поэтому нельзя ни отложить её занятия, ни сменить преподавателя.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Begun" xml:space="preserve">
+    <value>Это занятие уже началось. Отложить его больше нельзя.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.SomebodyElse" xml:space="preserve">
+    <value>Это занятие проводит кто-то другой.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Absence" xml:space="preserve">
+    <value>Выберите хотя бы одно занятие этой сессии. Ни одно из них не должно было начаться.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.AlreadyReported" xml:space="preserve">
+    <value>Как минимум для одного из этих занятий уже сообщено об отсутствии преподавателя.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.NoAccount" xml:space="preserve">
+    <value>У преподавателя этой сессии больше нет активной учётной записи, поэтому вернуть ему это занятие нельзя.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Calendar" xml:space="preserve">
+    <value>В этом календаре не было отложенного занятия.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Colleague" xml:space="preserve">
+    <value>Коллега не может взять на себя эту замену.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Trainer" xml:space="preserve">
+    <value>Преподаватель не может провести это занятие.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.StillScheduled" xml:space="preserve">
+    <value>Сессия по-прежнему запланирована.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Undecided" xml:space="preserve">
+    <value>Это занятие ожидает преподавателя или новой даты.</value>
+  </data>
   <data name="TrainingSession.TrainerSettled" xml:space="preserve"><value>Занятие уже началось. Сменить преподавателя больше нельзя.</value></data>
   <data name="TrainingSession.HeldByAColleague" xml:space="preserve"><value>Коллега уже согласился провести как минимум одно из выбранных занятий. Уберите это занятие из выбора. Пригласить другого можно будет, если коллега сообщит, что больше не может его провести.</value></data>
-  <data name="Enrollment.InvalidTransfer" xml:space="preserve">
-    <value>Выберите другую группу по тому же курсу и по согласованной цене до начала занятий в обеих группах.</value>
+  <data name="Enrollment.InvalidTransfer.OtherSession" xml:space="preserve">
+    <value>Выберите другую группу того же курса по согласованной цене, пока занятия не начались ни в одной из двух групп.</value>
   </data>
-  <data name="Enrollment.OfferChanged" xml:space="preserve">
-    <value>Условия изменились. Проверьте даты, формат и стоимость перед подтверждением.</value>
+  <data name="Enrollment.InvalidTransfer.Source" xml:space="preserve">
+    <value>Выберите запись, которую нужно заменить.</value>
+  </data>
+  <data name="Enrollment.OfferChanged.Transfer" xml:space="preserve">
+    <value>Условия изменились. Проверьте актуальные даты, формат и стоимость, прежде чем переходить в другую группу.</value>
+  </data>
+  <data name="Enrollment.OfferChanged.Invitation" xml:space="preserve">
+    <value>Приглашение изменилось. Проверьте актуальные даты, формат и стоимость, прежде чем принять его.</value>
   </data>
   <data name="Enrollment.PrerequisitesNotConfirmed" xml:space="preserve">
     <value>Прочитайте предварительные требования курса и подтвердите их, прежде чем занять место.</value>
@@ -429,8 +590,11 @@
   <data name="TrainingSession.WaitingPriority" xml:space="preserve">
     <value>Сначала пригласите следующего участника из списка ожидания.</value>
   </data>
-  <data name="TrainingSession.AlreadyInvited" xml:space="preserve">
-    <value>Этот участник уже получил приглашение.</value>
+  <data name="TrainingSession.AlreadyInvited.Waiting" xml:space="preserve">
+    <value>Этот участник уже в списке ожидания этой сессии.</value>
+  </data>
+  <data name="TrainingSession.AlreadyInvited.Invitation" xml:space="preserve">
+    <value>У этого участника уже есть действующее приглашение.</value>
   </data>
   <data name="TrainingSession.NobodyWaiting" xml:space="preserve">
     <value>Список ожидания пуст. Введите код участника.</value>
@@ -438,10 +602,24 @@
   <data name="AttendanceSheet.ReviewClosed" xml:space="preserve">
     <value>Срок оспаривания отметки истёк.</value>
   </data>
-  <data name="AttendanceSheet.InvalidReview" xml:space="preserve">
-    <value>Выберите другую отметку и проверьте данные обращения.</value>
+  <data name="AttendanceSheet.InvalidReview.Revision" xml:space="preserve">
+    <value>Проверьте версию отметки.</value>
   </data>
-  <data name="AttendanceSheet.InvalidAttendanceTime" xml:space="preserve"><value>Проверьте порядок визитов и перерывов в пределах занятия с точностью до минуты. Укажите только уже известное время.</value></data>
+  <data name="AttendanceSheet.InvalidReview.Details" xml:space="preserve">
+    <value>Выберите другую отметку и проверьте данные запроса.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidAttendanceTime.ScheduleChanged" xml:space="preserve">
+    <value>Проверьте актуальное время проведения занятия.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidAttendanceTime.Order" xml:space="preserve">
+    <value>Укажите фактическое время с точностью до минуты, в пределах занятия и по порядку, без пересечений и без перерывов, у которых не указано начало или конец.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidAttendanceTime.Interval" xml:space="preserve">
+    <value>Укажите время начала или конца с точностью до минуты. Конец должен быть позже начала.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidAttendanceTime.TrainerFirst" xml:space="preserve">
+    <value>Сначала преподаватель должен указать приход или уход.</value>
+  </data>
   <data name="Enrollment.UnknownAccommodationNeed" xml:space="preserve">
     <value>Выберите, что вам нужно, из предложенного списка.</value>
   </data>
@@ -560,7 +738,7 @@
     <value>Лист посещаемости изменил другой запрос после того, как вы его открыли. Просмотрите его снова, прежде чем вносить изменения.</value>
   </data>
   <data name="ConcurrencyConflict.AttendanceTimes" xml:space="preserve">
-    <value>Проверьте актуальное время посещения, прежде чем менять его.</value>
+    <value>Проверьте актуальное время участия, прежде чем менять его.</value>
   </data>
   <data name="ConcurrencyConflict.BreakDates" xml:space="preserve">
     <value>Сессия или запись изменились одновременно с вашим запросом. Проверьте актуальные даты и повторите попытку.</value>

@@ -27,7 +27,7 @@ public sealed class TrainingSessionTests : ComponentTest
     private const string NoticeOfAReplacement = ".th-session-replacement, .th-session-new-date";
 
     private const string ReplacementRefusal =
-        "Select an eligible colleague and future occurrences. Only one occurrence can change date at a time.";
+        "A colleague was asked to teach at least one occurrence, or it still needs a trainer. This change is not possible for now.";
 
     private static readonly Guid TrainingId = Guid.CreateVersion7();
 

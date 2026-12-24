@@ -154,7 +154,7 @@ public sealed class AbsenceReportsTests : ComponentTest
         page.WaitForAssertion(() => page.FindAll(".th-absences-empty").Should().ContainSingle());
         page.FindAll(".th-absences-error").Should().BeEmpty();
         page.Find(".th-absences-toggle").Click();
-        page.FindAll(".th-absences-empty").Should().BeEmpty();
+        page.WaitForAssertion(() => page.FindAll(".th-absences-empty").Should().BeEmpty());
         page.Find(".th-absences-toggle").Click();
         page.WaitForAssertion(() => page.FindAll(".th-absence-report").Should().ContainSingle());
         page.Find(".th-absence-participant").TextContent.Trim().Should().NotBeEmpty();

@@ -203,6 +203,28 @@ public partial class TrainerReplacementChangeTests
     }
 
     /// <summary>
+    /// SES-36. The colleague lost the class and the trainer's own account is suspended. The administration
+    /// reads that reason, and the class stays in nobody's calendar.
+    /// </summary>
+    [Fact]
+    public async Task TakingBackAClassForASuspendedTrainer_SaysTheirAccountIsNotActive()
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var (session, trainer, day) = await StoreATaughtClassAsync(store);
+        await SuspendTheColleagueAsync(store);
+        _trainers.Setup(query => query.FindAsync(trainer.Id.Value, It.IsAny<CancellationToken>())).ReturnsAsync((Guid?)null);
+
+        var result = await RunAsync(store, context => TakeBackAsync(context, Shown(session, day), true));
+
+        result.ShouldBeFailure().Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            ErrorCode = TrainingSessionErrorCodes.InvalidReplacement,
+            ErrorMessage = "The trainer of this session no longer has an active account, so they cannot teach this class."
+        });
+        (await CommitmentsAsync(store, trainer.Id)).Should().BeEmpty();
+    }
+
+    /// <summary>
     /// SES-36. The colleague asked is suspended, so the trainer answers instead or takes the absence back.
     /// The administration may still undo the report, and the page offers it to both.
     /// </summary>
