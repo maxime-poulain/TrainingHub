@@ -1817,7 +1817,10 @@ ADR 0128). Under `/api/Auth` it forwards only reading the account, its language,
 password and resending the verification email, and answers `404` to the rest
 ([BFF-05](docs/functional/identity-and-access-rules.md#10-the-browser-session-bff)).
 The contact form's write is answered by the BFF's own endpoint at the same address, which
-judges a Turnstile challenge first (ADR 0083). The WebAssembly application
+judges a Turnstile challenge first (ADR 0083). The pages themselves are served to anybody, so a link
+from an email reaches the sign-in rather than a refusal
+([ADR 0215](docs/adr/0215-serve-every-page-to-anybody-and-let-the-router-ask-for-the-sign-in.md)).
+The WebAssembly application
 talks only to its own origin, asks `/bff/user` who the caller is, and has no credential to leak —
 where it previously kept the JWT in `localStorage`, readable by any script on the page. The cookie
 brings request forgery back, which `SameSite=Strict` and an `X-Requested-With` header answer — the
