@@ -147,6 +147,27 @@
             <MudAlert Severity="Severity.Info" Class="my-3 th-session-place-changed">@L["VenueChangeNotice"]</MudAlert>
         }
 
+        @* What a replacement closes and why, without a name or a reason (SES-35). *@
+        @if (ReplacementNotice is { } replacement)
+        {
+            <MudAlert Severity="Severity.Info" Class="my-3 th-session-replacement">
+                @replacement
+                @if (HasAReplacementToSettle)
+                {
+                    <AuthorizeView Policy="@SessionPolicies.Member">
+                        <MudLink Href="/replacements" Underline="Underline.Always" Class="d-block mt-1 th-session-replacements-link">
+                            @Common["Replacements"]
+                        </MudLink>
+                    </AuthorizeView>
+                }
+            </MudAlert>
+        }
+
+        @if (IsHeldByAReplacementAlone && AwaitsANewDate)
+        {
+            <MudAlert Severity="Severity.Info" Class="my-3 th-session-new-date">@L["NewDateNotice"]</MudAlert>
+        }
+
         @* How many, never who: the offer is between each member and the list (WAI-08). *@
         @if (_session.PrioritySeatsHeld is > 0 and var held)
         {
@@ -207,10 +228,10 @@
 
         <MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pt-2" Class="mt-4">
             <MudTabPanel Text="@L["TabPlanning"]" Icon="@Icons.Material.Filled.CalendarMonth">
-                <SessionPlanning Session="_session" Version="@_version" Editable="@(IsEditable && !HasGuest)" Reschedulable="IsReschedulable" Changed="ReloadAsync" />
+                <SessionPlanning Session="_session" Version="@_version" Editable="IsScheduleEditable" Reschedulable="IsReschedulable" Changed="ReloadAsync" />
             </MudTabPanel>
             <MudTabPanel Text="@L["TabDescription"]" Icon="@Icons.Material.Filled.Tune">
-                <SessionDescription Session="_session" Version="@_version" Editable="IsEditable" RoomEditable="IsRoomEditable" PlaceFrozen="@(HasGuest || HasMovedOccurrence)" Changed="ReloadAsync" />
+                <SessionDescription Session="_session" Version="@_version" Editable="IsEditable" RoomEditable="IsRoomEditable" PlaceFrozen="@(HasGuest || HasMovedOccurrence || _session.HeldByAReplacement)" Changed="ReloadAsync" />
             </MudTabPanel>
             @if (!IsDraft)
             {
@@ -308,6 +329,37 @@
         _session is { Status: not (Canceled or Completed), EnrollmentHasBegun: false, KeptForItsParticipants: false }
         && !_standing.IsSuspended;
 
+    // A guest or a replacement freezes the schedule of a session nobody joined.
+    private bool IsScheduleEditable => IsEditable && !HasGuest && _session is { HeldByAReplacement: false };
+
+    // The one reason left why the schedule is frozen: neither an enrollment nor a guest explains it.
+    private bool IsHeldByAReplacementAlone => IsEditable && !HasGuest && _session is { HeldByAReplacement: true };
+
+    private bool AwaitsANewDate => _session?.Occurrences.Any(day => day.Postponed) == true;
+
+    private bool HasAReplacementToSettle => _session?.Occurrences.Any(day =>
+        SessionFreezes.IsOutOfItsTrainersHands(day) && day.StartsAt > DateTimeOffset.UtcNow) == true;
+
+    // Everything a replacement closes, or the reschedule alone when something else already closes the rest.
+    private string? ReplacementNotice
+    {
+        get
+        {
+            if (IsHeldByAReplacementAlone && !AwaitsANewDate)
+            {
+                return L["ReplacementNotice"];
+            }
+
+            if (IsReschedulable && _session!.Occurrences.Any(day =>
+                    SessionFreezes.IsOutOfItsTrainersHands(day) && day.EndsAt > DateTimeOffset.UtcNow))
+            {
+                return L["ReplacementRescheduleNotice"];
+            }
+
+            return null;
+        }
+    }
+
     // The first enrollment freezes the description, except the seats of the room and the remote
     // room (SES-19, SES-20). A final session keeps those as they are too.
     private bool IsRoomEditable =>
@@ -315,16 +367,17 @@
         && !_standing.IsSuspended;
 
     private bool CanUnpublish =>
-        _session is { EnrollmentHasBegun: false, KeptForItsParticipants: false, EnrollmentSettled: false, PrioritySeatsHeld: 0 }
+        _session is { EnrollmentHasBegun: false, KeptForItsParticipants: false, EnrollmentSettled: false, PrioritySeatsHeld: 0, HeldByAReplacement: false }
         && !HasGuest && _session.Occurrences.All(day => day.StartsAt > DateTimeOffset.UtcNow);
 
     // A session whose every day is over was delivered or it was not; neither is a cancellation.
     private bool IsNotOver => _session?.Occurrences.Any(occurrence => occurrence.EndsAt > DateTimeOffset.UtcNow) == true;
 
-    // Once somebody has enrolled or a guest holds a place, a day moves only through a reschedule that
-    // stays on record, and only on a published session: a final one no longer changes.
+    // Once somebody has enrolled, or while a guest holds a place or a replacement holds the session, a day
+    // moves only through a reschedule that stays on record, and only on a published session: a final one no
+    // longer changes.
     private bool IsReschedulable =>
-        _session is not null && IsPublished && (_session.EnrollmentHasBegun || _session.KeptForItsParticipants || HasGuest)
+        _session is not null && IsPublished && (_session.EnrollmentHasBegun || _session.KeptForItsParticipants || HasGuest || _session.HeldByAReplacement)
         && !_standing.IsSuspended;
 
     /// <inheritdoc />

@@ -11,8 +11,9 @@
 @inject IStringLocalizer<CommonResources> Common
 
 @* The occurrences of a session, the earliest first, and the ways to change them: while nobody has
-   enrolled and no guest holds a place, plan one or more, move one, remove one; after that, or once
-   it has begun, reschedule one, which is recorded beside the occurrence rather than written over it.
+   enrolled, no guest holds a place and no replacement holds the session, plan one or more, move one,
+   remove one; after that, or once it has begun, reschedule one its trainer teaches, which is recorded
+   beside the occurrence rather than written over it.
    Each goes through the trainer's calendar with the session (ADR 0117), so a time slot already taken
    elsewhere is refused by name. *@
 <MudStack Spacing="3" Class="pt-4">
@@ -62,7 +63,7 @@
                         @AttendanceText["Title"]
                     </MudButton>
                 }
-                @if (occurrence.Postponed ? Reschedulable || Editable : (CanReschedule(occurrence) || (Editable && begun)) && occurrence.EndsAt > now)
+                @if (CanReschedule(occurrence, begun, now))
                 {
                     <MudButton Size="Size.Small"
                                Variant="Variant.Text"
@@ -177,7 +178,8 @@
 
     /// <summary>
     /// Whether an occurrence may be rescheduled from here: the session is published and somebody has
-    /// enrolled or a guest holds a place, so its occurrences move only with a reason that stays on record.
+    /// enrolled, a guest holds a place or a replacement holds the session, so its occurrences move only
+    /// with a reason that stays on record.
     /// </summary>
     [Parameter]
     public bool Reschedulable { get; set; }
@@ -186,10 +188,12 @@
     [Parameter]
     public EventCallback Changed { get; set; }
 
-    // With a guest alone, the server still refuses to reschedule a dated occurrence a colleague
-    // teaches or is asked to teach.
-    private bool CanReschedule(TrainingOccurrenceHttpResponse occurrence) =>
-        Reschedulable && (occurrence.AssignedToOwner || !SessionFreezes.HasGuest(Session));
+    // A postponed occurrence takes its new date whenever the session changes. A dated one is rescheduled by
+    // the trainer who teaches it, until it ends.
+    private bool CanReschedule(TrainingOccurrenceHttpResponse occurrence, bool begun, DateTimeOffset now) =>
+        occurrence.Postponed
+            ? Reschedulable || Editable
+            : (Reschedulable || (Editable && begun)) && !SessionFreezes.IsOutOfItsTrainersHands(occurrence) && occurrence.EndsAt > now;
 
     private async Task AfterPlanningAsync()
     {

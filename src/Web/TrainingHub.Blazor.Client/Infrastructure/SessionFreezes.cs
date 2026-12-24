@@ -2,7 +2,7 @@ using TrainingHub.GeneratedClients;
 
 namespace TrainingHub.Blazor.Client.Infrastructure;
 
-/// <summary>Reads from a session what freezes part of it although nobody ever enrolled (SES-17).</summary>
+/// <summary>Reads from a session what freezes part of it, besides an enrollment (SES-17, SES-35).</summary>
 public static class SessionFreezes
 {
     /// <summary>
@@ -25,5 +25,17 @@ public static class SessionFreezes
         ArgumentNullException.ThrowIfNull(session);
 
         return session.Occurrences.Any(occurrence => occurrence.VenueChanges.Count > 0);
+    }
+
+    /// <summary>
+    /// Whether a dated occurrence is out of its trainer's hands: a colleague teaches it, or it still needs
+    /// a trainer. The server reschedules it only once it is theirs again, or postponed (SES-36 to SES-38).
+    /// </summary>
+    /// <param name="occurrence">The occurrence, as last read.</param>
+    public static bool IsOutOfItsTrainersHands(TrainingOccurrenceHttpResponse occurrence)
+    {
+        ArgumentNullException.ThrowIfNull(occurrence);
+
+        return occurrence is { AssignedToOwner: false, Postponed: false };
     }
 }

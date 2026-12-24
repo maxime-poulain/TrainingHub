@@ -131,6 +131,7 @@ public static class SchedulingToHttpMappings
             Price = trainingSession.Price?.ToHttp(),
             OnsiteSeatsTaken = trainingSession.OnsiteSeatsTaken,
             PrioritySeatsHeld = trainingSession.PrioritySeatsHeld,
+            HeldByAReplacement = trainingSession.HeldByAReplacement,
             ReconfirmedCount = trainingSession.ReconfirmedCount,
             PendingCount = trainingSession.PendingCount,
             RemoteSeatsTaken = trainingSession.RemoteSeatsTaken,

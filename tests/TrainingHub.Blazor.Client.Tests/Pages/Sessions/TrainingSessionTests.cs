@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using MudBlazor;
 using TrainingHub.Blazor.Client.Authorization;
+using TrainingHub.Blazor.Client.Components;
 using TrainingHub.Blazor.Client.Components.Sessions;
 using TrainingHub.Blazor.Client.Infrastructure;
 using TrainingHub.Blazor.Client.Pages.Sessions;
@@ -23,6 +24,10 @@ public sealed class TrainingSessionTests : ComponentTest
 {
     private const string ScheduleChanges = ".th-planning-add, .th-planning-repeat, .th-planning-move, .th-planning-remove";
     private const string NoticeOfWhatIsFrozen = ".th-session-frozen, .th-session-guest, .th-session-place-changed";
+    private const string NoticeOfAReplacement = ".th-session-replacement, .th-session-new-date";
+
+    private const string ReplacementRefusal =
+        "Select an eligible colleague and future occurrences. Only one occurrence can change date at a time.";
 
     private static readonly Guid TrainingId = Guid.CreateVersion7();
 
@@ -315,6 +320,208 @@ public sealed class TrainingSessionTests : ComponentTest
         page.FindAll(".th-delivery-save, .th-period-save, .th-minimum-save, .th-price-save").Should().HaveCount(4);
         page.FindAll(NoticeOfWhatIsFrozen).Should().ContainSingle();
         page.FindAll(notice).Should().ContainSingle();
+    }
+
+    /// <summary>
+    /// SES-35. While a replacement holds a session nobody joined, its schedule and its status stay as they
+    /// are, except for the occurrences its trainer teaches, which are rescheduled. The page says why once.
+    /// </summary>
+    /// <param name="postponed">Whether the occurrence awaits a new date instead of a trainer.</param>
+    /// <param name="reschedules">How many of the two occurrences are rescheduled.</param>
+    /// <param name="notice">Which reason is told.</param>
+    [Theory]
+    [InlineData(false, 1, ".th-session-replacement")]
+    [InlineData(true, 2, ".th-session-new-date")]
+    public void AReplacement_LeavesOnlyTheRescheduleToTheSchedule(bool postponed, int reschedules, string notice)
+    {
+        var page = Opening(TrainingSessionSamples.HeldByAReplacement(TrainingId, postponed));
+
+        using (new AssertionScope())
+        {
+            page.FindAll(ScheduleChanges).Should().BeEmpty();
+            page.FindAll(".th-session-unpublish").Should().BeEmpty();
+            page.FindAll(".th-session-cancel").Should().ContainSingle();
+            page.FindAll(".th-planning-reschedule").Should().HaveCount(reschedules);
+            page.FindAll(NoticeOfAReplacement).Should().ContainSingle();
+            page.FindAll(notice).Should().ContainSingle();
+        }
+
+        page.FindAll(NoticeOfWhatIsFrozen).Should().BeEmpty();
+    }
+
+    /// <summary>Without a replacement nothing is said, and the trainer plans, moves and takes the session back.</summary>
+    [Fact]
+    public void WithoutAReplacement_TheScheduleStaysOpen()
+    {
+        var page = Opening(TrainingSessionSamples.Upcoming(TrainingId));
+
+        page.FindAll(NoticeOfAReplacement).Should().BeEmpty();
+        page.FindAll(".th-planning-add, .th-planning-repeat").Should().HaveCount(2);
+        page.FindAll(".th-planning-move, .th-planning-remove").Should().HaveCount(4);
+        page.FindAll(".th-session-unpublish").Should().ContainSingle();
+    }
+
+    /// <summary>
+    /// A colleague declined and nothing holds the session anymore (SES-35): the trainer moves the occurrence
+    /// themselves, so there is nothing to explain.
+    /// </summary>
+    [Fact]
+    public void AnEndedRequest_LeavesTheScheduleOpen()
+    {
+        var session = TrainingSessionSamples.HeldByAReplacement(TrainingId);
+        session.HeldByAReplacement = false;
+
+        var page = Opening(session);
+
+        page.FindAll(NoticeOfAReplacement).Should().BeEmpty();
+        page.FindAll(".th-planning-move").Should().HaveCount(2);
+        page.FindAll(".th-session-unpublish").Should().ContainSingle();
+    }
+
+    /// <summary>
+    /// Another reason already closes the schedule: the replacement is told only for an occurrence that is not
+    /// rescheduled because of it, and nothing is told to a trainer who may change nothing.
+    /// </summary>
+    /// <param name="situation">What else closes the schedule.</param>
+    /// <param name="postponed">Whether the occurrence awaits a new date instead of a trainer.</param>
+    /// <param name="endsIn">When the occurrence ends, in hours from now.</param>
+    /// <param name="notices">How many times the page explains a replacement.</param>
+    [Theory]
+    [InlineData("enrolled", false, 100, 1)]
+    [InlineData("kept", false, 100, 1)]
+    [InlineData("guest", false, 100, 1)]
+    [InlineData("enrolled", true, 100, 0)]
+    [InlineData("enrolled", false, -1, 0)]
+    [InlineData("suspended", false, 100, 0)]
+    [InlineData("Completed", false, 100, 0)]
+    [InlineData("Canceled", false, 100, 0)]
+    public void AReplacement_IsToldOnlyWhereItClosesSomething(string situation, bool postponed, int endsIn, int notices)
+    {
+        var session = TrainingSessionSamples.HeldByAReplacement(TrainingId, postponed);
+        session.Occurrences[0].EndsAt = DateTimeOffset.UtcNow.AddHours(endsIn);
+        session.Occurrences[0].StartsAt = session.Occurrences[0].EndsAt.AddHours(-3);
+        session.EnrollmentHasBegun = situation == "enrolled";
+        session.KeptForItsParticipants = situation == "kept";
+        session.Occurrences[1].OnsiteSeatsTaken = situation == "guest" ? 1 : 0;
+        session.Status = situation is "Completed" or "Canceled" ? situation : "Published";
+        Standing.Setup(source => source.GetAsync()).ReturnsAsync(new TrainerStanding(situation == "suspended", null));
+
+        var page = Opening(session);
+
+        page.FindAll(NoticeOfAReplacement).Should().HaveCount(notices);
+        page.FindAll(ScheduleChanges).Should().BeEmpty();
+        page.FindAll(".th-session-unpublish").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// SES-35. The delivery mode and the place are frozen with the schedule, for either reason. The rest of
+    /// the description still changes.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AReplacement_FreezesTheModeAndThePlaceAlone(bool postponed)
+    {
+        var page = await DescriptionOfAsync(TrainingSessionSamples.HeldByAReplacement(TrainingId, postponed));
+
+        page.Find(".th-delivery-mode input").HasAttribute("disabled").Should().BeTrue();
+        page.Find(".th-delivery-street input").HasAttribute("disabled").Should().BeTrue();
+        page.Find(".th-delivery-onsite-capacity input").HasAttribute("disabled").Should().BeFalse();
+        page.Find(".th-delivery-remote-url input").HasAttribute("disabled").Should().BeFalse();
+        page.FindAll(".th-delivery-save, .th-period-save, .th-minimum-save, .th-price-save").Should().HaveCount(4);
+    }
+
+    /// <summary>
+    /// The replacements are a click away while the trainer can still settle one: neither for a class that began,
+    /// nor for an administrator, who has another page for them.
+    /// </summary>
+    /// <param name="startsIn">When the occurrence starts, in hours from now.</param>
+    /// <param name="member">Whether the trainer is a member too, as that page asks.</param>
+    /// <param name="links">How many ways lead to the replacements.</param>
+    [Theory]
+    [InlineData(24, true, 1)]
+    [InlineData(-1, true, 0)]
+    [InlineData(24, false, 0)]
+    public void TheReplacements_AreReachedWhileTheyCanBeSettled(int startsIn, bool member, int links)
+    {
+        _caller.SetAuthorized("trainer");
+        _caller.SetPolicies(member ? [SessionPolicies.Trainer, SessionPolicies.Member] : [SessionPolicies.Trainer]);
+        var session = TrainingSessionSamples.HeldByAReplacement(TrainingId);
+        session.Occurrences[0].StartsAt = DateTimeOffset.UtcNow.AddHours(startsIn);
+        session.Occurrences[0].EndsAt = session.Occurrences[0].StartsAt.AddHours(3);
+
+        var page = Opening(session);
+
+        page.FindAll(".th-session-replacement").Should().ContainSingle();
+        page.FindAll(".th-session-replacements-link").Should().HaveCount(links)
+            .And.OnlyContain(link => link.GetAttribute("href") == "/replacements");
+    }
+
+    /// <summary>Each reason is told in every language, with the words of the controls it closes.</summary>
+    /// <param name="culture">The language of the screen.</param>
+    /// <param name="held">The reason while a replacement holds the session.</param>
+    /// <param name="postponed">The reason while an occurrence awaits a new date.</param>
+    /// <param name="enrolled">The reason once somebody enrolled.</param>
+    [Theory]
+    [InlineData("en", "At least one occurrence was given to a colleague or still needs a trainer.",
+        "At least one occurrence is still waiting for its new date.", "cannot be rescheduled")]
+    [InlineData("fr", "Au moins une séance a été confiée à un collègue ou attend encore un formateur.",
+        "Au moins une séance attend encore sa nouvelle date.", "ne peut pas être reprogrammée")]
+    [InlineData("ru", "Как минимум одно занятие передано коллеге или пока остаётся без преподавателя.",
+        "Как минимум одно занятие ещё ждёт новой даты.", "перенести нельзя")]
+    public void AReplacement_IsExplainedInEveryLanguage(string culture, string held, string postponed, string enrolled)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var joined = TrainingSessionSamples.HeldByAReplacement(TrainingId);
+            joined.EnrollmentHasBegun = true;
+
+            Opening(TrainingSessionSamples.HeldByAReplacement(TrainingId))
+                .Find(".th-session-replacement").TextContent.Should().Contain(held);
+            Opening(TrainingSessionSamples.HeldByAReplacement(TrainingId, postponed: true))
+                .Find(".th-session-new-date").TextContent.Should().Contain(postponed);
+            Opening(joined).Find(".th-session-replacement").TextContent.Should().Contain(enrolled);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>
+    /// A colleague asked while the page stayed open refuses the return to draft by name, and the page then
+    /// closes what they hold and says why.
+    /// </summary>
+    [Fact]
+    public void AReplacementSinceThePageWasRead_RefusesTheReturnToDraft()
+    {
+        var session = TrainingSessionSamples.Upcoming(TrainingId);
+        _sessions.Setup(client => client.UnpublishTrainingSessionAsync(session.Id))
+            .Callback(() => AskAColleagueFor(session))
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, ReplacementRefusal));
+        var page = Opening(session);
+
+        page.Find(".th-session-unpublish").Click();
+
+        ShowsTheRefusalAndItsReason(page);
+    }
+
+    /// <summary>The same for an occurrence removed from a page that has become stale.</summary>
+    [Fact]
+    public void AReplacementSinceThePageWasRead_RefusesARemoval()
+    {
+        DialogAnswering<ConfirmationDialog>(true);
+        var session = TrainingSessionSamples.Upcoming(TrainingId);
+        _sessions.Setup(client => client.RemoveTrainingOccurrenceAsync(session.Id, session.Occurrences[0].Id, It.IsAny<string>()))
+            .Callback(() => AskAColleagueFor(session))
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, ReplacementRefusal));
+        var page = Opening(session);
+
+        page.FindAll(".th-planning-remove")[0].Click();
+
+        ShowsTheRefusalAndItsReason(page);
     }
 
     /// <summary>
@@ -968,6 +1175,29 @@ public sealed class TrainingSessionTests : ComponentTest
         Services.AddSingleton(dialogs.Object);
 
         return dialogs;
+    }
+
+    private static void AskAColleagueFor(TrainingSessionHttpResponse session)
+    {
+        session.HeldByAReplacement = true;
+        session.Occurrences[0].AssignedToOwner = false;
+    }
+
+    private void ShowsTheRefusalAndItsReason(IRenderedComponent<TrainingSession> page)
+    {
+        page.WaitForAssertion(() => Shown().Should().ContainSingle().Which.Message.Should().Be(ReplacementRefusal));
+        page.WaitForAssertion(() => page.FindAll(".th-session-replacement").Should().ContainSingle());
+        page.FindAll(ScheduleChanges).Should().BeEmpty();
+        page.FindAll(".th-session-unpublish").Should().BeEmpty();
+    }
+
+    private IRenderedComponent<TrainingSession> Opening(TrainingSessionHttpResponse session)
+    {
+        Reading(session);
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, session.Id));
+        page.WaitForAssertion(() => page.FindAll(".th-planning-day").Should().HaveCount(session.Occurrences.Count));
+
+        return page;
     }
 
     private async Task<IRenderedComponent<TrainingSession>> DescriptionOfAsync(TrainingSessionHttpResponse session)

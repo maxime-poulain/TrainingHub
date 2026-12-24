@@ -102,6 +102,14 @@ public sealed class TrainingSessionHttpResponse
     /// </summary>
     public required int PrioritySeatsHeld { get; init; }
 
+    /// <summary>
+    /// Whether a replacement holds the session as it stands, at the instant of the read. While it does, no
+    /// occurrence is planned, moved or removed, the delivery mode and the place are frozen, and the session
+    /// does not return to draft. A recorded reschedule still depends on its own occurrence. It says neither
+    /// why nor who.
+    /// </summary>
+    public required bool HeldByAReplacement { get; init; }
+
     /// <summary>Participants who reconfirmed the current first class, on the trainer's detail view.</summary>
     public int? ReconfirmedCount { get; init; }
 

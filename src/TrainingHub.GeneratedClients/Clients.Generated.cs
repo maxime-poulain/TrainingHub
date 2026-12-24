@@ -33264,6 +33264,15 @@ namespace TrainingHub.GeneratedClients
         public int PrioritySeatsHeld { get; set; } = default!;
 
         /// <summary>
+        /// Whether a replacement holds the session as it stands, at the instant of the read. While it does, no
+        /// <br/>occurrence is planned, moved or removed, the delivery mode and the place are frozen, and the session
+        /// <br/>does not return to draft. A recorded reschedule still depends on its own occurrence. It says neither
+        /// <br/>why nor who.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("heldByAReplacement")]
+        public bool HeldByAReplacement { get; set; } = default!;
+
+        /// <summary>
         /// Participants who reconfirmed the current first class, on the trainer's detail view.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("reconfirmedCount")]

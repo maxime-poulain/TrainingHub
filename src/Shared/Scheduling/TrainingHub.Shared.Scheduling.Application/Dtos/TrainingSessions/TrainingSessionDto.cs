@@ -108,6 +108,11 @@ public sealed record TrainingSessionDto
     /// </summary>
     public int PrioritySeatsHeld { get; init; }
 
+    /// <summary>
+    /// Whether a replacement holds the session as it stands (SES-35). It says neither why nor who.
+    /// </summary>
+    public bool HeldByAReplacement { get; init; }
+
     /// <summary>Participants who reconfirmed the current first class, on the trainer's detail view.</summary>
     public int? ReconfirmedCount { get; init; }
 

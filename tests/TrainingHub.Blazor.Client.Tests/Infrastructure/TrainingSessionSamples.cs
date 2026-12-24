@@ -83,6 +83,23 @@ internal static class TrainingSessionSamples
         };
     }
 
+    /// <summary>
+    /// A published session nobody joined that a replacement holds (SES-35), its first day out of its
+    /// trainer's hands: a colleague teaches it, or it still needs a trainer or a new date.
+    /// </summary>
+    /// <param name="trainingId">The training it delivers.</param>
+    /// <param name="postponed">Whether that day awaits a new date instead of a trainer.</param>
+    public static TrainingSessionHttpResponse HeldByAReplacement(Guid trainingId, bool postponed = false)
+    {
+        var session = Upcoming(trainingId);
+        session.HeldByAReplacement = true;
+        var day = session.Occurrences.First();
+        day.AssignedToOwner = false;
+        day.Postponed = postponed;
+
+        return session;
+    }
+
     /// <summary>The read of a session, with the version an edit sends back.</summary>
     /// <param name="session">The session.</param>
     /// <param name="version">The version, as the ETag carries it.</param>
@@ -104,8 +121,12 @@ internal static class TrainingSessionSamples
             AcquiredSkills = "A sentence long enough to describe it."
         });
 
-    // What a trainer may still do depends on the clock the screen reads, so these days are always ahead.
-    private static TrainingSessionHttpResponse Upcoming(Guid trainingId)
+    /// <summary>
+    /// A published session nobody joined, whose two days are always ahead: what a trainer may still do
+    /// depends on the clock the screen reads.
+    /// </summary>
+    /// <param name="trainingId">The training it delivers.</param>
+    public static TrainingSessionHttpResponse Upcoming(Guid trainingId)
     {
         var session = Published(trainingId);
         var start = DateTimeOffset.UtcNow.AddDays(5);
@@ -113,7 +134,6 @@ internal static class TrainingSessionSamples
         {
             day.StartsAt = start;
             day.EndsAt = start.AddHours(3);
-            day.AssignedToOwner = true;
             start = start.AddDays(1);
         }
 
@@ -125,6 +145,7 @@ internal static class TrainingSessionSamples
         Id = Guid.CreateVersion7(),
         StartsAt = startsAt,
         EndsAt = startsAt.AddHours(3),
+        AssignedToOwner = true,
         OnsiteSeatsTaken = seatsTaken
     };
 }

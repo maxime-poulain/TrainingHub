@@ -676,7 +676,8 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   minimum of participants and the price, and they stay frozen even if that seat is released. The
   room's capacity and the remote room's address and instructions still change. With nobody ever
   enrolled, a place held for a guest freezes the schedule, the mode and the place, and an
-  occurrence once held elsewhere freezes the mode and the place (SES-16, SES-17).
+  occurrence once held elsewhere freezes the mode and the place (SES-16, SES-17). A replacement
+  that holds the session freezes all three too (SES-35).
 - A room's capacity never drops below the seats already taken in it at the occurrence with the highest onsite occupancy, and a
   minimum never exceeds what the delivery can seat, and is never set above what it can seat at an
   occurrence held elsewhere.
@@ -731,7 +732,8 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - A colleague asked to teach an occurrence holds the session as published while they may
   answer and once they accept, until the occurrence returns to its trainer. After they decline,
   answer too late or are no longer available, the trainer who returns the session to draft or
-  gives the occurrence another time is to teach it again (SES-35).
+  gives the occurrence another time is to teach it again. The session reads as held to its
+  trainer, by the same decision that would refuse the change (SES-35).
 - The trainer takes back their own absence until the occurrence starts (SES-36). Once a colleague
   accepted, it returns only if that colleague agrees before the start (SES-37).
 - While a colleague who accepted holds an occurrence, nobody else is asked to teach it. Only that

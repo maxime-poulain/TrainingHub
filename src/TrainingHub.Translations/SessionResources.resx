@@ -219,6 +219,15 @@
   <data name="PrioritySeatsHeldNotice" xml:space="preserve">
     <value>Seats held for members who were already waiting: {0}. Until they answer or enrollment opens, the enrollment period stays fixed and the session cannot return to draft.</value>
   </data>
+  <data name="ReplacementNotice" xml:space="preserve">
+    <value>At least one occurrence was given to a colleague or still needs a trainer. You can reschedule the ones you teach, but not add or remove any, change the delivery mode or the place, or take the session back to draft.</value>
+  </data>
+  <data name="ReplacementRescheduleNotice" xml:space="preserve">
+    <value>An occurrence given to a colleague, or that still needs a trainer, cannot be rescheduled.</value>
+  </data>
+  <data name="NewDateNotice" xml:space="preserve">
+    <value>At least one occurrence is still waiting for its new date. Until you reschedule it, you cannot add or remove any, change the delivery mode or the place, or take the session back to draft.</value>
+  </data>
   <data name="VenueChangeNotice" xml:space="preserve">
     <value>The place of at least one occurrence was changed separately, so the delivery mode and the place of the session stay fixed.</value>
   </data>

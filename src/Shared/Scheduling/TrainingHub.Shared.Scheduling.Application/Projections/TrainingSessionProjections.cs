@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
@@ -15,18 +16,15 @@ namespace TrainingHub.Shared.Scheduling.Application.Projections;
 /// </remarks>
 public static class TrainingSessionProjections
 {
-    // How a session becomes its read model at an instant, its occurrences in the order they take place.
+    // How a session becomes its read model at an instant. Its occurrences serve twice, so they are handed over
+    // once: named in two places of the expression, the database would join them to themselves.
     private static readonly Expression<Func<TrainingSession, DateTimeOffset, TrainingSessionDto>> Projection =
-        (session, now) => new TrainingSessionDto
+        (session, now) => WithItsOccurrences(new TrainingSessionDto
         {
             Id = session.Id.Value,
             FirstScheduleId = session.FirstScheduleId.Value,
             TrainingId = session.TrainingId.Value,
             Status = session.Status.Name,
-            Occurrences = session.Occurrences
-                .OrderBy(occurrence => occurrence.Schedule.StartsAt)
-                .Select(occurrence => OccurrenceOf(occurrence))
-                .ToList(),
             Delivery = DeliveryOf(session.Delivery),
             EnrollmentOpensAt = session.EnrollmentPeriod == null ? null : session.EnrollmentPeriod.OpensAt,
             EnrollmentClosesAt = session.EnrollmentPeriod == null ? null : session.EnrollmentPeriod.ClosesAt,
@@ -42,7 +40,7 @@ public static class TrainingSessionProjections
             RowVersion = session.RowVersion,
             // Only a seat held before the opening carries both a deadline and the end of the priority it used.
             PrioritySeatsHeld = session.WaitingEntries.Count(entry => entry.ExpiresAt > now && entry.PriorityEndsAt != null)
-        };
+        }, session.TrainerId, session.Occurrences.ToList(), session.Replacements.ToList(), now);
 
     // Compiled once for the lifetime of the process: compilation is expensive enough that doing
     // it per call would be a poor trade for what is otherwise a field-by-field copy.
@@ -75,6 +73,16 @@ public static class TrainingSessionProjections
     {
         protected override Expression VisitParameter(ParameterExpression node) => node == parameter ? value : base.VisitParameter(node);
     }
+
+    // The occurrences in the order they take place, and whether a replacement holds the session. The domain
+    // decides that here, on what the database handed back, so no query describes the rule a second time.
+    private static TrainingSessionDto WithItsOccurrences(TrainingSessionDto session, TrainerId trainerId,
+        List<TrainingOccurrence> occurrences, List<TrainerReplacement> replacements, DateTimeOffset now)
+        => session with
+        {
+            Occurrences = [.. occurrences.OrderBy(occurrence => occurrence.Schedule.StartsAt).Select(OccurrenceOf)],
+            HeldByAReplacement = ReplacementHold.Holds(trainerId, occurrences, replacements, now)
+        };
 
     // How a delivery configuration reads back, shaped like the request that set it. A method
     // rather than an initializer inside the expression: the configuration is one stored document,

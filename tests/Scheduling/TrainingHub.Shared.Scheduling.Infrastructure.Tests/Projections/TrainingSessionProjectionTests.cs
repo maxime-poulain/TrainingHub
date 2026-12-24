@@ -206,6 +206,54 @@ public sealed class TrainingSessionProjectionTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// SES-35. In every case of the rule, both stacks tell the trainer what the session itself decides about a
+    /// return to draft at the same instant.
+    /// </summary>
+    /// <param name="situation">What happened to the first of the two classes.</param>
+    /// <param name="held">Whether a replacement still holds the session.</param>
+    [Theory]
+    [InlineData("NothingAsked", false)]
+    [InlineData("Unanswered", true)]
+    [InlineData("LateBeforeTheWorker", false)]
+    [InlineData("LateAfterTheWorker", false)]
+    [InlineData("Declined", false)]
+    [InlineData("Unavailable", false)]
+    [InlineData("DeclinedThenMissedStart", true)]
+    [InlineData("AbsenceReported", true)]
+    [InlineData("AbsenceTakenBack", false)]
+    [InlineData("Taught", true)]
+    [InlineData("AskedBack", true)]
+    [InlineData("ReturnRefused", true)]
+    [InlineData("GivenBack", false)]
+    [InlineData("GivenBackThenDeclined", false)]
+    [InlineData("LostToASuspension", true)]
+    [InlineData("LostThenDeclined", true)]
+    [InlineData("LostThenTakenBack", false)]
+    [InlineData("LostTakenBackThenDeclined", true)]
+    [InlineData("GivenUp", true)]
+    [InlineData("Postponed", true)]
+    [InlineData("PostponedThenDated", false)]
+    public async Task ASession_ReadsWhetherAReplacementHoldsIt_AsTheDomainDecides(string situation, bool held)
+    {
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var session = Planned(calendar);
+        TrainingSessionPlanningDomainService.PlanOccurrence(
+            session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 31), Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
+        var now = new Replacement(session, calendar).Reach(situation);
+        await StoreAsync(calendar, session);
+
+        var read = await ReadBothWaysAsync(session.Id, now);
+
+        await using var deciding = _store.OpenSession();
+        var stored = (await new TrainingSessionRepository(deciding).GetByIdAsync(session.Id))!;
+        var refused = stored.Unpublish(now).Match(() => false, errors => errors.Any(error => error.ErrorCode == TrainingSessionErrorCodes.InvalidReplacement));
+        refused.Should().Be(held);
+        read.Select(dto => dto.HeldByAReplacement).Should().Equal(held, held);
+        read.Should().AllSatisfy(dto => dto.Occurrences.Select(occurrence => occurrence.StartsAt).Should().HaveCount(2).And.BeInAscendingOrder());
+    }
+
+    /// <summary>
     /// The instant of the read is a parameter of the query. Written into it, each read would be another query, which
     /// EF Core translates and keeps apart from the others.
     /// </summary>
@@ -261,5 +309,124 @@ public sealed class TrainingSessionProjectionTests : IAsyncLifetime
             .SingleAsync();
 
         return [mapped, projected];
+    }
+
+    /// <summary>Leads the first class of a session to each case of SES-35 through the domain's own operations.</summary>
+    private sealed class Replacement(TrainingSession session, TrainerCalendar trainer)
+    {
+        private readonly TrainerCalendar _colleague = TrainerCalendar.OpenFor(TrainerId.Generate());
+        private readonly TrainingOccurrence _day = session.Occurrences.MinBy(item => item.Schedule.StartsAt)!;
+        private DateTimeOffset _now = Moments.Now;
+
+        /// <summary>Reaches the situation.</summary>
+        /// <param name="situation">Its name.</param>
+        /// <returns>The instant to judge it at.</returns>
+        public DateTimeOffset Reach(string situation)
+        {
+            switch (situation)
+            {
+                case "Unanswered":
+                    return AskForAnEarlierTime().AddTicks(-1);
+                case "LateBeforeTheWorker":
+                    return AskForAnEarlierTime();
+                case "LateAfterTheWorker":
+                    _now = AskForAnEarlierTime();
+                    session.ExpireReplacements(_now).ShouldBeSuccess();
+                    break;
+                case "DeclinedThenMissedStart":
+                    Ask(accept: false);
+                    return _day.Schedule.StartsAt;
+                case "Declined":
+                    Ask(accept: false);
+                    break;
+                case "Unavailable":
+                    Ask(accept: true, eligible: false);
+                    break;
+                case "AbsenceReported" or "AbsenceTakenBack":
+                    session.RequestReplacement([_day.Id], _now).ShouldBeSuccess();
+                    break;
+                case "Postponed" or "PostponedThenDated":
+                    TrainingSessionPlanningDomainService.PostponeWithoutDate(session, trainer, _day.Id, _now).ShouldBeSuccess();
+                    break;
+                case "NothingAsked":
+                    break;
+                default:
+                    Ask(accept: true);
+                    AfterTheColleagueAgreed(situation);
+                    break;
+            }
+
+            if (situation == "PostponedThenDated")
+            {
+                TrainingSessionPlanningDomainService.RescheduleOccurrence(session, trainer, _day.Id, Moments.ScheduleIn(days: 32),
+                    RescheduleReason.Unforeseen, Cancellations.Trainer, _now).ShouldBeSuccess();
+            }
+            else if (situation == "AbsenceTakenBack")
+            {
+                TakeBack();
+            }
+
+            return _now;
+        }
+
+        private void AfterTheColleagueAgreed(string situation)
+        {
+            if (situation == "AskedBack")
+            {
+                AskBack();
+            }
+            else if (situation is "ReturnRefused" or "GivenBack" or "GivenBackThenDeclined")
+            {
+                AskBack();
+                TrainingSessionPlanningDomainService.AnswerReturn(session, _colleague, trainer, session.Replacements.Last().Id,
+                    situation != "ReturnRefused", true, _now).ShouldBeSuccess();
+            }
+            else if (situation == "GivenUp")
+            {
+                TrainingSessionPlanningDomainService.GiveUpClass(session, _colleague, _day.Id, _now).ShouldBeSuccess();
+            }
+            else if (situation.StartsWith("Lost", StringComparison.Ordinal))
+            {
+                TrainingSessionPlanningDomainService.WithdrawSubstitute(session, _colleague, _now).ShouldBeSuccess();
+            }
+
+            if (situation.Contains("TakenBack", StringComparison.Ordinal))
+            {
+                TakeBack();
+            }
+
+            if (situation.EndsWith("ThenDeclined", StringComparison.Ordinal))
+            {
+                Ask(accept: false);
+            }
+        }
+
+        private void AskBack()
+            => TrainingSessionPlanningDomainService.RequestReturn(session, trainer, Cancellations.Trainer, _day.Id, _now).ShouldBeSuccess();
+
+        private void TakeBack()
+            => TrainingSessionPlanningDomainService.TakeBackAbsence(session, trainer, _day.Id, _now).ShouldBeSuccess();
+
+        // The colleague who agreed answers for themselves. Any later request is another colleague's.
+        private void Ask(bool accept, bool eligible = true)
+        {
+            var asked = session.Replacements.Count == 0 ? _colleague : TrainerCalendar.OpenFor(TrainerId.Generate());
+            TrainingSessionPlanningDomainService.ProposeReplacement(session, asked, Cancellations.Trainer, [_day.Id], _now).ShouldBeSuccess();
+            TrainingSessionPlanningDomainService.AnswerReplacement(session, asked, session.Replacements.Last().Id, accept, eligible,
+                new Dictionary<TrainerId, TrainerCalendar> { [trainer.Id] = trainer }, _now, UserId.Generate()).ShouldBeSuccess();
+            // What comes next comes later: the rule asks who was given the class last.
+            _now = _now.AddMinutes(1);
+        }
+
+        // Enrollment stays open past the time proposed, as it does when the trainer extends it meanwhile.
+        private DateTimeOffset AskForAnEarlierTime()
+        {
+            var proposed = Moments.ScheduleIn(days: 25);
+            TrainingSessionPlanningDomainService.ProposeReplacement(session, _colleague, Cancellations.Trainer, [_day.Id], Moments.Now, proposed)
+                .ShouldBeSuccess();
+            session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now.AddDays(-7), Moments.Now.AddDays(29)).ShouldBeSuccess(),
+                Moments.Now).ShouldBeSuccess();
+            return proposed.StartsAt;
+        }
     }
 }
