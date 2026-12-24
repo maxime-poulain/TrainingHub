@@ -49,7 +49,7 @@ public sealed class RepeatedOccurrencesTests : ComponentTest
         planning.FindAll(".th-repeat-date .th-day-hours").Should()
             .OnlyContain(hours => hours.TextContent.Contains("21:00 – 00:00"));
         planning.Find(".th-repeat-edit").GetAttribute("aria-label").Should().Contain("2027").And.Contain("21:00");
-        planning.Find(".th-repeat-cancel").Click();
+        await PressAsync(planning, ".th-repeat-cancel");
 
         planning.FindAll(".th-repeat").Should().BeEmpty();
         VerifyNoWrite();
@@ -67,12 +67,12 @@ public sealed class RepeatedOccurrencesTests : ComponentTest
             .Returns(Task.CompletedTask);
         var planning = Open();
         await EnterAsync(planning, 4);
-        planning.Find(".th-repeat-preview").Click();
+        await PressAsync(planning, ".th-repeat-preview");
 
         planning.FindAll(".th-repeat-date .th-day-number").Select(day => day.TextContent)
             .Should().Equal("25", "26", "27", "30");
         VerifyNoWrite();
-        planning.Find(".th-repeat-save").Click();
+        await PressAsync(planning, ".th-repeat-save");
 
         planning.WaitForAssertion(() => _reloads.Should().Be(1));
         submitted!.Occurrences.Select(row => row.Day).Should().Equal(
@@ -96,9 +96,9 @@ public sealed class RepeatedOccurrencesTests : ComponentTest
             .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, ApiExceptions.RoomUnavailable));
         var planning = Open();
         await EnterAsync(planning, 2);
-        planning.Find(".th-repeat-preview").Click();
+        await PressAsync(planning, ".th-repeat-preview");
 
-        planning.Find(".th-repeat-save").Click();
+        await PressAsync(planning, ".th-repeat-save");
 
         planning.WaitForAssertion(() => planning.Find(".th-repeat-error").TextContent.Should().Contain(ApiExceptions.RoomUnavailable));
         planning.FindAll(".th-repeat-edit").Should().HaveCount(2).And.OnlyContain(button => !button.HasAttribute("disabled"));
@@ -133,7 +133,7 @@ public sealed class RepeatedOccurrencesTests : ComponentTest
         var localDay = DateTime.SpecifyKind(Thursday.Date, DateTimeKind.Local);
         await planning.InvokeAsync(() => planning.FindComponent<DayAndHoursFields>().Instance.DayChanged.InvokeAsync(localDay));
         planning.Find(".th-repeat-weekly input").Click();
-        planning.Find(".th-repeat-preview").Click();
+        await PressAsync(planning, ".th-repeat-preview");
 
         planning.WaitForAssertion(() => planning.FindAll(".th-repeat-date").Should().HaveCount(2));
         var query = HttpUtility.ParseQueryString(factory.Requests.Single().RequestUri!.Query);
@@ -143,7 +143,7 @@ public sealed class RepeatedOccurrencesTests : ComponentTest
         query["count"].Should().Be("2");
         query["pattern"].Should().Be("Weekly");
 
-        planning.Find(".th-repeat-save").Click();
+        await PressAsync(planning, ".th-repeat-save");
 
         planning.WaitForAssertion(() => _reloads.Should().Be(1));
         factory.Requests.Select(request => request.Method).Should().Equal(HttpMethod.Get, HttpMethod.Post);
@@ -165,7 +165,7 @@ public sealed class RepeatedOccurrencesTests : ComponentTest
         var dialogs = Render<MudDialogProvider>();
         var planning = Open();
         await EnterAsync(planning, 2);
-        planning.Find(".th-repeat-preview").Click();
+        await PressAsync(planning, ".th-repeat-preview");
 
         planning.FindAll(".th-repeat-date")[1].TextContent.Should().Contain("already booked");
         await planning.InvokeAsync(() => planning.FindAll(".th-repeat-edit")[1].Click());
@@ -179,7 +179,7 @@ public sealed class RepeatedOccurrencesTests : ComponentTest
         planning.WaitForAssertion(() => planning.FindAll(".th-repeat-conflict").Should().BeEmpty());
         planning.FindAll(".th-repeat-date .th-day-number").Select(day => day.TextContent).Should().Equal("25", "27");
         VerifyNoWrite();
-        planning.Find(".th-repeat-save").Click();
+        await PressAsync(planning, ".th-repeat-save");
         _sessions.Verify(client => client.AddTrainingOccurrencesAsync(_session.Id,
             It.Is<AddTrainingOccurrencesHttpRequest>(request =>
                 request.Occurrences[0].Day == Thursday && request.Occurrences[0].StartsAt == Evening
@@ -204,9 +204,9 @@ public sealed class RepeatedOccurrencesTests : ComponentTest
             .ThrowsAsync(refusal);
         var planning = Open();
         await EnterAsync(planning, 3);
-        planning.Find(".th-repeat-preview").Click();
+        await PressAsync(planning, ".th-repeat-preview");
 
-        planning.Find(".th-repeat-save").Click();
+        await PressAsync(planning, ".th-repeat-save");
 
         planning.Find(".th-repeat-error").TextContent.Should().Contain("Calendar changed.");
         planning.FindAll(".th-repeat-date").Select(row => row.TextContent).Should().SatisfyRespectively(
@@ -234,16 +234,16 @@ public sealed class RepeatedOccurrencesTests : ComponentTest
         var dialogs = Render<MudDialogProvider>();
         var planning = Open();
         await EnterAsync(planning, 2);
-        planning.Find(".th-repeat-preview").Click();
+        await PressAsync(planning, ".th-repeat-preview");
 
         await EditSecondAsync(Thursday.AddDays(3).Date, TimeSpan.FromHours(2));
-        planning.Find(".th-repeat-save").Click();
+        await PressAsync(planning, ".th-repeat-save");
 
         planning.Find(".th-repeat-error").TextContent.Should().Contain("No dates were saved");
         planning.FindAll(".th-repeat-date")[1].TextContent.Should().Contain("02:00").And.Contain("Invalid local time.");
         _reloads.Should().Be(0);
         await EditSecondAsync(Thursday.AddDays(5).Date, Evening);
-        planning.Find(".th-repeat-save").Click();
+        await PressAsync(planning, ".th-repeat-save");
         planning.WaitForAssertion(() => _reloads.Should().Be(1));
         _sessions.Verify(client => client.AddTrainingOccurrencesAsync(_session.Id,
             It.Is<AddTrainingOccurrencesHttpRequest>(request => request.Occurrences[0].Day == Thursday
@@ -297,13 +297,13 @@ public sealed class RepeatedOccurrencesTests : ComponentTest
         var planning = Open();
         await EnterAsync(planning, 2);
 
-        planning.Find(".th-repeat-preview").Click();
+        await PressAsync(planning, ".th-repeat-preview");
         planning.Find(".th-repeat-error").TextContent.Should().Contain("load all the dates");
         planning.FindAll(".th-repeat-save").Should().BeEmpty();
-        planning.Find(".th-repeat-preview").Click();
+        await PressAsync(planning, ".th-repeat-preview");
         planning.Find(".th-repeat-error").TextContent.Should().Contain("Check the times.");
-        planning.Find(".th-repeat-preview").Click();
-        planning.Find(".th-repeat-start-over").Click();
+        await PressAsync(planning, ".th-repeat-preview");
+        await PressAsync(planning, ".th-repeat-start-over");
 
         planning.FindAll(".th-repeat-date, .th-repeat-error").Should().BeEmpty();
         planning.FindComponent<DayAndHoursFields>().Instance.Day.Should().Be(Thursday.Date);
@@ -321,7 +321,7 @@ public sealed class RepeatedOccurrencesTests : ComponentTest
         var planning = Open();
         await EnterAsync(planning, 11);
         planning.Find(".th-repeat-weekly input").Click();
-        planning.Find(".th-repeat-preview").Click();
+        await PressAsync(planning, ".th-repeat-preview");
 
         planning.FindAll(".th-repeat-date").Should().ContainSingle();
         planning.Find(".th-repeat-conflict").TextContent.Should().Contain("already booked");
@@ -344,10 +344,10 @@ public sealed class RepeatedOccurrencesTests : ComponentTest
         await EnterAsync(planning, 2);
         var oldRead = planning.InvokeAsync(() => planning.Find(".th-repeat-preview").ClickAsync(new MouseEventArgs()));
         planning.WaitForAssertion(() => planning.FindAll(".th-repeat-busy").Should().ContainSingle());
-        planning.Find(".th-repeat-cancel").Click();
+        await PressAsync(planning, ".th-repeat-cancel");
         planning.Find(".th-planning-repeat").Click();
         await EnterAsync(planning, 2);
-        planning.Find(".th-repeat-preview").Click();
+        await PressAsync(planning, ".th-repeat-preview");
 
         pending.SetResult(Preview(0, 1));
         await oldRead;
@@ -367,7 +367,7 @@ public sealed class RepeatedOccurrencesTests : ComponentTest
             .Returns(pending.Task);
         var planning = Open();
         await EnterAsync(planning, 2);
-        planning.Find(".th-repeat-preview").Click();
+        await PressAsync(planning, ".th-repeat-preview");
 
         var saving = planning.InvokeAsync(() => planning.Find(".th-repeat-save").ClickAsync(new MouseEventArgs()));
         planning.WaitForAssertion(() => planning.FindAll(".th-repeat-busy").Should().ContainSingle());
@@ -395,7 +395,7 @@ public sealed class RepeatedOccurrencesTests : ComponentTest
         var planning = Open();
         await EnterAsync(planning, 2);
 
-        planning.Find(".th-repeat-preview").Click();
+        await PressAsync(planning, ".th-repeat-preview");
 
         planning.Find(".th-repeat-error").TextContent.Trim().Should().Be(message);
         VerifyNoWrite();
@@ -410,6 +410,14 @@ public sealed class RepeatedOccurrencesTests : ComponentTest
         planning.Find(".th-planning-repeat").Click();
         return planning;
     }
+
+    /// <summary>Presses a button and waits for what it does, so the next line reads the answer.</summary>
+    /// <remarks>
+    /// A bare <c>Click()</c> returns at once when the renderer is busy elsewhere, such as closing the
+    /// dialog of a corrected date, and the test then reads a page its own press has not reached yet.
+    /// </remarks>
+    private static Task PressAsync(IRenderedComponent<SessionPlanning> planning, string button) =>
+        planning.InvokeAsync(() => planning.Find(button).ClickAsync(new MouseEventArgs()));
 
     private static async Task EnterAsync(IRenderedComponent<SessionPlanning> planning, int count)
     {

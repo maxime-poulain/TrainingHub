@@ -1,7 +1,11 @@
 services:
   sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.microsoft.com/mssql/server:2025-latest
     container_name: sqlserver
+    # SQL Server 2025 sometimes crashes while its process starts, before it opens a database
+    # (microsoft/mssql-docker#974 and #977). The fix is announced for CU12. No restart policy here,
+    # because the crash leaves damaged files in the volume and a server that finds them usually
+    # crashes again. `docker compose down -v` clears them, and the next start is a fresh one.
     environment:
       - ACCEPT_EULA=Y
       # MSSQL_SA_PASSWORD, not SA_PASSWORD: the old name still works and prints a deprecation
@@ -31,7 +35,7 @@ services:
   # matters — the API talks to this through AWSSDK.S3, so pointing it at a hosted bucket later is a
   # change of four environment variables and no code. See ADR 0021.
   seaweedfs:
-    image: chrislusf/seaweedfs:4.40
+    image: chrislusf/seaweedfs:4.59
     container_name: seaweedfs
     # One process running master, volume server and the S3 gateway together. Fine for a machine
     # running the stack locally, and the only alternative is three containers to say the same thing.
@@ -54,11 +58,8 @@ services:
       # `weed upload` meets a volume-less master with "No writable volumes" and exit code 2, and
       # the one-minute TTL makes the store forget each probe's thirteen bytes on its own.
       #
-      # `weed` itself and not wget, because this image holds exactly one file: /usr/bin/weed.
-      # No shell, no busybox — a CMD-SHELL check can never even start, it fails with "/bin/sh:
-      # no such file" while the process it is meant to probe runs fine, and `depends_on:
-      # service_healthy` then holds every host back forever. So the check asks the one binary the
-      # image ships.
+      # `weed` itself and not wget, although the image ships both: a write takes two requests, one to
+      # the master for a file id and one to the volume server, and `weed upload` makes them both.
       #
       # Not the S3 port: an unsigned request there answers 403, which no client reads as health.
       test: ["CMD", "/usr/bin/weed", "upload", "-master", "localhost:9333", "-ttl", "1m", "/etc/hostname"]
@@ -86,7 +87,7 @@ services:
       # Development settings can say http://localhost:4317.
       - "18888:18888"
       - "4317:18889"
-    # No healthcheck, and not from neglect: the image is shell-less like SeaweedFS's, so a
+    # No healthcheck, and not from neglect: the image is shell-less, so a
     # CMD-SHELL probe could never start — and nothing waits on this container anyway, which is the
     # point. `--wait` treats a check-less container as ready once it is running.
 

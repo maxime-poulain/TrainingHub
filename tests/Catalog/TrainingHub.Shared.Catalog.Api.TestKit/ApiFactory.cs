@@ -49,8 +49,7 @@ public abstract class ApiFactory<TEntryPoint>
     public string LogDirectory { get; } =
         Path.Combine(Path.GetTempPath(), "traininghub-tests", Guid.NewGuid().ToString("N"));
 
-    private readonly MsSqlContainer _msSqlContainer = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest")
-        .Build();
+    private MsSqlContainer _msSqlContainer = null!;
 
     /// <summary>The suite's own database on that container, rather than the container's default.</summary>
     /// <remarks>
@@ -77,7 +76,7 @@ public abstract class ApiFactory<TEntryPoint>
     /// a missing key answers rather than throws, and that a replaced photo really does stop being
     /// there. SeaweedFS ships no Testcontainers module, so the image is driven directly.
     /// </remarks>
-    private readonly IContainer _objectStoreContainer = new ContainerBuilder("chrislusf/seaweedfs:4.40")
+    private readonly IContainer _objectStoreContainer = new ContainerBuilder("chrislusf/seaweedfs:4.59")
         .WithCommand("server", "-s3", "-dir=/data", "-s3.config=" + S3ConfigPath)
         // Without an identity file SeaweedFS is not permissive, which is exactly the trap: it
         // allows anonymous requests and refuses signed ones outright — "Signed request requires
@@ -347,9 +346,9 @@ public abstract class ApiFactory<TEntryPoint>
     {
         // Both in parallel: neither knows about the other, and starting a database and an object
         // store one after the other doubles the wait every suite pays before its first assertion.
-        await Task.WhenAll(
-            _msSqlContainer.StartAsync(),
-            _objectStoreContainer.StartAsync());
+        var database = SqlServerContainer.StartAsync();
+        await Task.WhenAll(database, _objectStoreContainer.StartAsync());
+        _msSqlContainer = await database;
 
         // Everything after the container has started is wrapped, because xUnit does not call
         // DisposeAsync on a fixture whose initialization threw. A failed migration would then
