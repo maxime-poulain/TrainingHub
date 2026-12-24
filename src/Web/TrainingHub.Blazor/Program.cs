@@ -147,7 +147,12 @@ app.MapHealthChecks("/health/live");
 app.MapCrawlerEndpoints();
 
 app.MapStaticAssets();
+// Open to anybody, the pages that ask for a session included. What this answers for them is the
+// empty application and nothing it was trusted with, and the application's own router then offers the
+// sign-in or says the page is not theirs. Refused here, a link followed from an email is a blank page.
+// The data stays behind /api, which still asks for the session (ADR 0215).
 app.MapRazorComponents<App>()
+    .AllowAnonymous()
     .AddInteractiveWebAssemblyRenderMode()
     .AddAdditionalAssemblies(typeof(TrainingHub.Blazor.Client._Imports).Assembly);
 

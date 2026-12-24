@@ -183,6 +183,44 @@ public sealed class BffTests : IDisposable
     }
 
     /// <summary>
+    /// A page that asks for a session opens for whoever follows a link to it.
+    /// </summary>
+    /// <remarks>
+    /// These are the addresses the emails carry. The browser sends no session cookie with a click made
+    /// in a webmail, so even a signed-in trainer asks for the page as nobody. The page itself then asks
+    /// who they are, and offers the sign-in when they are nobody (BFF-14).
+    /// </remarks>
+    [Theory]
+    [InlineData("/replacements")]
+    [InlineData("/account/enrollments/9d1f7f2e-0e4a-4a1e-9f5f-2b3c4d5e6f70")]
+    [InlineData("/account/enrollments/9d1f7f2e-0e4a-4a1e-9f5f-2b3c4d5e6f70/feedback")]
+    [InlineData("/administration/replacements")]
+    public async Task A_link_to_a_guarded_page_opens_the_application_without_a_session(string address)
+    {
+        var response = await _browser.GetAsync(address);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK,
+            "an empty 401 is a blank page, with no way to sign in");
+        (await response.Content.ReadAsStringAsync()).Should().Contain("_framework/blazor.web.js",
+            "the application boots, and its router asks for the sign-in");
+        _factory.LoginApi.Requests.Should().BeEmpty("nothing about the page is read for nobody");
+    }
+
+    /// <summary>
+    /// A page of the administration opens for a trainer too, and tells them no in words.
+    /// </summary>
+    [Fact]
+    public async Task A_page_the_caller_has_no_authority_for_opens_the_application()
+    {
+        await SignInAsync();
+
+        var response = await _browser.GetAsync("/administration/trainers");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, "an empty 403 is a blank page as well");
+        (await response.Content.ReadAsStringAsync()).Should().Contain("_framework/blazor.web.js");
+    }
+
+    /// <summary>
     /// Liveness answers healthy to an anonymous caller.
     /// </summary>
     [Fact]
