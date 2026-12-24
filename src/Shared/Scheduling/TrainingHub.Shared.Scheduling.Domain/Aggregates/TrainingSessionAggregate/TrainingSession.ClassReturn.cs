@@ -58,7 +58,8 @@ public sealed partial class TrainingSession
 
             return check(occurrence).Tap(() =>
             {
-                // An absence reported again after the colleague agreed no longer holds once the trainer wants the class.
+                // An earlier version let the absence be reported again after the colleague agreed. It no longer
+                // holds once the trainer wants the class.
                 occurrence.AssignTo(colleague);
                 var request = TrainerReplacement.AskBack(TrainerId, requestedBy, occurrence, now);
                 _replacements.Add(request);
@@ -114,6 +115,38 @@ public sealed partial class TrainingSession
             });
     }
 
+    /// <summary>
+    /// The colleague who agreed to teach a class can no longer do so. It awaits cover again, with nobody and in
+    /// no calendar, and its trainer is told once, even if they had asked for the class back (SES-38).
+    /// </summary>
+    /// <param name="id">The class given up.</param>
+    /// <param name="colleague">The colleague who holds it. Nobody else gives it up.</param>
+    /// <param name="now">The present instant. The class's first start is too late.</param>
+    /// <param name="release">Frees the colleague's time.</param>
+    /// <returns>Success, or the rule that refused it.</returns>
+    internal Result GiveUpClass(TrainingOccurrenceId id, TrainerId colleague, DateTimeOffset now, Func<Result> release)
+        => DecideWhoTeaches(id, now, occurrence =>
+        {
+            if (occurrence.ReplacementTrainerId != colleague)
+            {
+                return Result.Failure(ErrorCodes.NotFound, "The class was not found.");
+            }
+
+            return release().Tap(() =>
+            {
+                // The question ends with the class it was about. Its answer is the fact below.
+                foreach (var request in _replacements.Where(item => item.AsksForAReturn && item.Selection.Contains(id)))
+                {
+                    request.Finish(ReplacementOutcome.ReturnWithdrawn, now);
+                }
+
+                occurrence.AssignTo(null);
+                occurrence.RequestReplacement();
+                AddDomainEvent(new TrainerReplacementChangedDomainEvent(
+                    Id, TrainingId, null, colleague, TrainerId, null, ReplacementOutcome.GivenUp, occurrence.Schedule, occurrence.Id));
+            });
+        });
+
     private Result DecideWhoTeaches(TrainingOccurrenceId id, DateTimeOffset now, Func<TrainingOccurrence, Result> decide)
     {
         if (_occurrences.Find(item => item.Id == id) is not { } occurrence)
@@ -131,19 +164,19 @@ public sealed partial class TrainingSession
             : decide(occurrence);
     }
 
-    // Before ADR 0212 a trainer could invite themselves to a class their colleague had agreed to teach. Such an
-    // invitation, stored by that version, ends without moving the class, and the colleague teaches it as agreed.
-    private void EndSelfInvitations(DateTimeOffset now)
+    // Earlier versions let a trainer invite themselves (ADR 0212) or another colleague (ADR 0214) to a class a
+    // colleague held, or report its absence again. What they stored ends without moving or postponing the class.
+    private void KeepClassesWithTheirColleagues(DateTimeOffset now)
     {
         foreach (var request in _replacements.Where(item => item.Outcome == TrainerReplacement.Pending
                      && ReplacementConsent.AnsweredBy(this, item) is null))
         {
-            foreach (var occurrence in _occurrences.Where(item => item.ReplacementTrainerId is not null && request.Selection.Contains(item.Id)))
-            {
-                occurrence.AssignTo(occurrence.ReplacementTrainerId);
-            }
+            End(request, request.CandidateId == TrainerId ? ReplacementOutcome.Expired : ReplacementOutcome.Withdrawn, now);
+        }
 
-            End(request, ReplacementOutcome.Expired, now);
+        foreach (var occurrence in _occurrences.Where(item => item.ReplacementTrainerId is not null && item.NeedsReplacement))
+        {
+            occurrence.AssignTo(occurrence.ReplacementTrainerId);
         }
     }
 

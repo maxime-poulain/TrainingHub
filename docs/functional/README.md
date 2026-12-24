@@ -148,6 +148,8 @@ The principal trainer or administration can invite a qualified colleague for fut
 They can also postpone an occurrence immediately, independently of any invitation.
 The trainer may take an absence back until the class starts. Once a colleague agreed to teach it, the
 trainer asks them, and the colleague keeps the class unless they agree (SES-36, SES-37).
+Meanwhile nobody else is asked to teach it. If the colleague can no longer teach it, they give it up
+themselves until it starts, and it needs cover again (SES-38).
 If a class still needs cover when it is due to start, participants get the same
 postponement alert (USR-07, NOT-27, NOT-32).
 

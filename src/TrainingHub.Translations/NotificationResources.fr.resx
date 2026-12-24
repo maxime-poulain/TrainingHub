@@ -626,6 +626,8 @@
   <data name="ReplacementReturnExpired" xml:space="preserve"><value>Pas de réponse avant le début. Votre collègue assure le cours.</value></data>
   <data name="ReplacementReturnUnavailable" xml:space="preserve"><value>Vous ne pouvez plus assurer ce cours. Votre collègue le garde.</value></data>
   <data name="ReplacementReturnWithdrawn" xml:space="preserve"><value>Vous n’avez plus à répondre à la demande de rendre ce cours</value></data>
+  <data name="ReplacementGivenUp" xml:space="preserve"><value>Votre collègue ne peut plus assurer ce cours. Il faut à nouveau un remplaçant.</value></data>
+  <data name="ReplacementGivenUpNext" xml:space="preserve"><value>Demandez à un autre collègue, ou retirez l’absence si vous pouvez assurer le cours. Si personne ne l’assure avant son début, il sera reporté.</value></data>
   <data name="OccurrenceRescheduledTravel" xml:space="preserve">
     <value>Vérifiez votre temps de trajet entre les cours. Temps disponible / temps conseillé en minutes, heure de Bruxelles — {0}. Vos deux engagements sont maintenus.</value>
   </data>

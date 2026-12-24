@@ -2,6 +2,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacement
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.ChangeVenue;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Get;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.GiveUp;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Postpone;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Propose;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.RequestReturn;
@@ -28,6 +29,11 @@ public sealed class TrainerReplacementHandlerTests : TrainerReplacementChangeTes
     protected override Task<Result> RequestReturnAsync(SchedulingDbContext context, OwnClassRequest request)
         => new RequestClassReturnCommandHandler(Change(context))
             .Handle(new RequestClassReturnCommand(request), CancellationToken.None).AsTask();
+
+    /// <inheritdoc />
+    protected override Task<Result> GiveUpAsync(SchedulingDbContext context, OwnClassRequest request)
+        => new GiveUpClassCommandHandler(Change(context))
+            .Handle(new GiveUpClassCommand(request), CancellationToken.None).AsTask();
 
     /// <inheritdoc />
     protected override Task<Result> PostponeAsync(SchedulingDbContext context, PostponeOccurrenceRequest request, bool administration)

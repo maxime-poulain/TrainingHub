@@ -33,8 +33,10 @@ public sealed class ReplacementScheduleQuery(
         {
             sessions = sessions.Where(item => item.TrainerId == trainer
                 || item.Occurrences.Any(slot => slot.ReplacementTrainerId == trainer)
-                || item.Replacements.Any(invitation => invitation.CandidateId == trainer
-                    && invitation.Outcome == TrainerReplacement.Pending && invitation.ExpiresAt > now));
+                // An invitation concerns nobody while a colleague holds every class (ADR 0214).
+                || (item.Occurrences.Any(slot => slot.NeedsReplacement && slot.ReplacementTrainerId == null)
+                    && item.Replacements.Any(invitation => invitation.CandidateId == trainer
+                        && invitation.Outcome == TrainerReplacement.Pending && invitation.ExpiresAt > now)));
         }
 
         var page = await sessions.OrderByDescending(item => item.Replacements.Any(invitation =>
@@ -85,7 +87,8 @@ public sealed class ReplacementScheduleQuery(
                     : default;
                 slots.Add(new ReplacementSlotDto(item.Id.Value, assigned.Value, item.Schedule.StartsAt, item.Schedule.EndsAt,
                     item.NeedsReplacement, item.AwaitsNewDate, item.PostponedAt,
-                    session.Status == TrainingSessionStatus.Published && invitation is null && organizes && (item.FirstStart > now || item.NeedsReplacement),
+                    session.Status == TrainingSessionStatus.Published && invitation is null && organizes
+                        && item.ReplacementTrainerId is null && (item.FirstStart > now || item.NeedsReplacement),
                     session.Status == TrainingSessionStatus.Published && organizes
                         && item.PostponedAt is null && item.FirstStart > now,
                     session.Status == TrainingSessionStatus.Published && organizes && session.Occurrences.Count > 1
@@ -104,6 +107,9 @@ public sealed class ReplacementScheduleQuery(
                         && item.ReplacementTrainerId is null && !item.AwaitsNewDate && item.FirstStart > now,
                     CanRequestReturn = session.Status == TrainingSessionStatus.Published && trainer == session.TrainerId
                         && item.ReplacementTrainerId is not null && invitation is null && item.FirstStart > now,
+                    HeldByAColleague = organizes && item.ReplacementTrainerId is not null,
+                    CanGiveUp = session.Status == TrainingSessionStatus.Published && trainer is not null
+                        && item.ReplacementTrainerId == trainer && item.FirstStart > now,
                     Venue = organizes || assigned == trainer ? session.Delivery?.At(item.ReplacementVenue).ToVenueDto() : null,
                     OnsiteSeatsTaken = organizes || assigned == trainer ? item.Occupancy.Onsite : 0,
                     AccommodationRequests = requests,

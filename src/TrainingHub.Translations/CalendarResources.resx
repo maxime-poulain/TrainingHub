@@ -108,6 +108,11 @@
   <data name="ReturnQuestion" xml:space="preserve"><value>The responsible trainer would like to teach this class again. Without a reply before {0} at {1}, you keep it.</value></data>
   <data name="GiveClassBack" xml:space="preserve"><value>Give the class back</value></data>
   <data name="KeepClass" xml:space="preserve"><value>Keep the class</value></data>
+  <data name="GiveUpClass" xml:space="preserve"><value>I can no longer teach this class</value></data>
+  <data name="GiveUpClassTitle" xml:space="preserve"><value>Give up this class?</value></data>
+  <data name="GiveUpClassExplanation" xml:space="preserve"><value>The class on {0} at {1} will no longer be yours. Its trainer will be told, and can ask another colleague or teach it. If nobody does before it starts, the class will be postponed. You do not need to give a reason.</value></data>
+  <data name="ClassGivenUp" xml:space="preserve"><value>You no longer teach this class. Its trainer will be told.</value></data>
+  <data name="TaughtByColleague" xml:space="preserve"><value>A colleague agreed to teach this class</value></data>
   <data name="ReplacementSaved" xml:space="preserve"><value>Your decision has been recorded.</value></data>
   <data name="ReplacementFailed" xml:space="preserve"><value>Check the colleague, availability and times. Refresh if an invitation has expired.</value></data>
   <data name="NoDuties" xml:space="preserve"><value>No classes or invitations.</value></data>

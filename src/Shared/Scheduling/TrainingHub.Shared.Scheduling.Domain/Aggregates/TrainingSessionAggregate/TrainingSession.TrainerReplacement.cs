@@ -67,19 +67,35 @@ public sealed partial class TrainingSession
         ArgumentNullException.ThrowIfNull(selection);
         var selected = _occurrences.FindAll(item => selection.Contains(item.Id));
         if (Status != TrainingSessionStatus.Published || selected.Count == 0 || selected.Count != selection.Count
-            || selected.Exists(item => item.FirstStart <= now || item.NeedsReplacement)
-            || _replacements.Exists(request => request.AwaitsAnAnswer(now) && request.Selection.Any(selection.Contains)))
+            || selected.Exists(item => item.FirstStart <= now))
         {
             return InvalidReplacement();
         }
 
-        foreach (var item in selected)
+        return EnsureNoColleagueHolds(selected).Bind(() =>
         {
-            item.RequestReplacement();
-        }
+            if (selected.Exists(item => item.NeedsReplacement)
+                || _replacements.Exists(request => request.AwaitsAnAnswer(now) && request.Selection.Any(selection.Contains)))
+            {
+                return InvalidReplacement();
+            }
 
-        return Result.Success();
+            foreach (var item in selected)
+            {
+                item.RequestReplacement();
+            }
+
+            return Result.Success();
+        });
     }
+
+    // One held class refuses the whole selection: a request covers it whole, and so would the answer (ADR 0214).
+    private static Result EnsureNoColleagueHolds(List<TrainingOccurrence> selected)
+        => selected.Exists(item => item.ReplacementTrainerId is not null)
+            ? Result.Failure(TrainingSessionErrorCodes.HeldByAColleague,
+                "A colleague already agreed to teach at least one of the selected classes. Remove that class from your "
+                + "selection. You can ask someone else if that colleague says they can no longer teach it.")
+            : Result.Success();
 
     /// <summary>Ask one colleague about all selected occurrences after checking the calendar.</summary>
     internal Result ProposeReplacement(TrainerId candidateId, UserId requestedBy,
@@ -93,19 +109,17 @@ public sealed partial class TrainingSession
         if (candidateId == TrainerId || Status != TrainingSessionStatus.Published || selected.Count == 0 || selected.Count != selection.Count
             || (schedule is not null && selected.Count != 1)
             || selected.Exists(item => (item.FirstStart <= now && (!item.NeedsReplacement || schedule is null))
-                || (item.PostponedAt is not null && (schedule is null || schedule == item.Schedule))
-                || item.ReplacementTrainerId == candidateId))
+                || (item.PostponedAt is not null && (schedule is null || schedule == item.Schedule))))
         {
             return InvalidReplacement();
         }
 
-        if (_replacements.Exists(other => other.AwaitsAnAnswer(now) && other.Selection.Any(selection.Contains)))
-        {
-            return Result.Failure(ErrorCodes.ConcurrencyConflict, "A colleague is already considering this occurrence.");
-        }
-
-        var result = schedule is null ? Result.Success()
-            : EnsureTheDurationIsKept(selected[0].Schedule, schedule).Bind(() => EnsureFits(schedule, now, selected[0]));
+        var result = EnsureNoColleagueHolds(selected)
+            .Bind(() => _replacements.Exists(other => other.AwaitsAnAnswer(now) && other.Selection.Any(selection.Contains))
+                ? Result.Failure(ErrorCodes.ConcurrencyConflict, "A colleague is already considering this occurrence.")
+                : Result.Success())
+            .Bind(() => schedule is null ? Result.Success()
+                : EnsureTheDurationIsKept(selected[0].Schedule, schedule).Bind(() => EnsureFits(schedule, now, selected[0])));
         return result.Bind(() => check(selected)).Tap(() =>
         {
             foreach (var occurrence in selected)
@@ -215,13 +229,13 @@ public sealed partial class TrainingSession
     /// <summary>Settle outstanding invitations at their exclusive deadline.</summary>
     public Result ExpireReplacements(DateTimeOffset now)
     {
-        EndSelfInvitations(now);
+        KeepClassesWithTheirColleagues(now);
         if (Status == TrainingSessionStatus.Published)
         {
             foreach (var item in _occurrences.Where(item => item.NeedsReplacement
                          && item.PostponedAt is null && item.Schedule.StartsAt <= now))
             {
-                Postpone(item, now, item.ReplacementTrainerId ?? TrainerId);
+                Postpone(item, now, TrainerId);
             }
         }
 

@@ -804,11 +804,13 @@ public sealed class NotificationComposer(
                 "ReturnExpired" => localizer["ReplacementReturnExpired"],
                 "ReturnUnavailable" => localizer["ReplacementReturnUnavailable"],
                 "ReturnWithdrawn" => localizer["ReplacementReturnWithdrawn"],
+                "GivenUp" => localizer["ReplacementGivenUp"],
                 _ => throw new ArgumentOutOfRangeException(nameof(outcome))
             };
             return new Notification(subject, Paragraphs(localizer["SessionCanceledGreeting", recipient],
                 title ?? string.Empty, subject, dates,
-                outcome is "Pending" or "ReturnRequested" ? publicSite.Value.LinkTo("/replacements").ToString() : string.Empty,
+                outcome is "GivenUp" ? localizer["ReplacementGivenUpNext"] : string.Empty,
+                outcome is "Pending" or "ReturnRequested" or "GivenUp" ? publicSite.Value.LinkTo("/replacements").ToString() : string.Empty,
                 localizer["SessionCanceledSignature"]));
         });
     }

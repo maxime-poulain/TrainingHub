@@ -174,6 +174,24 @@ public static partial class TrainingSessionPlanningDomainService
             : Result.Failure(TrainingSessionErrorCodes.InvalidReplacement, "The trainer cannot teach this class."));
     }
 
+    /// <summary>
+    /// The colleague who agreed to teach a class gives it up before it starts. Their time is freed in the same
+    /// decision, and the class awaits cover again (SES-38).
+    /// </summary>
+    /// <param name="session">The session whose class the colleague holds.</param>
+    /// <param name="colleague">The calendar of the colleague who gives it up.</param>
+    /// <param name="id">The class.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success, or the rule of the session that refused it.</returns>
+    public static Result GiveUpClass(TrainingSession session, TrainerCalendar colleague, TrainingOccurrenceId id, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(colleague);
+        ArgumentNullException.ThrowIfNull(id);
+
+        return session.GiveUpClass(id, colleague.Id, now, () => colleague.Release(id));
+    }
+
     private static bool Holds(TrainerCalendar calendar, TrainingOccurrenceId id)
         => calendar.Commitments.Any(item => item.TrainingOccurrenceId == id);
 

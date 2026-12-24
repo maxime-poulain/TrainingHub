@@ -48,8 +48,8 @@ public sealed class SessionAndCalendarRules
         // Each names why it may: consent, no colleague left, or an earlier request that no longer counts.
         string[] decisions =
         [
-            "TakeBackAbsence", "RequestReturn", "AnswerReturn", "EndSelfInvitations", "AnswerReplacement", "WithdrawSubstitute",
-            "EndTheSearchForAColleague", "ChangeOccurrenceSchedule", "RescheduleOccurrence"
+            "TakeBackAbsence", "RequestReturn", "AnswerReturn", "GiveUpClass", "KeepClassesWithTheirColleagues",
+            "AnswerReplacement", "WithdrawSubstitute", "EndTheSearchForAColleague", "ChangeOccurrenceSchedule", "RescheduleOccurrence"
         ];
 
         CompiledCalls.To(Solution.Backend, nameof(TrainingOccurrence), "AssignTo")
@@ -61,6 +61,38 @@ public sealed class SessionAndCalendarRules
         CompiledCalls.To(Solution.Backend, nameof(TrainingSessionPlanningDomainService),
                 nameof(TrainingSessionPlanningDomainService.AnswerReturn))
             .Should().ContainSingle().Which.Owner.Should().Be(typeof(TrainerReplacementChange).FullName);
+    }
+
+    /// <summary>Asking somebody else stops at a held class, and giving one up has one way in from both stacks.</summary>
+    /// <remarks>
+    /// A class awaits cover again only where a decision says so. Two of them ask somebody else, so they first check
+    /// that no colleague holds the class. The two others are the colleague's own: they were withdrawn, or gave it up.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0214",
+        "While a colleague who agreed to teach a class holds it, nobody else is asked to teach it, and only that colleague can give it up")]
+    public void AHeldClass_IsReopenedOnlyInTheRecordedDecisions()
+    {
+        string[] askSomebodyElse = ["TrainingSession.RequestReplacement", "TrainingSession.ProposeReplacement"];
+
+        CallersOf(nameof(TrainingOccurrence), "RequestReplacement").Should().BeEquivalentTo(
+            [.. askSomebodyElse, "TrainingSession.WithdrawSubstitute", "TrainingSession.GiveUpClass"],
+            "a class a colleague holds awaits cover again only once they were withdrawn or gave it up (ADR 0214)");
+        CallersOf(nameof(TrainingSession), "EnsureNoColleagueHolds").Should().BeEquivalentTo(askSomebodyElse,
+            "a report and a proposal are both refused while a colleague holds the class (ADR 0214)");
+
+        CallersOf(nameof(TrainingSession), nameof(TrainingSessionPlanningDomainService.GiveUpClass))
+            .Should().Equal(["TrainingSessionPlanningDomainService.GiveUpClass"],
+                "the class and the colleague's time are given up together (ADR 0214)");
+        CallersOf(nameof(TrainingSessionPlanningDomainService), nameof(TrainingSessionPlanningDomainService.GiveUpClass))
+            .Should().Equal(["TrainerReplacementChange.GiveUpAsync"],
+                "one change finds the caller's own class before it gives it up (ADR 0214)");
+        CallersOf(nameof(TrainerReplacementChange), nameof(TrainerReplacementChange.GiveUpAsync)).Should().BeEquivalentTo(
+            ["TrainerReplacementApplicationService.GiveUpAsync", "GiveUpClassCommandHandler.Handle"],
+            "both stacks give a class up through the same change (ADR 0214)");
+
+        static IEnumerable<string> CallersOf(string type, string method) => CompiledCalls.To(Solution.Backend, type, method)
+            .Select(caller => $"{caller.Owner.Split('.')[^1]}.{caller.Name}");
     }
 
     private const BindingFlags PublicMembers =

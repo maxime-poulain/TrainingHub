@@ -407,6 +407,7 @@
   </data>
   <data name="TrainingSession.InvalidReplacement" xml:space="preserve"><value>Choisissez un collègue habilité et des occurrences futures. Une seule occurrence peut changer de date à la fois.</value></data>
   <data name="TrainingSession.TrainerSettled" xml:space="preserve"><value>Ce cours a commencé. Son formateur ne peut plus changer.</value></data>
+  <data name="TrainingSession.HeldByAColleague" xml:space="preserve"><value>Un collègue a déjà accepté d’assurer au moins un des cours sélectionnés. Retirez ce cours de votre sélection. Vous pourrez demander à quelqu’un d’autre si ce collègue indique qu’il ne peut plus l’assurer.</value></data>
   <data name="Enrollment.InvalidTransfer" xml:space="preserve">
     <value>Choisissez une autre session de la même formation au tarif convenu, avant le début des deux sessions.</value>
   </data>

@@ -51,6 +51,7 @@ public sealed class EnrollmentNoticeConsumerTests
     [InlineData("ReturnExpired")]
     [InlineData("ReturnUnavailable")]
     [InlineData("ReturnWithdrawn")]
+    [InlineData("GivenUp")]
     public async Task Replacement_NeverSendsPrivateArrangementsToParticipants(string outcome)
     {
         var sessionId = Guid.CreateVersion7();
@@ -66,8 +67,9 @@ public sealed class EnrollmentNoticeConsumerTests
     }
 
     /// <summary>
-    /// NOT-52. Whoever must answer is asked, whoever no longer has to is told, and the end of a request for a
-    /// class back reaches the trainer who asked. A class given back is confirmed to both.
+    /// NOT-52, NOT-53. Whoever must answer is asked, whoever no longer has to is told, and the end of a request
+    /// for a class back reaches the trainer who asked. A class given back is confirmed to both. A class given up
+    /// is told to its trainer alone.
     /// </summary>
     [Theory]
     [InlineData("Withdrawn", "colleague")]
@@ -78,6 +80,7 @@ public sealed class EnrollmentNoticeConsumerTests
     [InlineData("ReturnExpired", "trainer")]
     [InlineData("ReturnUnavailable", "trainer")]
     [InlineData("ReturnWithdrawn", "colleague")]
+    [InlineData("GivenUp", "trainer")]
     public async Task AClassReturned_IsToldToWhomItConcerns(string outcome, params string[] recipients)
     {
         var colleague = Guid.CreateVersion7();
@@ -94,7 +97,7 @@ public sealed class EnrollmentNoticeConsumerTests
         await new NotifyPeopleWhenTrainerReplacementChangedIntegrationEventHandler(
                 _participants.Object, _trainer.Object, _titles.Object, _composer.Object, _emailSender.Object)
             .HandleAsync(new TrainerReplacementChangedIntegrationEvent(Guid.CreateVersion7(), TrainingId, Guid.CreateVersion7(),
-                colleague, TrainerId, outcome == "TakenBack" ? null : ParticipantId, outcome, StartsAt), CancellationToken.None);
+                colleague, TrainerId, outcome is "TakenBack" or "GivenUp" ? null : ParticipantId, outcome, StartsAt), CancellationToken.None);
 
         _sent.Select(message => message.Subject).Should().Equal(recipients);
     }
