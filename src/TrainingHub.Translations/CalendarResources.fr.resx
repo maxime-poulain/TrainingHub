@@ -108,6 +108,11 @@
   <data name="ReturnQuestion" xml:space="preserve"><value>Le formateur responsable souhaite reprendre ce cours. Sans réponse avant le {0} à {1}, vous le gardez.</value></data>
   <data name="GiveClassBack" xml:space="preserve"><value>Rendre le cours</value></data>
   <data name="KeepClass" xml:space="preserve"><value>Garder le cours</value></data>
+  <data name="GiveUpClass" xml:space="preserve"><value>Je ne peux plus assurer ce cours</value></data>
+  <data name="GiveUpClassTitle" xml:space="preserve"><value>Renoncer à ce cours ?</value></data>
+  <data name="GiveUpClassExplanation" xml:space="preserve"><value>Le cours du {0} à {1} ne sera plus à votre charge. Son formateur sera prévenu et pourra demander à un autre collègue ou assurer le cours. Si personne ne l’assure avant son début, le cours sera reporté. Vous n’avez pas à donner de raison.</value></data>
+  <data name="ClassGivenUp" xml:space="preserve"><value>Vous n’assurez plus ce cours. Son formateur sera prévenu.</value></data>
+  <data name="TaughtByColleague" xml:space="preserve"><value>Un collègue a accepté d’assurer ce cours</value></data>
   <data name="ReplacementSaved" xml:space="preserve"><value>Votre décision a été enregistrée.</value></data>
   <data name="ReplacementFailed" xml:space="preserve"><value>Vérifiez le collègue, les disponibilités et les horaires. Actualisez si une invitation a expiré.</value></data>
   <data name="NoDuties" xml:space="preserve"><value>Aucun cours ni invitation.</value></data>

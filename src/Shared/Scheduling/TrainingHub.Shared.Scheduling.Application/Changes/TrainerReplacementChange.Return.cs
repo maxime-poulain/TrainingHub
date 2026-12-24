@@ -5,10 +5,10 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.Shared.Scheduling.Application.Changes;
 
-/// <summary>A class its trainer wants to teach after all, at the time they were shown.</summary>
+/// <summary>One class whose trainer changes, at the time the caller was shown.</summary>
 /// <param name="TrainingSessionId">The published session.</param>
 /// <param name="OccurrenceId">The class.</param>
-/// <param name="ExpectedStart">The start shown when the trainer decided.</param>
+/// <param name="ExpectedStart">The start shown when the caller decided.</param>
 public sealed record OwnClassRequest(Guid TrainingSessionId, Guid OccurrenceId, DateTimeOffset ExpectedStart);
 
 public sealed partial class TrainerReplacementChange
@@ -27,7 +27,7 @@ public sealed partial class TrainerReplacementChange
         return await WithTheClassShownAsync(request.TrainingSessionId, request.OccurrenceId, request.ExpectedStart, administration,
             async (session, slot) =>
             {
-                // A report leaves the time reserved. Only a colleague's withdrawal leaves the class in no calendar.
+                // A report leaves the time reserved. Only a class its colleague lost or gave up is in no calendar.
                 var stored = await calendars.GetByTrainerIdAsync(session.TrainerId, cancellationToken);
                 if (stored?.Commitments.Any(item => item.TrainingOccurrenceId == slot.Id) == true)
                 {
@@ -77,6 +77,37 @@ public sealed partial class TrainerReplacementChange
                 var result = availabilityResult.Bind(() => session.ExpireReplacements(now)).Bind(() =>
                     TrainingSessionPlanningDomainService.RequestReturn(session, calendar, account, slot.Id, now));
                 return await result.MatchAsync(() => SaveAsync(session, cancellationToken), Result.FailureAsync);
+            }, cancellationToken);
+    }
+
+    /// <summary>
+    /// The colleague who agreed to teach a class gives it up. Anybody else, the session's trainer
+    /// included, reads that there is no such class (SES-38).
+    /// </summary>
+    /// <param name="request">The class and the time shown.</param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    /// <returns>Success, or why they keep the class.</returns>
+    public async Task<Result> GiveUpAsync(OwnClassRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return await WithTheClassShownAsync(request.TrainingSessionId, request.OccurrenceId, request.ExpectedStart,
+            (_, slot) => slot.ReplacementTrainerId?.Value == caller.TrainerId,
+            async (session, slot) =>
+            {
+                var colleague = await calendars.GetByTrainerIdAsync(TrainerId.Create(caller.TrainerId), cancellationToken);
+                if (colleague is null)
+                {
+                    return Changed();
+                }
+
+                var now = clock.GetUtcNow();
+                var result = session.ExpireReplacements(now).Bind(() =>
+                    TrainingSessionPlanningDomainService.GiveUpClass(session, colleague, slot.Id, now));
+                return await result.MatchAsync(() =>
+                {
+                    calendars.Update(colleague);
+                    return SaveAsync(session, cancellationToken);
+                }, Result.FailureAsync);
             }, cancellationToken);
     }
 

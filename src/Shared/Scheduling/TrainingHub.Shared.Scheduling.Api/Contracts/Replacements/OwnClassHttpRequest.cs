@@ -3,7 +3,7 @@ using TrainingHub.Shared.Api.Contracts;
 
 namespace TrainingHub.Shared.Scheduling.Api.Contracts.Replacements;
 
-/// <summary>Names a class the session's trainer is to teach after all, at the time they were shown.</summary>
+/// <summary>Names one class whose trainer changes, at the time the caller was shown.</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed class OwnClassHttpRequest
 {
@@ -15,6 +15,6 @@ public sealed class OwnClassHttpRequest
     [NotEmptyIdentifier]
     public Guid OccurrenceId { get; init; }
 
-    /// <summary>The start shown when the organizer confirmed. A class that moved since is not changed.</summary>
+    /// <summary>The start shown when the caller confirmed. A class that moved since is not changed.</summary>
     public required DateTimeOffset ExpectedStart { get; init; }
 }

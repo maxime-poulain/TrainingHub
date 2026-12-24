@@ -24,7 +24,7 @@ public sealed class NotifyPeopleWhenTrainerReplacementChangedIntegrationEventHan
         var recipients = new List<ParticipantAccountDto>();
         var title = await titles.TitleOfAsync(integrationEvent.TrainingId, cancellationToken);
         var outcome = integrationEvent.Outcome;
-        if (outcome is "Accepted" or "Postponed" or "Unavailable" or "TakenBack" or "ReturnAccepted")
+        if (outcome is "Accepted" or "Postponed" or "Unavailable" or "TakenBack" or "ReturnAccepted" or "GivenUp")
         {
             await IncludeTrainerAsync(integrationEvent.OwnerId);
         }

@@ -38,6 +38,8 @@ public static class ReplacementMappings
                 CanTakeAttendance = slot.CanTakeAttendance,
                 CanTakeBack = slot.CanTakeBack,
                 CanRequestReturn = slot.CanRequestReturn,
+                HeldByAColleague = slot.HeldByAColleague,
+                CanGiveUp = slot.CanGiveUp,
                 AskedBack = slot.AskedBack,
                 InvitationId = slot.InvitationId,
                 CandidateId = slot.CandidateId,

@@ -134,13 +134,12 @@ public sealed class ClassReturnTests
 
     /// <summary>
     /// SES-36. There is nothing to take back from a class nobody missed, one without a date or one a colleague
-    /// teaches, even when its absence was reported again. The colleague keeps the class and their time.
+    /// teaches. The colleague keeps the class and their time.
     /// </summary>
     [Theory]
     [InlineData("Taught")]
     [InlineData("Postponed")]
     [InlineData("Colleague")]
-    [InlineData("ColleagueAndReportedAgain")]
     public void TakeBackAbsence_WithNothingToTakeBack_IsRefused(string situation)
     {
         var (session, trainer) = Sessions.PublishedOverTwoDays();
@@ -152,11 +151,6 @@ public sealed class ClassReturnTests
         else if (situation != "Taught")
         {
             HandOver(session, trainer, day);
-        }
-
-        if (situation == "ColleagueAndReportedAgain")
-        {
-            session.RequestReplacement([day.Id], Moments.Now).ShouldBeSuccess();
         }
 
         var before = (day.ReplacementTrainerId, day.NeedsReplacement, _colleague.Commitments.Count, trainer.Commitments.Count);
@@ -280,7 +274,7 @@ public sealed class ClassReturnTests
         day.NeedsReplacement.Should().BeFalse();
         trainer.Commitments.Should().BeEmpty();
         session.Unpublish(Moments.Now).ShouldContainError(TrainingSessionErrorCodes.InvalidReplacement);
-        session.RequestReplacement([day.Id], Moments.Now).ShouldContainError(TrainingSessionErrorCodes.InvalidReplacement);
+        session.RequestReplacement([day.Id], Moments.Now).ShouldContainError(TrainingSessionErrorCodes.HeldByAColleague);
         TrainingSessionPlanningDomainService.RequestReturn(session, trainer, _requester, day.Id, Moments.Now)
             .ShouldContainError(ErrorCodes.ConcurrencyConflict);
         Answer(session, trainer, trainer, request.Id, accept: true).ShouldContainError(ErrorCodes.NotFound);
@@ -481,22 +475,6 @@ public sealed class ClassReturnTests
         result.ShouldBeFailure().Should().ContainSingle().Which.ErrorCode.Value.Should().Be(code);
         session.Replacements.Should().HaveCount(requests);
         session.DomainEvents.Should().BeEmpty();
-    }
-
-    /// <summary>SES-37. A trainer who asks for a class they had reported missing again no longer leaves it to be postponed.</summary>
-    [Fact]
-    public void RequestReturn_AfterAnotherReport_KeepsTheColleagueTeaching()
-    {
-        var (session, trainer) = Sessions.Published();
-        var day = session.Occurrences.Single();
-        HandOver(session, trainer, day);
-        session.RequestReplacement([day.Id], Moments.Now).ShouldBeSuccess();
-
-        TrainingSessionPlanningDomainService.RequestReturn(session, trainer, _requester, day.Id, Moments.Now).ShouldBeSuccess();
-        session.ExpireReplacements(day.Schedule.StartsAt).ShouldBeSuccess();
-
-        day.PostponedAt.Should().BeNull();
-        day.ReplacementTrainerId.Should().Be(_colleague.Id);
     }
 
     /// <summary>An organizer who ends the class ends the question, and the colleague is told they no longer need to answer.</summary>

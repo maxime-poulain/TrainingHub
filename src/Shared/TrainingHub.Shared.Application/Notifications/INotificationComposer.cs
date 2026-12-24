@@ -429,7 +429,7 @@ public interface INotificationComposer
     /// <summary>Invites the member to accept a reserved place, without revealing access details.</summary>
     Notification SeatOffered(string? language, string recipient, string? title, SeatOfferDetails offer);
 
-    /// <summary>A proposed or confirmed assignment, a refusal, expiry or postponement.</summary>
+    /// <summary>A proposed or confirmed assignment, a refusal, expiry or postponement, or a class its colleague gave up.</summary>
     Notification TrainerReplacement(string? language, string recipient, string? title, string outcome, DateTimeOffset firstStart);
 
     /// <summary>Confirms to a member that the seat they gave back is given back.</summary>

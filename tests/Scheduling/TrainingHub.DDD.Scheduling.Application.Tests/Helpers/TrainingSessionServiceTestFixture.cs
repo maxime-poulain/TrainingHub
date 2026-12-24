@@ -689,8 +689,8 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
         => PublishedSessions.PostponeWithoutDateAsync(_store, trainingSessionId, occurrenceId, Now);
 
     /// <summary>
-    /// Gives one occurrence to a colleague at <see cref="Now"/>, then asks the session's trainer to
-    /// take it back, unanswered.
+    /// Gives one occurrence to a colleague at <see cref="Now"/>, and stores its absence reported again, as a
+    /// version before ADR 0214 allowed.
     /// </summary>
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="occurrenceId">The occurrence.</param>

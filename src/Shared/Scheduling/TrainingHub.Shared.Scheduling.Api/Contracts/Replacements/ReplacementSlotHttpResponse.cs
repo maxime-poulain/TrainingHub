@@ -72,6 +72,15 @@ public sealed class ReplacementSlotHttpResponse
     public required bool CanRequestReturn { get; init; }
 
     /// <summary>
+    /// Whether a colleague who agreed holds the class, for its organizers alone. Nobody else is asked to
+    /// teach it meanwhile.
+    /// </summary>
+    public required bool HeldByAColleague { get; init; }
+
+    /// <summary>Whether the caller agreed to teach the class and can still give it up.</summary>
+    public required bool CanGiveUp { get; init; }
+
+    /// <summary>
     /// Whether the pending request asks the colleague who teaches the class to give it back. Otherwise
     /// it invites someone to teach.
     /// </summary>

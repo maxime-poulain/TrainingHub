@@ -113,6 +113,23 @@ public sealed class TrainerReplacementController(ITrainerReplacementApplicationS
         return result.Match<ActionResult>(NoContent, Refused);
     }
 
+    /// <summary>
+    /// Give up a class the caller agreed to teach, until it starts. It awaits cover again and its trainer is
+    /// told. Anybody else reads 404.
+    /// </summary>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPost("give-up")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> GiveUpClassAsync(
+        [FromBody] OwnClassHttpRequest request, CancellationToken cancellationToken = default)
+    {
+        var result = await service.GiveUpAsync(request.ToApplicationRequest(), cancellationToken);
+        return result.Match<ActionResult>(NoContent, Refused);
+    }
+
     /// <summary>Confirm a postponement now, without proposing a replacement or a new date.</summary>
     [Authorize(Policy = ActiveTrainerPolicy.Name)]
     [HttpPost("postpone")]

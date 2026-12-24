@@ -28,6 +28,9 @@ public interface ITrainerReplacementApplicationService
     /// <summary>The trainer asks the colleague who agreed to teach a class to give it back.</summary>
     Task<Result> RequestReturnAsync(OwnClassRequest request, CancellationToken cancellationToken);
 
+    /// <summary>The colleague who agreed to teach a class gives it up.</summary>
+    Task<Result> GiveUpAsync(OwnClassRequest request, CancellationToken cancellationToken);
+
     /// <summary>Confirm that a scheduled class cannot take place, before its new date is known.</summary>
     Task<Result> PostponeAsync(PostponeOccurrenceRequest request, bool administration, CancellationToken cancellationToken);
 

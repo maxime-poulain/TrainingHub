@@ -215,7 +215,8 @@ public partial class TrainerReplacementChangeTests
         _clock.Setup(clock => clock.GetUtcNow()).Returns(Moments.Now);
         _user.SetupGet(user => user.TrainerId).Returns(initial.Id.Value);
         var ownerView = (await ReadAsync(verify, false)).Items.Single();
-        ownerView.Slots.Single(item => item.OccurrenceId == slot.Id.Value).CanPropose.Should().BeTrue();
+        ownerView.Slots.Single(item => item.OccurrenceId == slot.Id.Value).Should().BeEquivalentTo(
+            new { CanPropose = false, HeldByAColleague = true }, "the colleague keeps the class they agreed to teach (SES-38)");
     }
 
     /// <summary>A certain postponement affects one appointment without needing a candidate or another date.</summary>

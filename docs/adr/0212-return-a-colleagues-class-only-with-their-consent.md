@@ -1,6 +1,6 @@
 # 0212 — Return a colleague's class only with their consent
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0214](0214-keep-a-class-with-the-colleague-who-agreed-to-teach-it.md): the rule now covers a third colleague and an absence reported again, and the colleague can also give the class up unasked
 - **Amends:** [0183](0183-confirm-temporary-teaching-per-occurrence.md)
 - **Date:** 2026-12-23
 

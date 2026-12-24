@@ -168,6 +168,253 @@ public sealed class TrainerReplacementsTests : ComponentTest
         }
     }
 
+    /// <summary>
+    /// The colleague who can no longer teach a class says so after reading what follows, in their language and
+    /// without giving a reason. Backing out sends nothing.
+    /// </summary>
+    [Theory]
+    [InlineData("en", true, "I can no longer teach this class", "Give up this class?", "You do not need to give a reason.", "Its trainer will be told.")]
+    [InlineData("en", false, "I can no longer teach this class", "Give up this class?", "You do not need to give a reason.", null)]
+    [InlineData("fr", true, "Je ne peux plus assurer ce cours", "Renoncer à ce cours ?", "Vous n’avez pas à donner de raison.", "Son formateur sera prévenu.")]
+    [InlineData("ru", true, "Я больше не могу провести это занятие", "Отказаться от этого занятия?", "Причину указывать не нужно.", "Его преподаватель получит уведомление.")]
+    public async Task AColleague_GivesUpOneClass_OnceTheyConfirm(
+        string culture, bool confirm, string giveUp, string title, string noReason, string? told)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var duties = Held(colleague: true);
+            var session = duties.Items.Single();
+            var (kept, givenUp) = (session.Slots.First(), session.Slots.Last());
+            _trainer.SetupSequence(client => client.GetReplacementSessionsAsync(1, 10))
+                .ReturnsAsync(duties)
+                .ReturnsAsync(Only(kept));
+            var dialogs = Render<MudDialogProvider>();
+            var page = Render<TrainerReplacements>();
+            page.FindAll(".th-give-up").Select(button => button.TextContent.Trim()).Should().Equal(giveUp, giveUp);
+
+            await page.InvokeAsync(() => page.FindAll(".th-give-up")[1].Click());
+            dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain(title).And.Contain(noReason)
+                .And.Contain(SessionTimes.Day(givenUp.StartsAt)).And.Contain(SessionTimes.Time(givenUp.StartsAt)));
+            dialogs.FindAll("input, textarea").Should().BeEmpty("a reason could be medical");
+            await dialogs.InvokeAsync(() => dialogs.FindAll(".mud-dialog-actions button")
+                .Single(button => button.TextContent.Trim() == giveUp == confirm).Click());
+
+            page.WaitForAssertion(() => page.FindAll(".th-give-up").Should().HaveCount(confirm ? 1 : 2));
+            _trainer.Verify(client => client.GiveUpClassAsync(It.Is<OwnClassHttpRequest>(request => Names(request, givenUp))),
+                confirm ? Times.Once() : Times.Never());
+            _trainer.Verify(client => client.GiveUpClassAsync(It.IsAny<OwnClassHttpRequest>()), confirm ? Times.Once() : Times.Never());
+            Shown().Select(snack => snack.Message).Should().HaveCount(confirm ? 1 : 0)
+                .And.AllSatisfy(message => message.Should().EndWith(told));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>
+    /// A page read before the class began, moved or left the colleague says so and shows the class as it now is.
+    /// </summary>
+    [Theory]
+    [InlineData(400, "This class has begun. Its trainer can no longer change.")]
+    [InlineData(404, "Your calendar changed. Review the updated dates before trying again.")]
+    [InlineData(409, "Your calendar changed. Review the updated dates before trying again.")]
+    public async Task AClassGivenUpTooLate_IsReadAgainWithTheReason(int status, string message)
+    {
+        var after = Held(colleague: true);
+        foreach (var slot in after.Items.Single().Slots)
+        {
+            slot.CanGiveUp = false;
+        }
+
+        _trainer.SetupSequence(client => client.GetReplacementSessionsAsync(1, 10))
+            .ReturnsAsync(Held(colleague: true))
+            .ReturnsAsync(after);
+        _trainer.Setup(client => client.GiveUpClassAsync(It.IsAny<OwnClassHttpRequest>()))
+            .ThrowsAsync(status == 400 ? ApiExceptions.ClassHasBegun() : ApiExceptions.Refused(status, "Changed."));
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<TrainerReplacements>();
+
+        await GiveUpFirstClassAsync(page, dialogs);
+
+        page.WaitForAssertion(() => page.FindAll(".th-give-up").Should().BeEmpty());
+        Shown().Select(snack => snack.Message).Should().Equal(message);
+    }
+
+    /// <summary>
+    /// While the trainer asks for the class back, the colleague can still say they can no longer teach it. The two
+    /// actions stand apart, and no two buttons say the same.
+    /// </summary>
+    [Fact]
+    public async Task GivingUp_IsNotMistakenForGivingBack()
+    {
+        var duties = Held(colleague: true);
+        var slot = duties.Items.Single().Slots.First();
+        slot.AskedBack = true;
+        slot.InvitationId = _invitationId;
+        slot.ExpiresAt = slot.StartsAt;
+        _trainer.Setup(client => client.GetReplacementSessionsAsync(1, 10)).ReturnsAsync(Only(slot));
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<TrainerReplacements>();
+
+        page.Find($"#occurrence-{slot.OccurrenceId}").QuerySelectorAll(".th-give-up").Should().ContainSingle();
+        page.Find($"#occurrence-{slot.OccurrenceId}").QuerySelectorAll(".th-replacement-accept, .th-replacement-decline").Should().BeEmpty();
+        page.FindAll("button").Select(button => button.TextContent.Trim()).Should().Equal(
+            "I can no longer teach this class", "Give the class back", "Keep the class");
+
+        await page.InvokeAsync(() => page.Find(".th-give-up").Click());
+        dialogs.WaitForAssertion(() => dialogs.FindAll(".mud-dialog-actions button").Select(button => button.TextContent.Trim())
+            .Should().BeEquivalentTo("Cancel", "I can no longer teach this class"));
+        await dialogs.InvokeAsync(() => dialogs.FindAll(".mud-dialog-actions button")
+            .Single(button => button.TextContent.Trim() != "Cancel").Click());
+
+        _trainer.Verify(client => client.GiveUpClassAsync(It.Is<OwnClassHttpRequest>(request => Names(request, slot))), Times.Once());
+        _trainer.Verify(client => client.AnswerTrainerReplacementAsync(It.IsAny<ReplacementAnswerHttpRequest>()), Times.Never());
+    }
+
+    /// <summary>A suspended colleague reads the action and cannot use it.</summary>
+    [Fact]
+    public void ASuspendedColleague_CannotGiveAClassUp()
+    {
+        Standing.Setup(source => source.GetAsync()).ReturnsAsync(new TrainerStanding(true, "Reason"));
+        _trainer.Setup(client => client.GetReplacementSessionsAsync(1, 10)).ReturnsAsync(Held(colleague: true));
+
+        var page = Render<TrainerReplacements>();
+
+        page.FindAll(".th-give-up").Should().HaveCount(2).And.AllSatisfy(button => button.HasAttribute("disabled").Should().BeTrue());
+    }
+
+    /// <summary>
+    /// Giving up the only class of the last page shows the classes left on the page before it, instead of saying
+    /// that there are none.
+    /// </summary>
+    [Fact]
+    public async Task TheOnlyClassOfTheLastPage_LeavesThePageBeforeIt()
+    {
+        var first = Held(colleague: true);
+        first.TotalPages = 2;
+        var last = Held(colleague: true);
+        last.Page = last.TotalPages = 2;
+        _trainer.SetupSequence(client => client.GetReplacementSessionsAsync(1, 10)).ReturnsAsync(first).ReturnsAsync(Held(colleague: true));
+        _trainer.SetupSequence(client => client.GetReplacementSessionsAsync(2, 10)).ReturnsAsync(last)
+            .ReturnsAsync(new PagedHttpResponseOfReplacementSessionHttpResponse { Page = 2, TotalPages = 1, Items = [] });
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<TrainerReplacements>();
+        await page.InvokeAsync(() => page.FindComponent<MudPagination>().Instance.SelectedChanged.InvokeAsync(2));
+
+        await GiveUpFirstClassAsync(page, dialogs);
+
+        page.WaitForAssertion(() => page.FindAll(".th-give-up").Should().HaveCount(2));
+        page.Markup.Should().NotContain("No classes or invitations.");
+    }
+
+    /// <summary>
+    /// The trainer and the administration read that a colleague teaches a class, and can neither select it nor
+    /// take it along with the others.
+    /// </summary>
+    [Theory]
+    [InlineData(false, "en", "A colleague agreed to teach this class")]
+    [InlineData(true, "en", "A colleague agreed to teach this class")]
+    [InlineData(false, "fr", "Un collègue a accepté d’assurer ce cours")]
+    [InlineData(false, "ru", "Это занятие согласился провести коллега")]
+    public void AClassAColleagueTeaches_IsNotOfferedToAnother(bool administration, string culture, string held)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var duties = Held(colleague: false);
+            var free = duties.Items.Single().Slots.Last();
+            _trainer.Setup(client => client.GetReplacementSessionsAsync(1, 10)).ReturnsAsync(duties);
+            _admin.Setup(client => client.GetReplacementSessionsForAdministrationAsync(1, 10)).ReturnsAsync(duties);
+            IRenderedComponent<IComponent> page = administration ? Render<ReplacementAdministration>() : Render<TrainerReplacements>();
+
+            page.FindAll(".th-held-by-colleague").Should().ContainSingle().Which.TextContent.Trim().Should().Be(held);
+            page.FindAll(".th-give-up").Should().BeEmpty();
+            page.FindAll("input[type=checkbox]").Should().ContainSingle("the class the colleague teaches cannot be selected");
+            page.Find(".th-replacement-all").Click();
+            page.Find(".th-replacement-report").Click();
+
+            _trainer.Verify(client => client.ProposeTrainerReplacementAsync(It.Is<ReplacementProposalHttpRequest>(
+                proposal => proposal.OccurrenceIds.Single() == free.OccurrenceId)), administration ? Times.Never() : Times.Once());
+            _admin.Verify(client => client.ProposeTrainerReplacementForAdministrationAsync(It.Is<ReplacementProposalHttpRequest>(
+                proposal => proposal.OccurrenceIds.Single() == free.OccurrenceId)), administration ? Times.Once() : Times.Never());
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>
+    /// A colleague agreed after the page was read. The refusal stays beside the session once its classes are read
+    /// again, the class is no longer offered, and the next request clears the refusal.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, false)]
+    public void AClassAColleagueAgreedToMeanwhile_IsRefusedInPlace(bool administration, bool report, bool readAgain)
+    {
+        var after = Held(colleague: false);
+        var (trainerReads, adminReads) = (0, 0);
+        _trainer.Setup(client => client.GetReplacementSessionsAsync(1, 10)).ReturnsAsync(() => Read(ref trainerReads));
+        _admin.Setup(client => client.GetReplacementSessionsForAdministrationAsync(1, 10)).ReturnsAsync(() => Read(ref adminReads));
+        _trainer.SetupSequence(client => client.ProposeTrainerReplacementAsync(It.IsAny<ReplacementProposalHttpRequest>()))
+            .ThrowsAsync(ApiExceptions.HeldByAColleague()).Returns(Task.CompletedTask);
+        _admin.SetupSequence(client => client.ProposeTrainerReplacementForAdministrationAsync(It.IsAny<ReplacementProposalHttpRequest>()))
+            .ThrowsAsync(ApiExceptions.HeldByAColleague()).Returns(Task.CompletedTask);
+        IRenderedComponent<IComponent> page = administration ? Render<ReplacementAdministration>() : Render<TrainerReplacements>();
+        page.Find(".th-replacement-all").Click();
+        if (report)
+        {
+            page.Find(".th-replacement-report").Click();
+        }
+        else
+        {
+            page.Find("input[type=text]").Input(Guid.CreateVersion7().ToString());
+            page.Find(".th-qualification input").Change(true);
+            page.Find(".th-replacement-invite").Click();
+        }
+
+        page.WaitForAssertion(() => page.Find(".th-replacement-refusal").TextContent.Trim().Should().Be(ApiExceptions.ClassHeldByAColleague));
+        page.FindAll(".th-held-by-colleague").Should().HaveCount(readAgain ? 1 : 0);
+        Shown().Select(snack => snack.Message).Should().HaveCount(readAgain ? 0 : 1);
+        if (!readAgain)
+        {
+            return;
+        }
+
+        page.Find(".th-replacement-all").Click();
+        page.Find(".th-replacement-refusal").TextContent.Trim().Should().Be(ApiExceptions.ClassHeldByAColleague, "it says what to change");
+        page.Find(".th-replacement-report").Click();
+        page.WaitForAssertion(() => page.FindAll(".th-replacement-refusal").Should().BeEmpty());
+
+        PagedHttpResponseOfReplacementSessionHttpResponse Read(ref int reads) => ++reads == 1 ? Duties(true)
+            : readAgain ? after
+            : throw ApiExceptions.Unreachable();
+    }
+
+    /// <summary>Any other refused proposal keeps its general sentence: the detail could describe the colleague's calendar.</summary>
+    [Fact]
+    public void ARefusedProposal_TellsNothingOfTheColleaguesCalendar()
+    {
+        _trainer.Setup(client => client.GetReplacementSessionsAsync(1, 10)).ReturnsAsync(Duties(true));
+        _trainer.Setup(client => client.ProposeTrainerReplacementAsync(It.IsAny<ReplacementProposalHttpRequest>()))
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, "The trainer is unavailable at this time."));
+        var page = Render<TrainerReplacements>();
+
+        page.Find(".th-replacement-all").Click();
+        page.Find(".th-replacement-report").Click();
+
+        Shown().Select(snack => snack.Message).Should().Equal("Check the colleague, availability and times. Refresh if an invitation has expired.");
+        page.FindAll(".th-replacement-refusal").Should().BeEmpty();
+    }
+
     /// <summary>Canceling the confirmation leaves the appointment intact and makes no request.</summary>
     [Theory]
     [InlineData(true)]
@@ -452,6 +699,38 @@ public sealed class TrainerReplacementsTests : ComponentTest
         dialogs.WaitForAssertion(() => dialogs.FindAll(".th-venue-cancel").Should().BeEmpty());
         _trainer.Verify(client => client.ChangeOccurrenceVenueAsync(It.IsAny<ChangeOccurrenceVenueHttpRequest>()), Times.Never());
         _trainer.Verify(client => client.GetReplacementSessionsAsync(1, 10), Times.Once());
+    }
+
+    private static async Task GiveUpFirstClassAsync(IRenderedComponent<TrainerReplacements> page, IRenderedComponent<MudDialogProvider> dialogs)
+    {
+        await page.InvokeAsync(() => page.Find(".th-give-up").Click());
+        dialogs.WaitForAssertion(() => dialogs.FindAll(".mud-dialog-actions button").Should().HaveCount(2));
+        await dialogs.InvokeAsync(() => dialogs.FindAll(".mud-dialog-actions button")
+            .Single(button => button.TextContent.Trim() == "I can no longer teach this class").Click());
+    }
+
+    // The colleague reads the two classes they agreed to teach. Whoever organizes the session reads that the first is
+    // taught by a colleague, beside one that still awaits nobody.
+    private PagedHttpResponseOfReplacementSessionHttpResponse Held(bool colleague)
+    {
+        var duties = Duties(true);
+        foreach (var slot in duties.Items.Single().Slots)
+        {
+            slot.CanGiveUp = colleague;
+            slot.CanPropose = slot.CanPostpone = !colleague;
+        }
+
+        var held = duties.Items.Single().Slots.First();
+        held.HeldByAColleague = !colleague;
+        held.CanPropose = false;
+        return duties;
+    }
+
+    private PagedHttpResponseOfReplacementSessionHttpResponse Only(ReplacementSlotHttpResponse slot)
+    {
+        var duties = Duties(true);
+        duties.Items.Single().Slots = [slot];
+        return duties;
     }
 
     private bool Names(OwnClassHttpRequest request, ReplacementSlotHttpResponse slot) =>

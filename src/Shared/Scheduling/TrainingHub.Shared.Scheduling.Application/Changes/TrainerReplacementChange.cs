@@ -104,8 +104,14 @@ public sealed partial class TrainerReplacementChange(
             }, cancellationToken);
     }
 
-    // The organizer decides about the class they were shown. Its time is part of what they confirmed.
-    private async Task<Result> WithTheClassShownAsync(Guid sessionId, Guid occurrenceId, DateTimeOffset expectedStart, bool administration,
+    private Task<Result> WithTheClassShownAsync(Guid sessionId, Guid occurrenceId, DateTimeOffset expectedStart, bool administration,
+        Func<TrainingSession, TrainingOccurrence, Task<Result>> decide, CancellationToken cancellationToken)
+        => WithTheClassShownAsync(sessionId, occurrenceId, expectedStart,
+            (session, _) => administration || session.TrainerId.Value == caller.TrainerId, decide, cancellationToken);
+
+    // The caller decides about the class they were shown. Its time is part of what they confirmed.
+    private async Task<Result> WithTheClassShownAsync(Guid sessionId, Guid occurrenceId, DateTimeOffset expectedStart,
+        Func<TrainingSession, TrainingOccurrence, bool> mayDecide,
         Func<TrainingSession, TrainingOccurrence, Task<Result>> decide, CancellationToken cancellationToken)
     {
         if (sessionId == Guid.Empty || occurrenceId == Guid.Empty || expectedStart == default)
@@ -114,8 +120,7 @@ public sealed partial class TrainerReplacementChange(
         }
 
         var session = await sessions.GetPublishedAsync(TrainingSessionId.Create(sessionId), cancellationToken);
-        if (session is null || (!administration && session.TrainerId.Value != caller.TrainerId)
-            || session.Occurrences.SingleOrDefault(item => item.Id.Value == occurrenceId) is not { } slot)
+        if (session?.Occurrences.SingleOrDefault(item => item.Id.Value == occurrenceId) is not { } slot || !mayDecide(session, slot))
         {
             return Missing();
         }

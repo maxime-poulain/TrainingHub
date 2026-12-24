@@ -53,6 +53,10 @@ public sealed class TrainerReplacementApplicationService(
         => change.RequestReturnAsync(request, cancellationToken);
 
     /// <inheritdoc />
+    public Task<Result> GiveUpAsync(OwnClassRequest request, CancellationToken cancellationToken)
+        => change.GiveUpAsync(request, cancellationToken);
+
+    /// <inheritdoc />
     public Task<Result> PostponeAsync(PostponeOccurrenceRequest request, bool administration, CancellationToken cancellationToken)
         => change.PostponeAsync(request, administration, cancellationToken);
 
