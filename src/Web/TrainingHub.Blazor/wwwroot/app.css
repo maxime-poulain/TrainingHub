@@ -96,6 +96,75 @@
     font-size: 0.8rem;
 }
 
+/* Below a desktop the full bar is wider than the screen, so it tightens: the account shows its
+   initials alone, and its button keeps the name it gives a screen reader. A label keeps its own
+   width, where MudBlazor's fixed minimum let the row squeeze it until the words left the button. */
+@media (max-width: 959.98px) {
+    .th-appbar .mud-toolbar {
+        padding-inline: 8px;
+    }
+
+    .th-appbar .th-brand {
+        margin-left: 8px !important;
+        font-size: 1.2rem;
+    }
+
+    .th-appbar .mud-button {
+        min-width: auto;
+        min-height: 40px;
+        padding-inline: 8px;
+        font-size: 0.8rem;
+        letter-spacing: 0;
+    }
+
+    .th-appbar .th-bar-section {
+        margin-left: 8px !important;
+    }
+
+    .th-appbar .mud-icon-button {
+        padding: 8px;
+    }
+
+    .th-appbar .th-account-name {
+        display: none;
+    }
+
+    .th-appbar .th-avatar {
+        margin-right: 0 !important;
+    }
+}
+
+/* On a phone the sections take a second row under the brand and the menus. The bar sticks instead
+   of floating, so the page starts under it whatever its height, and the space the page kept for a
+   floating bar goes. */
+@media (max-width: 600px) {
+    .th-appbar.mud-appbar-fixed-top {
+        position: sticky;
+    }
+
+    .th-appbar .mud-toolbar {
+        flex-wrap: wrap;
+        height: auto;
+        padding-block: 4px;
+    }
+
+    .th-appbar .mud-toolbar::after {
+        content: "";
+        order: 1;
+        flex-basis: 100%;
+    }
+
+    .th-appbar .th-bar-section {
+        order: 2;
+        margin-left: 0 !important;
+        margin-right: 8px;
+    }
+
+    .th-appbar + .mud-main-content {
+        padding-top: 8px !important;
+    }
+}
+
 /* ---------------------------------------------------------------- the hero */
 
 /* The hero is the search field itself: the page's single job, composed in display type. */
