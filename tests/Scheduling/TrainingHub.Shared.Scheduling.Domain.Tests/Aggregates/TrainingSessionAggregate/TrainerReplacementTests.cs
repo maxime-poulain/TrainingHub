@@ -428,7 +428,8 @@ public sealed class TrainerReplacementTests
         var commitments = initial.Commitments.Count;
         session.ClearDomainEvents();
 
-        session.Unpublish(now).ShouldContainError(TrainingSessionErrorCodes.InvalidReplacement);
+        session.Unpublish(now).ShouldBeRefusedWith(TrainingSessionErrorCodes.InvalidReplacement,
+            "A colleague was asked to teach at least one occurrence, or it still needs a trainer. This change is not possible for now.");
         TrainingSessionPlanningDomainService.PlanOccurrence(session, initial, TrainingOccurrenceId.Generate(),
             Moments.ScheduleIn(32), now).ShouldContainError(TrainingSessionErrorCodes.InvalidReplacement);
         TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(session, initial, days[1].Id, Moments.ScheduleIn(36), now)

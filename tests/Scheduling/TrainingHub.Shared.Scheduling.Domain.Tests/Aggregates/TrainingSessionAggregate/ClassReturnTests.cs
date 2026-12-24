@@ -207,10 +207,35 @@ public sealed class ClassReturnTests
         TrainingSessionPlanningDomainService.TakeBackAbsence(session, trainer, other, Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.UnknownOccurrence);
         session.Unpublish(Moments.Now).ShouldBeSuccess();
-        TrainingSessionPlanningDomainService.TakeBackAbsence(session, trainer, day.Id, Moments.Now)
-            .ShouldContainError(TrainingSessionErrorCodes.InvalidReplacement);
-        TrainingSessionPlanningDomainService.RequestReturn(session, trainer, _requester, day.Id, Moments.Now)
-            .ShouldContainError(TrainingSessionErrorCodes.InvalidReplacement);
+        foreach (var result in new[]
+        {
+            TrainingSessionPlanningDomainService.TakeBackAbsence(session, trainer, day.Id, Moments.Now),
+            TrainingSessionPlanningDomainService.RequestReturn(session, trainer, _requester, day.Id, Moments.Now),
+            TrainingSessionPlanningDomainService.PostponeWithoutDate(session, trainer, day.Id, Moments.Now),
+            session.RequestReplacement([day.Id], Moments.Now)
+        })
+        {
+            result.ShouldBeRefusedWith(TrainingSessionErrorCodes.InvalidReplacement,
+                "This session is not published, so nobody can postpone its classes or change who teaches them.");
+        }
+    }
+
+    /// <summary>SES-35. An absence reported too late, about no class or twice says so, without asking for a colleague.</summary>
+    [Fact]
+    public void RequestReplacement_TooLateOrTwice_SaysWhy()
+    {
+        var (session, _) = Sessions.Published();
+        var day = session.Occurrences.Single();
+        const string selection = "Select at least one class of this session. None of them may have begun.";
+
+        session.RequestReplacement([], Moments.Now).ShouldBeRefusedWith(TrainingSessionErrorCodes.InvalidReplacement, selection);
+        session.RequestReplacement([day.Id], day.Schedule.StartsAt)
+            .ShouldBeRefusedWith(TrainingSessionErrorCodes.InvalidReplacement, selection);
+        day.NeedsReplacement.Should().BeFalse();
+
+        session.RequestReplacement([day.Id], Moments.Now).ShouldBeSuccess();
+        session.RequestReplacement([day.Id], Moments.Now).ShouldBeRefusedWith(
+            TrainingSessionErrorCodes.InvalidReplacement, "An absence is already reported for at least one of these classes.");
     }
 
     /// <summary>SES-37. The trainer cannot be their own replacement, which would take the class without its colleague's consent.</summary>

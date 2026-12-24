@@ -36,7 +36,8 @@ public sealed partial class TrainerReplacementChange
 
                 if (await FindTheTrainersAccountAsync(session, cancellationToken) is not { } account)
                 {
-                    return Invalid();
+                    return Result.Failure(TrainingSessionErrorCodes.InvalidReplacement,
+                        "The trainer of this session no longer has an active account, so they cannot teach this class.");
                 }
 
                 await using var commitmentLock = await sessions.LockCommitmentsAsync(account, cancellationToken);

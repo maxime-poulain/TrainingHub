@@ -131,7 +131,8 @@ public static class EnrollmentChange
             var offered = OfferedSessionProjections.ToOfferedDtoExpression(now).Compile()(trainingSession);
             if (!string.Equals(reviewedOffer, offered.OfferRevision, StringComparison.Ordinal))
             {
-                return Result<Enrollment>.Failure(EnrollmentErrorCodes.OfferChanged, "Review the current offer before transferring.");
+                return Result<Enrollment>.Failure(EnrollmentErrorCodes.OfferChanged,
+                    "The offer has changed. Review the current dates, delivery and price before transferring.");
             }
 
             transferFrom = (source, original);

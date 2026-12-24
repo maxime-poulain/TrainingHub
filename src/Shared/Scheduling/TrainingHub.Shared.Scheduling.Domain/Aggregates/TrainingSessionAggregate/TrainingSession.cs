@@ -658,7 +658,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <returns>Success, or the rule that refused it.</returns>
     public Result Unpublish(DateTimeOffset now)
         => EnsurePublished()
-            .Bind(() => !IsHeldByAReplacement(now) ? Result.Success() : InvalidReplacement())
+            .Bind(() => !IsHeldByAReplacement(now) ? Result.Success() : HeldByAReplacement())
             .Bind(EnsureItTakesNewParticipants)
             .Bind(EnsureNobodyIsEnrolled)
             .Bind(EnsureNoEnrollmentHistory)
@@ -725,7 +725,8 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
 
         if (occurrence.PostponedAt is null && (occurrence.NeedsReplacement || occurrence.ReplacementTrainerId is not null))
         {
-            return InvalidReplacement();
+            return Result.Failure(TrainingSessionErrorCodes.InvalidReplacement,
+                "An occurrence given to a colleague, or that still needs a trainer, cannot be rescheduled.");
         }
 
         var previousSchedule = occurrence.Schedule;
@@ -1363,7 +1364,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     {
         if (IsHeldByAReplacement(now))
         {
-            return InvalidReplacement();
+            return HeldByAReplacement();
         }
 
         if (IsFinal)

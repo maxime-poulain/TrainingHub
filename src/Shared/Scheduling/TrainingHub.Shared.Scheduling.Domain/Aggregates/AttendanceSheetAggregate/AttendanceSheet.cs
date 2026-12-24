@@ -482,7 +482,8 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
 
         if (entry is null || !OccurrenceEvaluation.Accepts(entry.Mark, Outcome))
         {
-            return Result.Failure(AttendanceSheetErrorCodes.AttendanceRequired, "Record attendance before grading.");
+            return Result.Failure(AttendanceSheetErrorCodes.AttendanceRequired,
+                "Mark the participant present or late before evaluating them.");
         }
 
         var previous = _evaluations.FindLast(item => item.EnrollmentId == evaluation.EnrollmentId);

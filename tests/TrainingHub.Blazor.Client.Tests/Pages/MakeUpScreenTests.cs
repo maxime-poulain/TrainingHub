@@ -386,7 +386,7 @@ public sealed class MakeUpScreenTests : ComponentTest
     /// connection leaves nothing to confirm there: the enrollment is read again behind the dialog.
     /// </summary>
     [Theory]
-    [InlineData(400, "Every seat in the room is taken.", false)]
+    [InlineData(400, "Every seat in the room is taken for that occurrence.", false)]
     [InlineData(409, "This request changed or was already answered. Review it again.", true)]
     [InlineData(409, "The time to confirm this class has passed. The trainer can propose it again.", true)]
     [InlineData(0, "Your confirmation may not have reached us.", true)]

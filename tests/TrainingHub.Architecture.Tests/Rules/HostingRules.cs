@@ -467,7 +467,9 @@ public sealed class HostingRules
             }
         }
 
-        return new Regex(pattern.Append('$').ToString(), RegexOptions.None, TimeSpan.FromSeconds(1));
+        // The time of this engine is linear in the path, so it needs no limit. A limit is measured on the
+        // clock, and a busy machine once reached it on a path of a few words.
+        return new Regex(pattern.Append('$').ToString(), RegexOptions.NonBacktracking);
     }
 
     /// <summary>

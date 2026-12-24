@@ -1,7 +1,11 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Api.Tests.Http;
 using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using Xunit;
 
@@ -13,15 +17,12 @@ namespace TrainingHub.Shared.Scheduling.Api.Tests.Http;
 public sealed class SchedulingRefusalsTests
 {
     /// <summary>
-    /// A second invitation, a reconfirmation that lost a race and a declined class each have a code of
-    /// their own, so each is translated without rewriting the sentences other refusals share.
+    /// A reconfirmation that lost a race and a declined class each have a code of their own, so each is
+    /// translated without rewriting the sentences other refusals share.
     /// </summary>
     public static TheoryData<ErrorCode, string, string> RefusalsWithTheirOwnCode { get; } =
         new()
         {
-            { TrainingSessionErrorCodes.AlreadyInvited, "en", "This member already holds an invitation." },
-            { TrainingSessionErrorCodes.AlreadyInvited, "fr", "Ce membre a déjà reçu une invitation." },
-            { TrainingSessionErrorCodes.AlreadyInvited, "ru", "Этот участник уже получил приглашение." },
             { EnrollmentErrorCodes.ReconfirmationOutdated, "en", "The schedule or enrollment changed. Review your enrollment." },
             { EnrollmentErrorCodes.ReconfirmationOutdated, "fr", "L’horaire ou l’inscription a changé. Consultez votre inscription." },
             { EnrollmentErrorCodes.ReconfirmationOutdated, "ru", "Расписание или запись изменились. Проверьте свою запись." },
@@ -46,6 +47,46 @@ public sealed class SchedulingRefusalsTests
     [MemberData(nameof(RefusalsWithTheirOwnCode))]
     public void ARefusalWithItsOwnCode_IsReadInEachLanguage(ErrorCode code, string language, string sentence)
         => LocalizedProblem.For(language, new Error(code, "As authored.")).Detail.Should().Be(sentence);
+
+    /// <summary>
+    /// A code with several sentences, says which one was raised.
+    /// </summary>
+    /// <remarks>The domain refuses here, so the sentence it really writes is the one that is translated.</remarks>
+    [Theory]
+    [InlineData("en", "Choose a class that has a date.")]
+    [InlineData("fr", "Choisissez une séance qui a une date.")]
+    [InlineData("ru", "Выберите занятие, у которого есть дата.")]
+    public void ACodeWithSeveralSentences_SaysWhichOneWasRaised(string language, string sentence)
+    {
+        var error = RefusalOf(HostClass.Create(TrainingSessionId.Generate(), TrainingOccurrenceId.Generate(), default));
+
+        var problem = LocalizedProblem.For(language, error);
+
+        problem.Detail.Should().Be(sentence);
+        problem.DomainErrors().Single().ErrorCode.Should().Be(MakeUpErrorCodes.InvalidHost.Value);
+    }
+
+    /// <summary>
+    /// A mark no trainer takes, is named in the refusal, in each language.
+    /// </summary>
+    [Theory]
+    [InlineData("en")]
+    [InlineData("fr")]
+    [InlineData("ru")]
+    public void AMarkNoTrainerTakes_IsNamedInTheRefusal(string language)
+        => LocalizedProblem.For(language, RefusalOf(AttendanceMark.Take("Asleep"))).Detail.Should().Contain("Asleep");
+
+    /// <summary>
+    /// An observation that is too long, is refused with the limit, in each language.
+    /// </summary>
+    [Theory]
+    [InlineData("en")]
+    [InlineData("fr")]
+    [InlineData("ru")]
+    public void AnObservationThatIsTooLong_IsRefusedWithTheLimit(string language)
+        => LocalizedProblem.For(language, RefusalOf(AttendanceObservation.Create(
+                new string('a', AttendanceObservation.MaximumLength + 1), DateTimeOffset.UnixEpoch)))
+            .Detail.Should().Contain($"{AttendanceObservation.MaximumLength}");
 
     /// <summary>
     /// A commitment conflict, keeps the interval of the private refusal in each language.
@@ -80,4 +121,7 @@ public sealed class SchedulingRefusalsTests
                 $"{time:HH\\:mm} does not exist in Brussels on {day:yyyy-MM-dd}: the clocks move forward that night."))
             .Detail.Should().Be(sentence);
     }
+
+    private static Error RefusalOf<T>(Result<T> result) =>
+        result.Match(_ => throw new InvalidOperationException("The domain accepted the value."), errors => errors[0]);
 }

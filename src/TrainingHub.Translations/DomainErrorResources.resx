@@ -21,46 +21,82 @@
   <data name="AttendanceSheet.NotOver" xml:space="preserve">
     <value>This occurrence has not ended: its sheet cannot be closed before.</value>
   </data>
-  <data name="AttendanceSheet.NotInterrupted" xml:space="preserve">
+  <data name="AttendanceSheet.NotInterrupted.TaughtMinutes" xml:space="preserve">
+    <value>Only an interrupted sitting needs teaching minutes.</value>
+  </data>
+  <data name="AttendanceSheet.NotInterrupted.Cancellation" xml:space="preserve">
     <value>This occurrence was not interrupted by a cancellation.</value>
   </data>
-  <data name="AttendanceSheet.NotStarted" xml:space="preserve">
+  <data name="AttendanceSheet.NotStarted.Sheet" xml:space="preserve">
     <value>This occurrence has not started: its sheet is not opened and no mark is taken before.</value>
+  </data>
+  <data name="AttendanceSheet.NotStarted.Correction" xml:space="preserve">
+    <value>This occurrence has not started.</value>
   </data>
   <data name="AttendanceSheet.NotYetPresumable" xml:space="preserve">
     <value>An occurrence nobody attested is presumed given seven days after it ends.</value>
   </data>
-  <data name="AttendanceSheet.InvalidOutcome" xml:space="preserve">
-    <value>These details do not form a valid outcome for an occurrence.</value>
+  <data name="AttendanceSheet.InvalidOutcome.NotCorrectable" xml:space="preserve">
+    <value>Only a presumption or declared teaching minutes can be corrected.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidOutcome.Parts" xml:space="preserve">
+    <value>These values do not form a valid occurrence outcome.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidOutcome.TeachingRecords" xml:space="preserve">
+    <value>The teaching records do not match this occurrence outcome.</value>
   </data>
   <data name="AttendanceSheet.RecordingClosed" xml:space="preserve">
     <value>Attendance recording is closed for this occurrence.</value>
   </data>
-  <data name="AttendanceSheet.InvalidCorrection" xml:space="preserve">
-    <value>The correction must replace a recorded mark with a different mark.</value>
+  <data name="AttendanceSheet.InvalidCorrection.SameMinutes" xml:space="preserve">
+    <value>A correction must change the teaching minutes.</value>
   </data>
-  <data name="AttendanceSheet.InvalidCorrectionReason" xml:space="preserve">
-    <value>Enter a reason of 1 to 500 characters.</value>
+  <data name="AttendanceSheet.InvalidCorrection.SameMark" xml:space="preserve">
+    <value>A correction must replace a recorded mark with a different recorded mark.</value>
   </data>
-  <data name="AttendanceSheet.MarkLocked" xml:space="preserve">
+  <data name="AttendanceSheet.InvalidCorrection.Reason" xml:space="preserve">
+    <value>An administrative correction carries a reason, and only an administrative one does.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidCorrection.History" xml:space="preserve">
+    <value>The correction history does not match the recorded mark.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidCorrectionReason.Missing" xml:space="preserve">
+    <value>Enter a correction reason.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidCorrectionReason.Length" xml:space="preserve">
+    <value>Enter a reason of 1 to {0} characters.</value>
+  </data>
+  <data name="AttendanceSheet.MarkLocked.Mark" xml:space="preserve">
     <value>Only an administrator can change this mark.</value>
   </data>
+  <data name="AttendanceSheet.MarkLocked.Times" xml:space="preserve">
+    <value>Only an administrator can revise this entry.</value>
+  </data>
   <data name="AttendanceSheet.InvalidObservation" xml:space="preserve">
-    <value>Enter an observation of 1 to 500 characters.</value>
+    <value>Enter an observation of 1 to {0} characters.</value>
   </data>
   <data name="AttendanceSheet.MarkRequired" xml:space="preserve">
     <value>Record attendance before adding an observation.</value>
   </data>
   <data name="AttendanceSheet.UnknownCause" xml:space="preserve">
-    <value>Choose TrainerUnavailable, VenueUnavailable or Other for an occurrence that did not take place.</value>
+    <value>'{0}' is not a cause for an occurrence not given: TrainerUnavailable, VenueUnavailable or Other.</value>
   </data>
-  <data name="AttendanceSheet.UnknownMark" xml:space="preserve">
-    <value>This is not a mark a trainer takes: Present, Late or Absent.</value>
+  <data name="AttendanceSheet.UnknownMark.Name" xml:space="preserve">
+    <value>'{0}' is not a mark a trainer takes: Present, Late or Absent.</value>
   </data>
-  <data name="AttendanceSheet.UnknownOccurrence" xml:space="preserve">
+  <data name="AttendanceSheet.UnknownMark.NotRecorded" xml:space="preserve">
+    <value>Choose Present, Late or Absent.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownOccurrence.OtherSheet" xml:space="preserve">
+    <value>This sheet belongs to another occurrence.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownOccurrence.NotInSession" xml:space="preserve">
     <value>This session has no such occurrence.</value>
   </data>
-  <data name="AttendanceSheet.UnknownParticipant" xml:space="preserve">
+  <data name="AttendanceSheet.UnknownParticipant.NoCorrectedEnrollment" xml:space="preserve">
+    <value>This participant has no corrected enrollment in the session.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownParticipant.NoSeat" xml:space="preserve">
     <value>This enrollment held no seat for that occurrence.</value>
   </data>
   <data name="Enrollment.AlreadyEnrolled" xml:space="preserve">
@@ -84,13 +120,19 @@
   <data name="MakeUp.AlreadyMadeUp" xml:space="preserve">
     <value>You already attended a make-up for this class.</value>
   </data>
-  <data name="MakeUp.InvalidHost" xml:space="preserve">
+  <data name="MakeUp.InvalidHost.NoDate" xml:space="preserve">
+    <value>Choose a class that has a date.</value>
+  </data>
+  <data name="MakeUp.InvalidHost.OtherSession" xml:space="preserve">
     <value>Choose a class of the same training, in a session the participant is not enrolled in.</value>
   </data>
   <data name="MakeUp.PlaceAlreadyHeld" xml:space="preserve">
     <value>The participant already has a make-up place in this class. Choose another one.</value>
   </data>
-  <data name="MakeUp.Changed" xml:space="preserve">
+  <data name="MakeUp.Changed.Date" xml:space="preserve">
+    <value>The date of this class changed since you read it. Review it before confirming.</value>
+  </data>
+  <data name="MakeUp.Changed.Request" xml:space="preserve">
     <value>This request changed or was already answered. Review it again.</value>
   </data>
   <data name="MakeUp.ProposalExpired" xml:space="preserve">
@@ -105,17 +147,32 @@
   <data name="Enrollment.BreakAlreadyOpen" xml:space="preserve">
     <value>You already have a break. Retract the request or return before asking for another.</value>
   </data>
-  <data name="Enrollment.BreakChanged" xml:space="preserve">
-    <value>The break or its classes changed. Review the latest dates and try again.</value>
+  <data name="Enrollment.InvalidBreak.FirstClass" xml:space="preserve">
+    <value>A break cannot cover your first class. Withdraw from the session or choose another one.</value>
   </data>
-  <data name="Enrollment.InvalidBreak" xml:space="preserve">
-    <value>Choose consecutive classes after your first one, and the class you will come back for.</value>
+  <data name="Enrollment.InvalidBreak.Consecutive" xml:space="preserve">
+    <value>Choose every class between the first one you miss and the class you come back for.</value>
+  </data>
+  <data name="Enrollment.InvalidBreak.AnswerBeforeRequest" xml:space="preserve">
+    <value>A break is answered after it is requested.</value>
+  </data>
+  <data name="Enrollment.InvalidBreak.Return" xml:space="preserve">
+    <value>Choose the classes to miss and the later class you will come back for.</value>
+  </data>
+  <data name="Enrollment.InvalidBreak.End" xml:space="preserve">
+    <value>This break cannot have ended that way.</value>
+  </data>
+  <data name="Enrollment.InvalidBreak.StartShown" xml:space="preserve">
+    <value>Give the start you were shown for each class.</value>
   </data>
   <data name="Enrollment.OnBreak" xml:space="preserve">
     <value>You are on break for this class. Return before changing your seat.</value>
   </data>
-  <data name="Enrollment.InvalidAbsence" xml:space="preserve">
+  <data name="Enrollment.InvalidAbsence.NotReviewable" xml:space="preserve">
     <value>The absence report or its review cannot be changed.</value>
+  </data>
+  <data name="Enrollment.InvalidAbsence.Review" xml:space="preserve">
+    <value>This absence review is not valid.</value>
   </data>
   <data name="Enrollment.NotActive" xml:space="preserve">
     <value>This enrollment no longer holds a seat.</value>
@@ -171,8 +228,11 @@
   <data name="TrainerCalendar.Unavailable" xml:space="preserve">
     <value>The trainer is unavailable during this occurrence.</value>
   </data>
-  <data name="TrainerCalendar.InvalidUnavailability" xml:space="preserve">
-    <value>Unavailability must end after it starts and in the future.</value>
+  <data name="TrainerCalendar.InvalidUnavailability.Past" xml:space="preserve">
+    <value>Unavailability must end in the future.</value>
+  </data>
+  <data name="TrainerCalendar.InvalidUnavailability.Order" xml:space="preserve">
+    <value>Unavailability must end after it starts.</value>
   </data>
   <data name="TrainingSession.InvalidRoomCode" xml:space="preserve">
     <value>Use 1 to 40 letters (A–Z), digits or hyphens for the room code.</value>
@@ -216,14 +276,20 @@
   <data name="Training.WithholdingReasonEmpty" xml:space="preserve">
     <value>Withholding a training must say why.</value>
   </data>
-  <data name="TrainingSession.AlreadyOver" xml:space="preserve">
+  <data name="TrainingSession.AlreadyOver.Ended" xml:space="preserve">
+    <value>The session has already ended.</value>
+  </data>
+  <data name="TrainingSession.AlreadyOver.Occurrences" xml:space="preserve">
     <value>Every occurrence of this session is over: it can no longer be canceled or taken back to a draft.</value>
   </data>
   <data name="TrainingSession.AlreadyStarted" xml:space="preserve">
     <value>A session that has begun cannot return to draft.</value>
   </data>
-  <data name="TrainingSession.Canceled" xml:space="preserve">
+  <data name="TrainingSession.Canceled.Session" xml:space="preserve">
     <value>This session is canceled and no longer changes.</value>
+  </data>
+  <data name="TrainingSession.Canceled.Sheet" xml:space="preserve">
+    <value>A trainer cannot open a new attendance sheet after the session was canceled.</value>
   </data>
   <data name="TrainingSession.CapacityBelowOccupancy" xml:space="preserve">
     <value>The room's capacity cannot fall below the seats already taken or held in it.</value>
@@ -291,11 +357,20 @@
   <data name="TrainingSession.OccurrenceAlreadyOver" xml:space="preserve">
     <value>An occurrence that is over can no longer be rescheduled.</value>
   </data>
-  <data name="TrainingSession.OccurrenceEndsBeforeItStarts" xml:space="preserve">
+  <data name="TrainingSession.OccurrenceEndsBeforeItStarts.Order" xml:space="preserve">
     <value>An occurrence ends after it starts.</value>
   </data>
-  <data name="TrainingSession.OccurrenceStarted" xml:space="preserve">
-    <value>This occurrence has started. You can no longer change your seat.</value>
+  <data name="TrainingSession.OccurrenceEndsBeforeItStarts.LastDay" xml:space="preserve">
+    <value>The next midnight is outside the calendar.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceStarted.Break" xml:space="preserve">
+    <value>A class of this break has started. Choose later classes.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceStarted.Seat" xml:space="preserve">
+    <value>The seat can no longer change because this occurrence has begun.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceStarted.Guest" xml:space="preserve">
+    <value>This occurrence has started.</value>
   </data>
   <data name="TrainingSession.OccurrencesOverlap" xml:space="preserve">
     <value>Two occurrences of the same session cannot overlap.</value>
@@ -321,8 +396,20 @@
   <data name="TrainingSession.SeatNotOffered" xml:space="preserve">
     <value>This session offers no seat of that kind.</value>
   </data>
-  <data name="TrainingSession.SeatsExhausted" xml:space="preserve">
-    <value>Every seat in the room is taken.</value>
+  <data name="TrainingSession.SeatsExhausted.Reserved" xml:space="preserve">
+    <value>Accept the reserved seat instead.</value>
+  </data>
+  <data name="TrainingSession.SeatsExhausted.Priority" xml:space="preserve">
+    <value>There is no seat left to offer before enrollment opens.</value>
+  </data>
+  <data name="TrainingSession.SeatsExhausted.Room" xml:space="preserve">
+    <value>The room is full for at least one occurrence.</value>
+  </data>
+  <data name="TrainingSession.SeatsExhausted.Occurrence" xml:space="preserve">
+    <value>Every seat in the room is taken for that occurrence.</value>
+  </data>
+  <data name="TrainingSession.SeatsExhausted.NoneLeft" xml:space="preserve">
+    <value>There is no seat left.</value>
   </data>
   <data name="TrainingSession.TrainingNotOnOffer" xml:space="preserve">
     <value>The training this session delivers is not on offer, so the session cannot be published.</value>
@@ -345,14 +432,29 @@
   <data name="AttendanceSheet.EvaluationClosed" xml:space="preserve">
     <value>The evaluation window is closed for this occurrence.</value>
   </data>
-  <data name="AttendanceSheet.AttendanceRequired" xml:space="preserve">
-    <value>Mark the participant present or late before recording attendance times or an evaluation.</value>
+  <data name="AttendanceSheet.AttendanceRequired.Evaluation" xml:space="preserve">
+    <value>Mark the participant present or late before evaluating them.</value>
   </data>
-  <data name="Enrollment.InvalidMotive" xml:space="preserve">
-    <value>Choose a listed reason for the decision.</value>
+  <data name="AttendanceSheet.AttendanceRequired.Times" xml:space="preserve">
+    <value>Record a present or late mark before recording times.</value>
   </data>
-  <data name="Enrollment.InvalidExplanation" xml:space="preserve">
-    <value>Check the justification for this decision.</value>
+  <data name="Enrollment.InvalidMotive.Refusal" xml:space="preserve">
+    <value>Choose a conduct motive for the refusal.</value>
+  </data>
+  <data name="Enrollment.InvalidMotive.Exclusion" xml:space="preserve">
+    <value>Choose a recognized reason for exclusion.</value>
+  </data>
+  <data name="Enrollment.InvalidExplanation.Conduct" xml:space="preserve">
+    <value>Only Other takes an explanation. It requires between 1 and {0} characters.</value>
+  </data>
+  <data name="Enrollment.InvalidExplanation.Correction" xml:space="preserve">
+    <value>A correction follows its reprimand and records its author, its instant and its reason.</value>
+  </data>
+  <data name="Enrollment.InvalidExplanation.Justification" xml:space="preserve">
+    <value>A reprimand, its correction and a reinstatement each require a written justification.</value>
+  </data>
+  <data name="Enrollment.InvalidExplanation.Exclusion" xml:space="preserve">
+    <value>An exclusion requires a written justification.</value>
   </data>
   <data name="Enrollment.RefusedByTheTrainer" xml:space="preserve">
     <value>The trainer refused your enrollment in this session.</value>
@@ -363,7 +465,10 @@
   <data name="TrainingSession.OccurrenceDayUnavailable" xml:space="preserve">
     <value>An occurrence cannot start on a Sunday or a Belgian public holiday.</value>
   </data>
-  <data name="TrainingSession.InvalidRepetition" xml:space="preserve">
+  <data name="TrainingSession.InvalidRepetition.Count" xml:space="preserve">
+    <value>Choose between 1 and 1,000 occurrences.</value>
+  </data>
+  <data name="TrainingSession.InvalidRepetition.Selection" xml:space="preserve">
     <value>Choose consecutive or weekly dates, a count from 1 to 1,000 and a start date that allows the full selection.</value>
   </data>
   <data name="TrainingSession.RoomAvailable" xml:space="preserve">
@@ -387,14 +492,23 @@
   <data name="Enrollment.NotAuthorized" xml:space="preserve">
     <value>You cannot make this decision for this enrollment.</value>
   </data>
-  <data name="Enrollment.NotExcluded" xml:space="preserve">
-    <value>The participant is no longer excluded.</value>
+  <data name="Enrollment.NotExcluded.Handover" xml:space="preserve">
+    <value>An exclusion must precede its handover.</value>
+  </data>
+  <data name="Enrollment.NotExcluded.Reinstatement" xml:space="preserve">
+    <value>Only an excluded enrollment can be reinstated.</value>
+  </data>
+  <data name="Enrollment.NotExcluded.CorrectionTime" xml:space="preserve">
+    <value>The enrollment was not excluded at the time of this correction.</value>
   </data>
   <data name="Enrollment.InvalidReprimand" xml:space="preserve">
     <value>Choose a reprimand that has not already been corrected.</value>
   </data>
-  <data name="Enrollment.InvalidDocument" xml:space="preserve">
-    <value>Record the handover first, followed by any refusal and then the signature.</value>
+  <data name="Enrollment.InvalidDocument.Order" xml:space="preserve">
+    <value>The meeting, refusal and signature must be recorded in order.</value>
+  </data>
+  <data name="Enrollment.InvalidDocument.Step" xml:space="preserve">
+    <value>Record InPerson, Video, Refused, Handwritten or Electronic.</value>
   </data>
   <data name="AttendanceSheet.InvalidTaughtMinutes" xml:space="preserve">
     <value>Teaching minutes cannot be negative.</value>
@@ -405,14 +519,61 @@
   <data name="AttendanceSheet.TeachingRecordChanged" xml:space="preserve">
     <value>The teaching duration has changed. Check it before trying again.</value>
   </data>
-  <data name="TrainingSession.InvalidReplacement" xml:space="preserve"><value>Select an eligible colleague and future occurrences. Only one occurrence can change date at a time.</value></data>
+  <data name="TrainingSession.InvalidReplacement.Selection" xml:space="preserve">
+    <value>Select another eligible colleague and future occurrences. Only one occurrence can change date at a time.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Held" xml:space="preserve">
+    <value>A colleague was asked to teach at least one occurrence, or it still needs a trainer. This change is not possible for now.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Reschedule" xml:space="preserve">
+    <value>An occurrence given to a colleague, or that still needs a trainer, cannot be rescheduled.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Unpublished" xml:space="preserve">
+    <value>This session is not published, so nobody can postpone its classes or change who teaches them.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Begun" xml:space="preserve">
+    <value>This class has begun. It can no longer be postponed.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.SomebodyElse" xml:space="preserve">
+    <value>This class is taught by somebody else.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Absence" xml:space="preserve">
+    <value>Select at least one class of this session. None of them may have begun.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.AlreadyReported" xml:space="preserve">
+    <value>An absence is already reported for at least one of these classes.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.NoAccount" xml:space="preserve">
+    <value>The trainer of this session no longer has an active account, so they cannot teach this class.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Calendar" xml:space="preserve">
+    <value>This calendar did not hold the postponed class.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Colleague" xml:space="preserve">
+    <value>The colleague cannot take this assignment.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Trainer" xml:space="preserve">
+    <value>The trainer cannot teach this class.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.StillScheduled" xml:space="preserve">
+    <value>The session is still scheduled.</value>
+  </data>
+  <data name="TrainingSession.InvalidReplacement.Undecided" xml:space="preserve">
+    <value>This occurrence awaits a trainer or a new date.</value>
+  </data>
   <data name="TrainingSession.TrainerSettled" xml:space="preserve"><value>This class has begun. Its trainer can no longer change.</value></data>
   <data name="TrainingSession.HeldByAColleague" xml:space="preserve"><value>A colleague already agreed to teach at least one of the selected classes. Remove that class from your selection. You can ask someone else if that colleague says they can no longer teach it.</value></data>
-  <data name="Enrollment.InvalidTransfer" xml:space="preserve">
+  <data name="Enrollment.InvalidTransfer.OtherSession" xml:space="preserve">
     <value>Choose another session of the same training at the agreed price before either session begins.</value>
   </data>
-  <data name="Enrollment.OfferChanged" xml:space="preserve">
-    <value>The offer has changed. Review the current dates, delivery and price before confirming.</value>
+  <data name="Enrollment.InvalidTransfer.Source" xml:space="preserve">
+    <value>Choose the enrollment to replace.</value>
+  </data>
+  <data name="Enrollment.OfferChanged.Transfer" xml:space="preserve">
+    <value>The offer has changed. Review the current dates, delivery and price before transferring.</value>
+  </data>
+  <data name="Enrollment.OfferChanged.Invitation" xml:space="preserve">
+    <value>The invitation has changed. Review the current dates, delivery and price before accepting.</value>
   </data>
   <data name="Enrollment.PrerequisitesNotConfirmed" xml:space="preserve">
     <value>Read the prerequisites of the training and confirm them before taking a seat.</value>
@@ -429,7 +590,10 @@
   <data name="TrainingSession.WaitingPriority" xml:space="preserve">
     <value>Invite the next member on the waiting list first.</value>
   </data>
-  <data name="TrainingSession.AlreadyInvited" xml:space="preserve">
+  <data name="TrainingSession.AlreadyInvited.Waiting" xml:space="preserve">
+    <value>This member already waits for this session.</value>
+  </data>
+  <data name="TrainingSession.AlreadyInvited.Invitation" xml:space="preserve">
     <value>This member already holds an invitation.</value>
   </data>
   <data name="TrainingSession.NobodyWaiting" xml:space="preserve">
@@ -438,10 +602,24 @@
   <data name="AttendanceSheet.ReviewClosed" xml:space="preserve">
     <value>The attendance review window is closed.</value>
   </data>
-  <data name="AttendanceSheet.InvalidReview" xml:space="preserve">
+  <data name="AttendanceSheet.InvalidReview.Revision" xml:space="preserve">
+    <value>Check the mark revision.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidReview.Details" xml:space="preserve">
     <value>Request a different attendance mark and check the review details.</value>
   </data>
-  <data name="AttendanceSheet.InvalidAttendanceTime" xml:space="preserve"><value>Check that visits and breaks are in order, within the class and in whole minutes. Enter only times already observed.</value></data>
+  <data name="AttendanceSheet.InvalidAttendanceTime.ScheduleChanged" xml:space="preserve">
+    <value>Review the current occurrence times.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidAttendanceTime.Order" xml:space="preserve">
+    <value>Enter observed times in whole minutes, within the occurrence and in order, without overlaps or incomplete breaks.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidAttendanceTime.Interval" xml:space="preserve">
+    <value>Enter a start or end in whole minutes. The end must follow the start.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidAttendanceTime.TrainerFirst" xml:space="preserve">
+    <value>The trainer must record an arrival or departure first.</value>
+  </data>
   <data name="Enrollment.UnknownAccommodationNeed" xml:space="preserve">
     <value>Choose your needs from the list offered.</value>
   </data>

@@ -640,7 +640,8 @@ public sealed partial class MakeUpTests
         TrainingSessionPlanningDomainService.ProposeReplacement(host.Session, TrainerCalendar.OpenFor(TrainerId.Generate()),
             UserId.Generate(), [other], _asked).ShouldBeSuccess();
 
-        Moved(other, 14).ShouldContainError(TrainingSessionErrorCodes.InvalidReplacement);
+        Moved(other, 14).ShouldBeRefusedWith(TrainingSessionErrorCodes.InvalidReplacement,
+            "An occurrence given to a colleague, or that still needs a trainer, cannot be rescheduled.");
         Moved(Day(host).Id, 7).ShouldBeSuccess();
 
         host.Session.HasEverHadAnEnrollment.Should().BeFalse();

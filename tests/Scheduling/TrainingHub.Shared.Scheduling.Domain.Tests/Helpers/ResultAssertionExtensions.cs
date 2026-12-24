@@ -47,6 +47,13 @@ public static class ResultAssertionExtensions
     }
 
     /// <summary>
+    /// Should be refused with one error, whose sentence is the one a person reads.
+    /// </summary>
+    public static void ShouldBeRefusedWith(this Result result, ErrorCode code, string sentence)
+        => result.ShouldBeFailure().Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new { ErrorCode = code, ErrorMessage = sentence });
+
+    /// <summary>
     /// Should be success.
     /// </summary>
     public static T ShouldBeSuccess<T>(this Result<T> result)

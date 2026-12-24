@@ -235,7 +235,8 @@ public sealed partial class TrainerReplacementChange(
         }
     }
 
-    private static Result Invalid() => Result.Failure(TrainingSessionErrorCodes.InvalidReplacement, "Select an eligible colleague and occurrences.");
+    private static Result Invalid() => Result.Failure(TrainingSessionErrorCodes.InvalidReplacement,
+        "Select another eligible colleague and future occurrences. Only one occurrence can change date at a time.");
     private static Result Missing() => Result.Failure(ErrorCodes.NotFound, "Assignment not found.");
     private static Result Changed() => Result.Failure(ErrorCodes.ConcurrencyConflict, "The invitation or availability changed.");
 }
