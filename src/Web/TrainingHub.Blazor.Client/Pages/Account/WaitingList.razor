@@ -248,7 +248,8 @@
     // Neither can be undone, so the member reads what they lose before the request is sent.
     private async Task LeaveAsync(WaitingEntryHttpResponse entry)
     {
-        var confirmed = await DialogService.ShowMessageBoxAsync(
+        var confirmed = await ConfirmationDialogs.AskAsync(
+            DialogService,
             LeaveLabel(entry),
             entry switch
             {
@@ -258,8 +259,7 @@
                 _ => L["DeclineOfferExplanation"].Value
             },
             yesText: LeaveLabel(entry),
-            cancelText: Common["Cancel"],
-            options: new DialogOptions { CloseOnEscapeKey = true });
+            cancelText: Common["Cancel"]);
 
         if (confirmed != true)
         {

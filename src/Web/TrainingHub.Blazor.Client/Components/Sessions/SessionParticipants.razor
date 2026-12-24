@@ -290,7 +290,8 @@
     {
         var name = NameOf(participant);
         return DecideAsync(
-            async () => await DialogService.ShowMessageBoxAsync(
+            async () => await ConfirmationDialogs.AskAsync(
+                DialogService,
                 L[approved ? "ApproveBreakFor" : "RefuseBreakFor", name],
                 L[approved ? "ApproveBreakExplanation" : "RefuseBreakExplanation"],
                 yesText: L[approved ? "ApproveBreak" : "RefuseBreak"],

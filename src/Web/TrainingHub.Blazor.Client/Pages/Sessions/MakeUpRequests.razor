@@ -190,7 +190,7 @@
 
     private async Task RefuseAsync(MakeUpRequestHttpResponse request)
     {
-        if (await DialogService.ShowMessageBoxAsync(L["RefuseTitle"], L["RefuseExplanation", NameOf(request)].Value,
+        if (await ConfirmationDialogs.AskAsync(DialogService, L["RefuseTitle"], L["RefuseExplanation", NameOf(request)].Value,
             yesText: L["Refuse"], cancelText: Common["Cancel"]) != true)
         {
             return;

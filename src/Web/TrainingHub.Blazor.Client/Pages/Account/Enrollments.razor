@@ -704,12 +704,12 @@
 
     private async Task WithdrawAccommodationsAsync(Guid enrollmentId)
     {
-        var confirmed = await DialogService.ShowMessageBoxAsync(
+        var confirmed = await ConfirmationDialogs.AskAsync(
+            DialogService,
             L["AccommodationsWithdraw"],
             L["AccommodationsWithdrawExplanation"],
             yesText: L["AccommodationsWithdraw"],
-            cancelText: Common["Cancel"],
-            options: new DialogOptions { CloseOnEscapeKey = true });
+            cancelText: Common["Cancel"]);
 
         if (confirmed == true)
         {
@@ -775,7 +775,8 @@
 
     private async Task RetractBreakAsync(Guid enrollmentId)
     {
-        var confirmed = await DialogService.ShowMessageBoxAsync(
+        var confirmed = await ConfirmationDialogs.AskAsync(
+            DialogService,
             L["RetractBreakTitle"],
             L["RetractBreakExplanation"],
             yesText: L["RetractBreak"],
@@ -808,7 +809,8 @@
 
     private async Task WithdrawAsync(EnrollmentHttpResponse enrollment)
     {
-        var confirmed = await DialogService.ShowMessageBoxAsync(
+        var confirmed = await ConfirmationDialogs.AskAsync(
+            DialogService,
             L["WithdrawTitle"],
             L["WithdrawExplanation"],
             yesText: L["Withdraw"],
@@ -870,7 +872,7 @@
         var time = SessionTimes.Time(day.StartsAt);
         if (day.AbsenceStatus is not null)
         {
-            if (await DialogService.ShowMessageBoxAsync(L["RetractAbsence"], L["RetractAbsenceExplanation", date, time],
+            if (await ConfirmationDialogs.AskAsync(DialogService, L["RetractAbsence"], L["RetractAbsenceExplanation", date, time],
                     yesText: L["RetractAbsence"], cancelText: Common["Cancel"]) == true)
             {
                 await SendAsync(_ => EnrollmentClient.RetractAbsenceAsync(enrollmentId, day.Id),
@@ -880,7 +882,8 @@
             return;
         }
 
-        var requestJustification = await DialogService.ShowMessageBoxAsync(
+        var requestJustification = await ConfirmationDialogs.AskAsync(
+            DialogService,
             L["ReportAbsence"], L["ReportAbsenceExplanation", date, time],
             yesText: L["RequestJustification"], noText: L["ReportOnly"], cancelText: Common["Cancel"]);
         if (requestJustification is { } requested)
@@ -936,7 +939,8 @@
             _ => L["FollowRemotelyExplanation", day, time, untilDay, untilTime]
         };
 
-        var confirmed = await DialogService.ShowMessageBoxAsync(
+        var confirmed = await ConfirmationDialogs.AskAsync(
+            DialogService,
             toTheRoom ? L["ComeToTheRoomTitle"] : L["FollowRemotelyTitle"],
             explanation,
             yesText: toTheRoom ? L["ComeToTheRoom"] : L["FollowRemotely"],
