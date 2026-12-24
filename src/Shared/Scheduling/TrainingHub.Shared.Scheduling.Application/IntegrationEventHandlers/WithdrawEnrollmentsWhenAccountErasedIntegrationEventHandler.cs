@@ -50,10 +50,9 @@ public sealed class WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler(
         var waiting = await sessionRepository.GetWaitingByMemberAsync(member, cancellationToken);
         foreach (var session in waiting)
         {
-            var entry = session.WaitingEntries.Single(item => item.Member == member);
-            session.LeaveWaitingList(member, entry.Id, now).Switch(
+            session.ReleaseWaitingEntry(member, now).Switch(
                 () => sessionRepository.Update(session),
-                _ => throw new InvalidOperationException("The waiting entry no longer exists."));
+                _ => throw new InvalidOperationException("The waiting entry outlived the erased account."));
         }
 
         var enrollments = await enrollmentRepository.GetConfirmedByParticipantAsync(

@@ -138,7 +138,9 @@ Every behavior that depends on the present instant receives it as a parameter
 every behavior that changes an aggregate answers a `Result`, even when nothing can refuse it today
 ([ADR 0130](../../../../docs/adr/0130-answer-every-change-to-an-aggregate-with-a-result.md)).
 The root README [lists every domain event](../../../../README.md#domain-events). A whole-session
-reservation raises `SeatOfferedDomainEvent`.
+reservation raises `SeatOfferedDomainEvent`. Declining an onsite one, or letting its deadline pass, raises
+`SeatOfferDeclinedDomainEvent`, which ends the member's requests in the other sessions of the training
+([ADR 0213](../../../../docs/adr/0213-serve-the-members-who-waited-before-the-next-session-opens.md)).
 A member can leave or accept through their current `WaitingEntryId`. Each entry has a position
 under the session's version. The busiest occurrence limits capacity and an offer protects a
 place on every date until its exclusive deadline ([ADR 0172](../../../../docs/adr/0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md)).

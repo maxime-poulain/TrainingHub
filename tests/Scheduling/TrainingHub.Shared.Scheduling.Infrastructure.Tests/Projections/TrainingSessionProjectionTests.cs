@@ -109,6 +109,37 @@ public sealed class TrainingSessionProjectionTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// WAI-12. The trainer reads how many seats are held before the opening, while they are held. An ordinary offer or
+    /// an invitation after the close is not one of them, however short, and neither is a request a canceled session kept.
+    /// </summary>
+    [Fact]
+    public async Task ASessionAboutToOpen_CountsTheSeatsHeldBeforeItsOpeningAlone()
+    {
+        var training = TrainingId.Generate();
+        var earlier = await Priorities.WaitedForAsync(training, UserId.Generate(), UserId.Generate());
+        var next = Priorities.Next(training);
+        await Priorities.ServeAsync(next, Priorities.Start, earlier);
+        await StoreAsync(next.Calendar, next.Session);
+        var deadline = Priorities.Start.AddDays(7);
+        (await ReadBothWaysAsync(next.Session.Id, deadline.AddTicks(-1))).Should().OnlyContain(dto => dto.PrioritySeatsHeld == 2);
+        (await ReadBothWaysAsync(next.Session.Id, deadline)).Should().OnlyContain(dto => dto.PrioritySeatsHeld == 0);
+
+        // Two ordinary offers, one that ends in three days and one cut short a minute after it was made.
+        var offering = await Priorities.WaitedForAsync(training, UserId.Generate(), UserId.Generate());
+        TrainingSessionPlanningDomainService.ChangeDelivery(offering.Session, offering.Calendar, Deliveries.Onsite(3), Moments.Now.AddHours(1)).ShouldBeSuccess();
+        var cutShort = offering.Session.EnrollmentPeriod!.ClosesAt.AddMinutes(-1);
+        TrainingSessionPlanningDomainService.ChangeDelivery(offering.Session, offering.Calendar, Deliveries.Onsite(4), cutShort).ShouldBeSuccess();
+        await StoreAsync(offering.Calendar, offering.Session);
+        (await ReadBothWaysAsync(offering.Session.Id, cutShort)).Should().OnlyContain(dto => dto.PrioritySeatsHeld == 0);
+
+        var canceled = await Priorities.WaitedForAsync(training, UserId.Generate());
+        TrainingSessionPlanningDomainService.Cancel(canceled.Session, canceled.Calendar, Cancellations.ByTheTrainer(Moments.Now.AddHours(1))).ShouldBeSuccess();
+        canceled.Session.WaitingEntries.Should().ContainSingle();
+        await StoreAsync(canceled.Calendar, canceled.Session);
+        (await ReadBothWaysAsync(canceled.Session.Id, Moments.Now.AddHours(1))).Should().OnlyContain(dto => dto.PrioritySeatsHeld == 0);
+    }
+
+    /// <summary>
     /// A canceled session reads why and when, whether the system canceled it, and the trainer's
     /// note; one that is not canceled reads no cancellation at all.
     /// </summary>
@@ -174,6 +205,21 @@ public sealed class TrainingSessionProjectionTests : IAsyncLifetime
         });
     }
 
+    /// <summary>
+    /// The instant of the read is a parameter of the query. Written into it, each read would be another query, which
+    /// EF Core translates and keeps apart from the others.
+    /// </summary>
+    [Fact]
+    public async Task TwoInstants_AreReadByTheSameQuery()
+    {
+        await using var context = _store.OpenSession();
+        string SqlAt(DateTimeOffset now) => string.Join('\n', context.TrainingSessions
+            .Select(TrainingSessionProjections.ToDtoExpression(now)).ToQueryString()
+            .Split('\n').Where(line => !line.StartsWith(".param", StringComparison.Ordinal)));
+
+        SqlAt(Moments.Now).Should().Contain("@").And.Be(SqlAt(Moments.Now.AddDays(1)));
+    }
+
     private static TrainingSession Planned(TrainerCalendar calendar, bool publish = false)
     {
         var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), calendar.Id, null);
@@ -202,16 +248,16 @@ public sealed class TrainingSessionProjectionTests : IAsyncLifetime
     }
 
     // The layered stack's read, then the CQRS stack's, from two sessions of their own.
-    private async Task<Application.Dtos.TrainingSessions.TrainingSessionDto[]> ReadBothWaysAsync(TrainingSessionId id)
+    private async Task<Application.Dtos.TrainingSessions.TrainingSessionDto[]> ReadBothWaysAsync(TrainingSessionId id, DateTimeOffset? now = null)
     {
         await using var loading = _store.OpenSession();
-        var mapped = (await new TrainingSessionRepository(loading).GetByIdAsync(id))!.ToDto();
+        var mapped = (await new TrainingSessionRepository(loading).GetByIdAsync(id))!.ToDto(now ?? Moments.Now);
 
         await using var projecting = _store.OpenSession();
         var projected = await projecting.TrainingSessions
             .AsNoTracking()
             .Where(session => session.Id == id)
-            .Select(TrainingSessionProjections.ToDtoExpression)
+            .Select(TrainingSessionProjections.ToDtoExpression(now ?? Moments.Now))
             .SingleAsync();
 
         return [mapped, projected];

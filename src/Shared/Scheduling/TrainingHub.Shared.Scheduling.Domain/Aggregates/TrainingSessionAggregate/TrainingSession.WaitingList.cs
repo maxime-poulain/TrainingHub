@@ -25,7 +25,10 @@ public sealed partial class TrainingSession
     /// <summary>Recorded exceptions, including those whose offers are no longer live.</summary>
     public IReadOnlyCollection<LateApproval> LateApprovals => _lateApprovals.AsReadOnly();
 
-    /// <summary>Requests, including priority retained at closing. A member rejoining receives a new identity and goes to the back.</summary>
+    /// <summary>
+    /// Requests, including priority retained at closing and, once the session is over, for its training's next one
+    /// (ADR 0213). A member rejoining receives a new identity and goes to the back.
+    /// </summary>
     public IReadOnlyCollection<WaitingEntry> WaitingEntries => _waitingEntries.AsReadOnly();
 
     /// <summary>The last position assigned under the session's row version.</summary>
@@ -86,9 +89,15 @@ public sealed partial class TrainingSession
             // As with a post-close withdrawal, settle the reached minimum before changing anything.
             EnrollmentSettled = true;
             AdvanceWaitingList(now);
-            _waitingEntries.RemoveAll(item => item.Member == recipient);
             // Give the invitation a new identity. A link from before closing can never accept it.
-            var offer = WaitingEntry.Join(recipient, ++LastWaitingPosition);
+            var request = _waitingEntries.Find(item => item.Member == recipient);
+            var offer = WaitingEntry.Join(recipient, ++LastWaitingPosition, request?.RequestedAt);
+            if (request?.PrioritySpent == true)
+            {
+                offer.SpendPriority();
+            }
+
+            _waitingEntries.RemoveAll(item => item.Member == recipient);
             offer.OfferUntil(deadline);
             _waitingEntries.Add(offer);
             _lateApprovals.Add(LateApproval.For(offer, choice, TrainerId, now));
@@ -99,7 +108,7 @@ public sealed partial class TrainingSession
 
     // An ordinary offer cut short by closing preserves the member's place, never its link.
     private bool HasPriority(WaitingEntry entry)
-        => entry.ExpiresAt is null || entry.ExpiresAt == EnrollmentPeriod!.ClosesAt;
+        => entry.RequestedAt is not null && (entry.ExpiresAt is null || entry.ExpiresAt == EnrollmentPeriod!.ClosesAt);
 
     internal Result JoinWaitingList(UserId member, DateTimeOffset now)
     {
@@ -113,24 +122,40 @@ public sealed partial class TrainingSession
             .Tap(() =>
             {
                 AdvanceWaitingList(now);
-                if (!_waitingEntries.Exists(entry => entry.Member == member))
+                var standing = _waitingEntries.Find(entry => entry.Member == member);
+                if (standing is null)
                 {
-                    _waitingEntries.Add(WaitingEntry.Join(member, ++LastWaitingPosition));
+                    _waitingEntries.Add(WaitingEntry.Join(member, ++LastWaitingPosition, now));
+                }
+                else if (standing.RequestedAt is null)
+                {
+                    standing.AskAgain(WaitingEntry.Join(member, ++LastWaitingPosition, now));
                 }
             });
     }
 
-    /// <summary>Releases only this member's particular entry. A stale link cannot cancel a later request.</summary>
+    /// <summary>
+    /// Releases only this member's particular entry. A stale link cannot cancel a later request. An onsite seat still
+    /// offered with it is declined, which ends what the member asked in the whole training (WAI-16).
+    /// </summary>
     public Result LeaveWaitingList(UserId member, WaitingEntryId entryId, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(member);
         ArgumentNullException.ThrowIfNull(entryId);
 
-        if (_waitingEntries.RemoveAll(entry => entry.Member == member && entry.Id == entryId) == 0)
+        var entry = _waitingEntries.Find(item => item.Member == member && item.Id == entryId);
+        if (entry is null)
         {
             return Result.Failure(ErrorCodes.NotFound, "Waiting entry not found.");
         }
 
+        EndUnansweredOffers(now);
+        if (entry.ExpiresAt > now && !IsRemote(entry) && !RequestsOutliveIt(now))
+        {
+            Decline(entry, now);
+        }
+
+        _waitingEntries.Remove(entry);
         AdvanceWaitingList(now);
         return Result.Success();
     }
@@ -160,12 +185,14 @@ public sealed partial class TrainingSession
         var choice = approval?.Seat ?? DeliveryChoice.Onsite;
         return EnsurePublished()
             .Bind(EnsureItTakesNewParticipants)
-            .Bind(() => approval is null ? EnsureEnrollmentIsOpen(now) : EnsureLateAdmission(now))
+            // A seat held before the opening ends at the opening at the latest, so its own deadline is enough.
+            .Bind(() => approval is not null ? EnsureLateAdmission(now)
+                : entry.IsPriorityOffer ? Result.Success() : EnsureEnrollmentIsOpen(now))
             .Bind(() => EnsureTheSeatIsOffered(choice))
             .Bind(() => choice == DeliveryChoice.Onsite && FreePlaces < ReservedOnsite(now)
                 ? Result.Failure(TrainingSessionErrorCodes.SeatsExhausted, "There is no seat left.")
                 : Result.Success())
-            .Bind(() => approval is not null && reviewedOffer != LateOfferRevision.For(this, approval)
+            .Bind(() => (approval is not null || entry.IsPriorityOffer) && reviewedOffer != LateOfferRevision.For(this, entry.Id, choice)
                 ? Result.Failure(EnrollmentErrorCodes.OfferChanged, "Review the current invitation before accepting.")
                 : Result.Success())
             .Bind(checkAvailability)
@@ -178,12 +205,44 @@ public sealed partial class TrainingSession
             });
     }
 
-    internal Result ReleaseWaitingEntry(UserId member, DateTimeOffset now)
+    /// <summary>
+    /// Releases what a member has here, without counting it as declined: they got a seat, erased their account or may
+    /// no longer enroll in this session.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success: nothing refuses it today, and somebody who does not wait here changes nothing.</returns>
+    public Result ReleaseWaitingEntry(UserId member, DateTimeOffset now)
     {
+        EndUnansweredOffers(now);
         _waitingEntries.RemoveAll(item => item.Member == member);
         AdvanceWaitingList(now);
         return Result.Success();
     }
+
+    // Every change of the list comes here first, so a silence counts from its deadline whatever notices it (WAI-16).
+    private void EndUnansweredOffers(DateTimeOffset now)
+    {
+        foreach (var entry in _waitingEntries.Where(entry => LeftUnanswered(entry, now)).ToArray())
+        {
+            Decline(entry, entry.ExpiresAt!.Value);
+        }
+    }
+
+    private void Decline(WaitingEntry entry, DateTimeOffset declinedAt)
+    {
+        _waitingEntries.Remove(entry);
+        AddDomainEvent(new SeatOfferDeclinedDomainEvent(Id, DeclinedOffer.By(entry.Member, declinedAt)));
+    }
+
+    // The close and the first class end an offer without its member. A class may have moved ahead of the deadline of a
+    // late invitation. A remote one held no seat of the room.
+    private bool LeftUnanswered(WaitingEntry entry, DateTimeOffset now)
+        => entry.ExpiresAt is { } deadline && deadline <= now && deadline != EnrollmentPeriod?.ClosesAt
+           && !IsRemote(entry) && !HasBegun(deadline.AddTicks(-1));
+
+    private bool IsRemote(WaitingEntry entry)
+        => _lateApprovals.Exists(item => item.OfferId == entry.Id && item.Seat == DeliveryChoice.Remote);
 
     private void TakeSeat(DeliveryChoice choice)
     {
@@ -193,8 +252,7 @@ public sealed partial class TrainingSession
     }
 
     private int ReservedOnsite(DateTimeOffset now)
-        => _waitingEntries.Count(entry => entry.ExpiresAt > now &&
-            !_lateApprovals.Exists(item => item.OfferId == entry.Id && item.Seat == DeliveryChoice.Remote));
+        => _waitingEntries.Count(entry => entry.ExpiresAt > now && !IsRemote(entry));
 
     // Until a late worker advances the list, a waiting successor already has priority over a walk-in. Whoever takes the
     // place held for them in the room follows only the offers made and the requests before their own (ENR-103).
@@ -205,7 +263,7 @@ public sealed partial class TrainingSession
             return 0;
         }
 
-        if (EnrollmentPeriod.HasClosedAt(now))
+        if (KeptForItsParticipants || EnrollmentPeriod.HasClosedAt(now))
         {
             return ReservedOnsite(now);
         }
@@ -228,25 +286,37 @@ public sealed partial class TrainingSession
 
     private void AdvanceWaitingList(DateTimeOffset now)
     {
+        EndUnansweredOffers(now);
         if (_waitingEntries.Count == 0)
         {
             return;
         }
 
-        if (Status != TrainingSessionStatus.Published || KeptForItsParticipants
-            || EnrollmentPeriod is null || HasBegun(now))
+        if (Status == TrainingSessionStatus.Draft || EnrollmentPeriod is null)
         {
             _waitingEntries.Clear();
             return;
         }
 
-        if (EnrollmentPeriod.HasClosedAt(now))
+        if (RequestsOutliveIt(now))
         {
-            _waitingEntries.RemoveAll(entry => !HasPriority(entry) && entry.ExpiresAt <= now);
+            KeepTheRequests(now);
             return;
         }
 
-        _waitingEntries.RemoveAll(entry => entry.ExpiresAt <= now);
+        if (EnrollmentPeriod.HasClosedAt(now))
+        {
+            // A session whose classes all await a date never begins, so nothing records the end of its requests.
+            _waitingEntries.RemoveAll(entry => !(entry.ExpiresAt > now) && (!HasPriority(entry) || EndOf(entry) <= now));
+            return;
+        }
+
+        if (!EnrollmentPeriod.HasOpenedAt(now))
+        {
+            // Who is served before the opening waited for another session: this one cannot tell who is next.
+            return;
+        }
+
         var available = FreePlaces - _waitingEntries.Count(entry => entry.ExpiresAt.HasValue);
         if (available <= 0)
         {

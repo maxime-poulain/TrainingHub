@@ -115,7 +115,7 @@
     <value>Your enrollment was not accepted.</value>
   </data>
   <data name="EnrollmentOpensOn" xml:space="preserve">
-    <value>Enrollment opens on {0}.</value>
+    <value>Enrollment opens on {0} at {1}.</value>
   </data>
   <data name="EnrollmentsLoadFailed" xml:space="preserve">
     <value>Your enrollments could not be loaded. Try again in a moment.</value>
@@ -349,7 +349,7 @@
     <value>€{0} including VAT for all dates</value>
   </data>
   <data name="OfferDeadline" xml:space="preserve">
-    <value>Your seat is reserved. Accept before {0} (Brussels time).</value>
+    <value>Your seat is reserved. Accept before {0} at {1} (Brussels time).</value>
   </data>
   <data name="AcceptOffer" xml:space="preserve">
     <value>Accept and enroll onsite</value>
@@ -358,7 +358,52 @@
     <value>Decline the seat</value>
   </data>
   <data name="OfferExpired" xml:space="preserve">
-    <value>This invitation has expired or is no longer available.</value>
+    <value>This invitation is no longer open: it was answered, it expired or it was withdrawn.</value>
+  </data>
+  <data name="NoRequest" xml:space="preserve">
+    <value>You have no request for this session. If you accepted an invitation, your seat is in My enrollments.</value>
+  </data>
+  <data name="LeaveWaitingListExplanation" xml:space="preserve">
+    <value>You lose your place on this list and the priority it gives you for the next session of this training.</value>
+  </data>
+  <data name="DeclineInvitationExplanation" xml:space="preserve">
+    <value>You lose this invitation. If you were waiting for a seat in this training, all your waiting list requests end too, for every session of it. To wait again, you must join a new waiting list.</value>
+  </data>
+  <data name="DeclineOfferExplanation" xml:space="preserve">
+    <value>All your waiting list requests end, for every session of this training. To wait again, you must join a new waiting list.</value>
+  </data>
+  <data name="DeclineRemoteInvitationExplanation" xml:space="preserve">
+    <value>You lose this invitation.</value>
+  </data>
+  <data name="PriorityOffer" xml:space="preserve">
+    <value>Enrollment opens to everybody on {0} at {1} (Brussels time). If you decline or do not answer in time, all your waiting list requests end, for every session of this training. To wait again, you must join a new waiting list.</value>
+  </data>
+  <data name="OfferCost" xml:space="preserve">
+    <value>If you decline, all your waiting list requests end, for every session of this training. To wait again, you must join a new waiting list. Three days without an answer have the same effect, unless enrollment closes first.</value>
+  </data>
+  <data name="LateOfferCost" xml:space="preserve">
+    <value>If you decline or do not answer in time, you lose this invitation. If you were waiting for a seat in this training, all your waiting list requests end too, for every session of it. To wait again, you must join a new waiting list.</value>
+  </data>
+  <data name="PriorityKept" xml:space="preserve">
+    <value>You keep your priority for the next session of this training until {0} at {1} (Brussels time). We will email you if a seat is held for you.</value>
+  </data>
+  <data name="PriorityHeld" xml:space="preserve">
+    <value>A seat is held for you until {0} at {1} (Brussels time).</value>
+  </data>
+  <data name="PriorityWaiting" xml:space="preserve">
+    <value>You are waiting for a seat in a session of this training.</value>
+  </data>
+  <data name="OpenMyRequest" xml:space="preserve">
+    <value>Open my request</value>
+  </data>
+  <data name="PrioritySeatEnded" xml:space="preserve">
+    <value>The seat held for you and your priority for this training have ended.</value>
+  </data>
+  <data name="PriorityEnded" xml:space="preserve">
+    <value>Your priority for this training has ended.</value>
+  </data>
+  <data name="SeeTraining" xml:space="preserve">
+    <value>See the training</value>
   </data>
   <data name="WaitingFailed" xml:space="preserve">
     <value>Unable to update the waiting list. Try again.</value>

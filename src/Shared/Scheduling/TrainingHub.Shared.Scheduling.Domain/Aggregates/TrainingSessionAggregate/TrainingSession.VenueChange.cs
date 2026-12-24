@@ -105,7 +105,7 @@ public sealed partial class TrainingSession
 
     private static Result CapacityBelowOccupancy()
         => Result.Failure(TrainingSessionErrorCodes.CapacityBelowOccupancy,
-            "The room's capacity cannot fall below the seats already taken in it.");
+            "The room's capacity cannot fall below the seats already taken or held in it.");
 
     private static Result MinimumAboveCapacity()
         => Result.Failure(TrainingSessionErrorCodes.MinimumAboveCapacity,

@@ -1,6 +1,6 @@
 # 0172 — Offer a place in a full room to the next waiting member
 
-- **Status:** Accepted — amended by [0210](0210-hold-an-offered-seat-for-three-days-while-enrollment-is-open.md): an ordinary offer lasts three days instead of twenty-four hours
+- **Status:** Accepted — amended by [0210](0210-hold-an-offered-seat-for-three-days-while-enrollment-is-open.md): an ordinary offer lasts three days instead of twenty-four hours; amended by [0213](0213-serve-the-members-who-waited-before-the-next-session-opens.md): a request outlives its session and gives its member a priority in the training's next one
 - **Date:** 2026-12-20
 
 ## Context

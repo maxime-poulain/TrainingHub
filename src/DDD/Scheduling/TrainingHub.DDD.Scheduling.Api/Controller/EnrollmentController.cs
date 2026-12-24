@@ -432,9 +432,11 @@ public sealed class EnrollmentController(
 
     /// <summary>Gets the caller’s active request and deadline.</summary>
     /// <returns>
-    /// 200 OK with the request, including one that keeps its priority after enrollment closed.
-    /// 404 Not Found when the caller has none, naming <c>TrainingSession.EnrollmentClosed</c> once no
-    /// request can be made.
+    /// 200 OK with the request, including one that keeps its priority after enrollment closed, and for
+    /// twelve months from the start of a session that has begun, is over or was canceled.
+    /// 404 Not Found when the caller has none, naming why no request can be made:
+    /// <c>TrainingSession.EnrollmentNotOpen</c> before the opening, and <c>TrainingSession.EnrollmentClosed</c>
+    /// after the close or for a session that is canceled or takes no newcomers. A draft and an unknown session name nothing.
     /// </returns>
     [HttpGet("waiting/{trainingSessionId:guid}")]
     [ProducesResponseType(typeof(WaitingEntryHttpResponse), StatusCodes.Status200OK)]
@@ -450,10 +452,29 @@ public sealed class EnrollmentController(
             return Ok(entry.ToHttp());
         }
 
-        return waitingList.EnrollmentClosed
-            ? this.Problem(StatusCodes.Status404NotFound,
-                [new Error(TrainingSessionErrorCodes.EnrollmentClosed, "Enrollment has closed.")])
+        return waitingList.NoRequestBecause is { } reason
+            ? this.Problem(StatusCodes.Status404NotFound, [reason])
             : NotFound();
+    }
+
+    /// <summary>Gets the seat held for the caller in a session of the training, or their oldest valid request.</summary>
+    /// <param name="trainingId">The training the route names.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 200 OK with the session and the request, a held seat first.
+    /// 204 No Content when the caller has no priority in this training.
+    /// </returns>
+    [HttpGet("priority/{trainingId:guid}")]
+    [ProducesResponseType(typeof(WaitingPriorityHttpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult> GetWaitingPriorityAsync(
+        [NotEmptyIdentifier] Guid trainingId,
+        CancellationToken cancellationToken = default)
+    {
+        var priority = await enrollmentApplicationService.GetWaitingPriorityAsync(trainingId, cancellationToken);
+
+        return priority is null ? NoContent() : Ok(priority.ToHttp());
     }
 
     private ActionResult EnrollmentFailure(IReadOnlyErrorCollection errors)

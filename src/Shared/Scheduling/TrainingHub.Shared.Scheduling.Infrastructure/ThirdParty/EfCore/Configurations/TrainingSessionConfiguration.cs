@@ -138,6 +138,8 @@ public sealed class TrainingSessionConfiguration : AggregateRootTypeConfiguratio
 
         builder.HasIndex(session => new { session.Status, session.EnrollmentSettled });
 
+        builder.Property(session => session.PriorityServedAt).HasPrecision(7);
+
         // Why a session was canceled: a value object made of value objects, so one JSON document
         // (ADR 0115), and a null column while the session is not canceled — or was canceled before
         // cancellations were recorded.

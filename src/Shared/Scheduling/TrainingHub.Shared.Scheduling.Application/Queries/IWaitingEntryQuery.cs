@@ -12,7 +12,14 @@ public interface IWaitingEntryQuery
     Task<WaitingEntryDto?> GetAsync(
         Guid trainingSessionId, Guid memberId, DateTimeOffset now, CancellationToken cancellationToken = default);
 
-    /// <summary>The member's request, and whether enrollment has closed to new ones.</summary>
+    /// <summary>The member's request, and why no new one can be made, if so.</summary>
     Task<WaitingListDto> GetWaitingListAsync(
         Guid trainingSessionId, Guid memberId, DateTimeOffset now, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The seat held for the member in a session of the training, or their oldest valid request, or
+    /// <see langword="null"/> (WAI-14).
+    /// </summary>
+    Task<WaitingPriorityDto?> GetPriorityAsync(
+        Guid trainingId, Guid memberId, DateTimeOffset now, CancellationToken cancellationToken = default);
 }

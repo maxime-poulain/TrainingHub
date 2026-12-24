@@ -38,6 +38,12 @@ public interface IEnrollmentApplicationService
     /// <summary>Gets the caller’s active request and deadline.</summary>
     Task<WaitingListDto> GetWaitingEntryAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
 
+    /// <summary>Gets the seat held for the caller in a session of the training, or their oldest valid request.</summary>
+    /// <param name="trainingId">The training.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>Their priority, or <see langword="null"/> when they have none.</returns>
+    Task<WaitingPriorityDto?> GetWaitingPriorityAsync(Guid trainingId, CancellationToken cancellationToken = default);
+
     /// <summary>Accepts a specific invitation for the seat it offers.</summary>
     Task<Result<Guid>> EnrollFromOfferAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default,
         string? travelAcknowledgment = null, string? offerRevision = null, string? prerequisitesReference = null);
@@ -515,6 +521,10 @@ public sealed class EnrollmentApplicationService(
     /// <inheritdoc />
     public Task<WaitingListDto> GetWaitingEntryAsync(Guid trainingSessionId, CancellationToken cancellationToken = default)
         => waitingEntries.GetWaitingListAsync(trainingSessionId, currentUserService.UserId, timeProvider.GetUtcNow(), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<WaitingPriorityDto?> GetWaitingPriorityAsync(Guid trainingId, CancellationToken cancellationToken = default)
+        => waitingEntries.GetPriorityAsync(trainingId, currentUserService.UserId, timeProvider.GetUtcNow(), cancellationToken);
 
     /// <inheritdoc />
     public Task<Result> ReportAbsenceAsync(Guid enrollmentId, Guid trainingOccurrenceId, ReportAbsenceRequest request,

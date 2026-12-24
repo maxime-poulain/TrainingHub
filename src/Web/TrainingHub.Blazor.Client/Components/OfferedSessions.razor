@@ -12,9 +12,25 @@
    many seats are left, read by anybody (ADR 0128). Asked for once the interactive runtime attaches
    rather than during the prerendered pass: seats move by the minute, and a count the prerender
    froze would be wrong by the time the button under it wakes. A member whose own make-up proposal
-   holds a place in a full room is offered that place, which nobody else can take (ADR 0211). *@
+   holds a place in a full room is offered that place, which nobody else can take (ADR 0211).
+   Before enrollment opens, no seat is announced as left, because members of an earlier waiting list are
+   served first, and nobody but them is told so (WAI-08). *@
 <section class="th-offered-sessions mt-8">
     <MudText Typo="Typo.h5" GutterBottom="true">@(TransferFrom is null ? L["UpcomingSessions"] : L["ChangeSession"])</MudText>
+
+    @if (_priority is { } priority)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-4 th-my-priority">
+            <MudText Typo="Typo.body2">
+                @(priority.ExpiresAt is { } deadline ? L["PriorityHeld", SessionTimes.Day(deadline), SessionTimes.DeadlineTime(deadline)]
+                    : priority.PriorityUntil is { } until ? L["PriorityKept", SessionTimes.Day(until), SessionTimes.Time(until)]
+                    : L["PriorityWaiting"])
+            </MudText>
+            <MudButton Href="@($"/waiting-list/{priority.TrainingSessionId}")" Color="Color.Primary" Size="Size.Small" Class="th-my-request">
+                @L["OpenMyRequest"]
+            </MudButton>
+        </MudAlert>
+    }
 
     @if (_isLoading)
     {
@@ -75,7 +91,7 @@
                         </MudText>
 
                         <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2" Class="mt-2">
-                            @if (session.OnsiteSeatsLeft is { } onsite)
+                            @if (session.OnsiteSeatsLeft is { } onsite && (onsite == 0 || HasOpened(session)))
                             {
                                 <MudText Typo="Typo.body2" Class="th-offered-onsite">
                                     @(onsite > 0 ? L["SeatsLeftOnsite", onsite]
@@ -92,7 +108,7 @@
                         <MudText Typo="Typo.caption" Class="mt-2 th-offered-window">
                             @(HasOpened(session)
                                 ? L["EnrollmentClosesOn", SessionTimes.Day(session.EnrollmentClosesAt)]
-                                : L["EnrollmentOpensOn", SessionTimes.Day(session.EnrollmentOpensAt)])
+                                : L["EnrollmentOpensOn", SessionTimes.Day(session.EnrollmentOpensAt), SessionTimes.Time(session.EnrollmentOpensAt)])
                         </MudText>
                     </MudCardContent>
                     <MudCardActions>
@@ -153,6 +169,7 @@
     private IReadOnlyList<OfferedSessionHttpResponse> _sessions = [];
     private IReadOnlyDictionary<Guid, MakeUpHttpResponse> _held = new Dictionary<Guid, MakeUpHttpResponse>();
     private readonly HashSet<Guid> _refusedForRoom = [];
+    private WaitingPriorityHttpResponse? _priority;
     private int _request;
     private bool _isLoading = true;
     private bool _failed;
@@ -178,13 +195,29 @@
         if (firstRender)
         {
             await LoadAsync();
+        }
+    }
+
+    // Read side by side, and each shown as soon as it answers: neither waits for the other, nor hides it.
+    private Task LoadAsync()
+    {
+        var request = ++_request;
+
+        return Task.WhenAll(LoadSessionsAsync(request), LoadPriorityAsync(request));
+    }
+
+    private async Task LoadPriorityAsync(int request)
+    {
+        var priority = await PriorityAsync();
+        if (request == _request)
+        {
+            _priority = priority;
             StateHasChanged();
         }
     }
 
-    private async Task LoadAsync()
+    private async Task LoadSessionsAsync(int request)
     {
-        var request = ++_request;
         try
         {
             var page = await OfferedSessionClient.GetOfferedSessionsByTrainingAsync(TrainingId, 1, PageSize);
@@ -209,6 +242,7 @@
         finally
         {
             _isLoading = _isLoading && request != _request;
+            StateHasChanged();
         }
     }
 
@@ -218,9 +252,7 @@
     {
         try
         {
-            if (sessions.Any(session => session.OnsiteSeatsLeft == 0 && HasOpened(session))
-                && AuthenticationState is { } state
-                && (await Authorization.AuthorizeAsync((await state).User, SessionPolicies.Member)).Succeeded)
+            if (sessions.Any(session => session.OnsiteSeatsLeft == 0 && HasOpened(session)) && await IsMemberAsync())
             {
                 return await HeldPlaces.ReadAsync(EnrollmentClient, TrainingId);
             }
@@ -231,6 +263,29 @@
         }
 
         return new Dictionary<Guid, MakeUpHttpResponse>();
+    }
+
+    private async Task<bool> IsMemberAsync() =>
+        AuthenticationState is { } state
+        && (await Authorization.AuthorizeAsync((await state).User, SessionPolicies.Member)).Succeeded;
+
+    // The member's own request for this training, the only way back to it once its session left the offer.
+    // When it cannot be read, the sessions are still worth reading.
+    private async Task<WaitingPriorityHttpResponse?> PriorityAsync()
+    {
+        try
+        {
+            return TransferFrom is null && await IsMemberAsync() ? await EnrollmentClient.GetWaitingPriorityAsync(TrainingId) : null;
+        }
+        catch (ApiException exception) when (exception.StatusCode == 204)
+        {
+            return null;
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            return null;
+        }
     }
 
     private async Task<IReadOnlyList<OfferedSessionHttpResponse>> AlternativesAsync(

@@ -96,6 +96,12 @@ public sealed class TrainingSessionHttpResponse
     /// </summary>
     public required IReadOnlyList<CanceledOccurrenceHttpResponse> CanceledOccurrences { get; init; }
 
+    /// <summary>
+    /// The seats held before enrollment opens for members of an earlier waiting list of the training. It
+    /// names nobody.
+    /// </summary>
+    public required int PrioritySeatsHeld { get; init; }
+
     /// <summary>Participants who reconfirmed the current first class, on the trainer's detail view.</summary>
     public int? ReconfirmedCount { get; init; }
 

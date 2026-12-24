@@ -550,10 +550,31 @@
     <value>An onsite seat is reserved for you</value>
   </data>
   <data name="SeatOfferedBody" xml:space="preserve">
-    <value>{0} starts on {1} at {2}. The full session costs €{3} including VAT. Accept before {4} (Brussels time) to enroll onsite.</value>
+    <value>{0} starts on {1} at {2}. The full session costs €{3} including VAT. Accept before {4} at {5} (Brussels time) to enroll onsite.</value>
   </data>
   <data name="SeatOfferedBodyPending" xml:space="preserve">
-    <value>{0} awaits new dates: the ones first announced were postponed. The full session costs €{1} including VAT. Accept before {2} (Brussels time) to enroll onsite.</value>
+    <value>{0} awaits new dates: the ones first announced were postponed. The full session costs €{1} including VAT. Accept before {2} at {3} (Brussels time) to enroll onsite.</value>
+  </data>
+  <data name="SeatOfferedConsequence" xml:space="preserve">
+    <value>If you decline, all your waiting list requests end, for every session of this training. To wait again, you must join a new waiting list. Three days without an answer have the same effect, unless enrollment closes first.</value>
+  </data>
+  <data name="LateSeatOfferedConsequence" xml:space="preserve">
+    <value>If you decline or do not answer in time, you lose this invitation. If you were waiting for a seat in this training, all your waiting list requests end too, for every session of it. To wait again, you must join a new waiting list.</value>
+  </data>
+  <data name="PrioritySeatOfferedSubject" xml:space="preserve">
+    <value>A seat is held for you before enrollment opens to everybody</value>
+  </data>
+  <data name="PrioritySeatOfferedBody" xml:space="preserve">
+    <value>You asked for an onsite seat in {0}. A new session starts on {1} at {2}. The full session costs €{3} including VAT.</value>
+  </data>
+  <data name="PrioritySeatOfferedBodyPending" xml:space="preserve">
+    <value>You asked for an onsite seat in {0}. A new session is offered, but its dates are pending: the ones first announced were postponed. The full session costs €{1} including VAT.</value>
+  </data>
+  <data name="PrioritySeatOfferedDeadline" xml:space="preserve">
+    <value>The seat is held for you until {0} at {1} (Brussels time). You are not enrolled yet: read the dates and enroll on the page below.</value>
+  </data>
+  <data name="PrioritySeatOfferedConsequence" xml:space="preserve">
+    <value>Enrollment opens to everybody on {0} at {1}. If you decline or do not answer in time, all your waiting list requests end, for every session of this training. To wait again, you must join a new waiting list.</value>
   </data>
   <data name="SessionCompletedSubject" xml:space="preserve">
     <value>Your TrainingHub session has ended</value>
@@ -612,7 +633,7 @@
     <value>An invitation to attend remotely</value>
   </data>
   <data name="RemoteSeatOfferedBody" xml:space="preserve">
-    <value>{0} starts on {1} at {2}. The full session costs €{3} including VAT. Accept before {4} (Brussels time) to enroll remotely.</value>
+    <value>{0} starts on {1} at {2}. The full session costs €{3} including VAT. Accept before {4} at {5} (Brussels time) to enroll remotely.</value>
   </data>
   <data name="ReconfirmationSubject" xml:space="preserve">
     <value>Will you attend your upcoming session?</value>

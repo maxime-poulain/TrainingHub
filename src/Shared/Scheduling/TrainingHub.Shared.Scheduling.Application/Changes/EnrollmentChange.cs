@@ -39,6 +39,9 @@ public static class EnrollmentChange
     private const string SessionChanged =
         "The session changed while you were enrolling: another member may have taken the last seat. Try again.";
 
+    private const string WaitingListChanged =
+        "The waiting list changed while your choice was being saved. Read it again, then try again.";
+
     private const string AccommodationsChanged =
         "The session or the enrollment changed while your request was being saved. Read it again, then try again.";
 
@@ -563,17 +566,26 @@ public static class EnrollmentChange
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        var session = await trainingSessionRepository.GetPublishedAsync(
-            TrainingSessionId.Create(request.TrainingSessionId), cancellationToken);
+        // Only a published session is joined, but a request outlives its session and can still be left (WAI-14).
+        var sessionId = TrainingSessionId.Create(request.TrainingSessionId);
+        var session = request.WaitingEntryId is null
+            ? await trainingSessionRepository.GetPublishedAsync(sessionId, cancellationToken)
+            : await trainingSessionRepository.GetWaitedForAsync(sessionId, request.Participant, cancellationToken);
         if (session is null)
         {
-            return Result.Failure(ErrorCodes.NotFound, SessionNotFound(request.TrainingSessionId));
+            return Result.Failure(ErrorCodes.NotFound, request.WaitingEntryId is null
+                ? SessionNotFound(request.TrainingSessionId)
+                : "Waiting entry not found.");
         }
 
         var changeResult = request.WaitingEntryId is { } id
             ? session.LeaveWaitingList(request.Participant, WaitingEntryId.Create(id), now)
-            : await EnrollmentDomainService.JoinWaitingListAsync(
-                session, request.Participant, request.ParticipantAsTrainer, participantVerification, enrollmentRepository, now, cancellationToken);
+            : await EnrollmentDomainService.EndRequestLeftBehind(session,
+                    await trainingSessionRepository.GetOthersWaitedForAsync(sessionId, request.Participant, cancellationToken), request.Participant, now)
+                .MatchAsync(
+                    async () => await EnrollmentDomainService.JoinWaitingListAsync(session, request.Participant, request.ParticipantAsTrainer,
+                        participantVerification, enrollmentRepository, now, cancellationToken),
+                    Result.FailureAsync);
 
         return await changeResult.MatchAsync(
             async () =>
@@ -585,7 +597,7 @@ public static class EnrollmentChange
                 }
                 catch (Exception exception) when (exception is ConcurrencyConflictException or UniqueConstraintViolationException)
                 {
-                    return Result.Failure(ErrorCodes.ConcurrencyConflict, SessionChanged);
+                    return Result.Failure(ErrorCodes.ConcurrencyConflict, WaitingListChanged);
                 }
 
                 return Result.Success();

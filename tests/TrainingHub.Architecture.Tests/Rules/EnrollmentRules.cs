@@ -9,6 +9,7 @@ using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.Queries;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
@@ -28,7 +29,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// <summary>
 /// What keeps a session's seats and its enrollments telling the same story, and who hears of them
 /// (ADR 0127, ADR 0135, ADR 0136, ADR 0141, ADR 0142, ADR 0143, ADR 0172, ADR 0200,
-/// ADR 0207, ADR 0209, ADR 0210, ADR 0211).
+/// ADR 0207, ADR 0209, ADR 0210, ADR 0211, ADR 0213).
 /// </summary>
 /// <remarks>
 /// Two aggregates hold one fact between them: the session counts the seats taken, each enrollment
@@ -125,6 +126,57 @@ public sealed class EnrollmentRules
         closed.InviteAfterClose(UserId.Generate(), DeliveryChoice.Remote, close).ShouldBeSuccess();
         closed.WaitingEntries.Single().ExpiresAt.Should().Be(close.AddHours(24),
             "an invitation sent after the close keeps its own twenty-four hours (ADR 0192, ADR 0210)");
+    }
+
+    /// <summary>
+    /// A seat offered before the opening ends by the opening and uses up the member's priority.
+    /// </summary>
+    /// <remarks>
+    /// Asked of the compiled domain with two members who waited, one seat and then a second new session, then with
+    /// sessions published shortly before their opening. Each part would compile without the others: a seat offered to
+    /// the last who asked, a deadline that outlives the opening and shuts out whoever comes first that day, a priority
+    /// that serves the same member again elsewhere, or a seat nobody has the time to answer for.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0213",
+        "For the ten days before a session opens to everybody, its onsite seats are offered to the members who asked for one in another session of the training and never got it, in the order of their requests, and an offer uses up that priority")]
+    public async Task APriorityOffer_EndsByTheOpening_AndUsesUpThePriority()
+    {
+        var training = TrainingId.Generate();
+        var (first, second) = (UserId.Generate(), UserId.Generate());
+        var earlier = await Priorities.WaitedForAsync(training, first, second);
+        var next = Priorities.Next(training, seats: 1);
+
+        (await Priorities.ServeAsync(next, Priorities.Start.AddTicks(-1), earlier))
+            .Should().BeEmpty("the members who waited are served ten days before the opening, and no sooner (ADR 0213)");
+        await Priorities.ServeAsync(next, Priorities.Start, earlier);
+        next.Session.WaitingEntries.Select(entry => (entry.Member, entry.ExpiresAt))
+            .Should().Equal([(first, Priorities.Start.AddDays(7))], "who asked first is served first, for seven days (ADR 0213)");
+
+        next.Session.ExpireOffers(Priorities.Start.AddDays(7)).ShouldBeSuccess();
+        await Priorities.ServeAsync(next, Priorities.Start.AddDays(7), earlier);
+        next.Session.WaitingEntries.Select(entry => (entry.Member, entry.ExpiresAt))
+            .Should().Equal([(second, Priorities.Opening)], "the seat goes on to the next member, never past the opening (ADR 0213)");
+
+        var another = Priorities.Next(training);
+        (await Priorities.ServeAsync(another, Priorities.Start.AddDays(7), earlier, next))
+            .Should().BeEmpty("silence used up one priority, and the other holds its seat already (ADR 0213)");
+
+        async Task<IEnumerable<DateTimeOffset?>> DeadlinesOnceServedAsync(TimeSpan beforeTheOpening)
+        {
+            var late = TrainingId.Generate();
+            var now = Priorities.Opening - beforeTheOpening;
+            var soon = Priorities.Next(late, seats: 1, published: now);
+            await Priorities.ServeAsync(soon, now, await Priorities.WaitedForAsync(late, first));
+            return soon.Session.WaitingEntries.Select(entry => entry.ExpiresAt);
+        }
+
+        (await DeadlinesOnceServedAsync(TimeSpan.FromDays(2)))
+            .Should().Equal([Priorities.Opening], "the first members served have until the opening when it comes first (ADR 0213)");
+        (await DeadlinesOnceServedAsync(TimeSpan.FromHours(24)))
+            .Should().Equal([Priorities.Opening], "twenty-four hours are enough to answer (ADR 0213)");
+        (await DeadlinesOnceServedAsync(TimeSpan.FromHours(24) - TimeSpan.FromTicks(1)))
+            .Should().BeEmpty("nobody is served with less than twenty-four hours to answer (ADR 0213)");
     }
 
     // Both seats of the room taken, one of them by the participant answered, and members waiting for one.

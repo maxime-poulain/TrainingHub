@@ -20,6 +20,11 @@
     <PackageReference Include="bunit" />
   </ItemGroup>
 
+  <!-- Read by the tests that check what only the stylesheet draws, such as a visible focus. -->
+  <ItemGroup>
+    <None Include="..\..\src\Web\TrainingHub.Blazor\wwwroot\app.css" Link="app.css" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\Web\TrainingHub.Blazor.Client\TrainingHub.Blazor.Client.csproj" />
   </ItemGroup>

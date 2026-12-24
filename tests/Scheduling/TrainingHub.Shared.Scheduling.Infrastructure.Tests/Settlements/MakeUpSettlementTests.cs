@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Moq;
+using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain;
@@ -13,6 +15,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate.ValueObjec
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 using TrainingHub.Shared.Scheduling.Infrastructure.Settlements;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
@@ -184,6 +187,10 @@ public sealed class MakeUpSettlementTests : IAsyncLifetime
                 failure.Settling.TrySetResult();
                 return ActivatorUtilities.CreateInstance<EnrollmentSettlement>(provider);
             })
+            .AddScoped<IEnrollmentRepository, EnrollmentRepository>()
+            .AddSingleton<IParticipantVerification>(new ParticipantVerifications())
+            .AddSingleton(Mock.Of<ITrainerIdentityQuery>())
+            .AddScoped<WaitingPrioritySettlement>()
             .BuildServiceProvider(validateScopes: true);
 
     /// <summary>Refuses to give back the places of one session, as a lost race or an unreadable row would.</summary>

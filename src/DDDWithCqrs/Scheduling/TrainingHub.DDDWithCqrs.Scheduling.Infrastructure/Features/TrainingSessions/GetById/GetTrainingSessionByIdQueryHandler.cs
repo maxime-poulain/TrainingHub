@@ -26,9 +26,11 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSes
 /// </remarks>
 /// <param name="schedulingDbContext">The Scheduling context, read and never written here.</param>
 /// <param name="currentUserService">The caller, as a trainer.</param>
+/// <param name="timeProvider">The clock, for the seats held at the instant of the read.</param>
 public sealed class GetTrainingSessionByIdQueryHandler(
     SchedulingDbContext schedulingDbContext,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    TimeProvider timeProvider)
     : IQueryHandler<GetTrainingSessionByIdQuery, TrainingSessionDto?>
 {
     /// <summary>
@@ -49,7 +51,7 @@ public sealed class GetTrainingSessionByIdQueryHandler(
         var dto = await schedulingDbContext.TrainingSessions
             .AsNoTracking()
             .Where(session => session.Id == trainingSessionId && session.TrainerId == trainerId)
-            .Select(TrainingSessionProjections.ToDtoExpression)
+            .Select(TrainingSessionProjections.ToDtoExpression(timeProvider.GetUtcNow()))
             .FirstOrDefaultAsync(cancellationToken);
 
         if (dto is null)

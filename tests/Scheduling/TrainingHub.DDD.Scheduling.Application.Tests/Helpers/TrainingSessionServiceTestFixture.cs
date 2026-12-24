@@ -249,6 +249,29 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
         return await useCase(service);
     }
 
+    /// <summary>
+    /// Stores the session <see cref="Member"/> waited for in vain and the next one of its training, and moves the
+    /// clock ten days before that one opens (ADR 0213).
+    /// </summary>
+    /// <param name="served">Whether a seat is held for them there.</param>
+    /// <returns>The training and both sessions.</returns>
+    public Task<(Guid Training, Guid Earlier, Guid Next)> WaitingPriorityAsync(bool served)
+    {
+        Now = Priorities.Start;
+        return PublishedSessions.WaitingPriorityAsync(_store, Member, served);
+    }
+
+    /// <summary>
+    /// Stores the full session <see cref="Member"/> waits for, beside a seat they have just left without an answer in
+    /// another one, and moves the clock there before any worker saw it (WAI-16).
+    /// </summary>
+    /// <returns>The full session.</returns>
+    public Task<Guid> WaitedForBesideASilenceAsync()
+    {
+        Now = PublishedSessions.AfterTheSilence;
+        return PublishedSessions.WaitedForBesideASilenceAsync(_store, Member);
+    }
+
     /// <summary>Runs one enrollment use case as <see cref="Member"/>, in a scope of its own.</summary>
     /// <typeparam name="TResult">What the use case answers.</typeparam>
     /// <param name="useCase">The use case.</param>
@@ -380,6 +403,10 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     /// <summary>A completed session followed by two participants on break for one class, only one of whom attended another.</summary>
     public Task<SurveyedSession> ASurveyedSessionAfterABreakAsync(DateTimeOffset completedAt)
         => PublishedSessions.SurveyedAfterABreakAsync(_store, completedAt);
+
+    /// <summary>Makes the following member use cases run as this member again.</summary>
+    /// <param name="member">The member.</param>
+    public void SignInAs(UserId member) => Member = member;
 
     /// <summary>Makes the following member use cases run as one of the participants.</summary>
     public void SignInAs(Enrollment enrollment)

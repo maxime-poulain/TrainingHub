@@ -244,7 +244,7 @@
 
     private bool CanEditPlace => Editable && !PlaceFrozen;
 
-    private bool CanEditPeriod => Editable && !Session.EnrollmentSettled;
+    private bool CanEditPeriod => Editable && Session is { EnrollmentSettled: false, PrioritySeatsHeld: 0 };
 
     private bool CanSavePeriod => _opensOn is not null && _opensAt is not null && _closesOn is not null && _closesAt is not null;
 

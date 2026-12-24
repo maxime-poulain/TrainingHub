@@ -446,7 +446,7 @@ public sealed class TrainingSessionApplicationService(
 
         var (reconfirmed, pending) = await enrollmentRepository.CountRepliesAsync(
             trainingSession.Id, trainingSession.FirstScheduleId, cancellationToken);
-        return Result<TrainingSessionDto>.Success(trainingSession.ToDto() with
+        return Result<TrainingSessionDto>.Success(trainingSession.ToDto(timeProvider.GetUtcNow()) with
         {
             ReconfirmedCount = reconfirmed,
             PendingCount = pending
@@ -462,7 +462,8 @@ public sealed class TrainingSessionApplicationService(
         var page = await trainingSessionRepository.GetPageByTrainingAndTrainerAsync(
             TrainingId.Create(trainingId), TrainerId.Create(currentUserService.TrainerId), paging, cancellationToken);
 
-        return page.Map(session => session.ToDto());
+        var now = timeProvider.GetUtcNow();
+        return page.Map(session => session.ToDto(now));
     }
 
     /// <inheritdoc />

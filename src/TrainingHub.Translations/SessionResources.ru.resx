@@ -216,6 +216,9 @@
   <data name="GuestSeatNotice" xml:space="preserve">
     <value>За гостем из другой сессии закреплено место на одном из занятий, в том числе пока он не ответил на предложение. Оно входит в число занятых мест на этом занятии, но не засчитывается в минимум участников.</value>
   </data>
+  <data name="PrioritySeatsHeldNotice" xml:space="preserve">
+    <value>Мест зарезервировано для тех, кто уже ждал: {0}. Пока они не ответят или не откроется запись, период записи не меняется, а сессию нельзя вернуть в черновик.</value>
+  </data>
   <data name="VenueChangeNotice" xml:space="preserve">
     <value>Место проведения хотя бы одного занятия изменено отдельно, поэтому формат и место проведения сессии не меняются.</value>
   </data>
@@ -314,6 +317,9 @@
   </data>
   <data name="PublishedMessage" xml:space="preserve">
     <value>Сессия опубликована. Теперь участники могут записаться.</value>
+  </data>
+  <data name="PublishedBeforeOpeningMessage" xml:space="preserve">
+    <value>Сессия опубликована. Открытие записи для всех: {0} в {1}.</value>
   </data>
   <data name="PublishNeeds" xml:space="preserve">
     <value>Пока эту сессию нельзя опубликовать.</value>

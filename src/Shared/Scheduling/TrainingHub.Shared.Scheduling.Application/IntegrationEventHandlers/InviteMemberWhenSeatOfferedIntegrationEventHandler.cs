@@ -50,7 +50,7 @@ public sealed class InviteMemberWhenSeatOfferedIntegrationEventHandler(
             entry.Occurrences.FirstOrDefault(occurrence => !occurrence.Postponed)?.StartsAt,
             entry.AmountIncludingVat,
             deadline)
-        { Remote = entry.Remote };
+        { Remote = entry.Remote, LateInvitation = entry.LateInvitation, OpensToEverybodyAt = entry.OpensToEverybodyAt };
         var notice = composer.SeatOffered(member.Language, member.Addressee, title, offer);
         await emailSender.SendAsync(new EmailMessage(member.EmailAddress, notice.Subject, notice.Body), cancellationToken);
     }

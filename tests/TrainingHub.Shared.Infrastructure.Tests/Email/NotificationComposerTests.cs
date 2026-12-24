@@ -946,7 +946,7 @@ public sealed class NotificationComposerTests
 
         var notice = _sut.SeatOffered(language, Recipient, "C# basics", new SeatOfferDetails(session, request, null, 129.5m, deadline));
 
-        notice.Body.Should().Contain(pending).And.Contain("129").And.Contain("10:15:30")
+        notice.Body.Should().Contain(pending).And.Contain("129").And.Contain("10:15").And.NotContain("10:15:30")
             .And.Contain($"/waiting-list/{session}/{request}");
     }
 
@@ -1535,25 +1535,26 @@ public sealed class NotificationComposerTests
 
         notice.Subject.Should().Be(subject);
         notice.Body.Should().Contain(Recipient).And.Contain("C# basics").And.Contain("129")
-            .And.Contain("10:15:30").And.Contain(zone).And.Contain($"/waiting-list/{session}/{request}");
+            .And.Contain("10:15").And.NotContain("10:15:30").And.Contain(zone).And.Contain($"/waiting-list/{session}/{request}");
     }
 
     /// <summary>
     /// A seat offered, writes its start and its price in the member's format, whatever culture the
-    /// server runs in, onsite, remotely and while the dates are pending. The deadline keeps its
-    /// seconds and its Brussels offset (WAI-10).
+    /// server runs in, onsite, remotely and while the dates are pending. So does the deadline, whose
+    /// seconds are left out so that it never reads later than it is (WAI-10).
     /// </summary>
     /// <param name="language">The member's language, or none when the account never chose one.</param>
     /// <param name="server">The culture the server formats in.</param>
     /// <param name="start">The day and the time of the start, as Brussels reads them.</param>
     /// <param name="price">The price as that language writes it.</param>
+    /// <param name="deadline">The deadline as Brussels reads it.</param>
     [Theory]
-    [InlineData("en", "ru", "Saturday, May 1, 2027 at 12:30 AM", "€1,210.00")]
-    [InlineData("fr", "en", "samedi 1 mai 2027 à 00:30", "1 210,00 €")]
-    [InlineData("ru", "en", "суббота, 1 мая 2027 г. в 00:30", "1 210,00 €")]
-    [InlineData(null, "fr", "Saturday, May 1, 2027 at 12:30 AM", "€1,210.00")]
+    [InlineData("en", "ru", "Saturday, May 1, 2027 at 12:30 AM", "€1,210.00", "Accept before Thursday, April 1, 2027 at 10:15 AM (Brussels time)")]
+    [InlineData("fr", "en", "samedi 1 mai 2027 à 00:30", "1 210,00 €", "Acceptez avant le jeudi 1 avril 2027 à 10:15 (heure de Bruxelles)")]
+    [InlineData("ru", "en", "суббота, 1 мая 2027 г. в 00:30", "1 210,00 €", "Крайний срок ответа: четверг, 1 апреля 2027 г. в 10:15 (брюссельское время)")]
+    [InlineData(null, "fr", "Saturday, May 1, 2027 at 12:30 AM", "€1,210.00", "Accept before Thursday, April 1, 2027 at 10:15 AM (Brussels time)")]
     public void SeatOffered_WritesTheStartAndThePriceInTheMembersLanguage(
-        string? language, string server, string start, string price)
+        string? language, string server, string start, string price, string deadline)
     {
         // 22:30 UTC on April 30 is already May 1 in Brussels.
         var offer = new SeatOfferDetails(
@@ -1571,7 +1572,7 @@ public sealed class NotificationComposerTests
             onsite.Should().Contain(start);
             remote.Should().Contain(start);
             new[] { onsite, remote, pending }.Should().AllSatisfy(body =>
-                body.Should().Contain(price).And.Contain("2027-04-01 10:15:30 +02:00"));
+                body.Should().Contain(price).And.Contain(deadline));
         }
         finally
         {
@@ -1582,6 +1583,127 @@ public sealed class NotificationComposerTests
         string Body(SeatOfferDetails details) => _sut.SeatOffered(language, Recipient, "C# basics", details)
             .Body.Replace('\u202f', ' ').Replace('\u00a0', ' ');
     }
+
+    /// <summary>
+    /// A seat held before the opening reads as a priority: the training, the first start, the price, the
+    /// exact deadline, that nothing is taken yet, when enrollment opens to everybody and what silence
+    /// costs, in the member's language (WAI-13).
+    /// </summary>
+    /// <param name="language">The member's language.</param>
+    /// <param name="subject">The subject.</param>
+    /// <param name="sentences">What the body says besides the greeting, the link and the signature.</param>
+    [Theory]
+    [InlineData("en", "A seat is held for you before enrollment opens to everybody",
+        "You asked for an onsite seat in C# basics. A new session starts on Friday, June 4, 2027 at 9:00 AM. The full session costs €1,210.00 including VAT.",
+        "The seat is held for you until Friday, May 7, 2027 at 10:00 AM (Brussels time). You are not enrolled yet: read the dates and enroll on the page below.",
+        "Enrollment opens to everybody on Monday, May 10, 2027 at 10:00 AM. If you decline or do not answer in time, all your waiting list requests end, for every session of this training. To wait again, you must join a new waiting list.")]
+    [InlineData("fr", "Une place vous est réservée avant l’ouverture des inscriptions à tout le monde",
+        "Vous avez demandé une place en présentiel pour C# basics. Une nouvelle session commence le vendredi 4 juin 2027 à 09:00. Le tarif pour toute la session est de 1 210,00 € TVAC.",
+        "La place vous est réservée jusqu’au vendredi 7 mai 2027 à 10:00 (heure de Bruxelles). Votre inscription n’est pas encore faite : consultez les dates et inscrivez-vous sur la page ci-dessous.",
+        "Les inscriptions ouvrent à tout le monde le lundi 10 mai 2027 à 10:00. Si vous déclinez ou ne répondez pas à temps, toutes vos demandes en liste d’attente prennent fin, pour toutes les sessions de cette formation. Pour attendre à nouveau une place, vous devrez rejoindre une nouvelle liste d’attente.")]
+    [InlineData("ru", "Для вас зарезервировано место до открытия записи для всех",
+        "Вы просили очное место на тренинге C# basics. Начало новой сессии: пятница, 4 июня 2027 г. в 09:00. Стоимость всей сессии — 1 210,00 € с НДС.",
+        "Место зарезервировано для вас. Крайний срок ответа: пятница, 7 мая 2027 г. в 10:00 (брюссельское время). Вы ещё не записаны: посмотрите даты и запишитесь на странице ниже.",
+        "Открытие записи для всех: понедельник, 10 мая 2027 г. в 10:00. Если вы откажетесь или не ответите вовремя, все ваши заявки в списках ожидания всех сессий этого тренинга утратят силу. Чтобы снова ждать место, нужно будет встать в новый список ожидания.")]
+    public void SeatOffered_BeforeTheOpening_SaysWhatThePriorityGivesAndWhatSilenceCosts(
+        string language, string subject, params string[] sentences)
+    {
+        var offer = PriorityOffer();
+
+        var notice = _sut.SeatOffered(language, Recipient, "C# basics", offer);
+
+        notice.Subject.Should().Be(subject);
+        var body = notice.Body.Replace('\u202f', ' ').Replace('\u00a0', ' ');
+        body.Should().ContainAll(sentences).And.Contain($"/waiting-list/{offer.SessionId}/{offer.EntryId}");
+    }
+
+    /// <summary>
+    /// A seat held before the opening of a session whose dates are all pending names no start, and still says
+    /// when enrollment opens to everybody and what silence costs.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "A new session is offered, but its dates are pending", "Enrollment opens to everybody on Monday, May 10, 2027 at", "all your waiting list requests end")]
+    [InlineData("fr", "Une nouvelle session est proposée, mais ses dates restent à convenir", "Les inscriptions ouvrent à tout le monde le lundi 10 mai 2027 à 10:00", "toutes vos demandes en liste d’attente prennent fin")]
+    [InlineData("ru", "Предлагается новая сессия, но её даты пока не назначены", "Открытие записи для всех: понедельник, 10 мая 2027 г. в 10:00", "все ваши заявки в списках ожидания всех сессий этого тренинга утратят силу")]
+    public void SeatOffered_BeforeTheOpening_WhileTheDatesArePending_NamesNoStart(
+        string language, string pending, string opening, string cost) =>
+        _sut.SeatOffered(language, Recipient, "C# basics", PriorityOffer() with { StartsAt = null })
+            .Body.Replace('\u202f', ' ').Replace('\u00a0', ' ').Should().Contain(pending).And.NotContain("2027 г. в 09:00").And.NotContain("June 4").And.NotContain("4 juin")
+            .And.Contain("210").And.Contain("10:00").And.NotContain("+02:00").And.Contain(opening).And.Contain(cost);
+
+    /// <summary>
+    /// An offer made once enrollment is open says that declining or three days of silence end every request of
+    /// the member for the training, whether or not its dates are set, and nothing of an opening. An offer cut
+    /// short by the close keeps them (WAI-07, WAI-14, WAI-15).
+    /// </summary>
+    /// <param name="language">The member's language.</param>
+    /// <param name="cost">How the end of the requests is worded.</param>
+    [Theory]
+    [InlineData("en", "If you decline, all your waiting list requests end, for every session of this training. To wait again, you must join a new waiting list. Three days without an answer have the same effect, unless enrollment closes first.")]
+    [InlineData("fr", "Si vous déclinez, toutes vos demandes en liste d’attente prennent fin, pour toutes les sessions de cette formation. Pour attendre à nouveau une place, vous devrez rejoindre une nouvelle liste d’attente. Trois jours sans réponse ont le même effet, sauf si les inscriptions ferment avant.")]
+    [InlineData("ru", "Если вы откажетесь, все ваши заявки в списках ожидания всех сессий этого тренинга утратят силу. Чтобы снова ждать место, нужно будет встать в новый список ожидания. Три дня без ответа приведут к тому же, если запись не закроется раньше.")]
+    public void SeatOffered_OnceOpen_SaysWhatSilenceCosts(string language, string cost)
+    {
+        var offer = PriorityOffer() with { OpensToEverybodyAt = null };
+
+        foreach (var ordinary in new[] { offer, offer with { StartsAt = null } })
+        {
+            _sut.SeatOffered(language, Recipient, "C# basics", ordinary).Body.Split("\n\n").Should().Contain(cost)
+                .And.HaveCount(5, "the greeting, the offer, the link, the cost and the signature");
+        }
+    }
+
+    /// <summary>
+    /// An onsite invitation after the close costs a member who was waiting for the training all their requests,
+    /// and may reach one who never waited: the email says both, whether or not the dates are set (ENR-61, WAI-14).
+    /// </summary>
+    /// <param name="language">The member's language.</param>
+    /// <param name="cost">What declining or silence costs.</param>
+    [Theory]
+    [InlineData("en", "If you decline or do not answer in time, you lose this invitation. If you were waiting for a seat in this training, all your waiting list requests end too, for every session of it. To wait again, you must join a new waiting list.")]
+    [InlineData("fr", "Si vous déclinez ou ne répondez pas à temps, vous perdez cette invitation. Si vous attendiez une place dans cette formation, toutes vos demandes en liste d’attente prennent fin aussi, pour toutes ses sessions. Pour attendre à nouveau une place, vous devrez rejoindre une nouvelle liste d’attente.")]
+    [InlineData("ru", "Если вы откажетесь или не ответите вовремя, вы потеряете это приглашение. Если вы ждали место на этом тренинге, все ваши заявки в списках ожидания всех его сессий тоже утратят силу. Чтобы снова ждать место, нужно будет встать в новый список ожидания.")]
+    public void SeatOffered_AfterTheClose_SaysWhatItCostsWhoeverWasWaiting(string language, string cost)
+    {
+        var offer = PriorityOffer() with { OpensToEverybodyAt = null, LateInvitation = true };
+
+        foreach (var late in new[] { offer, offer with { StartsAt = null } })
+        {
+            _sut.SeatOffered(language, Recipient, "C# basics", late).Body.Split("\n\n").Should().Contain(cost)
+                .And.HaveCount(5, "the greeting, the offer, the link, the cost and the signature");
+        }
+    }
+
+    /// <summary>When the clocks go back, 02:30 happens twice, so the deadline says which one it is.</summary>
+    /// <param name="hour">The hour of the deadline, in UTC.</param>
+    /// <param name="time">The time the member reads.</param>
+    [Theory]
+    [InlineData(0, "à 02:30 +02:00 (")]
+    [InlineData(1, "à 02:30 +01:00 (")]
+    [InlineData(2, "à 03:30 (")]
+    public void SeatOffered_ADeadlineInTheHourThatHappensTwice_SaysWhichOne(int hour, string time) =>
+        _sut.SeatOffered("fr", Recipient, "C# basics", PriorityOffer() with { Deadline = new DateTimeOffset(2027, 10, 31, hour, 30, 33, TimeSpan.Zero) })
+            .Body.Should().Contain(time);
+
+    /// <summary>
+    /// A remote seat is on no waiting list, and is never offered to a member who waits for the room, so it says
+    /// nothing of a request (ENR-61, WAI-01).
+    /// </summary>
+    /// <param name="late">Whether the trainer invited the member after the close.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SeatOffered_Remote_SaysNothingOfARequest(bool late) =>
+        _sut.SeatOffered("en", Recipient, "C# basics",
+                PriorityOffer() with { OpensToEverybodyAt = null, LateInvitation = late, Remote = true })
+            .Body.Should().NotContain("priority").And.NotContain("waiting list request").And.NotContain("If you");
+
+    private static SeatOfferDetails PriorityOffer() =>
+        new(Guid.CreateVersion7(), Guid.CreateVersion7(), new DateTimeOffset(2027, 6, 4, 7, 0, 0, TimeSpan.Zero),
+            1210m, new DateTimeOffset(2027, 5, 7, 8, 0, 0, TimeSpan.Zero))
+        {
+            OpensToEverybodyAt = new DateTimeOffset(2027, 5, 10, 8, 0, 0, TimeSpan.Zero)
+        };
 
     /// <summary>The participant reads how to reply and what silence means.</summary>
     [Theory]

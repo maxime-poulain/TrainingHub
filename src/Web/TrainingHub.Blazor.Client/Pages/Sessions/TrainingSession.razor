@@ -147,6 +147,12 @@
             <MudAlert Severity="Severity.Info" Class="my-3 th-session-place-changed">@L["VenueChangeNotice"]</MudAlert>
         }
 
+        @* How many, never who: the offer is between each member and the list (WAI-08). *@
+        @if (_session.PrioritySeatsHeld is > 0 and var held)
+        {
+            <MudAlert Severity="Severity.Info" Class="my-3 th-session-priority">@L["PrioritySeatsHeldNotice", held]</MudAlert>
+        }
+
         @if (CanInvite)
         {
             <MudPaper Outlined="true" Class="pa-4 my-3 th-late-invitation">
@@ -309,7 +315,7 @@
         && !_standing.IsSuspended;
 
     private bool CanUnpublish =>
-        _session is { EnrollmentHasBegun: false, KeptForItsParticipants: false, EnrollmentSettled: false }
+        _session is { EnrollmentHasBegun: false, KeptForItsParticipants: false, EnrollmentSettled: false, PrioritySeatsHeld: 0 }
         && !HasGuest && _session.Occurrences.All(day => day.StartsAt > DateTimeOffset.UtcNow);
 
     // A session whose every day is over was delivered or it was not; neither is a cancellation.
@@ -396,10 +402,11 @@
     {
         _isBusy = true;
         _publishNeeds = [];
+        var published = false;
         try
         {
             await SessionClient.PublishTrainingSessionAsync(TrainingSessionId);
-            Snackbar.Add(L["PublishedMessage"], Severity.Success);
+            published = true;
         }
         catch (ApiException<ProblemDetails> exception) when (exception.StatusCode == 400)
         {
@@ -422,8 +429,19 @@
             _isBusy = false;
         }
 
+        // The opening this page showed, in case the session cannot be read again.
+        var opensAt = _session?.EnrollmentOpensAt;
         await ReloadAsync();
+        if (published)
+        {
+            Snackbar.Add(PublishedMessage(_session?.EnrollmentOpensAt ?? opensAt), Severity.Success);
+        }
     }
+
+    private string PublishedMessage(DateTimeOffset? opensAt) =>
+        opensAt is { } opening && opening > DateTimeOffset.UtcNow
+            ? L["PublishedBeforeOpeningMessage", SessionTimes.Day(opening), SessionTimes.Time(opening)]
+            : L["PublishedMessage"];
 
     private async Task InviteAsync(Guid? memberId, bool remote)
     {

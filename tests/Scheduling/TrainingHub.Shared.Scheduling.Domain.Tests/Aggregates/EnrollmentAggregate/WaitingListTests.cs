@@ -214,7 +214,9 @@ public sealed class WaitingListTests
         TrainingSessionPlanningDomainService.SettleEnrollment(session, calendar, close).ShouldBeSuccess();
         session.Status.Should().Be(TrainingSessionStatus.Canceled);
         session.ExpireOffers(close.AddHours(1)).ShouldBeSuccess();
-        session.WaitingEntries.Should().BeEmpty();
+        var request = session.WaitingEntries.Should().ContainSingle("the close cut the offer short, not the request (WAI-14)").Which;
+        request.ExpiresAt.Should().BeNull();
+        request.PriorityEndsAt.Should().Be(session.FirstScheduledStart!.Value.AddMonths(12));
     }
 
     /// <summary>AC-WAI-04. Neither an ordinary enrollment nor a move can consume the reservation.</summary>
@@ -416,7 +418,7 @@ public sealed class WaitingListTests
         offer.Id.Should().NotBe(former.Id);
         session.ClearDomainEvents();
         session.LeaveWaitingList(First, offer.Id, close).ShouldBeSuccess();
-        session.DomainEvents.Should().BeEmpty();
+        session.DomainEvents.Should().ContainSingle("the next member is invited, never served").Which.Should().BeOfType<SeatOfferDeclinedDomainEvent>();
         session.WaitingEntries.Single().Member.Should().Be(Second);
         session.WaitingEntries.Single().ExpiresAt.Should().BeNull();
         session.InviteAfterClose(NewMember(), DeliveryChoice.Onsite, close)
@@ -547,21 +549,27 @@ public sealed class WaitingListTests
         var end = start.AddHours(1);
         var later = start.AddDays(1);
         var offset = TimeSpan.FromHours(2);
-        var revision = LateOfferRevision.For(id, false, 50m, [(start, end, false), (later, later.AddHours(1), false)]);
+        var revision = LateOfferRevision.For(id, false, 50m, [(start, end, false, null, null), (later, later.AddHours(1), false, null, null)]);
         var reordered = LateOfferRevision.For(id, false, 50.00m,
-            [(later, later.AddHours(1), false), (start.ToOffset(offset), end.ToOffset(offset), false)]);
+            [(later, later.AddHours(1), false, null, null), (start.ToOffset(offset), end.ToOffset(offset), false, null, null)]);
         reordered.Should().Be(revision);
         LateOfferRevision.TryFrom(revision.Reference, out var parsed).Should().BeTrue();
         parsed.Should().Be(revision);
         LateOfferRevision.TryFrom(new string('Z', 64), out var invalid).Should().BeFalse();
         invalid.Should().BeNull();
 
-        var dates = new[] { (start, end, false), (later, later.AddHours(1), false) };
+        (DateTimeOffset, DateTimeOffset, bool, string?, string?) next = (later, later.AddHours(1), false, null, null);
+        var dates = new[] { (start, end, false, null, null), next };
         LateOfferRevision.For(WaitingEntryId.Generate(), false, 50m, dates).Should().NotBe(revision);
         LateOfferRevision.For(id, true, 50m, dates).Should().NotBe(revision);
         LateOfferRevision.For(id, false, 51m, dates).Should().NotBe(revision);
-        LateOfferRevision.For(id, false, 50m, [(start, end, true), (later, later.AddHours(1), false)])
-            .Should().NotBe(revision);
+        LateOfferRevision.For(id, false, 50m, [(start, end, true, null, null), next]).Should().NotBe(revision);
+        LateOfferRevision.For(id, false, 50m, [(start, end, false, null, "Brussels"), next]).Should().NotBe(revision);
+        LateOfferRevision.For(id, false, 50m, [(start, end, false, "Annex", "Brussels"), next])
+            .Should().NotBe(LateOfferRevision.For(id, false, 50m, [(start, end, false, null, "Brussels"), next]));
+        var placed = LateOfferRevision.For(id, false, 50m, dates, "Annex", "Brussels");
+        LateOfferRevision.For(id, false, 50m, dates, "Hall", "Brussels").Should().NotBe(placed);
+        LateOfferRevision.For(id, false, 50m, dates, "Annex", "Namur").Should().NotBe(placed);
     }
 
     /// <summary>A move on the second date needs fresh consent even when there is no calendar conflict.</summary>

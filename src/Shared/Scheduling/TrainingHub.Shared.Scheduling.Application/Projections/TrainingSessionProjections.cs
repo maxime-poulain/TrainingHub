@@ -10,16 +10,14 @@ namespace TrainingHub.Shared.Scheduling.Application.Projections;
 /// </summary>
 /// <remarks>
 /// Written as an expression so the CQRS query can hand it to the database and read columns, and
-/// compiled once so the layered service can apply the very same mapping to an aggregate it
+/// compiled once for the layered service to apply the very same mapping to the aggregates it
 /// loaded. One description, so the two stacks cannot answer two shapes.
 /// </remarks>
 public static class TrainingSessionProjections
 {
-    /// <summary>
-    /// How a session becomes its read model, its occurrences in the order they take place.
-    /// </summary>
-    public static readonly Expression<Func<TrainingSession, TrainingSessionDto>> ToDtoExpression =
-        session => new TrainingSessionDto
+    // How a session becomes its read model at an instant, its occurrences in the order they take place.
+    private static readonly Expression<Func<TrainingSession, DateTimeOffset, TrainingSessionDto>> Projection =
+        (session, now) => new TrainingSessionDto
         {
             Id = session.Id.Value,
             FirstScheduleId = session.FirstScheduleId.Value,
@@ -41,19 +39,42 @@ public static class TrainingSessionProjections
             KeptForItsParticipants = session.KeptForItsParticipants,
             Cancellation = CancellationOf(session.Cancellation),
             CanceledOccurrences = session.CanceledOccurrences.ToDtos(),
-            RowVersion = session.RowVersion
+            RowVersion = session.RowVersion,
+            // Only a seat held before the opening carries both a deadline and the end of the priority it used.
+            PrioritySeatsHeld = session.WaitingEntries.Count(entry => entry.ExpiresAt > now && entry.PriorityEndsAt != null)
         };
 
     // Compiled once for the lifetime of the process: compilation is expensive enough that doing
     // it per call would be a poor trade for what is otherwise a field-by-field copy.
-    private static readonly Func<TrainingSession, TrainingSessionDto> Compiled = ToDtoExpression.Compile();
+    private static readonly Func<TrainingSession, DateTimeOffset, TrainingSessionDto> Compiled = Projection.Compile();
+
+    /// <summary>
+    /// The mapping at one instant, in the form EF Core can translate.
+    /// </summary>
+    /// <param name="now">The instant of the read: a seat is held until its deadline, whether or not a worker ended it.</param>
+    /// <returns>The projection.</returns>
+    public static Expression<Func<TrainingSession, TrainingSessionDto>> ToDtoExpression(DateTimeOffset now)
+    {
+        // The instant is captured, as in a query written by hand, so EF Core sends it as a parameter. As a
+        // constant it would be part of the query, and every read would be translated and cached anew.
+        Expression<Func<DateTimeOffset>> instant = () => now;
+
+        return Expression.Lambda<Func<TrainingSession, TrainingSessionDto>>(
+            new ParameterReplacement(Projection.Parameters[1], instant.Body).Visit(Projection.Body), Projection.Parameters[0]);
+    }
 
     /// <summary>
     /// Maps a loaded session to its read model.
     /// </summary>
     /// <param name="trainingSession">The session to map.</param>
+    /// <param name="now">The instant of the read.</param>
     /// <returns>The read model.</returns>
-    public static TrainingSessionDto ToDto(this TrainingSession trainingSession) => Compiled(trainingSession);
+    public static TrainingSessionDto ToDto(this TrainingSession trainingSession, DateTimeOffset now) => Compiled(trainingSession, now);
+
+    private sealed class ParameterReplacement(ParameterExpression parameter, Expression value) : ExpressionVisitor
+    {
+        protected override Expression VisitParameter(ParameterExpression node) => node == parameter ? value : base.VisitParameter(node);
+    }
 
     // How a delivery configuration reads back, shaped like the request that set it. A method
     // rather than an initializer inside the expression: the configuration is one stored document,

@@ -226,7 +226,10 @@
     <value>Cette session est annulée et ne change plus.</value>
   </data>
   <data name="TrainingSession.CapacityBelowOccupancy" xml:space="preserve">
-    <value>La capacité de la salle ne peut pas descendre sous les places déjà prises.</value>
+    <value>La capacité de la salle ne peut pas descendre sous les places déjà prises ou réservées.</value>
+  </data>
+  <data name="TrainingSession.SeatsHeldForPriority" xml:space="preserve">
+    <value>Une place est réservée à un membre d’une liste d’attente précédente jusqu’à sa réponse ou à l’ouverture des inscriptions.</value>
   </data>
   <data name="TrainingSession.Completed" xml:space="preserve">
     <value>Cette session est terminée et ne change plus.</value>

@@ -102,6 +102,12 @@ public sealed record TrainingSessionDto
     /// </summary>
     public byte[] RowVersion { get; init; } = [];
 
+    /// <summary>
+    /// The seats held before enrollment opens for members of an earlier waiting list of the training
+    /// (WAI-12). It names nobody.
+    /// </summary>
+    public int PrioritySeatsHeld { get; init; }
+
     /// <summary>Participants who reconfirmed the current first class, on the trainer's detail view.</summary>
     public int? ReconfirmedCount { get; init; }
 

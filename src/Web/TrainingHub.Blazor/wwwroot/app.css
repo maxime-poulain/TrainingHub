@@ -479,7 +479,9 @@
 }
 
 .th-missed-class .mud-button-root:focus-visible,
-.th-make-up-request .mud-button-root:focus-visible {
+.th-make-up-request .mud-button-root:focus-visible,
+.th-waiting-page .mud-button-root:focus-visible,
+.th-my-priority .mud-button-root:focus-visible {
     outline: 2px solid var(--mud-palette-secondary);
     outline-offset: 2px;
 }

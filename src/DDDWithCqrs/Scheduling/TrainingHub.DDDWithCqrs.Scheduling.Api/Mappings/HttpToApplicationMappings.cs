@@ -25,6 +25,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.R
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetPrerequisites;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetWaitingEntry;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetWaitingPriority;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.LeaveWaitingList;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.JoinWaitingList;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.GetAccommodations;
@@ -817,6 +818,10 @@ public static class HttpToApplicationMappings
     /// <summary>Gets the caller’s active request and deadline.</summary>
     public static GetWaitingEntryByTrainingSessionIdQuery ToGetWaitingEntryByTrainingSessionIdQuery(Guid trainingSessionId)
         => new() { TrainingSessionId = trainingSessionId };
+
+    /// <summary>Gets the seat held for the caller in a session of the training, or their oldest valid request.</summary>
+    public static GetWaitingPriorityByTrainingIdQuery ToGetWaitingPriorityByTrainingIdQuery(Guid trainingId)
+        => new() { TrainingId = trainingId };
 
     /// <summary>Declare how many minutes of an interrupted occurrence were taught.</summary>
     public static DeclareTaughtMinutesCommand ToCommand(this DeclareTaughtMinutesHttpRequest request, Guid trainingSessionId, Guid trainingOccurrenceId)

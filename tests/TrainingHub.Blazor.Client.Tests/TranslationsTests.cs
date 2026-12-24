@@ -1,4 +1,7 @@
+using System.Collections;
 using System.Globalization;
+using System.Resources;
+using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -16,7 +19,7 @@ namespace TrainingHub.Blazor.Client.Tests;
 /// calls <c>AddLocalization</c>. The culture is set per fact and restored in the same fact, so
 /// nothing leaks into a suite that expects the runner's own.
 /// </remarks>
-public sealed class TranslationsTests
+public sealed partial class TranslationsTests
 {
     // Logging first, because the localizer factory takes a logger: the one line a surface's own
     // host brings for free and a bare collection does not.
@@ -80,6 +83,40 @@ public sealed class TranslationsTests
             Localizer<DomainErrorResources>()["TrainingSession.TravelWarning", "15/60 min"].Value
                 .Should().Contain(word).And.Contain("15/60 min");
         });
+
+    /// <summary>
+    /// Every sentence takes the same values in every language, in every family: a translation that forgets one
+    /// drops a date or a name that nobody misses in English, and one that adds one fails when it is read.
+    /// </summary>
+    [Fact]
+    public void EverySentence_TakesTheSameValuesInEveryLanguage()
+    {
+        var families = typeof(CommonResources).Assembly.GetTypes()
+            .Where(type => type.Name.EndsWith("Resources", StringComparison.Ordinal)).ToList();
+        families.Should().HaveCountGreaterThan(10, "a family is found by its marker type");
+
+        var drifts =
+            from family in families
+            let neutral = Sentences(family, CultureInfo.InvariantCulture)
+            from language in new[] { "fr", "ru" }
+            let translated = Sentences(family, CultureInfo.GetCultureInfo(language))
+            from sentence in neutral
+            where !Values(sentence.Value).SetEquals(Values(translated.GetValueOrDefault(sentence.Key, "")))
+            select $"{family.Name} {language} {sentence.Key}";
+
+        drifts.Should().BeEmpty();
+    }
+
+    private static Dictionary<string, string> Sentences(Type family, CultureInfo culture) =>
+        new ResourceManager(family).GetResourceSet(culture, createIfNotExists: true, tryParents: false)!
+            .Cast<DictionaryEntry>()
+            .ToDictionary(entry => (string)entry.Key, entry => (string)entry.Value!);
+
+    [GeneratedRegex(@"\{(\d+)")]
+    private static partial Regex Value();
+
+    private static HashSet<string> Values(string sentence) =>
+        [.. Value().Matches(sentence).Select(match => match.Groups[1].Value)];
 
     /// <summary>The localizer a surface would inject, resolved the way a surface resolves it.</summary>
     private static IStringLocalizer<TResources> Localizer<TResources>() =>

@@ -3,8 +3,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
+using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -98,6 +100,10 @@ public sealed class EnrollmentSettlementWorkerTests
                 return [];
             });
 
+        sessions
+            .Setup(repository => repository.GetOpeningToWaitingMembersAsync(It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
         var makeUps = new Mock<IMakeUpRepository>();
         makeUps
             .Setup(repository => repository.GetHostsOfLapsedProposalsAsync(It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
@@ -111,6 +117,10 @@ public sealed class EnrollmentSettlementWorkerTests
             .AddScoped(_ => makeUps.Object)
             .AddScoped<MakeUpSettlement>()
             .AddScoped<EnrollmentSettlement>()
+            .AddScoped(_ => Mock.Of<IEnrollmentRepository>())
+            .AddScoped(_ => Mock.Of<IParticipantVerification>())
+            .AddScoped(_ => Mock.Of<ITrainerIdentityQuery>())
+            .AddScoped<WaitingPrioritySettlement>()
             .BuildServiceProvider(validateScopes: true);
     }
 }

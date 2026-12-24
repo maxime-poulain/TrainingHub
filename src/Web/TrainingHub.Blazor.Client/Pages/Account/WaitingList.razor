@@ -8,19 +8,42 @@
 @inject IDialogService DialogService
 @inject NavigationManager Navigation
 @inject IStringLocalizer<EnrollmentResources> L
+@inject IStringLocalizer<CommonResources> Common
 
 <PageTitle>@Heading — TrainingHub</PageTitle>
 
-<MudContainer MaxWidth="MaxWidth.Small" Class="my-4">
+<MudContainer MaxWidth="MaxWidth.Small" Class="my-4 th-waiting-page">
     <MudStack Spacing="3">
-        <MudText Typo="Typo.h4">@Heading</MudText>
-        @if (_notice is not null)
+        <div>
+            <MudText Typo="Typo.h4">@Heading</MudText>
+            @if (_trainingId is { } named)
+            {
+                <TrainingTitle TrainingId="named" />
+            }
+            @* Both regions stand before their words, because a region that arrives with them is often not read aloud. *@
+            @foreach (var severity in _severities)
+            {
+                <div role="@(severity == Severity.Info ? "status" : "alert")">
+                    @if (_notice is not null && _severity == severity)
+                    {
+                        <MudAlert Severity="severity" Class="mt-3 th-waiting-notice">@_notice</MudAlert>
+                    }
+                </div>
+            }
+        </div>
+        @if (!_busy && !_failed && _entry is null)
         {
-            <MudAlert Severity="Severity.Warning" Class="th-waiting-notice">@_notice</MudAlert>
+            <MudText Class="th-waiting-none">@L["NoRequest"]</MudText>
         }
         @if (_busy)
         {
             <MudProgressLinear Indeterminate="true" />
+        }
+        else if (_entry is { PriorityUntil: { } until } kept)
+        {
+            @* The request outlived its session: nothing is offered here, only the priority it gives (WAI-14). *@
+            <MudAlert Severity="Severity.Info" Class="th-priority-kept">@L["PriorityKept", SessionTimes.Day(until), SessionTimes.Time(until)]</MudAlert>
+            <MudButton OnClick="@(() => LeaveAsync(kept))" Class="th-leave-list">@LeaveLabel(kept)</MudButton>
         }
         else if (_entry is { } entry && (WaitingEntryId is null || entry.Id == WaitingEntryId))
         {
@@ -31,11 +54,29 @@
                         ? L["OccurrenceFormerSlotPending", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
                         : L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)])
                 </MudText>
+                @if (!entry.Remote && occurrence.MovedToCity is { } movedTo)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Warning" Class="th-waiting-moved">
+                        @L["OccurrenceHeldIn", occurrence.MovedToVenue is { } elsewhere ? $"{elsewhere}, {movedTo}" : movedTo]
+                    </MudText>
+                }
+            }
+            @if (!entry.Remote && entry.City is { } city)
+            {
+                <MudText Class="th-waiting-place">@(entry.VenueName is { } venue ? $"{venue}, {city}" : city)</MudText>
             }
             <MudText>@L["OfferPrice", SessionTimes.Euros(entry.AmountIncludingVat)]</MudText>
             @if (entry.ExpiresAt is { } deadline)
             {
-                <MudAlert Severity="Severity.Info" Class="th-offer-deadline">@L["OfferDeadline", SessionTimes.Deadline(deadline)]</MudAlert>
+                <MudAlert Severity="Severity.Info" Class="th-offer-deadline">@L["OfferDeadline", SessionTimes.Day(deadline), SessionTimes.DeadlineTime(deadline)]</MudAlert>
+                @if (entry.OpensToEverybodyAt is { } opensAt)
+                {
+                    <MudText Class="th-priority-offer">@L["PriorityOffer", SessionTimes.Day(opensAt), SessionTimes.Time(opensAt)]</MudText>
+                }
+                else if (!entry.Remote)
+                {
+                    <MudText Class="th-offer-cost">@(entry.LateInvitation ? L["LateOfferCost"] : L["OfferCost"])</MudText>
+                }
                 <PrerequisitesConfirmation @key="_reading" @ref="_prerequisites" TrainingSessionId="TrainingSessionId" Changed="StateHasChanged" />
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_prerequisites is not { IsSettled: true })"
                            OnClick="@(() => AcceptAsync(entry.Id, entry.OfferRevision, _prerequisites?.Reference))" Class="th-accept-offer">
@@ -46,11 +87,11 @@
             {
                 <MudText Class="th-waiting-status">@L["WaitingStatus"]</MudText>
             }
-            <MudButton OnClick="@(() => LeaveAsync(entry.Id))" Class="th-leave-list">
-                @(entry.ExpiresAt.HasValue ? L["DeclineOffer"] : L["LeaveWaitingList"])
+            <MudButton OnClick="@(() => LeaveAsync(entry))" Class="th-leave-list">
+                @LeaveLabel(entry)
             </MudButton>
         }
-        else if (WaitingEntryId is null && !_failed && !_closed)
+        else if (WaitingEntryId is null && !_failed && !_closed && _ended is null)
         {
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="JoinAsync" Class="th-join-list">
                 @L["JoinWaitingList"]
@@ -58,7 +99,21 @@
         }
         @if (!_busy)
         {
-            <MudButton OnClick="RefreshAsync">@L["WaitingRefresh"]</MudButton>
+            @* A link from an email outlives its seat, which may have been accepted: the way on is always there. *@
+            var gone = _entry is null || _entry.PriorityUntil is null && WaitingEntryId is { } linked && linked != _entry.Id;
+            @if (gone)
+            {
+                <MudButton Href="/account/enrollments" Class="th-waiting-enrollments">@L["MyEnrollments"]</MudButton>
+            }
+            @if (_trainingId is { } training)
+            {
+                <MudButton Href="@($"/catalog/{training}")" Class="th-waiting-training">@L["SeeTraining"]</MudButton>
+            }
+            else if (gone)
+            {
+                <MudButton Href="/catalog" Class="th-waiting-catalog">@L["BrowseCatalog"]</MudButton>
+            }
+            <MudButton OnClick="RefreshAsync" Class="th-waiting-refresh">@L["WaitingRefresh"]</MudButton>
         }
     </MudStack>
 </MudContainer>
@@ -82,10 +137,36 @@
     private bool _busy;
     private bool _failed;
     private bool _closed;
+
+    // Kept after the request is gone, so that the member still finds the sessions of the training.
+    private Guid? _trainingId;
+
+    // What to say once a priority shown here is gone. Its session was not open yet, or is over, so the page
+    // offers no list to join in its place.
+    private string? _ended;
+    private Guid _session;
     private string? _notice;
+    private Severity _severity;
+    private static readonly Severity[] _severities = [Severity.Info, Severity.Warning];
 
     /// <inheritdoc />
-    protected override Task OnParametersSetAsync() => ReadAsync();
+    protected override Task OnParametersSetAsync()
+    {
+        if (_session != TrainingSessionId)
+        {
+            _session = TrainingSessionId;
+            _trainingId = null;
+            _ended = null;
+        }
+
+        return ReadAsync();
+    }
+
+    private void Say(string notice, Severity severity = Severity.Warning)
+    {
+        _notice = notice;
+        _severity = severity;
+    }
 
     private Task RefreshAsync()
     {
@@ -98,12 +179,14 @@
         return ReadAsync();
     }
 
-    // The prerequisites are read and declared afresh after every request, never carried over.
+    // The prerequisites are read and declared afresh after every request, never carried over. Drawn at once,
+    // because nothing else draws the page between the answer to a question and the end of the request.
     private void BecomeBusy()
     {
         _busy = true;
         _reading++;
         _prerequisites = null;
+        StateHasChanged();
     }
 
     private async Task ReadAsync()
@@ -116,12 +199,21 @@
         try
         {
             _entry = await EnrollmentClient.GetWaitingEntryAsync(TrainingSessionId);
+            _trainingId = _entry?.TrainingId ?? _trainingId;
+            _ended = _entry switch
+            {
+                { OpensToEverybodyAt: not null } => L["PrioritySeatEnded"].Value,
+                { PriorityUntil: not null } => L["PriorityEnded"].Value,
+                _ => null
+            };
         }
-        catch (ApiException<ProblemDetails> exception) when (ProblemDetailsMessages.Names(exception.Result, "TrainingSession.EnrollmentClosed"))
+        catch (ApiException<ProblemDetails> exception) when (
+            ProblemDetailsMessages.Names(exception.Result, "TrainingSession.EnrollmentClosed")
+            || ProblemDetailsMessages.Names(exception.Result, "TrainingSession.EnrollmentNotOpen"))
         {
-            // No current request, and none can be made anymore.
+            // No current request, and none can be made: not yet, or not anymore.
             _closed = true;
-            _notice = ProblemDetailsMessages.Read(exception.Result, L["WaitingFailed"]).First();
+            Say(ProblemDetailsMessages.Read(exception.Result, L["WaitingFailed"]).First(), Severity.Info);
         }
         catch (ApiException exception) when (exception.StatusCode == 404)
         {
@@ -131,22 +223,70 @@
         {
             await Console.Error.WriteLineAsync(exception.GetType().Name);
             _failed = true;
-            _notice = L["WaitingFailed"];
+            Say(L["WaitingFailed"]);
         }
         finally
         {
             _busy = false;
         }
 
-        if (!_failed && WaitingEntryId.HasValue && _entry?.Id != WaitingEntryId)
+        if (!_failed && _entry is null && _ended is not null)
         {
-            _notice = L["OfferExpired"];
+            Say(_ended, Severity.Info);
+        }
+        else if (!_failed && WaitingEntryId.HasValue && _entry?.Id != WaitingEntryId)
+        {
+            Say(L["OfferExpired"]);
         }
     }
 
     private Task JoinAsync() => ChangeAsync(_ => EnrollmentClient.JoinWaitingListAsync(TrainingSessionId));
 
-    private Task LeaveAsync(Guid id) => ChangeAsync(_ => EnrollmentClient.LeaveWaitingListAsync(TrainingSessionId, id));
+    private string LeaveLabel(WaitingEntryHttpResponse entry) =>
+        entry.ExpiresAt.HasValue ? L["DeclineOffer"] : L["LeaveWaitingList"];
+
+    // Neither can be undone, so the member reads what they lose before the request is sent.
+    private async Task LeaveAsync(WaitingEntryHttpResponse entry)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            LeaveLabel(entry),
+            entry switch
+            {
+                { ExpiresAt: null } => L["LeaveWaitingListExplanation"].Value,
+                { Remote: true } => L["DeclineRemoteInvitationExplanation"].Value,
+                { LateInvitation: true } => L["DeclineInvitationExplanation"].Value,
+                _ => L["DeclineOfferExplanation"].Value
+            },
+            yesText: LeaveLabel(entry),
+            cancelText: Common["Cancel"],
+            options: new DialogOptions { CloseOnEscapeKey = true });
+
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        // A seat offered since the page was read keeps the identifier of the request, and leaving would then
+        // decline it and end every request for the training. The member never agreed to that (WAI-16).
+        if (entry.ExpiresAt is null)
+        {
+            await ReadAsync();
+            if (_entry?.Id != entry.Id)
+            {
+                // Not read, already gone or made again since: the page says so, and nothing is sent.
+                return;
+            }
+
+            if (_entry.ExpiresAt is not null)
+            {
+                StateHasChanged();
+                await LeaveAsync(_entry);
+                return;
+            }
+        }
+
+        await ChangeAsync(_ => EnrollmentClient.LeaveWaitingListAsync(TrainingSessionId, entry.Id));
+    }
 
     private Task AcceptAsync(Guid id, string? revision, string? prerequisites) => ChangeAsync(
         acknowledgment => EnrollmentClient.AcceptSeatOfferAsync(TrainingSessionId, id, acknowledgment, revision, prerequisites),
@@ -159,6 +299,8 @@
             return;
         }
 
+        var requested = _entry is not null;
+        var answering = _entry?.ExpiresAt is not null;
         BecomeBusy();
         try
         {
@@ -173,31 +315,50 @@
                 return;
             }
 
+            if (_ended is not null)
+            {
+                _entry = null;
+                Say(_ended, Severity.Info);
+                return;
+            }
+
             await RefreshAsync();
         }
         catch (ApiException exception)
         {
             await ReadAsync();
-            if (accepting && _failed)
+            if (answering && _failed)
             {
                 // The invitation may still stand: say only that the page could not check it.
                 return;
             }
 
-            if (accepting && (_entry?.ExpiresAt is null || WaitingEntryId.HasValue && _entry.Id != WaitingEntryId))
+            if (_entry is null && _ended is not null)
             {
-                _notice = L["OfferExpired"];
+                Say(_ended);
                 return;
             }
 
-            _notice = exception is ApiException<ProblemDetails> { Result: { } problem }
+            if (answering && (_entry?.ExpiresAt is null || WaitingEntryId.HasValue && _entry.Id != WaitingEntryId))
+            {
+                Say(L["OfferExpired"]);
+                return;
+            }
+
+            if (requested && _entry is null && !_failed && exception.StatusCode == 404)
+            {
+                // The request ended meanwhile, as when a seat was declined in another session (WAI-16).
+                return;
+            }
+
+            Say(exception is ApiException<ProblemDetails> { Result: { } problem }
                 ? ProblemDetailsMessages.Read(problem, L["WaitingFailed"]).First()
-                : L["WaitingFailed"];
+                : L["WaitingFailed"]);
         }
         catch (Exception exception)
         {
             await Console.Error.WriteLineAsync(exception.GetType().Name);
-            _notice = L["WaitingFailed"];
+            Say(L["WaitingFailed"]);
         }
         finally
         {

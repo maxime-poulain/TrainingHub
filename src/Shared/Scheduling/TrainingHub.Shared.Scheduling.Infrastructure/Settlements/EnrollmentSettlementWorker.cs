@@ -10,8 +10,8 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Settlements;
 
 /// <summary>
 /// A hosted service that gives back, on a timer, the places nobody confirmed for a make-up class in
-/// time, then holds the sessions whose enrollment has closed to their minimum of participants
-/// (ADR 0121, ADR 0211).
+/// time, holds the sessions whose enrollment has closed to their minimum of participants, then offers
+/// the seats of the sessions that open soon to the members who waited (ADR 0121, ADR 0211, ADR 0213).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -26,6 +26,10 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Settlements;
 /// before its enrollment is settled. Each session that holds one has a scope and a save of its own:
 /// one that fails is noted and waits for the next poll, and neither the others nor the closed
 /// enrollments wait with it.
+/// </para>
+/// <para>
+/// The members who waited come last: by then an unanswered offer has ended and its seat is free for
+/// the next one, and a session that has just begun has kept its requests.
 /// </para>
 /// <para>
 /// The loop survives everything except shutdown: a failing poll is logged and retried at the next
@@ -43,7 +47,8 @@ public sealed class EnrollmentSettlementWorker(
     ILogger<EnrollmentSettlementWorker> logger) : BackgroundService
 {
     /// <summary>
-    /// Polls until the host shuts down: give back what lapsed, settle what is due, sleep one interval, repeat.
+    /// Polls until the host shuts down: give back what lapsed, settle what is due, serve who waited, sleep one
+    /// interval, repeat.
     /// </summary>
     /// <param name="stoppingToken">Signaled when the host is shutting down.</param>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -54,8 +59,13 @@ public sealed class EnrollmentSettlementWorker(
         {
             do
             {
-                await ReleaseLapsedPlacesAsync(stoppingToken);
+                await SettleEachAsync<MakeUpSettlement>("Giving back the places nobody confirmed",
+                    (settlement, token) => settlement.FindDueAsync(token),
+                    (settlement, id, token) => settlement.SettleAsync(id, token), stoppingToken);
                 await AttemptAsync("Settling the closed enrollments", SettleDueAsync, stoppingToken);
+                await SettleEachAsync<WaitingPrioritySettlement>("Offering seats to the members who waited",
+                    (settlement, token) => settlement.FindDueAsync(token),
+                    (settlement, id, token) => settlement.SettleAsync(id, token), stoppingToken);
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));
         }
@@ -66,27 +76,29 @@ public sealed class EnrollmentSettlementWorker(
         }
     }
 
-    private async Task ReleaseLapsedPlacesAsync(CancellationToken stoppingToken)
+    // One session that fails is noted and waits for the next poll, and the others go on.
+    private async Task SettleEachAsync<TSettlement>(
+        string step,
+        Func<TSettlement, CancellationToken, Task<IReadOnlyList<TrainingSessionId>>> findDue,
+        Func<TSettlement, TrainingSessionId, CancellationToken, Task> settle,
+        CancellationToken stoppingToken)
+        where TSettlement : notnull
     {
-        const string step = "Giving back the places nobody confirmed";
-        IReadOnlyList<TrainingSessionId> hosts = [];
-        await AttemptAsync(step, async token => hosts = await InAScopeAsync(settlement => settlement.FindDueAsync(token)), stoppingToken);
+        IReadOnlyList<TrainingSessionId> due = [];
+        await AttemptAsync(step, token => InAScopeAsync<TSettlement>(async settlement => due = await findDue(settlement, token)), stoppingToken);
 
-        foreach (var host in hosts)
+        foreach (var id in due)
         {
-            await AttemptAsync(step, token => InAScopeAsync(async settlement =>
-            {
-                await settlement.SettleAsync(host, token);
-                return true;
-            }), stoppingToken);
+            await AttemptAsync(step, token => InAScopeAsync<TSettlement>(settlement => settle(settlement, id, token)), stoppingToken);
         }
     }
 
-    private async Task<T> InAScopeAsync<T>(Func<MakeUpSettlement, Task<T>> work)
+    private async Task InAScopeAsync<TSettlement>(Func<TSettlement, Task> work)
+        where TSettlement : notnull
     {
         await using var scope = scopeFactory.CreateAsyncScope();
 
-        return await work(scope.ServiceProvider.GetRequiredService<MakeUpSettlement>());
+        await work(scope.ServiceProvider.GetRequiredService<TSettlement>());
     }
 
     private async Task SettleDueAsync(CancellationToken stoppingToken)

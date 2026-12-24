@@ -35,7 +35,11 @@ public static class OfferedSessionProjections
             OnsiteSeatsLeft = OnsiteSeatsLeft(
                 session.Delivery,
                 session.Occurrences.Select(occurrence => RoomOf(occurrence)).ToList(),
-                session.WaitingEntries.Count(entry => entry.ExpiresAt == null || entry.ExpiresAt > now))
+                // Before the opening, every held seat ends at the opening at the latest: subtracting it would
+                // reveal a private offer, and be wrong for whoever reads the number (ADR 0213).
+                session.EnrollmentPeriod == null || session.EnrollmentPeriod.OpensAt > now
+                    ? 0
+                    : session.WaitingEntries.Count(entry => entry.ExpiresAt == null || entry.ExpiresAt > now))
         };
 
     private static TrainingSessionPriceDto PriceOf(Price? price) => price.ToPriceDto() ?? throw Unpublished();
