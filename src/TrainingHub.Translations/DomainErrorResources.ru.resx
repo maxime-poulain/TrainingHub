@@ -16,7 +16,7 @@
     <value>Итог этого занятия уже зафиксирован и не может быть изменён.</value>
   </data>
   <data name="AttendanceSheet.DayNotHeld" xml:space="preserve">
-    <value>Это занятие не состоялось. Сессия не опубликована или была отменена до начала занятия.</value>
+    <value>Это занятие не состоялось. Его сессия не опубликована или была отменена до начала занятия, либо занятие ожидает тренера или новой даты.</value>
   </data>
   <data name="AttendanceSheet.NotOver" xml:space="preserve">
     <value>Это занятие ещё не закончилось: его лист посещаемости нельзя закрыть раньше.</value>
@@ -169,7 +169,7 @@
     <value>Оставьте не менее 60 минут свободного времени для переезда между местами проведения занятий.</value>
   </data>
   <data name="TrainerCalendar.Unavailable" xml:space="preserve">
-    <value>В это время вы недоступны для проведения занятия.</value>
+    <value>Тренер недоступен во время этого занятия.</value>
   </data>
   <data name="TrainerCalendar.InvalidUnavailability" xml:space="preserve">
     <value>Период недоступности должен заканчиваться после начала и в будущем.</value>
@@ -376,7 +376,7 @@
     <value>Выберите степень тяжести нарушения.</value>
   </data>
   <data name="Enrollment.ReprimandsRequired" xml:space="preserve">
-    <value>Для этого решения недостаточно зарегистрированных выговоров.</value>
+    <value>Зарегистрированные выговоры пока не позволяют исключить участника по этой причине.</value>
   </data>
   <data name="Enrollment.SessionOver" xml:space="preserve">
     <value>Эта сессия завершена. Вы больше не можете её покинуть.</value>
@@ -397,7 +397,7 @@
     <value>Сначала отметьте вручение, затем возможный отказ и подпись.</value>
   </data>
   <data name="AttendanceSheet.InvalidTaughtMinutes" xml:space="preserve">
-    <value>Проверьте продолжительность занятия и обоснование.</value>
+    <value>Продолжительность занятия не может быть отрицательной.</value>
   </data>
   <data name="AttendanceSheet.TeachingAlreadyRecorded" xml:space="preserve">
     <value>Продолжительность занятия уже указана.</value>

@@ -85,7 +85,7 @@ public sealed class RoomClosure : AggregateRoot<RoomClosureId>
 
         if (LiftedAt is not null)
         {
-            return Result.Failure(RoomClosureErrorCodes.AlreadyLifted, "This closure is already lifted.");
+            return Result.Failure(RoomClosureErrorCodes.AlreadyLifted, "These rooms were already reopened.");
         }
 
         if (Period.EndsAt <= now)

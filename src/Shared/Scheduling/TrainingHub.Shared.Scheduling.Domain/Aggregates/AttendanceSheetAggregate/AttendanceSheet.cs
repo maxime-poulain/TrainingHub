@@ -230,7 +230,7 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
 
         if (Outcome.TaughtMinutes.HasValue)
         {
-            return Result.Failure(AttendanceSheetErrorCodes.TeachingAlreadyRecorded, "Teaching minutes have already been declared.");
+            return Result.Failure(AttendanceSheetErrorCodes.TeachingAlreadyRecorded, "The teaching duration has already been recorded.");
         }
 
         return RecordTeaching(Outcome, TeachingRecord.Create(minutes, author, now));
@@ -251,7 +251,7 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         if (Outcome.TaughtMinutes != expectedMinutes?.Value)
         {
             return Result.Failure(AttendanceSheetErrorCodes.TeachingRecordChanged,
-                "The teaching minutes changed. Read the occurrence again before correcting it.");
+                "The teaching duration has changed. Check it before trying again.");
         }
 
         if (minutes == expectedMinutes)
@@ -470,7 +470,7 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         ArgumentNullException.ThrowIfNull(evaluation);
         if (!OccurrenceEvaluation.IsOpenAt(status, Schedule, evaluation.RecordedAt))
         {
-            return Result.Failure(AttendanceSheetErrorCodes.EvaluationClosed, "Evaluation is closed for this occurrence.");
+            return Result.Failure(AttendanceSheetErrorCodes.EvaluationClosed, "The evaluation window is closed for this occurrence.");
         }
 
         var entry = _entries.Find(candidate => candidate.EnrollmentId == evaluation.EnrollmentId);
@@ -592,7 +592,7 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         if (occurrence.NeedsReplacement || !WasHeld(session, occurrence))
         {
             return Result<AttendanceSheet>.Failure(AttendanceSheetErrorCodes.OccurrenceNotHeld,
-                "The session was not published or was canceled before this occurrence began.");
+                "This occurrence did not take place. Its session is not published or was canceled before the occurrence started, or the occurrence awaits a trainer or a new date.");
         }
 
         var sheet = new AttendanceSheet(AttendanceSheetId.Generate(), session.Id, trainingOccurrenceId, occurrence.ReplacementTrainerId ?? session.TrainerId)
@@ -643,11 +643,11 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
     private Result EnsureNoOutcome()
         => Outcome is null
             ? Result.Success()
-            : Result.Failure(AttendanceSheetErrorCodes.AlreadyHasOutcome, "This occurrence already has its outcome, which never changes.");
+            : Result.Failure(AttendanceSheetErrorCodes.AlreadyHasOutcome, "This occurrence already has a final outcome.");
 
     private Result EnsurePresumable(DateTimeOffset now)
         => Schedule.EndsAt + PresumptionDelay <= now
             ? Result.Success()
             : Result.Failure(AttendanceSheetErrorCodes.NotYetPresumable,
-                "An unattested occurrence is presumed given seven days after it ends.");
+                "An occurrence nobody attested is presumed given seven days after it ends.");
 }

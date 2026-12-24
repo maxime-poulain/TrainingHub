@@ -72,7 +72,7 @@ public sealed class SessionPlanningTests : ComponentTest
     /// <param name="message">The translated domain error, received after the dialog opened.</param>
     [Theory]
     [InlineData(409, "Allow at least 60 minutes of free time to travel between locations.")]
-    [InlineData(409, "You are unavailable during this occurrence.")]
+    [InlineData(409, "The trainer is unavailable during this occurrence.")]
     [InlineData(400, ApiExceptions.RoomUnavailable)]
     public async Task MovingADayOntoAConflict_ShowsTheRefusalAndKeepsTheOriginalTime(int status, string message)
     {

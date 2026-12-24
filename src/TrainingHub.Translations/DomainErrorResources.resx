@@ -16,10 +16,10 @@
     <value>This occurrence already has a final outcome.</value>
   </data>
   <data name="AttendanceSheet.DayNotHeld" xml:space="preserve">
-    <value>This occurrence did not take place. The session is unpublished or was canceled before the occurrence started.</value>
+    <value>This occurrence did not take place. Its session is not published or was canceled before the occurrence started, or the occurrence awaits a trainer or a new date.</value>
   </data>
   <data name="AttendanceSheet.NotOver" xml:space="preserve">
-    <value>You can close the sheet once this occurrence is over.</value>
+    <value>This occurrence has not ended: its sheet cannot be closed before.</value>
   </data>
   <data name="AttendanceSheet.NotInterrupted" xml:space="preserve">
     <value>This occurrence was not interrupted by a cancellation.</value>
@@ -169,7 +169,7 @@
     <value>Allow at least 60 minutes of free time to travel between locations.</value>
   </data>
   <data name="TrainerCalendar.Unavailable" xml:space="preserve">
-    <value>You are unavailable during this occurrence.</value>
+    <value>The trainer is unavailable during this occurrence.</value>
   </data>
   <data name="TrainerCalendar.InvalidUnavailability" xml:space="preserve">
     <value>Unavailability must end after it starts and in the future.</value>
@@ -337,7 +337,7 @@
     <value>Enter a whole number from 0 to 10.</value>
   </data>
   <data name="AttendanceSheet.MissingComment" xml:space="preserve">
-    <value>Explain a score below 6 or the reason for selecting Other.</value>
+    <value>Explain a grade below 6 or the reason for selecting Other.</value>
   </data>
   <data name="AttendanceSheet.InvalidMotive" xml:space="preserve">
     <value>Select a listed conduct reason.</value>
@@ -376,7 +376,7 @@
     <value>Choose a minor or serious reprimand.</value>
   </data>
   <data name="Enrollment.ReprimandsRequired" xml:space="preserve">
-    <value>The recorded reprimands are insufficient for this decision.</value>
+    <value>The recorded reprimands do not yet permit exclusion on these grounds.</value>
   </data>
   <data name="Enrollment.SessionOver" xml:space="preserve">
     <value>This session is over. You can no longer leave it.</value>
@@ -397,7 +397,7 @@
     <value>Record the handover first, followed by any refusal and then the signature.</value>
   </data>
   <data name="AttendanceSheet.InvalidTaughtMinutes" xml:space="preserve">
-    <value>Check the teaching duration and justification.</value>
+    <value>Teaching minutes cannot be negative.</value>
   </data>
   <data name="AttendanceSheet.TeachingAlreadyRecorded" xml:space="preserve">
     <value>The teaching duration has already been recorded.</value>

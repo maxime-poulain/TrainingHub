@@ -63,7 +63,7 @@ public sealed class ClosurePeriod : ValueObject
 
         return requested.Any(slot => closed.Any(period => period.Includes(slot)))
             ? Result.Failure(RoomClosureErrorCodes.RoomClosed,
-                "The room is closed for at least one of these times.")
+                "The room is closed for at least one of these times. Choose another room or another time.")
             : Result.Success();
     }
 
@@ -78,7 +78,7 @@ public sealed class ClosurePeriod : ValueObject
     }
 
     private static Result<ClosurePeriod> Invalid() => Result<ClosurePeriod>.Failure(
-        RoomClosureErrorCodes.InvalidPeriod, "The last day of a closure is its first day or a later one.");
+        RoomClosureErrorCodes.InvalidPeriod, "The last closed day must be the first one or a later day.");
 
     /// <inheritdoc />
     protected override IEnumerable<object?> GetEqualityComponents()

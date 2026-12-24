@@ -11,7 +11,7 @@ public static class AttendanceSheetErrorCodes
     /// <summary>The session has no such occurrence.</summary>
     public static readonly ErrorCode UnknownOccurrence = new("AttendanceSheet.UnknownOccurrence");
 
-    /// <summary>The session was not published or was canceled before this occurrence began.</summary>
+    /// <summary>The session is not published or was canceled before this occurrence started, or the occurrence awaits a trainer or a new date.</summary>
     public static readonly ErrorCode OccurrenceNotHeld = new("AttendanceSheet.DayNotHeld");
 
     /// <summary>The session was not canceled during this occurrence.</summary>

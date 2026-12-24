@@ -62,7 +62,7 @@ public static class CalendarAvailability
                 && previousAddress != address && free < TrainerCalendar.TravelTime)
             {
                 return Result.Failure(TrainerCalendarErrorCodes.InsufficientTravelTime,
-                    "Allow at least 60 minutes of free time to travel between places.");
+                    "Allow at least 60 minutes of free time to travel between locations.");
             }
 
             previousAddress = address;
