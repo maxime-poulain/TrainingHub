@@ -296,6 +296,39 @@ public sealed partial class LocalizationRules
             .ShouldHold();
     }
 
+    /// <summary>
+    /// Every refusal with one fixed sentence, reads the same in the neutral resource.
+    /// </summary>
+    /// <remarks>
+    /// A reader gets the neutral entry and a log or a domain test gets the authored sentence, so a
+    /// sentence reworded on one side alone leaves one refusal with two wordings. The comparison is
+    /// exact and stops at the codes one fixed sentence answers: a sentence built from values or
+    /// a code several sentences share has no single text to compare the entry with.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0089",
+        "the neutral entries restate the authored sentences verbatim, so one refusal reads one way in English")]
+    public void EveryRefusalWithOneFixedSentence_ReadsTheSameInTheNeutralResource()
+    {
+        var entries = XDocument.Load(Path.Combine(
+                SourceTree.RepositoryRoot, "src", "TrainingHub.Translations", "DomainErrorResources.resx"))
+            .Descendants("data")
+            .ToDictionary(data => data.Attribute("name")!.Value, data => data.Element("value")!.Value, StringComparer.Ordinal);
+
+        RaisedRefusals()
+            .GroupBy(refusal => refusal.Code, StringComparer.Ordinal)
+            .Where(raised => raised.Select(refusal => refusal.Sentence).Distinct().ToArray() is [not null])
+            .Where(raised => entries.ContainsKey(raised.Key))
+            .Selected("translated refusal with one fixed sentence")
+            .Where(raised => entries[raised.Key] != raised.First().Sentence)
+            .OrderBy(raised => raised.Key, StringComparer.Ordinal)
+            .Select(raised =>
+                $"{raised.First().Where} refuses with '{raised.Key}' and says \"{raised.First().Sentence}\", " +
+                $"but DomainErrorResources.resx says \"{entries[raised.Key]}\". Keep the more accurate " +
+                "sentence on both sides, and its meaning in French and Russian (ADR 0089)")
+            .ShouldHold();
+    }
+
     /// <summary>Every code value the solution's holders declare, read off the holders themselves.</summary>
     private static IReadOnlySet<string> DeclaredCodes() =>
         CodesByField().Values.ToHashSet(StringComparer.Ordinal);
