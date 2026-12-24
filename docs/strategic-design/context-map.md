@@ -251,14 +251,15 @@ way.
 **State:** real, since [ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md):
 the facts land durably with the changes that justify them, the delivery worker (ADR 0025)
 hands them to the policies that build the `EmailMessage`s, and a MailKit adapter sends each one
-over SMTP — to a Mailpit container locally, to whatever relay the `Smtp` section names elsewhere.
+over SMTP to whatever relay the `Smtp` section names
+([ADR 0217](../adr/0217-name-a-relay-and-ship-no-mail-server.md)).
 The words themselves are nobody's policy: a consumer asks `INotificationComposer`, whose adapter
 sits beside the sender and reads the translations, and it asks in the recipient's own language —
 read wherever that consumer reads their address, and never taken from whoever caused the notice
 ([ADR 0091](../adr/0091-write-to-everyone-in-the-language-they-read.md)).
 Administrators have no trainer record and no participant record. `IAdministrationAccountQuery` answers their
 accounts from the host, where the role is known, for the alert about a date still missing (ADR 0197).
-The integration suites read delivered email back from the SMTP server.
+The integration suites receive the emails on an SMTP listener of their own and read them back from it.
 
 For a dated move, a canceled occurrence or a postponement without a new date, an independent consumer uses
 `ISmsSender` to simulate a text

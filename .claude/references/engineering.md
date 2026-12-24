@@ -7,8 +7,8 @@ dotnet build TrainingHub.slnx -c Release --no-incremental       # zero warnings
 dotnet test TrainingHub.slnx -c Release --no-build --filter "FullyQualifiedName!~IntegrationTests"
 dotnet test TrainingHub.slnx -c Release --no-build             # full suite with Docker
 ./scripts/generate-clients.sh                                  # after any change to the API surface
-./scripts/start-dependencies.sh                                # the 4 dependencies alone; hosts run from the IDE
-docker compose --profile full up -d --build                    # the whole stack: 4 dependencies, 3 hosts
+./scripts/start-dependencies.sh                                # the 3 dependencies alone; hosts run from the IDE
+docker compose --profile full up -d --build                    # the whole stack: 3 dependencies, 3 hosts
 ```
 
 A migration is generated per context, against the context that changed — `TrainingContext` in the
@@ -20,8 +20,11 @@ dotnet ef migrations add <Name> --context SchedulingDbContext \
   --startup-project src/DDD/TrainingHub.DDD.Host
 ```
 
-The bare `docker compose up` starts the four dependencies alone — SQL Server, SeaweedFS, Mailpit and
-the Aspire Dashboard — because the hosts sit behind the `full` profile (ADR 0075). The BFF container
+The bare `docker compose up` starts the three dependencies alone — SQL Server, SeaweedFS and
+the Aspire Dashboard — because the hosts sit behind the `full` profile (ADR 0075). No mail server is
+among them: emails leave through the relay a developer names in the git-ignored
+`appsettings.Local.json`, or in the shell or `.env` for the containers. Until then they wait in the
+outbox and `/health/ready` is `Unhealthy` (ADR 0217). The BFF container
 needs the developer's certificate at `docker/https/traininghub.pfx`, one `dotnet dev-certs` command
 given in the README, because its `__Host-` cookie is never stored over plain HTTP.
 

@@ -752,6 +752,10 @@ src/DDD/TrainingHub.DDD.Host/TrainingHub.DDD.Host.json
 # versioned: in a public repository this file is where real credentials are allowed to exist.
 appsettings.Local.json
 
+# The same thing for the containers: docker compose reads the relay's address and credentials from
+# this file, or from the shell, and the compose file only names the variables (ADR 0217).
+.env
+
 # The developer's own TLS certificate, exported from `dotnet dev-certs https -ep` and mounted into
 # the BFF container so a browser will store the session cookie (ADR 0065). A PKCS#12 file carries
 # the private key beside the certificate, so this is the same kind of file as the line above: it

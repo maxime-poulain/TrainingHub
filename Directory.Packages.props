@@ -13,7 +13,7 @@
     <!--
       The health-checks dashboard the API hosts serve in Development, under Apache 2.0: the UI
       page and its polling collector, the writer that answers in the format the page reads, and
-      the in-memory store its history forgets on restart — deliberately, like Mailpit's mailbox.
+      the in-memory store its history forgets on restart, deliberately.
       The probe packages of the same family stay out: each probe here is a few lines against a
       client the solution already owns. See ADR 0037.
     -->
@@ -106,9 +106,10 @@
       The SMTP and MIME client, under MIT. Microsoft documents System.Net.Mail.SmtpClient as
       obsolete for new development and names this library as its replacement. SMTP is to mail what
       S3 is to storage in ADR 0021: the protocol every provider on the shortlist speaks, so the
-      choice of client is what makes the mail server a configuration value rather than a rewrite —
-      locally it is a Mailpit container, in production whatever relay the deployment names. Only the
-      infrastructure references it, and an architecture rule holds that line. See ADR 0031.
+      choice of client is what makes the mail server a configuration value rather than a rewrite:
+      whatever relay the Smtp section names, on a developer's machine as in production. Only the
+      infrastructure references it, and an architecture rule holds that line. See ADR 0031 and
+      ADR 0217.
     -->
     <PackageVersion Include="MailKit" Version="5.1.0" />
     <PackageVersion Include="Mediator.Abstractions" Version="3.0.2" />

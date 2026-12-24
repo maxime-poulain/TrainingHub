@@ -1,6 +1,6 @@
 # 0031 — Send email over SMTP, and prove it against a real server
 
-- **Status:** Accepted — amended by [0082](0082-let-a-visitor-reach-a-trainer-without-learning-their-address.md): `EmailMessage` gains a `Reply-To`, set to the visitor who writes to a trainer, and the `From` does not move
+- **Status:** Accepted — amended by [0082](0082-let-a-visitor-reach-a-trainer-without-learning-their-address.md): `EmailMessage` gains a `Reply-To`, set to the visitor who writes to a trainer, and the `From` does not move; amended by [0217](0217-name-a-relay-and-ship-no-mail-server.md): the repository ships no mail server, a developer names a relay, and the integration suites receive the emails over SMTP themselves
 - **Date:** 2026-08-04
 
 ## Context

@@ -18,7 +18,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// </summary>
 /// <remarks>
 /// The seeder is the most destructive thing in this repository that nobody would call destructive.
-/// It creates a hundred and seventy accounts with a password committed in plain sight, sends as
+/// It creates a hundred and sixty accounts with a password committed in plain sight, sends as
 /// many emails, and fills a catalog — all of which is exactly right on a developer's machine and
 /// none of which has any business happening anywhere else. Three gates say so, and a gate that
 /// quietly stops being named is a gate that stops existing.

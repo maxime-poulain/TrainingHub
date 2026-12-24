@@ -70,19 +70,20 @@ public interface IHttpClientSource
 }
 
 /// <summary>
-/// A fixture that says where the mail server's HTTP API answers.
+/// A fixture that says what its mail server received.
 /// </summary>
 /// <remarks>
 /// For the tests that hold email delivery to its output: a message only proves it left the host
-/// by arriving somewhere, and the mailbox's own API is the one place a test can read it back.
-/// The container belongs to the fixture, so reading it races with nobody.
+/// by arriving somewhere, and the receiving end is the one place a test can read it back.
+/// The receiver belongs to the fixture, so no other suite's messages land in it.
 /// </remarks>
 public interface IMailboxSource
 {
     /// <summary>
-    /// The base address of the mail server's HTTP API.
+    /// Every email received since the fixture started, the newest first. Fails when the receiver
+    /// itself went wrong.
     /// </summary>
-    Uri MailboxApiBaseAddress { get; }
+    IReadOnlyList<ReceivedEmail> ReceivedEmails { get; }
 }
 
 /// <summary>

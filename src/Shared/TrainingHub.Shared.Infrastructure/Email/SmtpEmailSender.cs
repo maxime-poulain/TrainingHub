@@ -14,8 +14,8 @@ namespace TrainingHub.Shared.Infrastructure.Email;
 /// </summary>
 /// <remarks>
 /// This is the only type in the solution that knows the mail protocol, and an architecture rule
-/// keeps it that way. It talks to a Mailpit container in development and would talk to a hosted
-/// relay in production without a line changing. Each send opens its own connection: the client is
+/// keeps it that way. It talks to whatever relay the <c>Smtp</c> section names, and naming another
+/// changes no line of it. Each send opens its own connection: the client is
 /// not safe to share, this singleton serves both hosts' outbox workers, and the volume — one
 /// message per trainer-lifecycle fact, dispatched sequentially — buys nothing from a pooled
 /// connection that would need liveness checks and a lock. A failed send is caught only long

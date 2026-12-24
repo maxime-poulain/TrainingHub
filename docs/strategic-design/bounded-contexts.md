@@ -320,8 +320,9 @@ verification, the account's language, account erasure.
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
 - **Status:** real. `IEmailSender` is declared in the application layer beside its forty-five consumers
-  and implemented by `SmtpEmailSender` over MailKit — Mailpit locally, any relay by configuration
-  ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)). The
+  and implemented by `SmtpEmailSender` over MailKit, at whatever relay the `Smtp` section names
+  ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md),
+  [ADR 0217](../adr/0217-name-a-relay-and-ship-no-mail-server.md)). The
   protocol is the boundary: only the infrastructure names the mail client, and a rule holds that
   line.
 - **Fed by:** the transactional outbox, end to end. Registration, recovery, verification, address

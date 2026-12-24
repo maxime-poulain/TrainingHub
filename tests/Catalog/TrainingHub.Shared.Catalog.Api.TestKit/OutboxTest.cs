@@ -225,7 +225,7 @@ public abstract class OutboxTest<TFactory>(TFactory factory) : IntegrationTest<T
         ledger.Should().BeEquivalentTo(["SendWelcomeEmail", "TestKit.FailOnce"],
             "every consumer settled exactly once, across two attempts");
 
-        var welcomes = await CountWelcomeEmailsAsync(request.Email);
+        var welcomes = CountWelcomeEmails(request.Email);
         welcomes.Should().Be(1,
             "the retry must skip the delivered welcome — a duplicate here is the replay the ledger exists to prevent");
     }
@@ -254,7 +254,7 @@ public abstract class OutboxTest<TFactory>(TFactory factory) : IntegrationTest<T
         delivered.Attempts.Should().Be(1, "a timeout is a failed attempt, and the envelope records it");
         delivered.Error.Should().Contain("TestKit.FailOnce");
 
-        var welcomes = await CountWelcomeEmailsAsync(request.Email);
+        var welcomes = CountWelcomeEmails(request.Email);
         welcomes.Should().Be(1, "the retry must skip the welcome the first pass delivered");
     }
 
@@ -463,16 +463,10 @@ public abstract class OutboxTest<TFactory>(TFactory factory) : IntegrationTest<T
     /// Counts the welcome emails the mailbox holds for one recipient. Read once, after the
     /// message is processed, because by then the count is final — there is nothing to poll for.
     /// </summary>
-    private async Task<int> CountWelcomeEmailsAsync(string recipient)
-    {
-        using var client = new HttpClient { BaseAddress = Factory.MailboxApiBaseAddress };
-
-        var mailbox = await client.GetFromJsonAsync<MailpitMessageList>("/api/v1/messages");
-
-        return (mailbox?.Messages ?? []).Count(message =>
+    private int CountWelcomeEmails(string recipient) =>
+        Factory.ReceivedEmails.Count(message =>
             message.Subject == "Welcome aboard!"
-            && message.To.Any(address => address.Address == recipient));
-    }
+            && message.To.Contains(recipient, StringComparer.Ordinal));
 
     /// <summary>
     /// Unwraps a result the fixture expects to succeed. A failure here is a broken test, not a
@@ -491,13 +485,4 @@ public abstract class OutboxTest<TFactory>(TFactory factory) : IntegrationTest<T
         () => { },
         errors => throw new InvalidOperationException(
             $"The aggregate refused a change the fixture relies on: {string.Join("; ", errors)}"));
-
-    // The slices of Mailpit's API this proof reads — the same minimal shape EmailTest carves for
-    // itself. Property names follow the wire; everything not asserted on is left out.
-
-    private sealed record MailpitMessageList(List<MailpitMessageSummary> Messages);
-
-    private sealed record MailpitMessageSummary(string Subject, List<MailpitAddress> To);
-
-    private sealed record MailpitAddress(string Address);
 }

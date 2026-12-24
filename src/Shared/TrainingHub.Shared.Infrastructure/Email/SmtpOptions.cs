@@ -5,9 +5,10 @@ namespace TrainingHub.Shared.Infrastructure.Email;
 /// </summary>
 /// <remarks>
 /// Everything that ties this solution to one mail server is in this class and nowhere else.
-/// Pointing at a hosted relay instead of the local Mailpit container means changing
-/// <see cref="Host"/>, the credentials and <see cref="UseStartTls"/> — no code, which is the claim
-/// ADR 0031 makes and the reason the adapter speaks SMTP rather than any provider's own dialect.
+/// Pointing at another relay means changing <see cref="Host"/>, the credentials and
+/// <see cref="UseStartTls"/> — no code, which is the claim ADR 0031 makes and the reason the adapter
+/// speaks SMTP rather than any provider's own dialect. A developer names theirs in the git-ignored
+/// <c>appsettings.Local.json</c>, the credentials with it (ADR 0217).
 /// </remarks>
 public sealed class SmtpOptions
 {
@@ -25,8 +26,8 @@ public sealed class SmtpOptions
     /// The port the mail server listens on.
     /// </summary>
     /// <remarks>
-    /// No default on purpose: 1025 for the local Mailpit container and 587 for a hosted relay are
-    /// both common, and a value that silently fits one environment misconfigures the other.
+    /// No default on purpose: 587 and 25 are both common, and a value that silently fits one
+    /// relay misconfigures the other.
     /// </remarks>
     public int Port { get; set; }
 
@@ -49,7 +50,7 @@ public sealed class SmtpOptions
     /// The user name to authenticate with, when the server requires authentication.
     /// </summary>
     /// <remarks>
-    /// Optional because the local container accepts anonymous submission; a hosted relay does not.
+    /// Optional because a relay on a trusted network may ask for none; a hosted one does.
     /// Credentials travel as a pair — a start-up validation refuses one without the other.
     /// </remarks>
     public string? Username { get; set; }
@@ -63,8 +64,8 @@ public sealed class SmtpOptions
     /// Whether the connection is upgraded to TLS with STARTTLS before anything else is sent.
     /// </summary>
     /// <remarks>
-    /// False for the local container, which speaks plain text; true for any relay reached across a
-    /// network worth the name. A boolean rather than the client library's own enum keeps the
+    /// False for a relay on this very machine, which may speak plain text; true for any reached
+    /// across a network worth the name. A boolean rather than the client library's own enum keeps the
     /// options configuration-shaped — these two are the only modes this solution has a use for.
     /// </remarks>
     public bool UseStartTls { get; set; }

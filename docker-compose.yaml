@@ -57,8 +57,8 @@ services:
       # `weed` itself and not wget, because this image holds exactly one file: /usr/bin/weed.
       # No shell, no busybox — a CMD-SHELL check can never even start, it fails with "/bin/sh:
       # no such file" while the process it is meant to probe runs fine, and `depends_on:
-      # service_healthy` then holds every host back forever. Asking the binary the image ships
-      # is the same lesson Mailpit's check below already carries.
+      # service_healthy` then holds every host back forever. So the check asks the one binary the
+      # image ships.
       #
       # Not the S3 port: an unsigned request there answers 403, which no client reads as health.
       test: ["CMD", "/usr/bin/weed", "upload", "-master", "localhost:9333", "-ttl", "1m", "/etc/hostname"]
@@ -67,36 +67,13 @@ services:
       retries: 5
       start_period: 10s
 
-  # The mail server the outbox consumers deliver through. Mailpit rather than MailHog: same idea —
-  # an SMTP sink for development that keeps every message it accepts — but maintained, and with an
-  # HTTP API the integration tests read delivered messages back through. The API talks to it over
-  # plain SMTP via MailKit, so pointing at a hosted relay later is a change of environment
-  # variables and no code. See ADR 0031.
-  mailpit:
-    image: axllent/mailpit:v1.30.6
-    container_name: mailpit
-    ports:
-      # SMTP submission. 8025 is the web UI and the HTTP API — the only way to see what was sent
-      # without a mail client.
-      - "1025:1025"
-      - "8025:8025"
-    # No volume on purpose: a mail sink that forgets on restart is a feature, not a gap.
-    healthcheck:
-      # The binary carries its own readiness probe precisely so images without wget or curl can
-      # healthcheck; guessing at busybox tooling is how the SeaweedFS check above went wrong once.
-      test: ["CMD", "/mailpit", "readyz"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 5s
-
   # The telemetry backend the hosts export to: traces, metrics and structured logs, over OTLP.
-  # The Aspire Dashboard rather than a Grafana stack for the same reason Mailpit answers for mail —
-  # one container, no configuration files, a UI that shows everything a developer needs — and like
-  # Mailpit it keeps no volume: telemetry history belongs to a production deployment's backend,
-  # not to a machine that was only supposed to start. The hosts never depend on it, in the compose
-  # graph or anywhere else: the exporter is batched and background, and a dashboard that is down
-  # costs dropped batches and nothing more (ADR 0095).
+  # The Aspire Dashboard rather than a Grafana stack: one container, no configuration files, and a
+  # UI that shows everything a developer needs. It keeps no volume, because telemetry history
+  # belongs to a production deployment's backend, not to a machine that was only supposed to
+  # start. The hosts never depend on it, in the compose graph or anywhere else: the exporter is
+  # batched and background, and a dashboard that is down costs dropped batches and nothing more
+  # (ADR 0095).
   aspire-dashboard:
     image: mcr.microsoft.com/dotnet/aspire-dashboard:13.4
     container_name: aspire-dashboard
@@ -140,10 +117,18 @@ services:
       - ObjectStorage__AccessKey=traininghub
       - ObjectStorage__SecretKey=traininghub
       - ObjectStorage__CreateBucketOnStartup=true
-      - Smtp__Host=mailpit
-      - Smtp__Port=1025
-      - Smtp__SenderAddress=no-reply@traininghub.local
-      - Smtp__SenderName=TrainingHub
+      # Names alone, never a value: this file is committed, and the relay and its credentials belong
+      # to whoever starts the stack. Compose fills each one from the shell or from a git-ignored
+      # .env beside this file, and leaves out a name neither sets, so the container keeps the
+      # committed Development value: a relay on localhost, which nothing answers for in here. The
+      # emails then wait in the outbox, and the host serves everything else (ADR 0217).
+      - Smtp__Host
+      - Smtp__Port
+      - Smtp__SenderAddress
+      - Smtp__SenderName
+      - Smtp__Username
+      - Smtp__Password
+      - Smtp__UseStartTls
       # The address a browser on the host opens, not a service name: every link this key anchors
       # travels by email and is clicked outside the compose network (ADR 0084, ADR 0137).
       - PublicSite__BaseAddress=https://localhost:7068
@@ -165,11 +150,6 @@ services:
       sqlserver:
         condition: service_healthy
       seaweedfs:
-        condition: service_healthy
-      # Uniformity rather than necessity: the host starts fine while the mail server is down — an
-      # undeliverable email is what the outbox's retry budget exists for — but Mailpit is ready in
-      # milliseconds, so waiting for it costs nothing and keeps the three dependencies alike.
-      mailpit:
         condition: service_healthy
 
   # The same use cases, written the other way — commands and queries rather than application
@@ -195,10 +175,14 @@ services:
       - ObjectStorage__AccessKey=traininghub
       - ObjectStorage__SecretKey=traininghub
       - ObjectStorage__CreateBucketOnStartup=true
-      - Smtp__Host=mailpit
-      - Smtp__Port=1025
-      - Smtp__SenderAddress=no-reply@traininghub.local
-      - Smtp__SenderName=TrainingHub
+      # Names alone, for the reason ddd-api gives.
+      - Smtp__Host
+      - Smtp__Port
+      - Smtp__SenderAddress
+      - Smtp__SenderName
+      - Smtp__Username
+      - Smtp__Password
+      - Smtp__UseStartTls
       - PublicSite__BaseAddress=https://localhost:7068
       - Telemetry__OtlpEndpoint=http://aspire-dashboard:18889
     healthcheck:
@@ -208,7 +192,7 @@ services:
       retries: 5
       start_period: 20s
     depends_on:
-      # After ddd-api is healthy, rather than beside it, and the three dependencies below are not
+      # After ddd-api is healthy, rather than beside it, and the two dependencies below are not
       # the reason. In Development both hosts apply their migrations at startup (ADR 0003) against
       # one database, so starting them together is the race on DDL that record names as the reason
       # not to migrate from the process serving requests. Ordered, the migrations run once and this
@@ -219,8 +203,6 @@ services:
       sqlserver:
         condition: service_healthy
       seaweedfs:
-        condition: service_healthy
-      mailpit:
         condition: service_healthy
 
   # The backend for frontend, and the only container a browser opens.

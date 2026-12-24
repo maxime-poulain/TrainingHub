@@ -20,7 +20,7 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 /// </summary>
 /// <remarks>
 /// The email is the API of this flow, which is why nearly every fact goes through the mailbox:
-/// the token exists nowhere else, and reading it out of Mailpit is exactly what the account's
+/// the token exists nowhere else, and reading it out of the mailbox is exactly what the account's
 /// owner does. The two facts that open a service scope instead — aging a credential, reading a
 /// digest — reach for the row because what they assert lives in the schema and no response can
 /// show it.
@@ -305,7 +305,7 @@ public abstract partial class PasswordRecoveryTest<TFactory>(TFactory factory)
     /// </summary>
     /// <param name="emailAddress">The recipient whose mailbox is read.</param>
     /// <param name="otherThan">
-    /// A token to wait past: Mailpit lists newest first, but the newest email may not have landed
+    /// A token to wait past: the mailbox lists newest first, but the newest email may not have landed
     /// yet when two requests race the mailbox, so the second read polls until the token it sees
     /// is no longer the first one.
     /// </param>

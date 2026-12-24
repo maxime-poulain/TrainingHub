@@ -51,7 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # Testcontainers pulls three of its images from Docker Hub (Ryuk, Mailpit and SeaweedFS), and
+      # Testcontainers pulls two of its images from Docker Hub (Ryuk and SeaweedFS), and
       # an anonymous pull from a shared runner's address can be throttled or refused outright: it
       # once failed every integration test of a run before one had started (429, then 401).
       # Logged in, the runner pulls under the account's own limit; Testcontainers reads the
