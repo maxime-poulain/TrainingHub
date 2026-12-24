@@ -553,7 +553,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **OccurrenceVenue** | Where one occurrence is held when it is not in its session's place | A physical address and the capacity of its room ([ADR 0195](../adr/0195-hold-one-occurrence-elsewhere-when-its-room-is-lost.md)) |
 | **VenueChange** | One move of an occurrence to another place, as it is kept | From where, to where, why, by whom and at what instant |
 | **VenueChangeReason** | Why an occurrence is held elsewhere | Required; 1 to 500 characters, trimmed; confidential, never told to participants |
-| **ReplacementOutcome** | An update on temporary teaching cover | `Pending`, `Accepted`, `Declined`, `Expired` or `Unavailable` for an invitation. `Postponed` for a class without confirmed cover at its start (ADR 0183). `TakenBack` when the trainer teaches after all, `Withdrawn` when that leaves a colleague no longer needed, and `ReturnRequested`, `ReturnAccepted`, `ReturnDeclined`, `ReturnExpired`, `ReturnUnavailable` or `ReturnWithdrawn` for a class asked back (ADR 0212). `GivenUp` when a colleague can no longer teach a class they accepted, and `Withdrawn` also for an earlier invitation to a class a colleague holds (ADR 0214). |
+| **ReplacementOutcome** | An update on temporary teaching cover | `Pending`, `Accepted`, `Declined`, `Expired` or `Unavailable` for an invitation. `Postponed` for a class without confirmed cover at its start (ADR 0183), or one an organizer postpones, with the colleague who held it (NOT-54). `TakenBack` when the trainer teaches after all, `Withdrawn` when that leaves a colleague no longer needed, and `ReturnRequested`, `ReturnAccepted`, `ReturnDeclined`, `ReturnExpired`, `ReturnUnavailable` or `ReturnWithdrawn` for a class asked back (ADR 0212). `GivenUp` when a colleague can no longer teach a class they accepted, and `Withdrawn` also for an earlier invitation to a class a colleague holds (ADR 0214). |
 | **RescheduleReason** | Why an occurrence is moved | `Planned` or `Unforeseen`; a planned move needs 48 hours of notice, an unforeseen one waives it |
 | **RescheduleNote** | What the person who moved an occurrence wrote about it | Optional; at most 500 characters |
 | **SessionCancellation** | Why and when a session was canceled, and by whom when a person did it | Recorded by every cancellation, the trainer's and the system's alike |
@@ -735,6 +735,7 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   accepted, it returns only if that colleague agrees before the start (SES-37).
 - While a colleague who accepted holds an occurrence, nobody else is asked to teach it. Only that
   colleague can give it up, until it starts. It then awaits cover, in nobody's calendar (SES-38).
+  An organizer who postpones it instead frees that colleague, who is told (NOT-54).
 - When a training leaves the catalog, published sessions with occupied seats continue for the
   remaining participants and accept nobody new. Empty published sessions are canceled unless
   already over. Account erasure or suspension cancels every published session the trainer has

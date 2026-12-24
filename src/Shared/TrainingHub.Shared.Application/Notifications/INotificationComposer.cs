@@ -432,6 +432,17 @@ public interface INotificationComposer
     /// <summary>A proposed or confirmed assignment, a refusal, expiry or postponement, or a class its colleague gave up.</summary>
     Notification TrainerReplacement(string? language, string recipient, string? title, string outcome, DateTimeOffset firstStart);
 
+    /// <summary>
+    /// Tells a colleague that the class they agreed to teach is postponed and that they are free, without a word
+    /// about its trainer (NOT-54).
+    /// </summary>
+    /// <param name="language">The language the colleague reads.</param>
+    /// <param name="recipient">The colleague's name.</param>
+    /// <param name="title">The training's title, or <see langword="null"/> when none was found.</param>
+    /// <param name="startsAt">When the class was to begin.</param>
+    /// <param name="wasAskedBack">Whether the postponement ended a request to give the class back.</param>
+    Notification HeldClassPostponed(string? language, string recipient, string? title, DateTimeOffset startsAt, bool wasAskedBack);
+
     /// <summary>Confirms to a member that the seat they gave back is given back.</summary>
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="recipient">The member's name, as the greeting should say it.</param>

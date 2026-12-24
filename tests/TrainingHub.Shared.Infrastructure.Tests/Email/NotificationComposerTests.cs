@@ -103,6 +103,27 @@ public sealed class NotificationComposerTests
         takenBack.Body.Should().NotContain(next);
     }
 
+    /// <summary>
+    /// NOT-54. The colleague reads in their language which class is off, that no date is set and that they are free.
+    /// Only somebody who was asked to give the class back reads that they need not answer.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "The class you agreed to teach is postponed", "No new date is set yet. Your time is free", "You no longer need to reply")]
+    [InlineData("fr", "Le cours que vous aviez accepté d’assurer est reporté", "Aucune nouvelle date n’est encore fixée. Votre créneau est de nouveau libre", "Vous n’avez plus à répondre")]
+    [InlineData("ru", "Занятие, которое вы согласились провести, перенесено", "Новая дата пока не назначена. Это время у вас снова свободно", "Отвечать на запрос")]
+    public void AHeldClassPostponed_FreesTheColleague(string language, string subject, string body, string answer)
+    {
+        var notice = _sut.HeldClassPostponed(language, Recipient, "Introduction to .NET", SessionStart, wasAskedBack: false);
+        var asked = _sut.HeldClassPostponed(language, Recipient, title: null, SessionStart, wasAskedBack: true);
+        var toItsTrainer = _sut.TrainerReplacement(language, Recipient, "Introduction to .NET", "Postponed", SessionStart);
+
+        notice.Subject.Should().Be(subject);
+        notice.Body.Should().Contain(Recipient).And.Contain("Introduction to .NET").And.Contain(body).And.NotContain(answer)
+            .And.NotContain("https://");
+        asked.Body.Should().Contain(body).And.Contain(answer);
+        toItsTrainer.Body.Should().NotContain(body);
+    }
+
     /// <summary>An undated postponement identifies the original Brussels start and tells the reader what to do.</summary>
     [Theory]
     [InlineData("en", "Your TrainingHub class has been postponed",

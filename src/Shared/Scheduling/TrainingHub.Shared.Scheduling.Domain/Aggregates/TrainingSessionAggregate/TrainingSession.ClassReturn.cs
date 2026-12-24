@@ -135,17 +135,21 @@ public sealed partial class TrainingSession
             return release().Tap(() =>
             {
                 // The question ends with the class it was about. Its answer is the fact below.
-                foreach (var request in _replacements.Where(item => item.AsksForAReturn && item.Selection.Contains(id)))
-                {
-                    request.Finish(ReplacementOutcome.ReturnWithdrawn, now);
-                }
-
+                EndTheReturnOf(id, now);
                 occurrence.AssignTo(null);
                 occurrence.RequestReplacement();
                 AddDomainEvent(new TrainerReplacementChangedDomainEvent(
                     Id, TrainingId, null, colleague, TrainerId, null, ReplacementOutcome.GivenUp, occurrence.Schedule, occurrence.Id));
             });
         });
+
+    // Ends the request to give a class back without a fact of its own: the caller's fact answers it.
+    private TrainerReplacementId? EndTheReturnOf(TrainingOccurrenceId id, DateTimeOffset now)
+    {
+        var request = _replacements.Find(item => item.AsksForAReturn && item.Selection.Contains(id));
+        request?.Finish(ReplacementOutcome.ReturnWithdrawn, now);
+        return request?.Id;
+    }
 
     private Result DecideWhoTeaches(TrainingOccurrenceId id, DateTimeOffset now, Func<TrainingOccurrence, Result> decide)
     {

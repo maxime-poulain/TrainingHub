@@ -38,8 +38,10 @@ public sealed partial class TrainingSession
 
         return release().Tap(() =>
         {
+            // One fact tells the colleague that the class is off and that the question about it is gone (NOT-54).
+            var question = EndTheReturnOf(id, now);
             EndInvitationsFor(id, now);
-            Postpone(occurrence, now);
+            Postpone(occurrence, now, question: question);
         });
     }
 
@@ -52,13 +54,16 @@ public sealed partial class TrainingSession
         }
     }
 
-    private void Postpone(TrainingOccurrence occurrence, DateTimeOffset now, TrainerId? calendarToRelease = null)
+    private void Postpone(TrainingOccurrence occurrence, DateTimeOffset now,
+        TrainerId? calendarToRelease = null, TrainerReplacementId? question = null)
     {
+        // Read before the class leaves them: a later date gives it back to its trainer, and nobody could tell.
+        var colleague = occurrence.ReplacementTrainerId;
         var first = FirstSchedule;
         occurrence.Postpone(now);
         RenewIfFirstScheduleChanged(first);
         AddDomainEvent(new TrainerReplacementChangedDomainEvent(
-            Id, TrainingId, null, null, TrainerId, null, ReplacementOutcome.Postponed, occurrence.Schedule, occurrence.Id, calendarToRelease));
+            Id, TrainingId, question, colleague, TrainerId, null, ReplacementOutcome.Postponed, occurrence.Schedule, occurrence.Id, calendarToRelease));
     }
 
     /// <summary>Report an absence even if no colleague is known yet. This does not disclose the cause.</summary>

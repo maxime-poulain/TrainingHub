@@ -102,6 +102,54 @@ public sealed class EnrollmentNoticeConsumerTests
         _sent.Select(message => message.Subject).Should().Equal(recipients);
     }
 
+    /// <summary>
+    /// NOT-54. The colleague who held a postponed class reads a text of their own in their language, once, whether
+    /// or not the trainer had asked for the class back. The trainer reads what they always did.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APostponedClass_IsToldToTheColleagueWhoHeldIt(bool askedBack)
+    {
+        var colleague = Guid.CreateVersion7();
+        TrainerHasAnAccount();
+        _trainer.Setup(query => query.GetByTrainerIdAsync(colleague, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TrainerAccountDto("colleague@account.example.org", "Grace", "Hopper", "ru"));
+        _composer.Setup(composer => composer.TrainerReplacement("fr", "Alan Turing", "Advanced C#", "Postponed", StartsAt))
+            .Returns(new Notification("trainer", "body"));
+        _composer.Setup(composer => composer.HeldClassPostponed("ru", "Grace Hopper", "Advanced C#", StartsAt, askedBack))
+            .Returns(new Notification("colleague", "body"));
+
+        await PostponeAsync(colleague, askedBack ? Guid.CreateVersion7() : null);
+
+        _sent.Select(message => (message.Recipient, message.Subject)).Should().Equal(
+            ("trainer@account.example.org", "trainer"), ("colleague@account.example.org", "colleague"));
+    }
+
+    /// <summary>
+    /// NOT-54. Nobody held the class, or the fact was stored before the colleague was named: the trainer alone is
+    /// told. So it is when the colleague's account is erased.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APostponedClass_WithoutAColleagueToTell_IsToldToItsTrainerAlone(bool erased)
+    {
+        TrainerHasAnAccount();
+        _composer.Setup(composer => composer.TrainerReplacement("fr", "Alan Turing", "Advanced C#", "Postponed", StartsAt))
+            .Returns(new Notification("trainer", "body"));
+
+        await PostponeAsync(erased ? Guid.CreateVersion7() : null, null);
+
+        _sent.Should().ContainSingle().Which.Subject.Should().Be("trainer");
+    }
+
+    private Task PostponeAsync(Guid? colleague, Guid? question)
+        => new NotifyPeopleWhenTrainerReplacementChangedIntegrationEventHandler(
+                _participants.Object, _trainer.Object, _titles.Object, _composer.Object, _emailSender.Object)
+            .HandleAsync(new TrainerReplacementChangedIntegrationEvent(Guid.CreateVersion7(), TrainingId, question,
+                colleague, TrainerId, null, "Postponed", StartsAt), CancellationToken.None);
+
     /// <summary>NOT-52. A trainer who takes an absence back while its invitation is left to them reads that they teach, and nothing else.</summary>
     [Fact]
     public async Task AnInvitationLeftToTheTrainer_EndsWithoutAnEmail()
