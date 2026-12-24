@@ -18,7 +18,7 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 /// </summary>
 /// <remarks>
 /// The email is the API of this flow, exactly as it is for the recovery's: the token exists
-/// nowhere else, and reading it out of Mailpit is what the account's owner does. Every account
+/// nowhere else, and reading it out of the mailbox is what the account's owner does. Every account
 /// in this suite is registered raw — never through
 /// <see cref="AuthHelper.RegisterAndGetAuthenticatedClientAsync{TFactory}"/>, whose scope-flip
 /// exists so the <em>other</em> suites need not click; the honest click lives here and only
@@ -283,7 +283,7 @@ public abstract partial class EmailVerificationTest<TFactory>(TFactory factory)
     /// </summary>
     /// <param name="emailAddress">The recipient whose mailbox is read.</param>
     /// <param name="otherThan">
-    /// A token to wait past: Mailpit lists newest first, but the newest email may not have landed
+    /// A token to wait past: the mailbox lists newest first, but the newest email may not have landed
     /// yet when a resend races the mailbox, so the second read polls until the token it sees is
     /// no longer the first one.
     /// </param>

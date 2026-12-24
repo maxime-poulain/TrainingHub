@@ -152,7 +152,7 @@ public sealed class DevelopmentSeedExtensionsTests
     /// its own missing key: a credential nobody wrote down is not one to put into a database, and a
     /// host that refused to start over a development convenience would be worse than one that says
     /// which key is missing. Asserted because the failure is a log line rather than an exception, so
-    /// the version that read a null and handed it to Identity would create a hundred and seventy
+    /// the version that read a null and handed it to Identity would create a hundred and sixty
     /// nothing-happened warnings instead of one sentence naming the cause.
     /// </remarks>
     [Fact]

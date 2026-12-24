@@ -24,4 +24,5 @@
 **/docker-compose*.yaml
 **/.dockerignore
 **/appsettings.Local.json
+**/.env
 **/*.pfx

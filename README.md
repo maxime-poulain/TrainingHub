@@ -944,8 +944,9 @@ reminder of an occurrence, and an account's verification link, password-reset li
 password-changed notice and erasure notice now happen (ADR 0025, ADR 0056, ADR 0136, ADR 0143). The messages leave over
 real SMTP: `IEmailSender` is declared beside its consumers in
 `Shared.Application/Notifications/` and implemented by a MailKit adapter
-pointed at whatever relay the `Smtp` section names — a Mailpit container locally (see
-[ADR 0031](docs/adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)).
+pointed at whatever relay the `Smtp` section names, on a developer's machine as in production
+([ADR 0031](docs/adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md),
+[ADR 0217](docs/adr/0217-name-a-relay-and-ship-no-mail-server.md)).
 For a reschedule, a separate consumer simulates a text message before both the old and
 new starts. For a postponement without a new date, both consumers accept
 `TrainingOccurrencePostponedIntegrationEvent` even at the scheduled start. The
@@ -2194,13 +2195,14 @@ is a new trace whose root span links back — never a child, because a retry min
 part of a request that has long answered. Below the delivery root, one span per consumer shows
 what the ledger settled and what a retry still owes, with the SMTP send inside.
 
-To see it: `./scripts/start-dependencies.sh`, run the CQRS host, register, open the verification
-link Mailpit received, become a trainer and create a training, then open the Aspire Dashboard at
+To see it: name a relay for the CQRS host ([Sending real email](#sending-real-email)), run
+`./scripts/start-dependencies.sh` and the host, register with an address you read, open the verification
+link it receives, become a trainer and create a training, then open the Aspire Dashboard at
 <http://localhost:18888>. The request trace holds the command span and its SQL; the linked
 `Deliver TrainingCreated` trace holds the consumer span that indexes it, and `Deliver TrainerCreated`
-the welcome email's `SendEmail`; the message itself is in Mailpit at <http://localhost:8025>. Stop the
-`aspire-dashboard` container and create another training to see the failure behavior: the request
-answers exactly as before — telemetry is an observer here, never a dependency.
+the welcome email's `SendEmail`. Stop the `aspire-dashboard` container and create another training
+to see the failure behavior: the request answers exactly as before — telemetry is an observer here,
+never a dependency.
 
 Sampling is `Telemetry:TracesSampleRatio` through the standard parent-based ratio sampler — one
 in Development, a dial in production; spans continuing a sampled trace stay sampled, so a trace
@@ -2233,8 +2235,8 @@ is always whole.
 | `NetArchTest.eNhancedEdition` | The engine of the dependency half of the architecture rules — the maintained fork of NetArchTest, which is how the records become the executable rules in `TrainingHub.Architecture.Tests` |
 | `Microsoft.EntityFrameworkCore.InMemory` | A `DbContext` without a server, for the unit-side tests that need EF's change tracker but not SQL Server — and, pinned to the EF 11 build, the provider the health dashboard's store runs on |
 | `AWSSDK.S3` | The object store photos live in — pointed at a SeaweedFS container locally, and at any S3-compatible provider by configuration |
-| `MailKit` | The SMTP client the emails leave through — pointed at a Mailpit container locally, and at any relay by configuration ([ADR 0031](docs/adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)) |
-| `Testcontainers`, `Testcontainers.MsSql` | A real SQL Server, a real object store and a real mail server per integration test run |
+| `MailKit` | The SMTP client the emails leave through — pointed at whatever relay the `Smtp` section names ([ADR 0031](docs/adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md), [ADR 0217](docs/adr/0217-name-a-relay-and-ship-no-mail-server.md)) |
+| `Testcontainers`, `Testcontainers.MsSql` | A real SQL Server and a real object store per integration test run |
 | `Respawn` | Database reset between integration tests |
 
 Versions are managed centrally in `Directory.Packages.props` — projects reference packages
@@ -2247,8 +2249,10 @@ without a version attribute, every version is exact, and transitive pinning is e
 ### Prerequisites
 
 - **.NET SDK 11**
-- **Docker** — for SQL Server, the object store, the mail server and the telemetry dashboard, for
-  the three application images, and required by the integration tests
+- **Docker** — for SQL Server, the object store and the telemetry dashboard, for the three
+  application images, and required by the integration tests
+- **An SMTP relay** — only to receive the emails the application sends. The hosts start and serve
+  without one, and [Sending real email](#sending-real-email) says what is out of reach until then
 - **A TLS certificate for the BFF container** — only when running the whole stack in containers
   (the full profile below); the dependencies-only workflow needs none. Exported once from the
   certificate the SDK already installed on this machine:
@@ -2277,7 +2281,7 @@ without a version attribute, every version is exact, and transitive pinning is e
 ```
 
 This is the daily command, and it is the bare compose up on purpose: the three host services sit
-behind the `full` profile, so what starts is the four dependencies alone — no image is built and
+behind the `full` profile, so what starts is the three dependencies alone — no image is built and
 no application container is created ([ADR 0075](docs/adr/0075-give-the-bare-compose-up-to-the-developer.md)).
 The script adds `--wait`, so it returns only once every healthcheck has passed, and prints where
 each dependency listens:
@@ -2286,18 +2290,19 @@ each dependency listens:
 |---|---|---|
 | SQL Server 2022 | `sqlserver` | `1433` (`sa` / `Password@`) |
 | SeaweedFS, the object store photos live in | `seaweedfs` | `8333` (S3), `9333` (the master's own UI) |
-| Mailpit, the mail sink | `mailpit` | `1025` (SMTP), `8025` (web UI and HTTP API) |
 | The Aspire Dashboard, the telemetry sink | `aspire-dashboard` | `4317` (OTLP), `18888` (web UI) |
 
 The hosts are then run from an IDE or `dotnet run` (below) and reach the containers over those
 ports — every `appsettings.Development.json` already points at `localhost`. To check the
 dependencies by hand: `docker compose ps` shows every checked dependency `healthy` (the telemetry
-dashboard carries no probe — its image is shell-less, and nothing waits on it anyway), every email
-the hosts send is readable at <http://localhost:8025>, the store's own view is
-<http://localhost:9333>, and the telemetry lands at <http://localhost:18888>. Stopping them is
-`docker compose down`; the SQL Server and SeaweedFS volumes survive it, so the data is still there
-on the next start. Mailpit and the dashboard forget on restart, deliberately: a sink that empties
-itself is a feature in both cases.
+dashboard carries no probe — its image is shell-less, and nothing waits on it anyway), the store's
+own view is <http://localhost:9333>, and the telemetry lands at <http://localhost:18888>. Stopping
+them is `docker compose down`; the SQL Server and SeaweedFS volumes survive it, so the data is still
+there on the next start. The dashboard forgets on restart, deliberately: telemetry history belongs
+to a production deployment's backend.
+
+None of the three is a mail server. The relay the emails leave through is each developer's to name
+([Sending real email](#sending-real-email)).
 
 SeaweedFS rather than MinIO, whose community repository was archived in April 2026 and publishes
 no binaries; both speak S3, and the API talks to whichever through `AWSSDK.S3`, so the provider is
@@ -2312,12 +2317,13 @@ compose file do, in the same spirit as the migrations below. See
 docker compose --profile full up -d --build
 ```
 
-Same four dependencies, plus an image per host: the layered API on <http://localhost:5085>, the
+Same three dependencies, plus an image per host: the layered API on <http://localhost:5085>, the
 CQRS API on <http://localhost:5086>, and the BFF — the one a browser opens — on
-<https://localhost:7068>. Seven containers, and each checked one answers for itself: since
+<https://localhost:7068>. Six containers, and each checked one answers for itself: since
 ADR 0037 the compose file polls the dependencies and the hosts alike, so `docker compose ps`
 shows `healthy` rather than merely running. This is the profile that needs the TLS certificate
-from the prerequisites, because the BFF runs in a container here.
+from the prerequisites, because the BFF runs in a container here. The two APIs take their mail relay
+from the shell or from a `.env` file ([Sending real email](#sending-real-email)).
 
 Two things are worth knowing before the first run. The CQRS host waits for the layered one rather
 than starting beside it, because in `Development` both apply their migrations at startup against one
@@ -2379,7 +2385,7 @@ Each API expects:
 | `ObjectStorage:AccessKey`, `ObjectStorage:SecretKey` | Credentials. They must match an identity in `docker/seaweedfs-s3.json`: started without that file SeaweedFS accepts anonymous requests and **refuses signed ones**, so an SDK — which signs everything — gets a 500 per upload from a container that reports itself healthy |
 | `ObjectStorage:CreateBucketOnStartup` | Creates the bucket when absent. On for the local container, which comes up empty; off elsewhere, where a bucket is provisioned once by whoever owns the account |
 | `Smtp:Host`, `Smtp:Port`, `Smtp:SenderAddress` | The mail server the outbox consumers deliver through, and the identity messages are sent as. All three **fail fast at startup** when missing ([ADR 0031](docs/adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)) |
-| `Smtp:SenderName`, `Smtp:Username`, `Smtp:Password`, `Smtp:UseStartTls` | Optional: a display name, credentials for a relay that wants them (they travel as a pair or not at all), and STARTTLS for one reached across a real network. The local Mailpit container needs none of them |
+| `Smtp:SenderName`, `Smtp:Username`, `Smtp:Password`, `Smtp:UseStartTls` | Optional: a display name, credentials for a relay that wants them (they travel as a pair or not at all), and STARTTLS for one reached across a real network. The committed Development values name a relay on `localhost:587` that wants STARTTLS, and no credentials |
 | `ApiLogging:*` | The Serilog pipeline both hosts share: `Path`, `RollingInterval`, `RetainedFileCountLimit`, `MinimumLevel`, `LevelOverrides`, `WriteToFile`. Every key has a working default — a host with no section logs to the console and to daily files under `logs/` ([ADR 0026](docs/adr/0026-log-with-serilog-to-console-and-files-through-typed-options.md)) |
 | `Telemetry:OtlpEndpoint`, `Telemetry:TracesSampleRatio` | Where the OTLP exporter sends — the committed Development value names the local dashboard, and blank or absent turns telemetry off entirely, which is the default everywhere else — and the fraction of new traces sampled, one by default. A wrong value **fails fast at startup** even while telemetry is off. The BFF reads the same section ([ADR 0095](docs/adr/0095-observe-every-host-with-opentelemetry-through-one-seam.md)) |
 | `Outbox:*` | How eagerly each host's delivery workers — one per outbox, the Catalog's and Scheduling's — drain them, and how patiently they retry: `PollInterval`, `BatchSize`, `MaxAttempts`, `LeaseDuration`, `RetryDelay` — the base of the doubling schedule a failed attempt books its next try on — and `RetentionPeriod`, past which delivered rows are swept while poison stays for the operator. Every knob has a working default (5 s, 20, 5 attempts, 30 s, 30 s, 14 days) and all fail fast at startup when non-positive ([ADR 0025](docs/adr/0025-deliver-the-outbox-with-a-hosted-service-in-each-host.md), [ADR 0033](docs/adr/0033-back-off-between-retries-log-the-poison-and-sweep-the-delivered-history.md)) |
@@ -2394,7 +2400,7 @@ Each API expects:
 optional, git-ignored file that every host — both APIs and the Blazor BFF — loads from its own
 project directory **after every other source**, so whatever it says wins
 ([ADR 0035](docs/adr/0035-give-every-developer-a-git-ignored-local-overrides-file.md)). The
-committed `appsettings.Development.json` describes a machine that runs the four dependencies from
+committed `appsettings.Development.json` describes a machine that runs the three dependencies from
 `docker compose` and holds no secret; the local file adapts that description to one machine
 without touching anyone else's.
 
@@ -2402,12 +2408,12 @@ It serves three purposes:
 
 - **Secrets the repository leaves empty on purpose.** This repository is public, and a key
   committed to it is harvested within minutes. So the committed files carry no credential worth
-  stealing: `Smtp:Username` and `Smtp:Password` are absent, because Mailpit asks for none, and
-  `Turnstile:SiteKey` and `Turnstile:SecretKey` are `null`. A developer who sends mail through a
-  real relay, or turns the contact form's challenge on, writes those values here (see
-  [Sending real email](#sending-real-email) and the Turnstile row below).
+  stealing: `Smtp:Username` and `Smtp:Password` are `null`, and so are `Turnstile:SiteKey` and
+  `Turnstile:SecretKey`. A developer who names a mail relay, or turns the contact form's challenge
+  on, writes those values here (see [Sending real email](#sending-real-email) and the Turnstile row
+  below).
 - **Values that differ from one machine to the next.** Another SQL Server instance, port or
-  database, an object store or a mail server installed without Docker, another origin for the BFF
+  database, an object store installed without Docker, a relay of one's own, another origin for the BFF
   or the APIs, another username for the default administrator. Here the file replaces a committed
   value rather than filling an empty one.
 - **Design time.** `dotnet ef` boots the host passed as `--startup-project` in the Development
@@ -2502,7 +2508,7 @@ DevelopmentData__Password=traininghub-dev   # what the committed Development fil
 ```
 
 It creates **exactly that many trainings**, across as many trainers as it takes to give each of them
-between one and five — about a hundred and seventy people, with names, biographies written for their
+between one and five — about a hundred and sixty people, with names, biographies written for their
 area of expertise, generated portraits, and courses whose prerequisites match what their titles
 promise. Around eight percent of the trainings are unpublished by their owner, four percent withheld
 by the administration with a reason, and five percent of the trainers are under sanction, so every
@@ -2524,22 +2530,38 @@ Three things are worth knowing before running it
   through `Training.CreateAsync` with the same four ports the application layer resolves, every
   portrait through the sanitizer and the object store. Nothing is inserted behind the aggregates'
   backs except the audit stamp, which the interceptor makes unreachable any other way.
-- **About a hundred and seventy welcome emails are really sent**, one SMTP connection each, once the
-  outbox worker starts. Mailpit absorbs them; without an SMTP server they become poison messages and
-  light the readiness probe, which is the system working rather than failing.
+- **About a hundred and sixty welcome emails are really sent**, and some twenty sanction notices
+  beside them, one SMTP connection each, once the outbox worker starts. Every one goes to an address
+  under `@traininghub.local`, where nobody receives mail, so **do not run it against a real relay**:
+  a relay holds undeliverable mail against its sender. Without a relay the messages are retried,
+  then become poison and wait at `/administration/outbox`, which is the system working rather than
+  failing. Name a relay on that database only once they are poison, and do not requeue them.
 
 Development only, and one of three gates — the others being the environment and the OpenAPI
 generation pass, which loads a host for real.
 
 #### Sending real email
 
-Locally every message ends in **Mailpit**, and Mailpit is a sink: it accepts anything and relays
-nothing, which is what makes registering accounts safe on a development machine. Delivery to a
-real inbox is a relay choice, not a code change — that is the claim
-[ADR 0031](docs/adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md) makes — so
-point the `Smtp` section at a transactional relay instead. With [Brevo](https://www.brevo.com)'s
-free tier as the worked example (sign up, verify a sender address, generate an SMTP key — no
-domain, no DNS):
+The hosts deliver through the relay the `Smtp` section names, and this repository ships no mail
+server ([ADR 0217](docs/adr/0217-name-a-relay-and-ship-no-mail-server.md)). The committed Development
+settings name `localhost:587`. Until something answers there, or you name another relay, the hosts
+start and serve, and three things differ:
+
+- **The emails wait.** Each one stays in the outbox, is retried on the schedule `Outbox:*` sets, five
+  attempts by default, and then becomes a poison message. An administrator can requeue it from
+  `/administration/outbox` once a relay answers.
+- **`/health/ready` answers `Unhealthy`**, because its SMTP probe reaches nothing. `/health/live`
+  still answers `Healthy`.
+- **Nobody can open a link that travels by email.** A new account cannot prove its address, so its
+  holder can neither enroll in a session nor create a training, and a forgotten password cannot be
+  reset. The default administrator and the accounts of
+  [the sample catalog](#a-catalog-to-look-at) are created with a proven address and need no link.
+
+Naming a relay is configuration, not a code change: that is the claim
+[ADR 0031](docs/adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md) makes. A relay
+delivers for real, so register with addresses you own. With [Brevo](https://www.brevo.com)'s free
+tier as the worked example (sign up, verify a sender address, generate an SMTP key — no domain, no
+DNS):
 
 ```jsonc
 // src/DDD/TrainingHub.DDD.Host/appsettings.Local.json — git-ignored, so the key never leaves the machine
@@ -2555,6 +2577,9 @@ domain, no DNS):
 }
 ```
 
+The CQRS host reads the same section from its own `appsettings.Local.json`. When both hosts run, name
+the relay in both: they deliver from the same outboxes, and whichever claims a message sends it.
+
 Or, for secrets kept outside the working tree, the user-secrets alternative:
 
 ```bash
@@ -2565,7 +2590,24 @@ dotnet user-secrets set "Smtp:Password" "<the SMTP key>"
 # …and the remaining Smtp keys the same way.
 ```
 
-Either way, never `appsettings.Development.json`: this repository is public and an SMTP key
+The containers of the full profile see neither. `docker-compose.yaml` lists the `Smtp__` variables of
+both APIs by name alone, and Compose gives them the values it finds in the shell or in a `.env` file
+at the root of the repository, which is git-ignored and excluded from the Docker build context:
+
+```bash
+# .env — never committed; the single quotes keep a $ or a # in the key as it is
+Smtp__Host=smtp-relay.brevo.com
+Smtp__Port=587
+Smtp__UseStartTls=true
+Smtp__SenderAddress=the-address-you-verified
+Smtp__Username=your-brevo-login
+Smtp__Password='<the SMTP key>'
+```
+
+A variable set in neither place is not passed, and the container keeps the committed Development
+value. Its `localhost` is then the container itself, where no relay answers.
+
+Whichever you choose, never `appsettings.Development.json`: this repository is public and an SMTP key
 committed to a public repository is harvested within minutes. Run the host and register, and the
 link that proves the address arrives for real — check the junk folder, where an unknown sender's
 first message often lands. Any relay speaking SMTP works the same way; Brevo is only the example
@@ -2630,8 +2672,8 @@ No test count is quoted here on purpose: a `[Theory]` expands to as many cases a
 the only honest figure is the one the two commands above print, and a figure written down goes
 stale on the next commit that adds a test.
 
-The integration tests start SQL Server — and beside it a real object store and a real mail
-server — through **Testcontainers**: no manual setup, no shared environment. **Respawn** empties
+The integration tests start SQL Server — and beside it a real object store — through
+**Testcontainers**: no manual setup, no shared environment. **Respawn** empties
 the database before each test, so every one of them starts
 from a known state. The test host wires the same EF Core interceptors as production, so domain
 events really are dispatched: the trainer-deletion cascade is asserted on both hosts by
@@ -2649,9 +2691,10 @@ outbox row down with it — cannot be shown over HTTP: the stale-`If-Match` path
 any event is raised. The same suite watches the delivery worker do its actual job against the real
 database: a committed fact gets processed and stamped, and a message nobody can read spends its
 attempt budget, keeps its error, and stops the line for no one. `EmailTests` follows two of those
-facts one hop further: the welcome message and the address-change warning are read back out of a
-real Mailpit container through its HTTP API, subject, recipient and wording intact — the proof
-that the SMTP adapter ADR 0031 introduced actually delivers. Both hosts check the HTTP contract
+facts one hop further: the welcome message and the address-change warning leave over a real SMTP
+connection and are read back from `SmtpReceiver`, the listener the TestKit opens on a free loopback
+port, subject, recipient and wording intact — the proof that the SMTP adapter ADR 0031 introduced
+actually delivers (ADR 0217). Both hosts check the HTTP contract
 before entering a use case. An empty identifier fails there with a field error (ADR 0046).
 The shared domain returns business refusals under `domainErrors` on both hosts.
 `ValidationPipelineTests` checks that an empty route ID leaves the aggregate untouched.
@@ -2726,7 +2769,7 @@ Testcontainers — with one exception: pushes to an agent branch run it. The Git
 through has no `actions: write` and cannot dispatch a workflow, so without that trigger its work
 reached review having never met a database.
 
-**The test containers are pulled logged in.** Testcontainers pulls Ryuk, Mailpit and SeaweedFS
+**The test containers are pulled logged in.** Testcontainers pulls Ryuk and SeaweedFS
 from Docker Hub, which throttles anonymous pulls per address and once refused every pull of a run,
 failing all its integration tests before one had started. `integration-tests.yml` and `sonar.yml`,
 the two workflows that start containers, log in first with the `DOCKERHUB_USERNAME` and

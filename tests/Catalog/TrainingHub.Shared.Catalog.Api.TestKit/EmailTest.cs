@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Sockets;
 using System.Text.Json;
 using AwesomeAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using TrainingHub.Shared.Application.Notifications;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainers;
 using Xunit;
 using static TrainingHub.Shared.Catalog.Api.TestKit.PublicPages;
@@ -14,7 +17,7 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 /// message and arrives addressed, titled and worded as its handler composed it.
 /// </summary>
 /// <remarks>
-/// The messages are read back through the mail server's own HTTP API rather than a substituted
+/// The messages are read back from the mail server they were sent to rather than a substituted
 /// port, because delivery is exactly what a substitute would assume: that MailKit connects, that
 /// the options point somewhere real, that the sender the deployment configured is the one on the
 /// wire. Every recipient below is unique per test — the registration helper mints them — so the
@@ -41,6 +44,55 @@ public abstract class EmailTest<TFactory>(TFactory factory) : IntegrationTest<TF
         text.Should().Contain(
             $"{request.Firstname} {request.Lastname}",
             "the handler addresses the trainer by the name the fact carried");
+    }
+
+    /// <summary>
+    /// Emails sent at the same time, each arrive whole, dots and accents included.
+    /// </summary>
+    /// <remarks>
+    /// A dot at the start of a line is what SMTP ends a message with, so a sender doubles it and a
+    /// receiver takes one off. An end that forgot its half would cut the text there or change it.
+    /// </remarks>
+    [Fact]
+    public async Task EmailsSentAtTheSameTime_EachArriveWhole_ThroughRealSmtp()
+    {
+        using var scope = Factory.CreateScope();
+        var sender = scope.ServiceProvider.GetRequiredService<IEmailSender>();
+        var recipients = Enumerable.Range(1, 8).Select(_ => $"{Guid.NewGuid():N}@example.com").ToList();
+
+        await Task.WhenAll(recipients.Select(recipient => sender.SendAsync(
+            new EmailMessage(recipient, "Déjà reçu", $"Première ligne\n.\n..deux points\n{recipient}"))));
+
+        foreach (var recipient in recipients)
+        {
+            var text = await Mailbox.WaitForEmailAsync(Factory, recipient, "Déjà reçu");
+
+            text.ReplaceLineEndings("\n").TrimEnd()
+                .Should().Be($"Première ligne\n.\n..deux points\n{recipient}");
+        }
+    }
+
+    /// <summary>
+    /// A receiver that meets what it does not handle, fails every later read instead of holding an
+    /// email less.
+    /// </summary>
+    [Fact]
+    public async Task AReceiverThatMeetsWhatItDoesNotHandle_FailsTheRead()
+    {
+        var receiver = new SmtpReceiver();
+
+        using (var client = new TcpClient(receiver.Host, receiver.Port))
+        using (var reader = new StreamReader(client.GetStream()))
+        {
+            (await reader.ReadLineAsync()).Should().StartWith("220");
+            await client.GetStream().WriteAsync("STARTTLS\r\n"u8.ToArray());
+            (await reader.ReadLineAsync()).Should().StartWith("503");
+        }
+
+        receiver.Invoking(broken => broken.Emails)
+            .Should().Throw<InvalidOperationException>().WithMessage("*STARTTLS*");
+        await receiver.Awaiting(broken => broken.DisposeAsync().AsTask())
+            .Should().ThrowAsync<InvalidOperationException>();
     }
 
     /// <summary>

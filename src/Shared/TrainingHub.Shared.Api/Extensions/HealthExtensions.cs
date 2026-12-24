@@ -100,7 +100,7 @@ public static class HealthExtensions
     /// the architecture rule pins these calls by literal, and a call site inside an if-branch is
     /// exactly the shape a scan misreads. Outside Development this is a no-op, so production
     /// never grows a control room. In-memory storage deliberately — a dashboard that forgets on
-    /// restart is a feature in development, the same argument Mailpit's missing volume makes.
+    /// restart is a feature in development, where the history of a stopped host tells nobody anything.
     /// The collector polls this host's own <c>/health/ui</c> every ten seconds; it is a hosted
     /// service, so the design-time boots — which never call <c>Run()</c> — still probe nothing
     /// (ADR 0037).

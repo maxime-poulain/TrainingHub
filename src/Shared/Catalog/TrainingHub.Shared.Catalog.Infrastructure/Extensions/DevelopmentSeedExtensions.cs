@@ -54,11 +54,12 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.Extensions;
 /// forever; the transaction is what makes that impossible.
 /// </para>
 /// <para>
-/// <b>It runs before the outbox worker does.</b> Around a hundred and seventy welcome emails and
+/// <b>It runs before the outbox worker does.</b> Around a hundred and sixty welcome emails and
 /// every search-index write are committed as facts and delivered once <c>app.Run()</c> starts the
-/// worker, which drains them in batches. With Mailpit in the compose file that is where they land;
-/// without an SMTP server they become poison messages and light the readiness probe, which is the
-/// system behaving exactly as ADR 0033 says it should.
+/// worker, which drains them in batches. Their addresses end in <c>@traininghub.local</c> and belong
+/// to nobody, so a real relay has no business receiving them. Without a relay they become poison
+/// messages and light the readiness probe, which is the system behaving exactly as ADR 0033 says it
+/// should.
 /// </para>
 /// </remarks>
 public static class DevelopmentSeedExtensions

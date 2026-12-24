@@ -10,7 +10,7 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 /// Proves both health endpoints against the real dependencies, on both hosts.
 /// </summary>
 /// <remarks>
-/// The suites run actual SQL Server, SeaweedFS and Mailpit containers, so a green
+/// The suites run actual SQL Server and SeaweedFS containers and an SMTP server, so a green
 /// <c>/health/ready</c> here is an end-to-end fact about all five probes — the database, the
 /// signed object-store read, the SMTP connect-and-quit, the poison gauge and the pending
 /// migrations — not a mock's opinion of them. The last of those is green for a reason worth

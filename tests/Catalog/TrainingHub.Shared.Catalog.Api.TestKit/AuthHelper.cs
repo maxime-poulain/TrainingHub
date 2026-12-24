@@ -131,7 +131,7 @@ public static class AuthHelper
     /// <para>
     /// The account comes back <em>verified</em>, flipped through a service scope rather than by
     /// clicking an emailed link: every flow that is not about the verification needs a caller
-    /// the create door admits, and a hundred tests each fishing a token out of Mailpit would
+    /// the create door admits, and a hundred tests each fishing a token out of the mailbox would
     /// prove the round-trip a hundred redundant times. The honest click lives in exactly one
     /// place, <c>EmailVerificationTest</c> (ADR 0090) — the aging precedent
     /// <c>PasswordRecoveryTest</c> set, promoted to a helper because everybody needs this one.
