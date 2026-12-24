@@ -107,6 +107,9 @@ public static class TrainingSessionErrorCodes
     /// <summary>The minimum number of participants exceeds the seats of a session held in a room alone.</summary>
     public static readonly ErrorCode MinimumAboveCapacity = new("TrainingSession.MinimumAboveCapacity");
 
+    /// <summary>The seats the guests of make-up classes leave in a room alone would no longer reach the minimum of participants.</summary>
+    public static readonly ErrorCode GuestsLeaveTooFewSeats = new("TrainingSession.GuestsLeaveTooFewSeats");
+
     /// <summary>A part of a postal address is missing or too long.</summary>
     public static readonly ErrorCode InvalidAddress = new("TrainingSession.InvalidAddress");
 

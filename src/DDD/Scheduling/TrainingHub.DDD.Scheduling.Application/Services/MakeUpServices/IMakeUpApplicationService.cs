@@ -41,7 +41,7 @@ public interface IMakeUpApplicationService
     /// <returns>Success, or why the refusal was not taken.</returns>
     Task<Result> RefuseAsync(Guid makeUpId, CancellationToken cancellationToken = default);
 
-    /// <summary>Takes a place for the class proposed to the caller.</summary>
+    /// <summary>Confirms the class proposed to the caller, whose place was held for them.</summary>
     /// <param name="makeUpId">The proposal.</param>
     /// <param name="request">What the caller confirms.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>

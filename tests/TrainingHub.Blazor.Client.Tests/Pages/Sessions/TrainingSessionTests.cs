@@ -365,6 +365,45 @@ public sealed class TrainingSessionTests : ComponentTest
         page.FindAll(".th-session-guest, .th-session-place-changed").Should().BeEmpty();
     }
 
+    /// <summary>
+    /// ENR-83. Once somebody enrolled, a seat taken by a guest of another session is explained beside the count that includes
+    /// it, also to a suspended trainer. A class with as many seats as participants has nothing to explain, nor has one that
+    /// began before somebody left: it keeps the seat they had.
+    /// </summary>
+    [Theory]
+    [InlineData("en", 1, false, 1, "A guest from another session has a seat")]
+    [InlineData("fr", 1, true, 1, "Un invité venu d’une autre session a une place")]
+    [InlineData("ru", 0, false, 1, "За гостем из другой сессии закреплено место")]
+    [InlineData("en", 2, false, 0, null)]
+    [InlineData("en", 1, false, 0, null, -1)]
+    public void ASeatTakenByAGuest_IsExplained_BesideTheParticipants(
+        string culture, int participants, bool suspended, int notices, string? sentence, int startsIn = 5)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var session = TrainingSessionSamples.WithAGuest(TrainingId, remote: suspended);
+            session.EnrollmentHasBegun = true;
+            session.OnsiteSeatsTaken = participants;
+            session.Occurrences[0].OnsiteSeatsTaken += Math.Min(participants, 1);
+            session.Occurrences[0].StartsAt = DateTimeOffset.UtcNow.AddDays(startsIn);
+            session.Occurrences[1].OnsiteSeatsTaken = participants;
+            Standing.Setup(source => source.GetAsync()).ReturnsAsync(new TrainerStanding(suspended, null));
+            Reading(session);
+
+            var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, session.Id));
+
+            page.WaitForAssertion(() => page.FindAll(".th-planning-day").Should().HaveCount(2));
+            page.FindAll(".th-session-guest-seat").Should().HaveCount(notices)
+                .And.OnlyContain(notice => notice.TextContent.Contains(sentence!));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     /// <summary>Each notice says in every language who or what freezes the place, and what a guest leaves open.</summary>
     [Theory]
     [InlineData("en", "A guest from another session", "You can reschedule an occurrence", "The place of at least one occurrence was changed separately")]

@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using AwesomeAssertions;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Infrastructure.Outbox;
@@ -76,7 +77,8 @@ public sealed class IntegrationEventSerializerTests
             DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(14)),
         new MakeUpChangedIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Proposed",
-            DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(14), DateTimeOffset.UnixEpoch.AddDays(1), DateTimeOffset.UnixEpoch.AddDays(90)),
+            DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(14), DateTimeOffset.UnixEpoch.AddDays(1), DateTimeOffset.UnixEpoch.AddDays(90),
+            "Remote"),
         new ParticipantReturnedFromBreakIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1, DateTimeOffset.UnixEpoch),
         new RoomClosureAffectedSessionIntegrationEvent(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
@@ -152,6 +154,18 @@ public sealed class IntegrationEventSerializerTests
             roundTripped.Should().Be(fact);
             roundTripped.Should().BeAssignableTo<IParticipantSeatFact>().Which.StartsAt.Should().BeNull();
         }
+    }
+
+    /// <summary>NOT-41. A make-up fact stored before it told the seat held is still delivered, and says no seat.</summary>
+    [Fact]
+    public void AMakeUpFactStoredWithoutItsSeat_IsStillRead()
+    {
+        var fact = Instances.OfType<MakeUpChangedIntegrationEvent>().Single();
+        var (name, version) = IntegrationEventTypes.NameOf(fact.GetType());
+        var stored = JsonNode.Parse(IntegrationEventSerializer.Serialize(fact))!.AsObject();
+        stored.Remove("Seat").Should().BeTrue();
+
+        IntegrationEventSerializer.Deserialize(name, version, stored.ToJsonString()).Should().Be(fact with { Seat = null });
     }
 
     /// <summary>

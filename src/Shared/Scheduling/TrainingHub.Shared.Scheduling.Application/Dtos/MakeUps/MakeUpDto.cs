@@ -56,8 +56,13 @@ public sealed record MakeUpDto
     /// <summary>Whether the class named was lost and the trainer has to designate another one.</summary>
     public bool Reopened { get; init; }
 
-    /// <summary>The seat held, while a place is.</summary>
+    /// <summary>The seat held, while the participant answers a proposal or once they confirmed it.</summary>
     public string? Seat { get; init; }
+
+    /// <summary>
+    /// How many of the three proposals of this absence are left. One that awaits an answer is still among them.
+    /// </summary>
+    public required int ProposalsLeft { get; init; }
 
     /// <summary>The way in, for that class alone and until it ends.</summary>
     public SessionAccessDto? Access { get; init; }
@@ -119,6 +124,11 @@ public sealed record MakeUpRequestDto
     /// <summary>Whether the class named was lost and another one has to be designated.</summary>
     public bool Reopened { get; init; }
 
-    /// <summary>The seat held, once booked.</summary>
+    /// <summary>The seat held, while the participant answers a proposal or once they confirmed it.</summary>
     public string? Seat { get; init; }
+
+    /// <summary>
+    /// How many of the three proposals of this absence are left. One that awaits an answer is still among them.
+    /// </summary>
+    public required int ProposalsLeft { get; init; }
 }

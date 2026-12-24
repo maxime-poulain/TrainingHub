@@ -28141,7 +28141,8 @@ namespace TrainingHub.GeneratedClients
 
         /// <summary>
         /// `Requested`, `Proposed`, `Booked`, `Refused`, `Canceled`, `Missed` or `Closed`.
-        /// <br/>A proposal that expired reads as requested again, and a request older than ninety days as closed.
+        /// <br/>A proposal that expired reads as requested again. A request older than ninety days, or whose third proposal
+        /// <br/>expired, reads as closed.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("status")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -28178,10 +28179,18 @@ namespace TrainingHub.GeneratedClients
         public bool Reopened { get; set; } = default!;
 
         /// <summary>
-        /// The seat held, once booked.
+        /// The seat held, while the participant answers a proposal or once they confirmed it, and null otherwise.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("seat")]
         public string? Seat { get; set; } = default!;
+
+        /// <summary>
+        /// How many of the three proposals of this absence are left. One that awaits an answer is still among them.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("proposalsLeft")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
+        public int ProposalsLeft { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("access")]
         public SessionAccessHttpResponse? Access { get; set; } = default!;
@@ -28339,10 +28348,18 @@ namespace TrainingHub.GeneratedClients
         public bool Reopened { get; set; } = default!;
 
         /// <summary>
-        /// The seat held, once booked.
+        /// The seat held, while the participant answers a proposal or once they confirmed it, and null otherwise.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("seat")]
         public string? Seat { get; set; } = default!;
+
+        /// <summary>
+        /// How many of the three proposals of this absence are left. One that awaits an answer is still among them.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("proposalsLeft")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
+        public int ProposalsLeft { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

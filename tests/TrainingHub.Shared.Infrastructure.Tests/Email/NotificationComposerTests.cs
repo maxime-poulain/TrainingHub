@@ -1316,14 +1316,22 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
-    /// NOT-41, NOT-42. Every step of a make-up gives the dates in Brussels time. A proposal gives the time to
-    /// confirm, the participant is sent to their enrollment and the trainer is told until when to answer.
+    /// NOT-41, NOT-42. Every step of a make-up gives the dates in Brussels time. A proposal says that a place is held,
+    /// what refusing it costs, when that is free, and until when to confirm. A new date says that neither refusing it nor
+    /// leaving it unanswered costs anything. The participant is sent to their enrollment and the trainer is told until when to answer.
     /// </summary>
     [Theory]
-    [InlineData("en", "No place is held until you confirm", "for that class only", "Confirm before")]
-    [InlineData("fr", "Aucune place n’est réservée", "pour cette seule séance", "Confirmez avant")]
-    [InlineData("ru", "Место не закреплено", "только на это занятие", "Подтвердите до")]
-    public void AMakeUp_IsToldAtEveryStep_InTheReadersLanguage(string language, string unheld, string held, string deadline)
+    [InlineData("en", "A place is held for you until you answer. Refusing it, or leaving it unanswered, uses one",
+        "A place is held for you at the new date", "Refusing the new date, or leaving it unanswered, uses none of your three proposals",
+        "unless the class proposed has no date or no trainer by then", "for that class only", "Confirm before")]
+    [InlineData("fr", "Une place est réservée pour vous jusqu’à votre réponse. Refuser cette séance, ou ne pas répondre, ",
+        "Une place est réservée pour vous à la nouvelle date", "Refuser la nouvelle date, ou ne pas répondre, ",
+        "sauf si la séance proposée n’a alors plus de date ou de formateur", "pour cette seule séance", "Confirmez avant")]
+    [InlineData("ru", "Место закреплено за вами до вашего ответа. Отказ или отсутствие ответа засчитывается как одно",
+        "Место на новую дату закреплено за вами", "Отказ от новой даты или отсутствие ответа не расходует ни одного",
+        "если только у предложенного занятия к тому моменту не окажется даты или преподавателя", "только на это занятие", "Подтвердите до")]
+    public void AMakeUp_IsToldAtEveryStep_InTheReadersLanguage(
+        string language, string proposed, string moved, string free, string lost, string held, string deadline)
     {
         var enrollment = Guid.CreateVersion7();
         var missed = InBrussels(new DateTime(2027, 3, 31), "D", language);
@@ -1337,8 +1345,8 @@ public sealed class NotificationComposerTests
         var toTrainer = new[] { "Requested", "Reopened", "Booked", "Canceled" }
             .ToDictionary(step => step, step => _sut.MakeUpChangedForTheTrainer(language, Recipient, "Ada Lovelace", Notice(step)));
 
-        toParticipant["Proposed"].Body.Should().Contain(unheld).And.Contain(deadline).And.Contain(host);
-        toParticipant["Moved"].Body.Should().Contain(deadline);
+        toParticipant["Proposed"].Body.Should().Contain(proposed).And.Contain(lost).And.Contain(deadline).And.Contain(host);
+        toParticipant["Moved"].Body.Should().Contain(moved).And.Contain(free).And.Contain(deadline);
         toParticipant["Booked"].Body.Should().Contain(held).And.NotContain(deadline);
         toParticipant["Refused"].Body.Should().NotContain(host);
         foreach (var (step, sent) in toTrainer)
@@ -1354,6 +1362,33 @@ public sealed class NotificationComposerTests
             && sent.Body.Contains(Recipient) && sent.Body.Contains("Advanced C#") && !sent.Subject.StartsWith("MakeUp"));
         toParticipant.Values.Concat(toTrainer.Values).Select(sent => sent.Subject).Should().OnlyHaveUniqueItems();
         _sut.MakeUpChanged(language, Recipient, Notice("Booked", null), enrollment).Body.Should().Contain(missed).And.NotContain("Advanced C#");
+    }
+
+    /// <summary>
+    /// NOT-41. While a place waits for an answer, at the first date or at a new one, the participant reads whether it is in
+    /// the room or remote. A fact stored before the seat was told says nothing of it, nor does any other step.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "The place held for you is in the room.", "The place held for you is in the remote room.")]
+    [InlineData("fr", "La place réservée pour vous est en salle.", "La place réservée pour vous est à distance.")]
+    [InlineData("ru", "Место, закреплённое за вами, — в зале.", "Место, закреплённое за вами, — дистанционное.")]
+    public void AMakeUp_SaysWhichSeatIsHeld_WhileItWaitsForAnAnswer(string language, string onsite, string remote)
+    {
+        foreach (var step in new[] { "Proposed", "Moved" })
+        {
+            Told(step, "Onsite").Should().Contain(onsite).And.NotContain(remote);
+            Told(step, "Remote").Should().Contain(remote).And.NotContain(onsite);
+            Told(step, null).Should().NotContain(onsite).And.NotContain(remote);
+        }
+
+        foreach (var step in new[] { "Booked", "Refused", "Reopened" })
+        {
+            Told(step, "Remote").Should().NotContain(remote);
+        }
+
+        string Told(string step, string? seat) => _sut.MakeUpChanged(language, Recipient,
+            new MakeUpNotice("Advanced C#", step, SessionStart, SessionStart.AddDays(6), SessionStart.AddDays(2), SessionStart.AddDays(90), seat),
+            Guid.CreateVersion7()).Body;
     }
 
     /// <summary>

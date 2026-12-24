@@ -73,7 +73,7 @@ public sealed class TrainingOccurrenceConfiguration : IEntityTypeConfiguration<T
                 .IsRequired();
         });
 
-        // Two counts, so two columns: the room's capacity is held against the occurrence's own count, which
+        // Three counts, so three columns: the room's capacity is held against the occurrence's own count, which
         // differs from the session's once a participant changes seat for one occurrence (ADR 0142).
         builder.ComplexProperty(occurrence => occurrence.Occupancy, occupancyBuilder =>
         {
@@ -83,6 +83,11 @@ public sealed class TrainingOccurrenceConfiguration : IEntityTypeConfiguration<T
 
             occupancyBuilder.Property(occupancy => occupancy.Remote)
                 .HasColumnName("RemoteSeatsTaken")
+                .IsRequired();
+
+            // Those of the room's seats that guests keep, which the minimum cannot count on (ADR 0211).
+            occupancyBuilder.Property(occupancy => occupancy.OnsiteGuests)
+                .HasColumnName("OnsiteGuestSeats")
                 .IsRequired();
         });
 

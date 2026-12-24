@@ -20,9 +20,14 @@ public static class EnrollDialogs
     /// <param name="session">The session the member chose.</param>
     /// <param name="title">The dialog's own title bar.</param>
     /// <param name="transferFrom">The current commitment when the member changes sessions.</param>
+    /// <param name="heldPlaceRefused">
+    /// Given when a make-up proposal holds the last place of the room for the member (ADR 0211), who may then choose
+    /// it. Called when the room is refused all the same, because another date has no seat left.
+    /// </param>
     /// <returns>Whether the member is now enrolled.</returns>
     public static async Task<bool> EnrollAsync(
-        IDialogService dialogService, OfferedSessionHttpResponse session, string title, EnrollmentHttpResponse? transferFrom = null)
+        IDialogService dialogService, OfferedSessionHttpResponse session, string title, EnrollmentHttpResponse? transferFrom = null,
+        Action? heldPlaceRefused = null)
     {
         ArgumentNullException.ThrowIfNull(dialogService);
 
@@ -30,6 +35,11 @@ public static class EnrollDialogs
         if (transferFrom is not null)
         {
             parameters.Add(dialog => dialog.TransferFrom, transferFrom);
+        }
+
+        if (heldPlaceRefused is not null)
+        {
+            parameters.Add(dialog => dialog.HeldPlaceRefused, heldPlaceRefused);
         }
 
         var dialog = await dialogService.ShowAsync<EnrollDialog>(title, parameters, Options);

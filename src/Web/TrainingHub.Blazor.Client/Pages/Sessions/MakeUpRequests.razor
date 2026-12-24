@@ -77,6 +77,12 @@
                         {
                             <MudText Typo="Typo.body2" Class="mt-1 th-make-up-standing">@standing</MudText>
                         }
+                        @if (request.Status is MakeUps.Requested or MakeUps.Proposed)
+                        {
+                            <MudText Typo="Typo.caption" Class="d-block th-make-up-proposals th-make-up-aside">
+                                @L["ProposalsLeft", request.ProposalsLeft]
+                            </MudText>
+                        }
                     </MudCardContent>
                     @if (request.Status == MakeUps.Requested && !_standing.IsSuspended)
                     {
@@ -175,7 +181,8 @@
 
     private async Task ProposeAsync(MakeUpRequestHttpResponse request)
     {
-        if (await MakeUps.ProposeAsync(DialogService, L["ProposeTitle", NameOf(request)], request, LoadAsync))
+        if (await MakeUps.ProposeAsync(DialogService, L["ProposeTitle", NameOf(request)], request,
+            EventCallback.Factory.Create(this, LoadAsync)))
         {
             Snackbar.Add(L["ProposalSent"], Severity.Success);
         }

@@ -43,7 +43,10 @@
     <value>Освободить место</value>
   </data>
   <data name="CancelPlaceExplanation" xml:space="preserve">
-    <value>Ваше место на занятии {0} в {1} освободится сразу. Вы сможете попросить снова, пока отработка ещё возможна.</value>
+    <value>Ваше место на занятии {0} в {1} освободится сразу. Будет использовано одно из трёх предложений для пропущенного занятия, если только у занятия для отработки сейчас нет даты или преподавателя.</value>
+  </data>
+  <data name="CancelPlaceFreeExplanation" xml:space="preserve">
+    <value>Ваше место на занятии, которое планировалось на {0}, {1}, освободится сразу. Предложение при этом не расходуется, потому что у занятия пока нет даты.</value>
   </data>
   <data name="CancelPlaceTitle" xml:space="preserve">
     <value>Освободить это место?</value>
@@ -79,7 +82,7 @@
     <value>{0}, {1} – {2}</value>
   </data>
   <data name="ClassLost" xml:space="preserve">
-    <value>Занятие не подошло: {0} в {1}</value>
+    <value>Больше не занятие для отработки: {0} в {1}</value>
   </data>
   <data name="ClassMakeUp" xml:space="preserve">
     <value>Отработка: {0}, занятие {1} в {2}.</value>
@@ -99,6 +102,9 @@
   <data name="ClosedStanding" xml:space="preserve">
     <value>Запрос закрыт: отработать занятие по нему больше нельзя.</value>
   </data>
+  <data name="LastProposalLapsed" xml:space="preserve">
+    <value>Время для подтверждения последнего предложения истекло, и место освобождено.</value>
+  </data>
   <data name="ConfirmBefore" xml:space="preserve">
     <value>Подтвердите до {0}, {1}, брюссельское время.</value>
   </data>
@@ -115,7 +121,7 @@
     <value>Подтвердить занятие для отработки</value>
   </data>
   <data name="ConfirmationOver" xml:space="preserve">
-    <value>Время для подтверждения истекло. Преподаватель может снова предложить занятие.</value>
+    <value>Время для подтверждения истекло, и место освобождено. Пока предложения остаются, преподаватель может снова предложить занятие.</value>
   </data>
   <data name="ConsideredMark" xml:space="preserve">
     <value>Рассматривается</value>
@@ -127,7 +133,10 @@
     <value>Отказаться от занятия</value>
   </data>
   <data name="GiveUpExplanation" xml:space="preserve">
-    <value>Вы не придёте на занятие {0} в {1}. Вы сможете попросить снова, пока отработка ещё возможна.</value>
+    <value>Вы не придёте на занятие {0} в {1}, и закреплённое за вами место освободится сразу. Будет использовано одно из трёх предложений для пропущенного занятия, кроме случаев, когда преподаватель перенёс занятие для отработки или у этого занятия сейчас нет даты или преподавателя.</value>
+  </data>
+  <data name="GiveUpFreeExplanation" xml:space="preserve">
+    <value>Вы не придёте на занятие, которое планировалось на {0}, {1}, и закреплённое за вами место освободится сразу. Предложение при этом не расходуется, потому что у занятия пока нет даты.</value>
   </data>
   <data name="GiveUpTitle" xml:space="preserve">
     <value>Отказаться от этого занятия?</value>
@@ -177,11 +186,11 @@
   <data name="NoClassYet" xml:space="preserve">
     <value>Пока ни в одной другой сессии нет подходящего занятия. Вы всё равно можете отправить запрос: преподаватель сможет предложить занятие позже.</value>
   </data>
-  <data name="NoPlaceHeld" xml:space="preserve">
-    <value>Место не закреплено, пока вы не подтвердите.</value>
-  </data>
   <data name="NoRequest" xml:space="preserve">
     <value>Запросов на отработку нет, гости не ожидаются.</value>
+  </data>
+  <data name="NoProposalLeft" xml:space="preserve">
+    <value>Все три предложения для этого пропущенного занятия использованы, отработать его больше нельзя.</value>
   </data>
   <data name="NoteAbsenceStays" xml:space="preserve">
     <value>Пропущенное занятие останется отмеченным как отсутствие.</value>
@@ -189,8 +198,11 @@
   <data name="NoteOneClass" xml:space="preserve">
     <value>Отработка бесплатна и даёт доступ только к одному занятию в его день.</value>
   </data>
-  <data name="NotePlaceChecked" xml:space="preserve">
-    <value>Наличие мест проверяется при подтверждении: последнее место могут занять раньше.</value>
+  <data name="NotePlaceHeld" xml:space="preserve">
+    <value>До этого времени место закреплено за вами.</value>
+  </data>
+  <data name="NoteOtherSeat" xml:space="preserve">
+    <value>Если вы выберете другой формат участия, мы проверим, осталось ли место.</value>
   </data>
   <data name="NoteTrainerDecides" xml:space="preserve">
     <value>Равноценное занятие определяет преподаватель. Запрос не закрепляет место.</value>
@@ -213,23 +225,26 @@
   <data name="ProposeChoose" xml:space="preserve">
     <value>Выберите равноценное занятие одной из ваших опубликованных сессий, которое начнётся не позднее {0}.</value>
   </data>
-  <data name="ProposeHoldsNoPlace" xml:space="preserve">
-    <value>Предложение не закрепляет место. У участника 24 часа на подтверждение, но не дольше начала занятия, а лист ожидания имеет приоритет.</value>
+  <data name="ProposeHoldsAPlace" xml:space="preserve">
+    <value>Предложение закрепляет одно место на эту дату на три дня, но не дольше начала занятия. Если аудитория гибридной сессии заполнена, участнику предлагается дистанционное место. Отклонённое или оставшееся без ответа предложение засчитывается как одно из трёх.</value>
   </data>
   <data name="ProposeLoadFailed" xml:space="preserve">
     <value>Не удалось загрузить ваши сессии.</value>
   </data>
   <data name="ProposeNone" xml:space="preserve">
-    <value>Ни в одной из ваших опубликованных сессий этого курса нет предстоящих занятий в этот срок.</value>
+    <value>Ни в одной из ваших опубликованных сессий этого курса нет предстоящих занятий в этот срок. Сессия появляется здесь, когда запись на неё открыта.</value>
   </data>
   <data name="ProposeTitle" xml:space="preserve">
     <value>Предложить занятие: {0}</value>
+  </data>
+  <data name="ProposalsLeft" xml:space="preserve">
+    <value>Осталось предложений для этого пропущенного занятия: {0} из 3.</value>
   </data>
   <data name="ProposedPostponed" xml:space="preserve">
     <value>Это занятие отложено. Подтвердить можно будет, когда появится новая дата.</value>
   </data>
   <data name="ProposedStanding" xml:space="preserve">
-    <value>Преподаватель предлагает это занятие. Место не закреплено, пока вы не подтвердите.</value>
+    <value>Преподаватель предлагает это занятие. Место закреплено за вами до вашего ответа.</value>
   </data>
   <data name="Refuse" xml:space="preserve">
     <value>Отказать</value>
@@ -259,13 +274,13 @@
     <value>Возможно, запрос не дошёл. Закройте это окно и проверьте пропущенное занятие, прежде чем повторить.</value>
   </data>
   <data name="RequestLapsed" xml:space="preserve">
-    <value>Предложение не подтвердили вовремя. Предложите занятие ещё раз или откажите.</value>
+    <value>Предложение не подтвердили вовремя, и место освобождено. Предложите занятие ещё раз или откажите.</value>
   </data>
   <data name="RequestPages" xml:space="preserve">
     <value>Страницы запросов</value>
   </data>
   <data name="RequestProposed" xml:space="preserve">
-    <value>Предложено, место ещё не закреплено. Участник может подтвердить до {0}, {1}.</value>
+    <value>Предложено, место закреплено. Участник может подтвердить до {0}, {1}.</value>
   </data>
   <data name="RequestReceived" xml:space="preserve">
     <value>Запрошено {0}. Занятие для отработки начнётся не позднее {1}.</value>
@@ -286,7 +301,7 @@
     <value>Запрошено {0}. Преподаватель ещё не ответил.</value>
   </data>
   <data name="RequestsIntro" xml:space="preserve">
-    <value>Участники с отметкой об отсутствии просят отработать занятие. Предложите занятие одной из ваших сессий или откажите. Предложение не закрепляет место: участник получает его, только подтвердив в течение 24 часов.</value>
+    <value>Участники с отметкой об отсутствии просят отработать занятие. Предложите занятие одной из ваших сессий или откажите. Предложение закрепляет место за участником не более чем на три дня, и на пропущенное занятие даётся три предложения.</value>
   </data>
   <data name="RequestsLoadFailed" xml:space="preserve">
     <value>Не удалось загрузить запросы на отработку.</value>
@@ -346,7 +361,7 @@
     <value>Отозвать запрос</value>
   </data>
   <data name="TakeBackExplanation" xml:space="preserve">
-    <value>Преподаватель больше не будет подбирать вам занятие. Вы сможете попросить снова, пока отработка ещё возможна.</value>
+    <value>Преподаватель больше не будет подбирать вам занятие. Вы сможете попросить снова, пока отработка ещё возможна. Предложение при этом не расходуется.</value>
   </data>
   <data name="TakeBackTitle" xml:space="preserve">
     <value>Отозвать этот запрос?</value>

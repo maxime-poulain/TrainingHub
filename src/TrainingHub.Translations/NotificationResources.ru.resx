@@ -777,13 +777,13 @@
     <value>Вам предложено занятие для отработки</value>
   </data>
   <data name="MakeUpProposedBody" xml:space="preserve">
-    <value>Преподаватель предлагает занятие другой сессии взамен пропущенного. Место не закреплено, пока вы не подтвердите.</value>
+    <value>Преподаватель предлагает занятие другой сессии взамен пропущенного. Место закреплено за вами до вашего ответа. Отказ или отсутствие ответа засчитывается как одно из трёх предложений для пропущенного занятия, если только у предложенного занятия к тому моменту не окажется даты или преподавателя.</value>
   </data>
   <data name="MakeUpMovedSubject" xml:space="preserve">
     <value>У вашего занятия для отработки новая дата</value>
   </data>
   <data name="MakeUpMovedBody" xml:space="preserve">
-    <value>Предложенное занятие перенесено. Ваше место освобождено, поэтому подтвердите снова, если новая дата вам подходит.</value>
+    <value>Предложенное занятие перенесено. Место на новую дату закреплено за вами, поэтому подтвердите снова, если она вам подходит. Отказ от новой даты или отсутствие ответа не расходует ни одного из трёх предложений.</value>
   </data>
   <data name="MakeUpBookedSubject" xml:space="preserve">
     <value>Ваше занятие для отработки забронировано</value>
@@ -812,8 +812,14 @@
   <data name="MakeUpHostClass" xml:space="preserve">
     <value>Другое занятие: {0} в {1}, брюссельское время</value>
   </data>
+  <data name="MakeUpHeldSeatOnsite" xml:space="preserve">
+    <value>Место, закреплённое за вами, — в зале.</value>
+  </data>
+  <data name="MakeUpHeldSeatRemote" xml:space="preserve">
+    <value>Место, закреплённое за вами, — дистанционное.</value>
+  </data>
   <data name="MakeUpConfirmBy" xml:space="preserve">
-    <value>Подтвердите до {0}, {1}, брюссельское время. После этого преподавателю придётся предложить его снова.</value>
+    <value>Подтвердите до {0}, {1}, брюссельское время. После этого место освободится.</value>
   </data>
   <data name="MakeUpEnrollmentLink" xml:space="preserve">
     <value>Ваша запись: {0}</value>

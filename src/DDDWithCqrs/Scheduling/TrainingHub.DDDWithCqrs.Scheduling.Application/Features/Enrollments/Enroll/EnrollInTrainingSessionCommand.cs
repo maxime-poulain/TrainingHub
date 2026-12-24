@@ -5,6 +5,7 @@ using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
@@ -50,6 +51,7 @@ public sealed class EnrollInTrainingSessionCommand : ICommand<Result>
 /// </summary>
 /// <param name="trainingSessionRepository">Where sessions are found and staged.</param>
 /// <param name="enrollmentRepository">Where enrollments are found and staged.</param>
+/// <param name="makeUpRepository">Where a make-up class proposed in the session gives way to the seat (ADR 0211).</param>
 /// <param name="participantVerification">Whether the caller proved their address.</param>
 /// <param name="trainingTitles">What the Catalog calls the training, for the enrollment to keep (ADR 0185).</param>
 /// <param name="trainingPrerequisites">What the Catalog asks a participant to confirm (ADR 0203).</param>
@@ -59,6 +61,7 @@ public sealed class EnrollInTrainingSessionCommand : ICommand<Result>
 public sealed class EnrollInTrainingSessionCommandHandler(
     ITrainingSessionRepository trainingSessionRepository,
     IEnrollmentRepository enrollmentRepository,
+    IMakeUpRepository makeUpRepository,
     IParticipantVerification participantVerification,
     ITrainingTitleQuery trainingTitles,
     ITrainingPrerequisitesQuery trainingPrerequisites,
@@ -80,6 +83,7 @@ public sealed class EnrollInTrainingSessionCommandHandler(
         var enrollmentResult = await EnrollmentChange.EnrollAsync(
             trainingSessionRepository,
             enrollmentRepository,
+            makeUpRepository,
             participantVerification,
             trainingTitles,
             trainingPrerequisites,

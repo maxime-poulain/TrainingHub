@@ -95,9 +95,12 @@ public sealed partial class TrainingSession
         }
 
         // Before enrollment is settled, a room too small would put the minimum out of reach.
-        return !EnrollmentSettled && MinimumParticipants is not null && Delivery?.At(venue).CanSeat(MinimumParticipants.Count) == false
-            ? MinimumAboveCapacity()
-            : Result.Success();
+        if (!EnrollmentSettled && MinimumParticipants is not null && Delivery?.At(venue).CanSeat(MinimumParticipants.Count) == false)
+        {
+            return MinimumAboveCapacity();
+        }
+
+        return ShrinksBelowTheMinimum(occurrence, Delivery!.At(venue)) ? GuestsAboveTheMinimum() : Result.Success();
     }
 
     private static Result CapacityBelowOccupancy()

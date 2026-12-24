@@ -36,6 +36,7 @@ public sealed class ReopenMakeUpsWhenTrainingSessionCanceledDomainEventHandler(
             .Where(day => !day.AwaitsNewDate && day.Schedule.EndsAt <= canceledAt)
             .Select(day => day.Id)
             .ToHashSet();
-        MakeUpChange.Reopen(hosted.Where(makeUp => !ended.Contains(makeUp.Host!.TrainingOccurrenceId)), makeUps, canceledAt);
+        MakeUpChange.Reopen(
+            session, hosted.Where(makeUp => !ended.Contains(makeUp.Host!.TrainingOccurrenceId)), makeUps, sessions, canceledAt);
     }
 }

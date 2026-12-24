@@ -12,6 +12,7 @@ using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
@@ -168,6 +169,7 @@ public interface IEnrollmentApplicationService
 /// <param name="sheets">Evidence for the owner’s attendance statement.</param>
 /// <param name="names">The name the member registered.</param>
 /// <param name="enrollmentRepository">Where enrollments are found and staged.</param>
+/// <param name="makeUpRepository">Where a make-up class proposed in the session gives way to the seat (ADR 0211).</param>
 /// <param name="participantVerification">Whether the caller proved their address.</param>
 /// <param name="currentUserService">The caller.</param>
 /// <param name="timeProvider">The clock, read once per use case.</param>
@@ -190,6 +192,7 @@ public sealed class EnrollmentApplicationService(
     IAttendanceSheetRepository sheets,
     IAccountNameStore names,
     IEnrollmentRepository enrollmentRepository,
+    IMakeUpRepository makeUpRepository,
     IParticipantVerification participantVerification,
     ICurrentUserService currentUserService,
     TimeProvider timeProvider,
@@ -214,6 +217,7 @@ public sealed class EnrollmentApplicationService(
         var enrollmentResult = await EnrollmentChange.EnrollAsync(
             trainingSessionRepository,
             enrollmentRepository,
+            makeUpRepository,
             participantVerification,
             trainingTitles,
             trainingPrerequisites,
@@ -481,7 +485,7 @@ public sealed class EnrollmentApplicationService(
         string? travelAcknowledgment = null, string? offerRevision = null, string? prerequisitesReference = null)
     {
         var enrollmentResult = await EnrollmentChange.EnrollAsync(
-            trainingSessionRepository, enrollmentRepository, participantVerification, trainingTitles, trainingPrerequisites, unitOfWork,
+            trainingSessionRepository, enrollmentRepository, makeUpRepository, participantVerification, trainingTitles, trainingPrerequisites, unitOfWork,
             EnrollmentId.Generate(), trainingSessionId, "Onsite",
             UserId.Create(currentUserService.UserId),
             currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null,

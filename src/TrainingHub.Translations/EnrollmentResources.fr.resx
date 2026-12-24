@@ -477,6 +477,12 @@
   <data name="TransferComplete" xml:space="preserve">
     <value>Vous avez changé de session. Les nouvelles dates figurent dans votre agenda.</value>
   </data>
+  <data name="FullExceptHeldPlace" xml:space="preserve">
+    <value>En présentiel : complet, sauf la place réservée pour votre séance de rattrapage</value>
+  </data>
+  <data name="EnrollingReleasesHeldPlace" xml:space="preserve">
+    <value>Votre inscription libère la place réservée pour votre séance de rattrapage et ne vous coûte aucune de vos trois propositions.</value>
+  </data>
   <data name="TransferNotice" xml:space="preserve">
     <value>Votre nouvelle place remplace la place actuelle au même tarif. Les accès et les rappels suivent les nouvelles dates. Les présences et les évaluations restent liées à la session initiale. En cas de refus, vous gardez votre place actuelle.</value>
   </data>

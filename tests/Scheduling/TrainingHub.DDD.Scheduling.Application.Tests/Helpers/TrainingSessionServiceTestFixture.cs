@@ -275,6 +275,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new AttendanceSheetRepository(context),
             _accounts,
             new EnrollmentRepository(context),
+            new MakeUpRepository(context),
             new Verification(_unverifiedAccounts),
             ActingForCenter ? new SignedInMember(Administrator, null, true) : new SignedInMember(Member, MemberAsTrainer),
             new FixedClock(Now),
@@ -451,6 +452,30 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
         NameTraining(scene.Training, "Advanced C#");
 
         return scene;
+    }
+
+    /// <summary>Stores another session of the training of the missed class, whose trainer becomes <see cref="Caller"/>.</summary>
+    /// <param name="scene">The missed class.</param>
+    /// <param name="delivery">How it is given, in a room of ten and remotely when omitted. Its minimum is two.</param>
+    /// <param name="opensInDays">How many days after <see cref="Moments.Now"/> its enrollment opens, a week before when omitted.</param>
+    /// <returns>The missed class, with that session as its host.</returns>
+    public async Task<MakeUpScene> AnotherHostAsync(MakeUpScene scene, DeliveryConfiguration? delivery = null, int opensInDays = -7)
+    {
+        var elsewhere = await PublishedSessions.AnotherHostAsync(_store, scene, delivery: delivery, opensInDays: opensInDays);
+        Caller = elsewhere.HostTrainer;
+
+        return elsewhere;
+    }
+
+    /// <summary>Stores that the member missed the next class of their session as well, and moves the clock to the day after it.</summary>
+    /// <param name="scene">The first class missed.</param>
+    /// <returns>The same scene, with the next class missed.</returns>
+    public async Task<MakeUpScene> MissTheNextClassAsync(MakeUpScene scene)
+    {
+        var next = await PublishedSessions.MissTheNextClassAsync(_store, scene, Member);
+        Now = next.Asked;
+
+        return next;
     }
 
     /// <summary>Reads a stored make-up.</summary>

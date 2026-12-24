@@ -26,6 +26,7 @@ public sealed class OfferedSessionsTests : ComponentTest
     public OfferedSessionsTests()
     {
         Services.AddSingleton(_sessions.Object);
+        Services.AddSingleton(new Mock<IEnrollmentClient>().Object);
         Services.AddSingleton(new Mock<IDialogService>().Object);
     }
 

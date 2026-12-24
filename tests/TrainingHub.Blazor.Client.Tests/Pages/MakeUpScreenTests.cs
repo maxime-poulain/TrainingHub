@@ -183,7 +183,7 @@ public sealed class MakeUpScreenTests : ComponentTest
     [Theory]
     [InlineData("Requested", false, "Your trainer still has to answer", "Take the request back")]
     [InlineData("Requested", true, "can no longer make up for the one you missed", "Take the request back")]
-    [InlineData("Proposed", false, "No place is held until you confirm", "Give the class up")]
+    [InlineData("Proposed", false, "A place is held for you until you answer", "Give the class up")]
     [InlineData("Booked", false, "Your place is held for this class only", "Give the place back")]
     [InlineData("Refused", false, "no equivalent class to offer you", null)]
     [InlineData("Canceled", false, "You gave this make-up up", null)]
@@ -210,13 +210,35 @@ public sealed class MakeUpScreenTests : ComponentTest
     }
 
     /// <summary>
+    /// ENR-103. The class of a request open again was canceled, moved too far, or is one they attend since they enrolled in
+    /// its session. The same sentence is true of all three, and does not strike a class they may attend.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "No longer a make-up class: ")]
+    [InlineData("fr", "N’est plus une séance de rattrapage : ")]
+    [InlineData("ru", "Больше не занятие для отработки: ")]
+    public Task TheClassOfAReopenedRequest_IsNoLongerAMakeUp_WhateverBecameOfIt(string culture, string sentence) => In(culture, () =>
+    {
+        var reopened = AMakeUp("Requested", AHost(5));
+        reopened.Reopened = true;
+        _enrollment.MakeUps = [reopened];
+
+        var named = Detail().Find(".th-make-up-lost");
+
+        named.TextContent.Trim().Should().StartWith(sentence).And.Contain(SessionTimes.Day(reopened.Class!.StartsAt));
+        named.ClassList.Should().NotContain("th-reschedule-previous");
+
+        return Task.CompletedTask;
+    });
+
+    /// <summary>
     /// ENR-77. A proposal nobody confirmed in time says so, and that the trainer may propose again. It is never shown
     /// as the class the participant asked about.
     /// </summary>
     [Theory]
-    [InlineData("en", "Class being considered", "The time to confirm has passed. Your trainer can propose a class again.")]
-    [InlineData("fr", "Séance envisagée", "Le délai pour confirmer est dépassé. Votre formateur peut vous proposer une séance à nouveau.")]
-    [InlineData("ru", "Рассматриваемое занятие", "Время для подтверждения истекло. Преподаватель может снова предложить занятие.")]
+    [InlineData("en", "Class being considered", "The time to confirm has passed and the place was released. While proposals remain, your trainer can propose a class again.")]
+    [InlineData("fr", "Séance envisagée", "Le délai pour confirmer est dépassé et la place a été libérée. Tant qu’il reste des propositions, votre formateur peut vous proposer une séance à nouveau.")]
+    [InlineData("ru", "Рассматриваемое занятие", "Время для подтверждения истекло, и место освобождено. Пока предложения остаются, преподаватель может снова предложить занятие.")]
     public Task ALapsedProposal_SaysSo_AndIsNeverCalledAWish(string culture, string caption, string standing) => In(culture, () =>
     {
         var lapsed = AMakeUp("Requested", AHost(5));
@@ -240,7 +262,7 @@ public sealed class MakeUpScreenTests : ComponentTest
 
     /// <summary>ENR-77. Confirming is offered until the deadline and never from it on.</summary>
     [Theory]
-    [InlineData(60, true, "No place is held until you confirm")]
+    [InlineData(60, true, "A place is held for you until you answer")]
     [InlineData(-1, false, "The time to confirm has passed")]
     public void AProposal_IsConfirmedBeforeItsDeadlineOnly(int minutesLeft, bool offered, string standing)
     {
@@ -384,28 +406,77 @@ public sealed class MakeUpScreenTests : ComponentTest
         Shown().Should().BeEmpty();
     }
 
-    /// <summary>A class followed one way only asks nothing about the seat.</summary>
+    /// <summary>ENR-102. The seat held is the one chosen first, even remote, and only the other one is still to be checked.</summary>
     [Fact]
-    public async Task AClassWithOneKindOfSeat_AsksNoSeat()
+    public async Task TheSeatHeld_IsChosenFirst()
     {
-        var makeUp = AMakeUp("Proposed", AHost(5, "Remote", null));
+        var makeUp = AMakeUp("Proposed", AHost(5, "Hybrid"));
+        makeUp.Seat = "Remote";
         _enrollment.MakeUps = [makeUp];
 
         var (_, dialogs) = await OpenAsync(".th-make-up-confirm");
-        dialogs.FindAll(".th-make-up-seats").Should().BeEmpty();
-        dialogs.Find(".th-make-up-notes").TextContent.Should().NotContain("The room is checked");
+        dialogs.Find(".th-make-up-notes").TextContent.Should().Contain("A place is held for you until then.").And.Contain("we check that a seat is still free");
         dialogs.Find(".th-make-up-confirm-place").Click();
 
         _makeUps.Verify(client => client.ConfirmMakeUpAsync(makeUp.Id, It.Is<ConfirmMakeUpHttpRequest>(request => request.Seat == "Remote")), Times.Once);
     }
 
-    /// <summary>ENR-82. Giving up says what it changes, asks first, and reports a refusal as the API words it.</summary>
+    /// <summary>
+    /// ENR-103. The missed class says how many proposals are left while one may still be asked for or answered, and that
+    /// none is once three were used.
+    /// </summary>
     [Theory]
-    [InlineData("Requested", "Take the request back", 0, "Done. You will not attend a make-up class through this request.")]
-    [InlineData("Proposed", "Give the class up", 0, "Done. You will not attend a make-up class through this request.")]
-    [InlineData("Booked", "Give the place back", 409, "This class has started. Its trainer records whether you attended.")]
-    [InlineData("Booked", "Give the place back", 503, "Your change may not have reached us. Review the make-up below before trying again.")]
-    public async Task GivingUp_AsksFirst_ThenSaysWhatBecameOfIt(string status, string action, int refusal, string told)
+    [InlineData("en", "Requested", 2, "Proposals left for this missed class: 2 of 3.")]
+    [InlineData("en", "Booked", 1, "Proposals left for this missed class: 1 of 3.")]
+    [InlineData("en", "Refused", 2, null)]
+    [InlineData("en", "Closed", 0, "The three proposals of this missed class have been used, so it can no longer be made up.")]
+    [InlineData("fr", "Proposed", 1, "Propositions restantes pour cette séance manquée : 1 sur 3.")]
+    [InlineData("fr", "Canceled", 0, "Les trois propositions prévues pour cette séance manquée ont été utilisées : elle ne peut plus être rattrapée.")]
+    [InlineData("ru", "Proposed", 1, "Осталось предложений для этого пропущенного занятия: 1 из 3.")]
+    [InlineData("ru", "Missed", 0, "Все три предложения для этого пропущенного занятия использованы, отработать его больше нельзя.")]
+    public Task AMissedClass_SaysHowManyProposalsAreLeft(string culture, string status, int left, string? told) => In(culture, () =>
+    {
+        var latest = AMakeUp(status, AHost(5));
+        latest.ProposalsLeft = left;
+        var earlier = AMakeUp("Refused", null);
+        earlier.RequestedAt = latest.RequestedAt.AddDays(-1);
+        _enrollment.MakeUps = [earlier, latest];
+
+        Detail().FindAll(".th-make-up-proposals").Select(line => line.TextContent.Trim()).Should().Equal(told is null ? [] : [told]);
+
+        MayBeMadeUp();
+        var asked = Detail().FindAll(".th-make-up-proposals");
+        asked.Should().HaveCount(1, "asking again needs a proposal left");
+
+        latest.Attended = true;
+        Detail().FindAll(".th-make-up-proposals").Should().BeEmpty();
+
+        return Task.CompletedTask;
+    });
+
+    /// <summary>A class followed one way only asks nothing about the seat.</summary>
+    [Fact]
+    public async Task AClassWithOneKindOfSeat_AsksNoSeat()
+    {
+        var makeUp = AMakeUp("Proposed", AHost(5, "Remote", null));
+        makeUp.Seat = "Remote";
+        _enrollment.MakeUps = [makeUp];
+
+        var (_, dialogs) = await OpenAsync(".th-make-up-confirm");
+        dialogs.FindAll(".th-make-up-seats").Should().BeEmpty();
+        dialogs.Find(".th-make-up-notes").TextContent.Should().Contain("A place is held for you until then.").And.NotContain("If you choose the other way");
+        dialogs.Find(".th-make-up-confirm-place").Click();
+
+        _makeUps.Verify(client => client.ConfirmMakeUpAsync(makeUp.Id, It.Is<ConfirmMakeUpHttpRequest>(request => request.Seat == "Remote")), Times.Once);
+    }
+
+    /// <summary>ENR-82, ENR-103. Giving up says what it costs, asks first, and reports a refusal as the API words it.</summary>
+    [Theory]
+    [InlineData("Requested", "Take the request back", "This uses no proposal.", 0, "Done. You will not attend a make-up class through this request.")]
+    [InlineData("Proposed", "Give the class up", "unless the trainer has moved this class since or it currently has no date or no trainer.", 0, "Done. You will not attend a make-up class through this request.")]
+    [InlineData("Booked", "Give the place back", "unless the make-up class currently has no date or no trainer.", 409, "This class has started. Its trainer records whether you attended.")]
+    [InlineData("Booked", "Give the place back", "unless the make-up class currently has no date or no trainer.", 503, "Your change may not have reached us. Review the make-up below before trying again.")]
+    public async Task GivingUp_AsksFirst_ThenSaysWhatBecameOfIt(string status, string action, string cost, int refusal, string told)
     {
         var makeUp = AMakeUp(status, AHost(5));
         makeUp.CanCancel = true;
@@ -417,12 +488,123 @@ public sealed class MakeUpScreenTests : ComponentTest
         }
 
         var (page, dialogs) = await OpenAsync(".th-make-up-cancel");
-        dialogs.Markup.Should().Contain("You can ask again while the missed class can still be made up.");
+        dialogs.Markup.Should().Contain(cost);
         dialogs.FindAll("button").Single(button => button.TextContent.Trim() == action).Click();
 
         page.WaitForAssertion(() => Shown().Should().ContainSingle().Which.Message.Should().Be(told));
         _makeUps.Verify(client => client.CancelMakeUpAsync(makeUp.Id), Times.Once);
         page.WaitForAssertion(() => _enrollments.Verify(client => client.GetEnrollmentByIdAsync(_enrollment.Id), Times.Exactly(2)));
+    }
+
+    /// <summary>ENR-82, ENR-103. A class without a date is given up for free, and the question says so without a condition.</summary>
+    [Theory]
+    [InlineData("en", "Proposed", "This uses no proposal, because the class has no date for now.", "unless")]
+    [InlineData("en", "Booked", "This uses no proposal, because the class has no date for now.", "unless")]
+    [InlineData("fr", "Proposed", "aucune proposition, car la séance n’a pas de date pour l’instant.", "sauf si")]
+    [InlineData("ru", "Booked", "Предложение при этом не расходуется, потому что у занятия пока нет даты.", "если только")]
+    public Task GivingUpAClassWithoutADate_IsPlainlyFree(string culture, string status, string free, string condition) => In(culture, async () =>
+    {
+        var host = AHost(5);
+        host.AwaitsNewDate = true;
+        var makeUp = AMakeUp(status, host);
+        makeUp.CanCancel = true;
+        _enrollment.MakeUps = [makeUp];
+
+        var (_, dialogs) = await OpenAsync(".th-make-up-cancel");
+
+        dialogs.Markup.Should().Contain(free).And.Contain(SessionTimes.Day(host.StartsAt)).And.NotContain(condition);
+    });
+
+    /// <summary>
+    /// ENR-77, ENR-103. When the third proposal lapses, the request closes: the participant reads that time ran out, and
+    /// that nothing is left to propose.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "The time to confirm the last proposal has passed and the place was released.", "The three proposals of this missed class have been used")]
+    [InlineData("fr", "Le délai pour confirmer la dernière proposition est dépassé et la place a été libérée.", "Les trois propositions prévues")]
+    [InlineData("ru", "Время для подтверждения последнего предложения истекло, и место освобождено.", "Все три предложения")]
+    public Task TheThirdLapse_SaysThatTimeRanOut(string culture, string standing, string used) => In(culture, () =>
+    {
+        var closed = AMakeUp("Closed", AHost(5));
+        closed.ConfirmBy = DateTimeOffset.UtcNow.AddMinutes(-1);
+        closed.ProposalsLeft = 0;
+        _enrollment.MakeUps = [closed];
+
+        var page = Detail();
+
+        page.Find(".th-make-up-standing").TextContent.Should().Be(standing);
+        page.Find(".th-make-up-proposals").TextContent.Should().Contain(used);
+
+        return Task.CompletedTask;
+    });
+
+    /// <summary>
+    /// ENR-81. After each action the page behind the dialog reads the enrollment again and shows what became of it once
+    /// that read answers, without anything else to click.
+    /// </summary>
+    [Theory]
+    [InlineData("ask", "Requested", "Request sent. We will email you when the trainer answers.")]
+    [InlineData("confirm", "Booked", "Your place is booked for this class.")]
+    [InlineData("confirm too late", "Requested", null)]
+    [InlineData("give up", "Canceled", "Done. You will not attend a make-up class through this request.")]
+    public async Task ThePageBehind_ShowsTheNewState_OnceItIsRead(string action, string status, string? told)
+    {
+        var makeUp = AMakeUp("Proposed", AHost(5));
+        makeUp.CanCancel = true;
+        _enrollment.MakeUps = action == "ask" ? [] : [makeUp];
+        MayBeMadeUp();
+        Listing(1, 1);
+        _makeUps.Setup(client => client.ConfirmMakeUpAsync(makeUp.Id, It.IsAny<ConfirmMakeUpHttpRequest>())).Returns(() => told is null
+            ? Task.FromException(ApiExceptions.RefusedWithDomainErrors(409, "The time to confirm this class has passed."))
+            : Task.CompletedTask);
+        var reread = new TaskCompletionSource<EnrollmentHttpResponse>();
+        _enrollments.SetupSequence(client => client.GetEnrollmentByIdAsync(_enrollment.Id)).ReturnsAsync(_enrollment).Returns(reread.Task);
+
+        var (page, dialogs) = await OpenAsync(action switch { "ask" => ".th-make-up-ask", "give up" => ".th-make-up-cancel", _ => ".th-make-up-confirm" });
+        dialogs.FindAll("button").Single(button => button.TextContent.Trim() == action switch
+        {
+            "ask" => "Send the request",
+            "give up" => "Give the class up",
+            _ => "Confirm my place"
+        }).Click();
+        page.WaitForAssertion(() => _enrollments.Verify(client => client.GetEnrollmentByIdAsync(_enrollment.Id), Times.Exactly(2)));
+        page.WaitForAssertion(() => page.FindAll(".th-enrollments-loading").Should().ContainSingle("the state shown is no longer the current one"));
+        var after = AnEnrollment(_missed);
+        after.Id = _enrollment.Id;
+        after.MakeUps = [AMakeUp(status, AHost(5))];
+        await page.InvokeAsync(() => reread.SetResult(after));
+
+        page.WaitForAssertion(() => page.FindAll($".th-make-up-{status}").Should().ContainSingle());
+        page.FindAll(".th-make-up-confirm, .th-make-up-ask, .th-enrollments-loading").Should().BeEmpty();
+        Shown().Select(shown => shown.Message).Should().Equal(told is null ? [] : [told]);
+    }
+
+    /// <summary>
+    /// ENR-81. A refusal stands beside the buttons and is announced, so that it is read however long the choices above it are.
+    /// </summary>
+    [Theory]
+    [InlineData(".th-make-up-ask", ".th-make-up-send", 400)]
+    [InlineData(".th-make-up-ask", ".th-make-up-send", 409)]
+    [InlineData(".th-make-up-confirm", ".th-make-up-confirm-place", 400)]
+    [InlineData(".th-make-up-confirm", ".th-make-up-confirm-place", 409)]
+    public async Task ARefusal_IsReadBesideTheButtons(string opens, string sends, int status)
+    {
+        var makeUp = AMakeUp("Proposed", AHost(5));
+        _enrollment.MakeUps = opens == ".th-make-up-ask" ? [] : [makeUp];
+        MayBeMadeUp();
+        Listing(1, 1, AHost(5));
+        var refusal = ApiExceptions.RefusedWithDomainErrors(status, "The reason.");
+        _makeUps.Setup(client => client.RequestMakeUpAsync(It.IsAny<RequestMakeUpHttpRequest>())).ThrowsAsync(refusal);
+        _makeUps.Setup(client => client.ConfirmMakeUpAsync(makeUp.Id, It.IsAny<ConfirmMakeUpHttpRequest>())).ThrowsAsync(refusal);
+
+        var (_, dialogs) = await OpenAsync(opens);
+        dialogs.FindAll("[role=alert]").Should().BeEmpty();
+        dialogs.Find(sends).Click();
+
+        dialogs.WaitForAssertion(() => dialogs.FindAll(".th-make-up-error").Should().ContainSingle());
+        var told = dialogs.Find(".mud-dialog-actions [role=alert]");
+        told.QuerySelector(".th-make-up-error")!.TextContent.Should().Contain("The reason.");
+        told.QuerySelectorAll(".th-make-up-stale").Should().HaveCount(status == 409 ? 1 : 0);
     }
 
     /// <summary>Backing out of the question sends nothing.</summary>
@@ -501,6 +683,7 @@ public sealed class MakeUpScreenTests : ComponentTest
         RequestedAt = DateTimeOffset.UtcNow.AddDays(-2),
         ClosesAt = _missed.StartsAt.AddDays(90),
         ConfirmBy = status == "Proposed" ? DateTimeOffset.UtcNow.AddHours(20) : null,
+        ProposalsLeft = 3,
         Class = host
     };
 

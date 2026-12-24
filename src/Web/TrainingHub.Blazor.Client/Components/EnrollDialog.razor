@@ -64,6 +64,11 @@
                     : L["PriceLine", SessionTimes.Euros(Session.Price.AmountIncludingVat), SessionTimes.Euros(Session.Price.AmountExcludingVat)])
             </MudText>
 
+            @if (HeldPlaceRefused is not null && !_roomRefused)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="th-enroll-held-place">@L["EnrollingReleasesHeldPlace"]</MudAlert>
+            }
+
             <PrerequisitesConfirmation @ref="_prerequisites" TrainingSessionId="Session.Id" Changed="StateHasChanged" />
 
             @if (_errors.Count > 0)
@@ -103,6 +108,7 @@
     private PrerequisitesConfirmation? _prerequisites;
     private bool _isSending;
     private bool _showsRefusal;
+    private bool _roomRefused;
     private ElementReference _refusal;
     private IReadOnlyList<string> _errors = [];
 
@@ -114,6 +120,13 @@
     [Parameter]
     public EnrollmentHttpResponse? TransferFrom { get; set; }
 
+    /// <summary>
+    /// Given when the last place of the room is held for the member's own make-up class, and called when the
+    /// room is refused all the same.
+    /// </summary>
+    [Parameter]
+    public Action? HeldPlaceRefused { get; set; }
+
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = null!;
 
@@ -124,7 +137,7 @@
         // the first is chosen for the member, so a session with one kind asks nothing at all.
         _seats = [];
 
-        if (Session.OnsiteSeatsLeft is > 0)
+        if (Session.OnsiteSeatsLeft is > 0 || HeldPlaceRefused is not null)
         {
             _seats.Add(Onsite);
         }
@@ -184,6 +197,12 @@
             // A refusal of the model's — the seat taken meanwhile, an address not proven, a seat
             // already held — in the API's own words, translated per code (ADR 0089).
             _errors = [.. ProblemDetailsMessages.Read(exception.Result, L["EnrollmentNotAccepted"])];
+            if (ProblemDetailsMessages.Names(exception.Result, "TrainingSession.SeatsExhausted"))
+            {
+                _roomRefused = true;
+                HeldPlaceRefused?.Invoke();
+            }
+
             if (PrerequisitesConfirmation.IsOutdated(exception))
             {
                 await prerequisites.ReloadAsync();

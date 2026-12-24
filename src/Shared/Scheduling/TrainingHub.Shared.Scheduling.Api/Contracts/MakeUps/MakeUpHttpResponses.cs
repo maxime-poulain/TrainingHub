@@ -38,7 +38,8 @@ public sealed class MakeUpHttpResponse
 
     /// <summary>
     /// <c>Requested</c>, <c>Proposed</c>, <c>Booked</c>, <c>Refused</c>, <c>Canceled</c>, <c>Missed</c> or <c>Closed</c>.
-    /// A proposal that expired reads as requested again, and a request older than ninety days as closed.
+    /// A proposal that expired reads as requested again. A request older than ninety days, or whose third proposal
+    /// expired, reads as closed.
     /// </summary>
     public required string Status { get; init; }
 
@@ -60,8 +61,13 @@ public sealed class MakeUpHttpResponse
     /// <summary>Whether the class named was lost and the trainer has to designate another one.</summary>
     public required bool Reopened { get; init; }
 
-    /// <summary>The seat held, once booked.</summary>
+    /// <summary>The seat held, while the participant answers a proposal or once they confirmed it, and null otherwise.</summary>
     public required string? Seat { get; init; }
+
+    /// <summary>
+    /// How many of the three proposals of this absence are left. One that awaits an answer is still among them.
+    /// </summary>
+    public required int ProposalsLeft { get; init; }
 
     /// <summary>The way in for that class alone, until it ends, and null otherwise.</summary>
     public required SessionAccessHttpResponse? Access { get; init; }
@@ -131,6 +137,11 @@ public sealed class MakeUpRequestHttpResponse
     /// <summary>Whether the class named was lost and another one has to be designated.</summary>
     public required bool Reopened { get; init; }
 
-    /// <summary>The seat held, once booked.</summary>
+    /// <summary>The seat held, while the participant answers a proposal or once they confirmed it, and null otherwise.</summary>
     public required string? Seat { get; init; }
+
+    /// <summary>
+    /// How many of the three proposals of this absence are left. One that awaits an answer is still among them.
+    /// </summary>
+    public required int ProposalsLeft { get; init; }
 }

@@ -7,8 +7,8 @@
 
 @* The trainer's own classes to come of that training, soonest first, with the room as it stands.
    Which one is equivalent is theirs to judge and the API's to accept: the list only spares them a
-   class that could not serve (ENR-76, ADR 0200). *@
-<MudDialog>
+   class that could not serve, as one whose enrollment has not opened (ENR-76, ENR-104, ADR 0211). *@
+<MudDialog ActionsClass="th-make-up-actions">
     <DialogContent>
         <MudStack Spacing="3">
             @if (_failed)
@@ -27,6 +27,7 @@
             else
             {
                 <MudText Typo="Typo.body1">@L["ProposeChoose", SessionTimes.Day(Request.ClosesAt)]</MudText>
+                <MudText Typo="Typo.body2" Class="th-propose-holds">@L["ProposeHoldsAPlace"]</MudText>
                 <MudRadioGroup T="Guid?" @bind-Value="_chosen" Class="th-propose-classes" aria-label="@L["Propose"]">
                     @foreach (var (session, day) in _classes)
                     {
@@ -47,19 +48,11 @@
                         </MudRadio>
                     }
                 </MudRadioGroup>
-                <MudText Typo="Typo.body2" Class="th-propose-holds-nothing">@L["ProposeHoldsNoPlace"]</MudText>
-            }
-            @foreach (var error in _errors)
-            {
-                <MudAlert Severity="Severity.Error" Dense="true" Class="th-make-up-error">@error</MudAlert>
-            }
-            @if (_stale)
-            {
-                <MudText Typo="Typo.body2" Class="th-make-up-stale">@L["StaleRequestHint"]</MudText>
             }
         </MudStack>
     </DialogContent>
     <DialogActions>
+        <MakeUpRefusal Errors="_errors" Hint="@(_stale ? L["StaleRequestHint"].Value : null)" />
         <MudButton OnClick="Cancel" Class="th-make-up-dismiss">@(_stale ? L["Close"] : Common["Cancel"])</MudButton>
         @if (!_stale)
         {
@@ -90,7 +83,7 @@
 
     /// <summary>Has the page behind read the requests again.</summary>
     [Parameter, EditorRequired]
-    public Func<Task> Changed { get; set; } = null!;
+    public EventCallback Changed { get; set; }
 
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = null!;
@@ -120,7 +113,7 @@
             var now = DateTimeOffset.UtcNow;
             _classes =
             [
-                .. sessions.Where(session => session.Status == "Published")
+                .. sessions.Where(session => session.Status == "Published" && session.EnrollmentOpensAt <= now)
                     .SelectMany(session => session.Occurrences, (session, day) => (session, day))
                     .Where(item => !item.day.Postponed && item.day.StartsAt > now && item.day.StartsAt <= Request.ClosesAt)
                     .OrderBy(item => item.day.StartsAt)
@@ -172,7 +165,7 @@
 
         if (_stale || _errors.Count == 0)
         {
-            await Changed();
+            await Changed.InvokeAsync();
         }
     }
 }

@@ -777,13 +777,13 @@
     <value>Une séance de rattrapage vous est proposée</value>
   </data>
   <data name="MakeUpProposedBody" xml:space="preserve">
-    <value>Le formateur vous propose une séance d’une autre session pour rattraper celle que vous avez manquée. Aucune place n’est réservée tant que vous n’avez pas confirmé.</value>
+    <value>Le formateur vous propose une séance d’une autre session pour rattraper celle que vous avez manquée. Une place est réservée pour vous jusqu’à votre réponse. Refuser cette séance, ou ne pas répondre, utilise l’une des trois propositions prévues pour la séance manquée, sauf si la séance proposée n’a alors plus de date ou de formateur.</value>
   </data>
   <data name="MakeUpMovedSubject" xml:space="preserve">
     <value>Votre séance de rattrapage a une nouvelle date</value>
   </data>
   <data name="MakeUpMovedBody" xml:space="preserve">
-    <value>La séance proposée a été déplacée. La place que vous aviez a été rendue : confirmez à nouveau si la nouvelle date vous convient.</value>
+    <value>La séance proposée a été déplacée. Une place est réservée pour vous à la nouvelle date : confirmez à nouveau si elle vous convient. Refuser la nouvelle date, ou ne pas répondre, n’utilise aucune de vos trois propositions.</value>
   </data>
   <data name="MakeUpBookedSubject" xml:space="preserve">
     <value>Votre séance de rattrapage est réservée</value>
@@ -812,8 +812,14 @@
   <data name="MakeUpHostClass" xml:space="preserve">
     <value>Autre séance : {0} à {1}, heure de Bruxelles</value>
   </data>
+  <data name="MakeUpHeldSeatOnsite" xml:space="preserve">
+    <value>La place réservée pour vous est en salle.</value>
+  </data>
+  <data name="MakeUpHeldSeatRemote" xml:space="preserve">
+    <value>La place réservée pour vous est à distance.</value>
+  </data>
   <data name="MakeUpConfirmBy" xml:space="preserve">
-    <value>Confirmez avant {0} à {1}, heure de Bruxelles. Ensuite, le formateur devra vous la proposer à nouveau.</value>
+    <value>Confirmez avant {0} à {1}, heure de Bruxelles. Ensuite, la place est libérée.</value>
   </data>
   <data name="MakeUpEnrollmentLink" xml:space="preserve">
     <value>Votre inscription : {0}</value>

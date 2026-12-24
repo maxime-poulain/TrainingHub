@@ -14,7 +14,8 @@ namespace TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 /// </remarks>
 /// <param name="holdsASeat">The answer to whether the member already holds a seat.</param>
 /// <param name="wasRefused">Whether the trainer refused the member in this session.</param>
-public sealed class EnrollmentQuestions(bool holdsASeat = false, bool wasRefused = false) : IEnrollmentRepository
+/// <param name="holdsAMakeUpPlace">Whether the member already has a make-up place in the class.</param>
+public sealed class EnrollmentQuestions(bool holdsASeat = false, bool wasRefused = false, bool holdsAMakeUpPlace = false) : IEnrollmentRepository
 {
     /// <inheritdoc />
     public Task<Enrollment?> GetByIdAsync(EnrollmentId id, CancellationToken cancellationToken = default)
@@ -79,6 +80,14 @@ public sealed class EnrollmentQuestions(bool holdsASeat = false, bool wasRefused
         UserId participant,
         CancellationToken cancellationToken = default)
         => Task.FromResult(wasRefused);
+
+    /// <inheritdoc />
+    public Task<bool> HoldsAMakeUpPlaceAsync(
+        TrainingOccurrenceId occurrenceId,
+        UserId participant,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult(holdsAMakeUpPlace);
 
     /// <inheritdoc />
     public Task<IReadOnlyList<Enrollment>> GetGuestsAsync(

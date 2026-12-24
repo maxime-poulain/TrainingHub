@@ -43,7 +43,10 @@
     <value>Give the place back</value>
   </data>
   <data name="CancelPlaceExplanation" xml:space="preserve">
-    <value>Your place in the class of {0} at {1} is released at once. You can ask again while the missed class can still be made up.</value>
+    <value>Your place in the class of {0} at {1} is released at once. This uses one of the three proposals of the missed class, unless the make-up class currently has no date or no trainer.</value>
+  </data>
+  <data name="CancelPlaceFreeExplanation" xml:space="preserve">
+    <value>Your place in the class that was planned for {0} at {1} is released at once. This uses no proposal, because the class has no date for now.</value>
   </data>
   <data name="CancelPlaceTitle" xml:space="preserve">
     <value>Give this place back?</value>
@@ -79,7 +82,7 @@
     <value>{0}, {1} – {2}</value>
   </data>
   <data name="ClassLost" xml:space="preserve">
-    <value>Class lost: {0} at {1}</value>
+    <value>No longer a make-up class: {0} at {1}</value>
   </data>
   <data name="ClassMakeUp" xml:space="preserve">
     <value>Make-up: {0}, class of {1} at {2}.</value>
@@ -99,6 +102,9 @@
   <data name="ClosedStanding" xml:space="preserve">
     <value>This request is closed: the class can no longer be made up through it.</value>
   </data>
+  <data name="LastProposalLapsed" xml:space="preserve">
+    <value>The time to confirm the last proposal has passed and the place was released.</value>
+  </data>
   <data name="ConfirmBefore" xml:space="preserve">
     <value>Confirm before {0} at {1}, Brussels time.</value>
   </data>
@@ -115,7 +121,7 @@
     <value>Confirm your make-up class</value>
   </data>
   <data name="ConfirmationOver" xml:space="preserve">
-    <value>The time to confirm has passed. Your trainer can propose a class again.</value>
+    <value>The time to confirm has passed and the place was released. While proposals remain, your trainer can propose a class again.</value>
   </data>
   <data name="ConsideredMark" xml:space="preserve">
     <value>Being considered</value>
@@ -127,7 +133,10 @@
     <value>Give the class up</value>
   </data>
   <data name="GiveUpExplanation" xml:space="preserve">
-    <value>You will not attend the class of {0} at {1}. You can ask again while the missed class can still be made up.</value>
+    <value>You will not attend the class of {0} at {1}, and the place held for you is released at once. This uses one of the three proposals of the missed class, unless the trainer has moved this class since or it currently has no date or no trainer.</value>
+  </data>
+  <data name="GiveUpFreeExplanation" xml:space="preserve">
+    <value>You will not attend the class that was planned for {0} at {1}, and the place held for you is released at once. This uses no proposal, because the class has no date for now.</value>
   </data>
   <data name="GiveUpTitle" xml:space="preserve">
     <value>Give this class up?</value>
@@ -177,11 +186,11 @@
   <data name="NoClassYet" xml:space="preserve">
     <value>No other session has a class to offer yet. You can still ask, and the trainer may propose one later.</value>
   </data>
-  <data name="NoPlaceHeld" xml:space="preserve">
-    <value>No place is held until you confirm.</value>
-  </data>
   <data name="NoRequest" xml:space="preserve">
     <value>No make-up request is waiting and no guest is expected.</value>
+  </data>
+  <data name="NoProposalLeft" xml:space="preserve">
+    <value>The three proposals of this missed class have been used, so it can no longer be made up.</value>
   </data>
   <data name="NoteAbsenceStays" xml:space="preserve">
     <value>The class you missed stays recorded as an absence.</value>
@@ -189,8 +198,11 @@
   <data name="NoteOneClass" xml:space="preserve">
     <value>A make-up is free and gives access to one class, on its date only.</value>
   </data>
-  <data name="NotePlaceChecked" xml:space="preserve">
-    <value>The room is checked when you confirm: somebody may take the last place first.</value>
+  <data name="NotePlaceHeld" xml:space="preserve">
+    <value>A place is held for you until then.</value>
+  </data>
+  <data name="NoteOtherSeat" xml:space="preserve">
+    <value>If you choose the other way to attend, we check that a seat is still free.</value>
   </data>
   <data name="NoteTrainerDecides" xml:space="preserve">
     <value>The trainer decides which class is equivalent. A request holds no place.</value>
@@ -213,23 +225,26 @@
   <data name="ProposeChoose" xml:space="preserve">
     <value>Choose an equivalent class of one of your published sessions, starting by {0} at the latest.</value>
   </data>
-  <data name="ProposeHoldsNoPlace" xml:space="preserve">
-    <value>A proposal holds no place. The participant has 24 hours to confirm, or until the class starts, and the waiting list comes first.</value>
+  <data name="ProposeHoldsAPlace" xml:space="preserve">
+    <value>A proposal holds one place on that date for three days, or until the class starts. The participant is offered a remote seat when the room of a hybrid session is full. A proposal refused or left unanswered uses one of three.</value>
   </data>
   <data name="ProposeLoadFailed" xml:space="preserve">
     <value>Your sessions could not be loaded.</value>
   </data>
   <data name="ProposeNone" xml:space="preserve">
-    <value>None of your published sessions of this training has a class to come in that time.</value>
+    <value>None of your published sessions of this training has a class to come in that time. A session is listed once its enrollment has opened.</value>
   </data>
   <data name="ProposeTitle" xml:space="preserve">
     <value>Propose a class to {0}</value>
+  </data>
+  <data name="ProposalsLeft" xml:space="preserve">
+    <value>Proposals left for this missed class: {0} of 3.</value>
   </data>
   <data name="ProposedPostponed" xml:space="preserve">
     <value>This class was postponed. You can confirm once it has a new date.</value>
   </data>
   <data name="ProposedStanding" xml:space="preserve">
-    <value>Your trainer proposes this class. No place is held until you confirm.</value>
+    <value>Your trainer proposes this class. A place is held for you until you answer.</value>
   </data>
   <data name="Refuse" xml:space="preserve">
     <value>Refuse</value>
@@ -259,13 +274,13 @@
     <value>Your request may not have reached us. Close this window and check the missed class before trying again.</value>
   </data>
   <data name="RequestLapsed" xml:space="preserve">
-    <value>The proposal was not confirmed in time. Propose a class again, or refuse.</value>
+    <value>The proposal was not confirmed in time and its place was released. Propose a class again, or refuse.</value>
   </data>
   <data name="RequestPages" xml:space="preserve">
     <value>Pages of requests</value>
   </data>
   <data name="RequestProposed" xml:space="preserve">
-    <value>Proposed, and no place is held yet. The participant can confirm until {0} at {1}.</value>
+    <value>Proposed, with a place held. The participant can confirm until {0} at {1}.</value>
   </data>
   <data name="RequestReceived" xml:space="preserve">
     <value>Requested on {0}. The make-up class starts by {1} at the latest.</value>
@@ -286,7 +301,7 @@
     <value>Requested on {0}. Your trainer still has to answer.</value>
   </data>
   <data name="RequestsIntro" xml:space="preserve">
-    <value>Participants marked absent ask to make up a class. Propose a class of one of your sessions, or refuse. A proposal holds no place: the participant takes one only by confirming within 24 hours.</value>
+    <value>Participants marked absent ask to make up a class. Propose a class of one of your sessions, or refuse. A proposal holds one place for the participant for three days at most, and a missed class gives three proposals.</value>
   </data>
   <data name="RequestsLoadFailed" xml:space="preserve">
     <value>The make-up requests could not be loaded.</value>
@@ -346,7 +361,7 @@
     <value>Take the request back</value>
   </data>
   <data name="TakeBackExplanation" xml:space="preserve">
-    <value>The trainer will no longer look for a class for you. You can ask again while the missed class can still be made up.</value>
+    <value>The trainer will no longer look for a class for you. You can ask again while the missed class can still be made up. This uses no proposal.</value>
   </data>
   <data name="TakeBackTitle" xml:space="preserve">
     <value>Take this request back?</value>

@@ -235,7 +235,7 @@ public sealed class TrainingSessionSeatTests
 
         session.Occurrences.Should().OnlyContain(occurrence => occurrence.Occupancy.Remote == 1);
         session.ReleaseSeat(DeliveryChoice.Remote, [], Moments.Now).ShouldBeSuccess();
-        session.Occurrences.Should().OnlyContain(occurrence => occurrence.Occupancy == SeatOccupancy.Empty);
+        session.Occurrences.Should().OnlyContain(occurrence => occurrence.Occupancy == OccurrenceOccupancy.Empty);
     }
 
     /// <summary>

@@ -1,5 +1,6 @@
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
@@ -55,6 +56,10 @@ public static partial class EnrollmentDomainService
     /// <see langword="null"/> when it states nothing, and nothing is asked.
     /// </param>
     /// <param name="confirmedPrerequisites">The text the member saw and confirmed, if any.</param>
+    /// <param name="proposals">
+    /// The make-up classes this session holds for the member until they answer. The seat takes their place, and
+    /// each request goes back to its trainer for free (ENR-103). A refusal leaves them as they were.
+    /// </param>
     /// <returns>
     /// The enrollment, or a refusal: the member is the session's trainer, has not proved their
     /// address, already holds a seat, was refused by the trainer, the session refuses the seat — not
@@ -80,7 +85,8 @@ public static partial class EnrollmentDomainService
         IReadOnlyList<MemberAppointment>? appointments = null,
         TravelAcknowledgment? travelAcknowledgment = null,
         StatedPrerequisites? prerequisites = null,
-        PrerequisitesReference? confirmedPrerequisites = null)
+        PrerequisitesReference? confirmedPrerequisites = null,
+        IReadOnlyCollection<MakeUp>? proposals = null)
     {
         ArgumentNullException.ThrowIfNull(trainingSession);
         ArgumentNullException.ThrowIfNull(enrollmentId);
@@ -134,9 +140,11 @@ public static partial class EnrollmentDomainService
             ? CheckTransfer(source.Session, source.Enrollment, trainingSession, participant, now).Bind(() => eligibilityResult)
             : eligibilityResult;
 
-        var seatResult = admissionResult.Bind(() => offerId is null
-            ? trainingSession.ReserveSeat(seat, now, CheckAvailability)
-            : trainingSession.TakeOfferedSeat(participant, offerId, enrollmentId, now, CheckAvailability, reviewedOffer));
+        // The place in the room is theirs already, so their own request for a seat does not come before them (ENR-103).
+        var holder = proposals?.Any(makeUp => makeUp.Seat == DeliveryChoice.Onsite) == true ? participant : null;
+        var seatResult = admissionResult.Bind(() => TakeTheSeatOfTheirProposals(trainingSession, proposals ?? [], now, () => offerId is null
+            ? trainingSession.ReserveSeat(seat, now, CheckAvailability, holder)
+            : trainingSession.TakeOfferedSeat(participant, offerId, enrollmentId, now, CheckAvailability, reviewedOffer)));
 
         return seatResult
             .Bind(() => offerId is null && trainingSession.WaitingEntries.Count > 0

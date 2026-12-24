@@ -8,6 +8,7 @@ using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
@@ -46,6 +47,7 @@ public static class EnrollmentChange
     /// </summary>
     /// <param name="trainingSessionRepository">Where sessions are found and staged.</param>
     /// <param name="enrollmentRepository">Where enrollments are found and staged.</param>
+    /// <param name="makeUpRepository">Where the make-up classes this session holds for the caller are found and staged.</param>
     /// <param name="participantVerification">Whether the caller proved their address.</param>
     /// <param name="trainingTitles">
     /// What the Catalog calls the session's training, asked once for the enrollment to keep (ADR 0185).
@@ -68,6 +70,7 @@ public static class EnrollmentChange
     public static async Task<Result<Enrollment>> EnrollAsync(
         ITrainingSessionRepository trainingSessionRepository,
         IEnrollmentRepository enrollmentRepository,
+        IMakeUpRepository makeUpRepository,
         IParticipantVerification participantVerification,
         ITrainingTitleQuery trainingTitles,
         ITrainingPrerequisitesQuery trainingPrerequisites,
@@ -87,6 +90,7 @@ public static class EnrollmentChange
     {
         ArgumentNullException.ThrowIfNull(trainingSessionRepository);
         ArgumentNullException.ThrowIfNull(enrollmentRepository);
+        ArgumentNullException.ThrowIfNull(makeUpRepository);
         ArgumentNullException.ThrowIfNull(trainingTitles);
         ArgumentNullException.ThrowIfNull(trainingPrerequisites);
         ArgumentNullException.ThrowIfNull(unitOfWork);
@@ -133,6 +137,7 @@ public static class EnrollmentChange
         // Only the commitment being replaced disappears. Admission still rejects a seat already held.
         var appointments = await trainingSessionRepository.GetAppointmentsAsync(
             participant, participantAsTrainer, transferFrom?.Session.Id ?? trainingSession.Id, cancellationToken);
+        var proposals = await makeUpRepository.GetProposedToAsync(participant, trainingSession.Id, cancellationToken);
 
         var enrollmentResult = await choiceResult.MatchAsync(
             async choice => await EnrollmentDomainService.EnrollAsync(
@@ -154,7 +159,8 @@ public static class EnrollmentChange
                 travelAcknowledgment: TravelAcknowledgment.TryFrom(travelAcknowledgment, out var accepted) ? accepted : null,
                 prerequisites: await StatedPrerequisitesFactory.FromTheTrainingAsync(
                     trainingPrerequisites, trainingSession.TrainingId.Value, cancellationToken),
-                confirmedPrerequisites: PrerequisitesReference.TryFrom(prerequisitesReference, out var confirmed) ? confirmed : null),
+                confirmedPrerequisites: PrerequisitesReference.TryFrom(prerequisitesReference, out var confirmed) ? confirmed : null,
+                proposals: proposals),
             Result<Enrollment>.FailureAsync);
 
         return await enrollmentResult.MatchAsync(
@@ -162,6 +168,11 @@ public static class EnrollmentChange
             {
                 trainingSessionRepository.Update(trainingSession);
                 enrollmentRepository.Add(enrollment);
+                foreach (var proposal in proposals)
+                {
+                    makeUpRepository.Update(proposal);
+                }
+
                 if (transferFrom is { } previous)
                 {
                     trainingSessionRepository.Update(previous.Session);

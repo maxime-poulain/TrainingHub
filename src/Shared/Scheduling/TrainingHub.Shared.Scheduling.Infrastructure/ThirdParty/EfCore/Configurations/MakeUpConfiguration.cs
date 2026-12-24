@@ -70,8 +70,14 @@ public sealed class MakeUpConfiguration : AggregateRootTypeConfiguration<MakeUp,
             .HasConversion(seat => seat!.Name, value => DeliveryChoice.FromName(value))
             .HasMaxLength(10);
 
+        builder.Property(makeUp => makeUp.SpentProposals)
+            .HasConversion(spent => spent.Count, count => StoredValue.Read(SpentProposals.Create(count), "ProposalsSpent"))
+            .HasColumnName("ProposalsSpent")
+            .IsRequired();
+
         builder.Property(makeUp => makeUp.RequestedAt).HasPrecision(7).IsRequired();
         builder.Property(makeUp => makeUp.ConfirmBy).HasPrecision(7);
+        builder.Property(makeUp => makeUp.MovedAt).HasPrecision(7);
         builder.Property(makeUp => makeUp.BookedAt).HasPrecision(7);
         builder.Property(makeUp => makeUp.PlaceLostAt).HasPrecision(7);
         builder.Property(makeUp => makeUp.ReopenedAt).HasPrecision(7);

@@ -111,7 +111,8 @@ the 12-month alert window (OPEN-25).
    days are over, records the missing mark of a request it accepts (ATT-31).
    A participant who reported an absence before the class may make that class up as a guest in
    another session of the same training, once its trainer proposes a class and they confirm it
-   (ENR-74 to ENR-84).
+   (ENR-74 to ENR-84). A proposal holds one place for three days, and a missed class gives three
+   proposals at most (ENR-100 to ENR-104).
    After an interruption the trainer declares teaching minutes excluding breaks.
    Administrators can review teaching time by date, including occurrences with no
    marks, and correct a disputed presumption or declaration with a confidential reason.

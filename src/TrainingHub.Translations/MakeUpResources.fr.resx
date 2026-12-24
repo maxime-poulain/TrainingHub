@@ -43,7 +43,10 @@
     <value>Rendre la place</value>
   </data>
   <data name="CancelPlaceExplanation" xml:space="preserve">
-    <value>Votre place à la séance du {0} à {1} est libérée aussitôt. Vous pourrez refaire une demande tant que le rattrapage reste possible.</value>
+    <value>Votre place à la séance du {0} à {1} est libérée aussitôt. Cela utilise l’une des trois propositions prévues pour la séance manquée, sauf si la séance de rattrapage n’a actuellement pas de date ou pas de formateur.</value>
+  </data>
+  <data name="CancelPlaceFreeExplanation" xml:space="preserve">
+    <value>Votre place à la séance qui était prévue le {0} à {1} est libérée aussitôt. Cela n’utilise aucune proposition, car la séance n’a pas de date pour l’instant.</value>
   </data>
   <data name="CancelPlaceTitle" xml:space="preserve">
     <value>Rendre cette place ?</value>
@@ -79,7 +82,7 @@
     <value>{0}, {1} – {2}</value>
   </data>
   <data name="ClassLost" xml:space="preserve">
-    <value>Séance perdue : {0} à {1}</value>
+    <value>N’est plus une séance de rattrapage : {0} à {1}</value>
   </data>
   <data name="ClassMakeUp" xml:space="preserve">
     <value>Rattrapage : {0}, séance du {1} à {2}.</value>
@@ -99,6 +102,9 @@
   <data name="ClosedStanding" xml:space="preserve">
     <value>Cette demande est close : elle ne permet plus de rattraper la séance.</value>
   </data>
+  <data name="LastProposalLapsed" xml:space="preserve">
+    <value>Le délai pour confirmer la dernière proposition est dépassé et la place a été libérée.</value>
+  </data>
   <data name="ConfirmBefore" xml:space="preserve">
     <value>Confirmez avant {0} à {1}, heure de Bruxelles.</value>
   </data>
@@ -115,7 +121,7 @@
     <value>Confirmer votre séance de rattrapage</value>
   </data>
   <data name="ConfirmationOver" xml:space="preserve">
-    <value>Le délai pour confirmer est dépassé. Votre formateur peut vous proposer une séance à nouveau.</value>
+    <value>Le délai pour confirmer est dépassé et la place a été libérée. Tant qu’il reste des propositions, votre formateur peut vous proposer une séance à nouveau.</value>
   </data>
   <data name="ConsideredMark" xml:space="preserve">
     <value>Envisagée</value>
@@ -127,7 +133,10 @@
     <value>Renoncer à la séance</value>
   </data>
   <data name="GiveUpExplanation" xml:space="preserve">
-    <value>Vous ne suivrez pas la séance du {0} à {1}. Vous pourrez refaire une demande tant que le rattrapage reste possible.</value>
+    <value>Vous ne suivrez pas la séance du {0} à {1} et la place réservée pour vous est libérée aussitôt. Cela utilise l’une des trois propositions prévues pour la séance manquée, sauf si le formateur a déplacé la séance de rattrapage entre-temps ou si elle n’a actuellement pas de date ou pas de formateur.</value>
+  </data>
+  <data name="GiveUpFreeExplanation" xml:space="preserve">
+    <value>Vous ne suivrez pas la séance qui était prévue le {0} à {1} et la place réservée pour vous est libérée aussitôt. Cela n’utilise aucune proposition, car la séance n’a pas de date pour l’instant.</value>
   </data>
   <data name="GiveUpTitle" xml:space="preserve">
     <value>Renoncer à cette séance ?</value>
@@ -177,11 +186,11 @@
   <data name="NoClassYet" xml:space="preserve">
     <value>Aucune autre session n’a encore de séance à proposer. Vous pouvez tout de même faire la demande : le formateur pourra en proposer une plus tard.</value>
   </data>
-  <data name="NoPlaceHeld" xml:space="preserve">
-    <value>Aucune place n’est réservée tant que vous n’avez pas confirmé.</value>
-  </data>
   <data name="NoRequest" xml:space="preserve">
     <value>Aucune demande de rattrapage n’est en attente et aucun invité n’est prévu.</value>
+  </data>
+  <data name="NoProposalLeft" xml:space="preserve">
+    <value>Les trois propositions prévues pour cette séance manquée ont été utilisées : elle ne peut plus être rattrapée.</value>
   </data>
   <data name="NoteAbsenceStays" xml:space="preserve">
     <value>La séance manquée reste notée comme une absence.</value>
@@ -189,8 +198,11 @@
   <data name="NoteOneClass" xml:space="preserve">
     <value>Un rattrapage est gratuit et donne accès à une seule séance, à sa seule date.</value>
   </data>
-  <data name="NotePlaceChecked" xml:space="preserve">
-    <value>La salle est vérifiée au moment de la confirmation : quelqu’un peut prendre la dernière place avant vous.</value>
+  <data name="NotePlaceHeld" xml:space="preserve">
+    <value>Une place est réservée pour vous jusque-là.</value>
+  </data>
+  <data name="NoteOtherSeat" xml:space="preserve">
+    <value>Si vous choisissez l’autre façon de suivre la séance, nous vérifions qu’il reste une place.</value>
   </data>
   <data name="NoteTrainerDecides" xml:space="preserve">
     <value>Le formateur décide quelle séance est équivalente. Une demande ne réserve aucune place.</value>
@@ -213,23 +225,26 @@
   <data name="ProposeChoose" xml:space="preserve">
     <value>Choisissez une séance équivalente de l’une de vos sessions publiées, qui commence au plus tard le {0}.</value>
   </data>
-  <data name="ProposeHoldsNoPlace" xml:space="preserve">
-    <value>Une proposition ne réserve aucune place. Le participant a 24 heures pour confirmer, ou jusqu’au début de la séance, et la liste d’attente passe en premier.</value>
+  <data name="ProposeHoldsAPlace" xml:space="preserve">
+    <value>Une proposition réserve une place à cette date pendant trois jours, ou jusqu’au début de la séance. Si la salle d’une session hybride est pleine, le participant se voit proposer une place à distance. Une proposition refusée ou restée sans réponse compte parmi les trois.</value>
   </data>
   <data name="ProposeLoadFailed" xml:space="preserve">
     <value>Vos sessions n’ont pas pu être chargées.</value>
   </data>
   <data name="ProposeNone" xml:space="preserve">
-    <value>Aucune de vos sessions publiées de cette formation n’a de séance à venir dans ce délai.</value>
+    <value>Aucune de vos sessions publiées de cette formation n’a de séance à venir dans ce délai. Une session apparaît ici une fois ses inscriptions ouvertes.</value>
   </data>
   <data name="ProposeTitle" xml:space="preserve">
     <value>Proposer une séance à {0}</value>
+  </data>
+  <data name="ProposalsLeft" xml:space="preserve">
+    <value>Propositions restantes pour cette séance manquée : {0} sur 3.</value>
   </data>
   <data name="ProposedPostponed" xml:space="preserve">
     <value>Cette séance a été reportée. Vous pourrez confirmer dès qu’elle aura une nouvelle date.</value>
   </data>
   <data name="ProposedStanding" xml:space="preserve">
-    <value>Le formateur vous propose cette séance. Aucune place n’est réservée tant que vous n’avez pas confirmé.</value>
+    <value>Le formateur vous propose cette séance. Une place est réservée pour vous jusqu’à votre réponse.</value>
   </data>
   <data name="Refuse" xml:space="preserve">
     <value>Refuser</value>
@@ -259,13 +274,13 @@
     <value>Votre demande ne nous est peut-être pas parvenue. Fermez cette fenêtre et vérifiez la séance manquée avant de réessayer.</value>
   </data>
   <data name="RequestLapsed" xml:space="preserve">
-    <value>La proposition n’a pas été confirmée à temps. Proposez de nouveau une séance, ou refusez.</value>
+    <value>La proposition n’a pas été confirmée à temps et la place a été libérée. Proposez de nouveau une séance, ou refusez.</value>
   </data>
   <data name="RequestPages" xml:space="preserve">
     <value>Pages de demandes</value>
   </data>
   <data name="RequestProposed" xml:space="preserve">
-    <value>Proposée, sans place réservée. Le participant peut confirmer jusqu’au {0} à {1}.</value>
+    <value>Proposée, avec une place réservée. Le participant peut confirmer jusqu’au {0} à {1}.</value>
   </data>
   <data name="RequestReceived" xml:space="preserve">
     <value>Demandé le {0}. La séance de rattrapage commence au plus tard le {1}.</value>
@@ -286,7 +301,7 @@
     <value>Demandé le {0}. Votre formateur doit encore répondre.</value>
   </data>
   <data name="RequestsIntro" xml:space="preserve">
-    <value>Des participants dont l’absence a été notée demandent à rattraper une séance. Proposez une séance de l’une de vos sessions, ou refusez. Une proposition ne réserve aucune place : le participant n’en prend une qu’en confirmant dans les 24 heures.</value>
+    <value>Des participants dont l’absence a été notée demandent à rattraper une séance. Proposez une séance de l’une de vos sessions, ou refusez. Une proposition réserve une place au participant pendant trois jours au plus, et une séance manquée donne droit à trois propositions.</value>
   </data>
   <data name="RequestsLoadFailed" xml:space="preserve">
     <value>Les demandes de rattrapage n’ont pas pu être chargées.</value>
@@ -346,7 +361,7 @@
     <value>Retirer la demande</value>
   </data>
   <data name="TakeBackExplanation" xml:space="preserve">
-    <value>Le formateur ne cherchera plus de séance pour vous. Vous pourrez refaire une demande tant que le rattrapage reste possible.</value>
+    <value>Le formateur ne cherchera plus de séance pour vous. Vous pourrez refaire une demande tant que le rattrapage reste possible. Cela n’utilise aucune proposition.</value>
   </data>
   <data name="TakeBackTitle" xml:space="preserve">
     <value>Retirer cette demande ?</value>

@@ -23,7 +23,7 @@ public sealed class MakeUpController(IMakeUpApplicationService service) : Member
     /// 201 with the identifier of the make-up and the address of the enrollment that shows it, 400 when the
     /// class holds no absence or one nobody reported beforehand, is over ninety days old or the class wished
     /// for cannot replace it, 404 for another member's enrollment or an unknown class, 409 when the absence is
-    /// made up or already has an open request, or the enrollment ended.
+    /// made up, already has an open request or used its three proposals, or the enrollment ended.
     /// </returns>
     [HttpPost]
     [ProducesResponseType(typeof(Guid), StatusCodes.Status201Created)]
@@ -42,7 +42,7 @@ public sealed class MakeUpController(IMakeUpApplicationService service) : Member
             errors => this.RefusedMakeUp(errors));
     }
 
-    /// <summary>Pages the classes the caller may wish for, soonest first. Seats are checked when the place is taken.</summary>
+    /// <summary>Pages the classes the caller may wish for, soonest first. Seats are checked when the trainer proposes one.</summary>
     /// <returns>200 with the page, 404 when the class is not one of the caller's.</returns>
     [HttpGet("classes/{enrollmentId:guid}/{trainingOccurrenceId:guid}")]
     [ProducesResponseType(typeof(PagedHttpResponse<MakeUpClassHttpResponse>), StatusCodes.Status200OK)]
@@ -58,11 +58,11 @@ public sealed class MakeUpController(IMakeUpApplicationService service) : Member
             ? Ok(page.ToHttp(items => items.ToHttp()))
             : NotFound();
 
-    /// <summary>Takes a place for the class proposed to the caller, for that date only and free of charge.</summary>
+    /// <summary>Confirms the class proposed to the caller, for that date only and free of charge. Its place was held for them.</summary>
     /// <returns>
-    /// 204 once the place is held, 400 when it overlaps another commitment, needs a travel warning accepted or no
-    /// seat is free, 404 for another member's make-up, 409 when the proposal expired, the class moved or somebody
-    /// else took the last place at the same time.
+    /// 204 once the class is confirmed, 400 when it overlaps another commitment, needs a travel warning accepted or
+    /// has no free seat of another kind than the one held, 404 for another member's make-up, 409 when the proposal
+    /// expired, the class moved or somebody else took that other seat at the same time.
     /// </returns>
     [HttpPost("{makeUpId:guid}/confirmation")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -79,7 +79,10 @@ public sealed class MakeUpController(IMakeUpApplicationService service) : Member
         return result.Match<ActionResult>(NoContent, this.RefusedMakeUp);
     }
 
-    /// <summary>Gives a request, a proposal or a place up, until the class starts.</summary>
+    /// <summary>
+    /// Gives a request, a proposal or a place up, until the class starts. A proposal or a place given up uses one of
+    /// the three proposals of the absence, unless the trainer moved the class meanwhile or it has no date or no trainer.
+    /// </summary>
     /// <returns>204, also when it was already given up, 404 for another member's make-up, 409 once it ended or the class started.</returns>
     [HttpDelete("{makeUpId:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

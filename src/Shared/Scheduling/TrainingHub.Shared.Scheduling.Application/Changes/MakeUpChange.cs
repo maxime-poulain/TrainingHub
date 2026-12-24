@@ -21,8 +21,8 @@ namespace TrainingHub.Shared.Scheduling.Application.Changes;
 /// does not exist (ADR 0122).
 /// </para>
 /// <para>
-/// A place is taken in the host session's row, so two requests for the last one meet on its version: a
-/// make-up, an enrollment, a seat change or an offer, whichever saves first wins. A request writes the
+/// A place is held in the host session's row from the proposal on (ADR 0211), so two requests for the last
+/// one meet on its version: a proposal, an enrollment, a seat change or an offer, whichever saves first wins. A request writes the
 /// enrollment and the missed class's sheet with it, although neither changes: an exclusion or a corrected
 /// mark at the same moment then wins or loses as a whole.
 /// </para>
@@ -65,10 +65,20 @@ public sealed class MakeUpChange(
             wish = (host, TrainingOccurrenceId.Create(wished.TrainingOccurrenceId));
         }
 
+        var now = clock.GetUtcNow();
         var missed = await sheets.GetByOccurrenceAsync(missedId, cancellationToken);
         var earlier = await makeUps.GetByAbsenceAsync(enrollment.Id, missedId, cancellationToken);
+
+        // A proposal nobody answered is read as the settlement will leave it: still open, or closed by the third one. Either
+        // refuses this request, so nothing of it is saved here.
+        foreach (var previous in earlier.Where(item => item.Status.HasLapsed(item.ConfirmBy, now)))
+        {
+            EnrollmentDomainService.LapseMakeUp(await FindHolderAsync(previous, sessions, cancellationToken), previous, now)
+                .Switch(() => { }, errors => throw Refused(errors));
+        }
+
         var requestResult = await EnrollmentDomainService.RequestMakeUpAsync(makeUpId, session, enrollment, missed, earlier,
-            await SheetsOfAsync(earlier, cancellationToken), wish, enrollments, clock.GetUtcNow(), cancellationToken);
+            await SheetsOfAsync(earlier, cancellationToken), wish, enrollments, now, cancellationToken);
 
         return await requestResult.MatchAsync(
             async makeUp =>
@@ -87,7 +97,7 @@ public sealed class MakeUpChange(
             Result.FailureAsync);
     }
 
-    /// <summary>Designates a class of the caller's session as equivalent to the missed one.</summary>
+    /// <summary>Designates a class of the caller's session as equivalent to the missed one, and holds its place.</summary>
     /// <param name="makeUpId">The request.</param>
     /// <param name="host">The class designated.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
@@ -105,16 +115,20 @@ public sealed class MakeUpChange(
             return Missing();
         }
 
-        var proposalResult = await EnrollmentDomainService.ProposeMakeUpAsync(session, TrainingOccurrenceId.Create(host.TrainingOccurrenceId),
-            makeUp, enrollment, trainer, enrollments, clock.GetUtcNow(), cancellationToken);
+        // An earlier proposal nobody answered may still hold its place, here or in another session.
+        var now = clock.GetUtcNow();
+        var holder = await FindHolderAsync(makeUp, sessions, cancellationToken);
+        var proposalResult = await EnrollmentDomainService.LapseMakeUp(holder, makeUp, now).MatchAsync(
+            async () => await EnrollmentDomainService.ProposeMakeUpAsync(session, TrainingOccurrenceId.Create(host.TrainingOccurrenceId),
+                makeUp, enrollment, trainer, enrollments, now, cancellationToken),
+            Result.FailureAsync);
 
         return await proposalResult.MatchAsync(
             () =>
             {
-                makeUps.Update(makeUp);
                 sessions.Update(session);
 
-                return SaveAsync(cancellationToken);
+                return StageAndSaveAsync(makeUp, holder, cancellationToken);
             },
             Result.FailureAsync);
     }
@@ -133,21 +147,18 @@ public sealed class MakeUpChange(
             return Missing();
         }
 
-        return await EnrollmentDomainService.RefuseMakeUp(makeUp, clock.GetUtcNow()).MatchAsync(
-            () =>
-            {
-                makeUps.Update(makeUp);
+        var holder = await FindHolderAsync(makeUp, sessions, cancellationToken);
 
-                return SaveAsync(cancellationToken);
-            },
+        return await EnrollmentDomainService.RefuseMakeUp(holder, makeUp, clock.GetUtcNow()).MatchAsync(
+            () => StageAndSaveAsync(makeUp, holder, cancellationToken),
             Result.FailureAsync);
     }
 
-    /// <summary>Takes a place for the class proposed to the caller.</summary>
+    /// <summary>Confirms the class proposed to the caller, whose place was held for them.</summary>
     /// <param name="makeUpId">The proposal.</param>
     /// <param name="request">The date they read, the seat they choose and the short trip they accept.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
-    /// <returns>Success, or why no place was taken.</returns>
+    /// <returns>Success, or why the class was not confirmed.</returns>
     public async Task<Result> ConfirmAsync(Guid makeUpId, MakeUpConfirmationRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -207,21 +218,10 @@ public sealed class MakeUpChange(
             return Missing();
         }
 
-        var host = makeUp.Status == MakeUpStatus.Booked
-            ? await sessions.GetEnrolledInAsync(makeUp.Host!.TrainingSessionId, cancellationToken)
-            : null;
+        var holder = await FindHolderAsync(makeUp, sessions, cancellationToken);
 
-        return await EnrollmentDomainService.CancelMakeUp(host, makeUp, clock.GetUtcNow()).MatchAsync(
-            () =>
-            {
-                makeUps.Update(makeUp);
-                if (host is not null)
-                {
-                    sessions.Update(host);
-                }
-
-                return SaveAsync(cancellationToken);
-            },
+        return await EnrollmentDomainService.CancelMakeUp(holder, makeUp, clock.GetUtcNow()).MatchAsync(
+            () => StageAndSaveAsync(makeUp, holder, cancellationToken),
             Result.FailureAsync);
     }
 
@@ -244,16 +244,14 @@ public sealed class MakeUpChange(
     {
         foreach (var makeUp in open)
         {
-            var host = makeUp.Status == MakeUpStatus.Booked
-                ? await sessions.GetEnrolledInAsync(makeUp.Host!.TrainingSessionId, cancellationToken)
-                : null;
-            EnrollmentDomainService.CloseMakeUp(host, makeUp, now).Switch(
+            var holder = await FindHolderAsync(makeUp, sessions, cancellationToken);
+            EnrollmentDomainService.CloseMakeUp(holder, makeUp, now).Switch(
                 () =>
                 {
                     makeUps.Update(makeUp);
-                    if (host is not null && makeUp.Status == MakeUpStatus.Closed)
+                    if (holder is not null && makeUp.Status == MakeUpStatus.Closed)
                     {
-                        sessions.Update(host);
+                        sessions.Update(holder);
                     }
                 },
                 errors => throw Refused(errors));
@@ -261,16 +259,31 @@ public sealed class MakeUpChange(
     }
 
     /// <summary>Sends make-ups back to their trainer in the change that lost the class they named.</summary>
+    /// <param name="host">The session that gave the class.</param>
     /// <param name="hosted">The proposals and the bookings of that class.</param>
     /// <param name="makeUps">Where make-ups are staged.</param>
+    /// <param name="sessions">Where the session is staged, when a place nobody confirmed in time is given back.</param>
     /// <param name="now">The instant of that change.</param>
     /// <exception cref="InvalidOperationException">A make-up refused to open again: a defect, which aborts the save.</exception>
-    internal static void Reopen(IEnumerable<MakeUp> hosted, IMakeUpRepository makeUps, DateTimeOffset now)
+    internal static void Reopen(
+        TrainingSession host,
+        IEnumerable<MakeUp> hosted,
+        IMakeUpRepository makeUps,
+        ITrainingSessionRepository sessions,
+        DateTimeOffset now)
     {
         foreach (var makeUp in hosted)
         {
-            EnrollmentDomainService.ReopenMakeUp(makeUp, now).Switch(
-                () => makeUps.Update(makeUp),
+            var lapsed = makeUp.Status.HasLapsed(makeUp.ConfirmBy, now);
+            EnrollmentDomainService.ReopenMakeUp(host, makeUp, now).Switch(
+                () =>
+                {
+                    makeUps.Update(makeUp);
+                    if (lapsed)
+                    {
+                        sessions.Update(host);
+                    }
+                },
                 errors => throw Refused(errors));
         }
     }
@@ -280,6 +293,13 @@ public sealed class MakeUpChange(
     /// <returns>The exception that aborts the save.</returns>
     internal static InvalidOperationException Refused(IReadOnlyErrorCollection errors)
         => new($"A make-up refused to follow its class: {string.Join(", ", errors.Select(error => error.ErrorCode))}.");
+
+    // The session that keeps a place for the participant, whether they confirmed it or not yet.
+    private static async Task<TrainingSession?> FindHolderAsync(
+        MakeUp makeUp, ITrainingSessionRepository sessions, CancellationToken cancellationToken)
+        => makeUp.Status == MakeUpStatus.Proposed || makeUp.Status == MakeUpStatus.Booked
+            ? await sessions.GetEnrolledInAsync(makeUp.Host!.TrainingSessionId, cancellationToken)
+            : null;
 
     private async Task<(MakeUp MakeUp, Enrollment Enrollment)?> FindOwnAsync(
         Guid makeUpId, UserId participant, CancellationToken cancellationToken)
@@ -300,6 +320,17 @@ public sealed class MakeUpChange(
         }
 
         return found;
+    }
+
+    private ValueTask<Result> StageAndSaveAsync(MakeUp makeUp, TrainingSession? holder, CancellationToken cancellationToken)
+    {
+        makeUps.Update(makeUp);
+        if (holder is not null)
+        {
+            sessions.Update(holder);
+        }
+
+        return SaveAsync(cancellationToken);
     }
 
     private async ValueTask<Result> SaveAsync(CancellationToken cancellationToken)

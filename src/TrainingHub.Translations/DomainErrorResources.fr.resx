@@ -87,6 +87,9 @@
   <data name="MakeUp.InvalidHost" xml:space="preserve">
     <value>Choisissez une séance de la même formation, dans une session où le participant n’est pas inscrit.</value>
   </data>
+  <data name="MakeUp.PlaceAlreadyHeld" xml:space="preserve">
+    <value>Le participant a déjà une place de rattrapage dans cette séance. Choisissez-en une autre.</value>
+  </data>
   <data name="MakeUp.Changed" xml:space="preserve">
     <value>Cette demande a changé ou a déjà reçu une réponse. Consultez-la à nouveau.</value>
   </data>
@@ -95,6 +98,9 @@
   </data>
   <data name="MakeUp.ClassStarted" xml:space="preserve">
     <value>Cette séance a commencé. Son formateur note votre présence.</value>
+  </data>
+  <data name="MakeUp.NoProposalLeft" xml:space="preserve">
+    <value>Les trois propositions de rattrapage de cette absence ont été utilisées.</value>
   </data>
   <data name="Enrollment.BreakAlreadyOpen" xml:space="preserve">
     <value>Vous avez déjà une pause. Retirez la demande ou revenez avant d’en demander une autre.</value>
@@ -248,6 +254,9 @@
   </data>
   <data name="TrainingSession.EnrollmentHasBegun" xml:space="preserve">
     <value>Cette session a déjà reçu une inscription. Elle ne peut plus repasser en brouillon ni être supprimée.</value>
+  </data>
+  <data name="TrainingSession.GuestsLeaveTooFewSeats" xml:space="preserve">
+    <value>Les places réservées aux rattrapages laisseraient moins de places que le minimum de participants.</value>
   </data>
   <data name="TrainingSession.HasParticipants" xml:space="preserve">
     <value>Quelqu'un est inscrit à cette session : elle ne peut plus repasser en brouillon.</value>

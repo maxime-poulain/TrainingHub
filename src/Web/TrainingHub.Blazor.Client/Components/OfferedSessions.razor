@@ -1,6 +1,8 @@
 @using TrainingHub.Blazor.Client.Infrastructure
 @using TrainingHub.GeneratedClients
 @inject IOfferedSessionClient OfferedSessionClient
+@inject IEnrollmentClient EnrollmentClient
+@inject IAuthorizationService Authorization
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 @inject NavigationManager Navigation
@@ -9,7 +11,8 @@
 @* The sessions a training is offered in, under its sheet: when, how, where, at what price and how
    many seats are left, read by anybody (ADR 0128). Asked for once the interactive runtime attaches
    rather than during the prerendered pass: seats move by the minute, and a count the prerender
-   froze would be wrong by the time the button under it wakes. *@
+   froze would be wrong by the time the button under it wakes. A member whose own make-up proposal
+   holds a place in a full room is offered that place, which nobody else can take (ADR 0211). *@
 <section class="th-offered-sessions mt-8">
     <MudText Typo="Typo.h5" GutterBottom="true">@(TransferFrom is null ? L["UpcomingSessions"] : L["ChangeSession"])</MudText>
 
@@ -75,7 +78,9 @@
                             @if (session.OnsiteSeatsLeft is { } onsite)
                             {
                                 <MudText Typo="Typo.body2" Class="th-offered-onsite">
-                                    @(onsite > 0 ? L["SeatsLeftOnsite", onsite] : $"{L["ModeOnsite"]}: {L["Full"]}")
+                                    @(onsite > 0 ? L["SeatsLeftOnsite", onsite]
+                                        : HoldsTheirPlace(session) ? L["FullExceptHeldPlace"]
+                                        : $"{L["ModeOnsite"]}: {L["Full"]}")
                                 </MudText>
                             }
                             @if (HasRemoteRoom(session))
@@ -91,7 +96,7 @@
                         </MudText>
                     </MudCardContent>
                     <MudCardActions>
-                        @if (TransferFrom is null && session.OnsiteSeatsLeft == 0 && HasOpened(session))
+                        @if (TransferFrom is null && session.OnsiteSeatsLeft == 0 && HasOpened(session) && !HoldsTheirPlace(session))
                         {
                             <AuthorizeView Policy="@SessionPolicies.Member" Context="waitingMember">
                                 <MudButton Href="@($"/waiting-list/{session.Id}")" Color="Color.Primary"
@@ -100,7 +105,7 @@
                                 </MudButton>
                             </AuthorizeView>
                         }
-                        @if (IsFull(session))
+                        @if (IsFull(session) && !HoldsTheirPlace(session))
                         {
                             <MudChip T="string" Color="Color.Error" Variant="Variant.Outlined" Class="th-offered-full">@L["Full"]</MudChip>
                         }
@@ -146,6 +151,9 @@
     private const int PageSize = 20;
 
     private IReadOnlyList<OfferedSessionHttpResponse> _sessions = [];
+    private IReadOnlyDictionary<Guid, MakeUpHttpResponse> _held = new Dictionary<Guid, MakeUpHttpResponse>();
+    private readonly HashSet<Guid> _refusedForRoom = [];
+    private int _request;
     private bool _isLoading = true;
     private bool _failed;
 
@@ -161,6 +169,9 @@
     [Parameter]
     public EventCallback Transferred { get; set; }
 
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -173,10 +184,19 @@
 
     private async Task LoadAsync()
     {
+        var request = ++_request;
         try
         {
             var page = await OfferedSessionClient.GetOfferedSessionsByTrainingAsync(TrainingId, 1, PageSize);
-            _sessions = TransferFrom is { } source ? await AlternativesAsync(source, page) : page.Items;
+            var sessions = TransferFrom is { } source ? await AlternativesAsync(source, page) : page.Items;
+            var held = await HeldAsync(sessions);
+            if (request != _request)
+            {
+                return;
+            }
+
+            _held = held;
+            _sessions = TransferFrom is null ? sessions : [.. sessions.Where(session => !IsFull(session) || HoldsTheirPlace(session))];
             _failed = false;
         }
         catch (Exception exception)
@@ -184,12 +204,33 @@
             // The generator's sentence and the body belong in the console; the training above is
             // still worth reading without its dates.
             Console.Error.WriteLine(exception);
-            _failed = true;
+            _failed = request == _request || _failed;
         }
         finally
         {
-            _isLoading = false;
+            _isLoading = _isLoading && request != _request;
         }
+    }
+
+    // Asked only for a member facing a full room, and shown with the offer rather than after it, so that no
+    // button changes under their hand. When it cannot be read, they see what everybody sees.
+    private async Task<IReadOnlyDictionary<Guid, MakeUpHttpResponse>> HeldAsync(IReadOnlyList<OfferedSessionHttpResponse> sessions)
+    {
+        try
+        {
+            if (sessions.Any(session => session.OnsiteSeatsLeft == 0 && HasOpened(session))
+                && AuthenticationState is { } state
+                && (await Authorization.AuthorizeAsync((await state).User, SessionPolicies.Member)).Succeeded)
+            {
+                return await HeldPlaces.ReadAsync(EnrollmentClient, TrainingId);
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+        }
+
+        return new Dictionary<Guid, MakeUpHttpResponse>();
     }
 
     private async Task<IReadOnlyList<OfferedSessionHttpResponse>> AlternativesAsync(
@@ -200,8 +241,7 @@
             session.Id != source.TrainingSessionId
             && (decimal)session.Price.AmountExcludingVat == (decimal)source.AgreedPrice.AmountExcludingVat
             && session.Price.VatRate == source.AgreedPrice.VatRate
-            && session.EnrollmentOpensAt <= now && now < session.EnrollmentClosesAt
-            && !IsFull(session);
+            && session.EnrollmentOpensAt <= now && now < session.EnrollmentClosesAt;
 
         List<OfferedSessionHttpResponse> alternatives = [.. page.Items.Where(Matches)];
         for (var index = 2; index <= page.TotalPages; index++)
@@ -215,9 +255,21 @@
 
     private async Task EnrollAsync(OfferedSessionHttpResponse session)
     {
+        var held = HoldsTheirPlace(session);
+        if (IsFull(session) && !held)
+        {
+            // The time to answer the proposal ran out while the page stayed open.
+            await LoadAsync();
+            return;
+        }
+
+        // The place held is one date: another one without room still refuses the whole session, and the
+        // waiting list is then what remains.
+        Action? refusedForRoom = held ? () => _refusedForRoom.Add(session.Id) : null;
+
         if (TransferFrom is { } source)
         {
-            if (await EnrollDialogs.EnrollAsync(DialogService, session, L["ReviewTransfer"], source))
+            if (await EnrollDialogs.EnrollAsync(DialogService, session, L["ReviewTransfer"], source, refusedForRoom))
             {
                 await Transferred.InvokeAsync();
             }
@@ -229,8 +281,13 @@
             return;
         }
 
-        if (!await EnrollDialogs.EnrollAsync(DialogService, session, L["EnrollTitle"]))
+        if (!await EnrollDialogs.EnrollAsync(DialogService, session, L["EnrollTitle"], heldPlaceRefused: refusedForRoom))
         {
+            if (held)
+            {
+                await LoadAsync();
+            }
+
             return;
         }
 
@@ -251,6 +308,11 @@
 
     // Instants compared as instants: whether enrollment has opened does not depend on the zone.
     private static bool HasOpened(OfferedSessionHttpResponse session) => session.EnrollmentOpensAt <= DateTimeOffset.UtcNow;
+
+    // Their own place, as long as they may still answer the proposal that holds it.
+    private bool HoldsTheirPlace(OfferedSessionHttpResponse session) =>
+        session.OnsiteSeatsLeft == 0 && !_refusedForRoom.Contains(session.Id)
+        && _held.TryGetValue(session.Id, out var proposal) && DateTimeOffset.UtcNow < proposal.ConfirmBy;
 
     // Only a room fills up: a session with a remote room always takes one more participant.
     private static bool IsFull(OfferedSessionHttpResponse session) =>

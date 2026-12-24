@@ -5,7 +5,7 @@ using TrainingHub.Shared.Scheduling.Application.Dtos.MakeUps;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.Confirm;
 
-/// <summary>Takes a place for the class proposed to the caller (ADR 0200).</summary>
+/// <summary>Confirms the class proposed to the caller, whose place was held for them (ADR 0200).</summary>
 /// <param name="MakeUpId">The proposal.</param>
 /// <param name="Confirmation">The date, the seat and the short trip the caller accepts.</param>
 public sealed record ConfirmMakeUpCommand(Guid MakeUpId, MakeUpConfirmationRequest Confirmation) : ICommand<Result>;

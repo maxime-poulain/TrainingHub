@@ -6,8 +6,8 @@ namespace TrainingHub.Blazor.Client.Infrastructure;
 public static class SessionFreezes
 {
     /// <summary>
-    /// Whether a participant of another session holds a place in one of its occurrences while nobody
-    /// ever enrolled in the session itself (ENR-83).
+    /// Whether a place is taken in one of its occurrences for a participant of another session, or held
+    /// while they answer, although nobody ever enrolled in the session itself (ENR-83, ENR-100).
     /// </summary>
     /// <param name="session">The session, as last read.</param>
     public static bool HasGuest(TrainingSessionHttpResponse session)

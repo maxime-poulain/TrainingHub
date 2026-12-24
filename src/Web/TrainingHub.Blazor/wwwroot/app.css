@@ -465,6 +465,19 @@
     margin-block-end: 10px;
 }
 
+/* A refusal takes a line of its own above the buttons, outside the list that scrolls. */
+.th-make-up-actions {
+    flex-wrap: wrap;
+}
+
+.th-make-up-refusal {
+    display: grid;
+    flex: 1 0 100%;
+    gap: 8px;
+    padding-inline: 16px;
+    overflow-wrap: anywhere;
+}
+
 .th-missed-class .mud-button-root:focus-visible,
 .th-make-up-request .mud-button-root:focus-visible {
     outline: 2px solid var(--mud-palette-secondary);

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Moq;
+using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common;
@@ -101,7 +102,13 @@ public sealed class MakeUpReadTests : IAsyncLifetime
             RequestedAt = _now
         });
 
-        await BookAsync(id);
+        await ProposeAsync(id);
+        var proposed = await ReadAsync(id);
+        proposed.Should().BeEquivalentTo(new { Status = MakeUpStatus.Proposed, Seat = DeliveryChoice.Onsite, ConfirmBy = (DateTimeOffset?)_now.AddDays(3) });
+        proposed.SpentProposals.Should().Be(SpentProposals.None);
+        (await HostOccupancyAsync()).Should().Be(1);
+
+        await ConfirmAsync(id);
         var booked = await ReadAsync(id);
         booked.Should().BeEquivalentTo(new { Status = MakeUpStatus.Booked, Seat = DeliveryChoice.Onsite, BookedAt = (DateTimeOffset?)_now });
         booked.Host!.TrainingSessionId.Value.Should().Be(_scene.Host);
@@ -110,6 +117,7 @@ public sealed class MakeUpReadTests : IAsyncLifetime
 
         (await ChangeAsync(change => change.CancelAsync(id, default))).ShouldBeSuccess();
         (await ReadAsync(id)).Should().BeEquivalentTo(new { Status = MakeUpStatus.Canceled, EndedAt = (DateTimeOffset?)_now });
+        (await ReadAsync(id)).SpentProposals.Count.Should().Be(1, "a class given up is used");
     }
 
     /// <summary>The index of the database refuses a second open make-up of one absence.</summary>
@@ -122,8 +130,8 @@ public sealed class MakeUpReadTests : IAsyncLifetime
         var stored = (await repository.GetByAbsenceAsync(EnrollmentId.Create(_scene.Enrollment), TrainingOccurrenceId.Create(_scene.Missed))).Single();
 
         var copy = () => _store.ExecuteAsync($"""
-            INSERT INTO "MakeUp" ("Id", "EnrollmentId", "TrainingId", "MissedSessionId", "MissedOccurrenceId", "MissedStart", "Status", "RequestedAt", "CreatedOn", "RowVersion")
-            SELECT {Guid.NewGuid()}, "EnrollmentId", "TrainingId", "MissedSessionId", "MissedOccurrenceId", "MissedStart", 'Proposed', "RequestedAt", "CreatedOn", "RowVersion" FROM "MakeUp"
+            INSERT INTO "MakeUp" ("Id", "EnrollmentId", "TrainingId", "MissedSessionId", "MissedOccurrenceId", "MissedStart", "Status", "RequestedAt", "ProposalsSpent", "CreatedOn", "RowVersion")
+            SELECT {Guid.NewGuid()}, "EnrollmentId", "TrainingId", "MissedSessionId", "MissedOccurrenceId", "MissedStart", 'Proposed', "RequestedAt", "ProposalsSpent", "CreatedOn", "RowVersion" FROM "MakeUp"
             """);
 
         await copy.Should().ThrowAsync<SqliteException>().WithMessage("*UNIQUE*");
@@ -190,14 +198,19 @@ public sealed class MakeUpReadTests : IAsyncLifetime
         (await AskAsync(query => query.GetRemoteByTrainingSessionIdAsync(_scene.Host))).Should().BeEmpty();
     }
 
-    /// <summary>A canceled class sends the request back to the trainer in the same save, and tells both.</summary>
+    /// <summary>
+    /// A canceled class, confirmed or only proposed, sends the request back to the trainer in the same save, and
+    /// tells both. It uses none of the three proposals.
+    /// </summary>
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ACanceledHost_ReopensTheRequest(bool wholeSession)
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public async Task ACanceledHost_ReopensTheRequest(bool wholeSession, bool confirmed)
     {
         var id = await RequestAsync();
-        await BookAsync(id);
+        await (confirmed ? BookAsync(id) : ProposeAsync(id));
         _staged.Clear();
 
         await ChangeHostAsync((session, calendar) => wholeSession
@@ -205,7 +218,7 @@ public sealed class MakeUpReadTests : IAsyncLifetime
             : TrainingSessionPlanningDomainService.CancelOccurrence(
                 session, calendar, TrainingOccurrenceId.Create(_scene.HostClass), Cancellations.ByTheTrainer(_now), []));
 
-        (await ReadAsync(id)).Should().BeEquivalentTo(new { Status = MakeUpStatus.Requested, Seat = (DeliveryChoice?)null, ReopenedAt = (DateTimeOffset?)_now });
+        (await ReadAsync(id)).Should().BeEquivalentTo(new { Status = MakeUpStatus.Requested, Seat = (DeliveryChoice?)null, ReopenedAt = (DateTimeOffset?)_now, SpentProposals = SpentProposals.None });
         _staged.Should().ContainSingle().Which.Should().BeEquivalentTo(
             new { MakeUpId = id, Step = "Reopened", ParticipantId = _guest.Value, HostStart = (DateTimeOffset?)_scene.HostSchedule.StartsAt });
         (await CommitmentsAsync()).Should().NotContain(_scene.HostSchedule);
@@ -262,7 +275,7 @@ public sealed class MakeUpReadTests : IAsyncLifetime
         marks.Should().Equal((_scene.HostClass, AttendanceMark.Present), (_scene.Missed, AttendanceMark.Absent));
     }
 
-    /// <summary>A moved class gives the place back and asks the participant again.</summary>
+    /// <summary>A moved class keeps the place and asks the participant again.</summary>
     [Fact]
     public async Task AMovedHost_AsksForAFreshConfirmation()
     {
@@ -274,9 +287,133 @@ public sealed class MakeUpReadTests : IAsyncLifetime
         await ChangeHostAsync((session, calendar) => TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar,
             TrainingOccurrenceId.Create(_scene.HostClass), moved, RescheduleReason.Planned, UserId.Generate(), _now));
 
-        (await ReadAsync(id)).Should().BeEquivalentTo(new { Status = MakeUpStatus.Proposed, ConfirmBy = (DateTimeOffset?)_now.AddHours(24) });
-        _staged.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Step = "Moved", HostStart = (DateTimeOffset?)moved.StartsAt });
+        (await ReadAsync(id)).Should().BeEquivalentTo(new { Status = MakeUpStatus.Proposed, ConfirmBy = (DateTimeOffset?)_now.AddDays(3), MovedAt = (DateTimeOffset?)_now, Seat = DeliveryChoice.Onsite });
+        _staged.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Step = "Moved", HostStart = (DateTimeOffset?)moved.StartsAt, Seat = "Onsite" });
+        (await HostOccupancyAsync()).Should().Be(1, "the place waits for the answer to the new date");
+    }
+
+    /// <summary>
+    /// A proposal made before places were held has none at the new date either. The notice promises nothing: the
+    /// request goes back to the trainer, whose next proposal holds a place (ADR 0211).
+    /// </summary>
+    [Fact]
+    public async Task AMovedHost_WithoutAPlaceHeld_ReopensTheRequest()
+    {
+        var id = await RequestAsync();
+        await ProposeAsync(id);
+        await _store.ExecuteAsync($"UPDATE [MakeUp] SET [Seat] = NULL");
+        await _store.ExecuteAsync($"UPDATE [TrainingOccurrence] SET [OnsiteSeatsTaken] = 0, [OnsiteGuestSeats] = 0 WHERE [OnsiteGuestSeats] = 1");
+        _staged.Clear();
+        var moved = OccurrenceSchedule.Create(_scene.HostSchedule.StartsAt.AddDays(7), _scene.HostSchedule.EndsAt.AddDays(7)).ShouldBeSuccess();
+
+        await ChangeHostAsync((session, calendar) => TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar,
+            TrainingOccurrenceId.Create(_scene.HostClass), moved, RescheduleReason.Planned, UserId.Generate(), _now));
+
+        (await ReadAsync(id)).Should().BeEquivalentTo(new { Status = MakeUpStatus.Requested, Seat = (DeliveryChoice?)null, SpentProposals = SpentProposals.None });
+        _staged.Should().ContainSingle().Which.Step.Should().Be("Reopened");
         (await HostOccupancyAsync()).Should().Be(0);
+    }
+
+    /// <summary>
+    /// ADR 0211. A proposal made before places were held did not keep its session from being discarded. Whatever reaches it
+    /// next still ends it: confirming says that the request changed, and nothing else needs the session.
+    /// </summary>
+    [Theory]
+    [InlineData("Confirm", 0, "Proposed")]
+    [InlineData("Cancel", 0, "Canceled")]
+    [InlineData("Cancel", 3, "Canceled")]
+    [InlineData("Refuse", 3, "Refused")]
+    [InlineData("ProposeElsewhere", 3, "Proposed")]
+    [InlineData("Leave", 0, "Closed")]
+    [InlineData("Erase", 0, "Closed")]
+    [InlineData("Erase", 3, "Closed")]
+    public async Task AnOldProposal_WhoseSessionIsGone_StopsNothing(string next, int daysLater, string status)
+    {
+        var id = await RequestAsync();
+        await ProposeAsync(id);
+        await PublishedSessions.DiscardTheHostOfAnOldProposalAsync(_store, _scene);
+        _now = _now.AddDays(daysLater);
+        (await ReadOwnAsync()).Should().BeEquivalentTo(
+            new { Status = daysLater == 0 ? "Proposed" : "Requested", ProposalsLeft = 3, CanCancel = true });
+        switch (next)
+        {
+            case "Confirm":
+                (await ChangeAsync(change => change.ConfirmAsync(
+                    id, new MakeUpConfirmationRequest(_scene.HostSchedule.StartsAt, "Onsite", null), default))).ShouldContainError(MakeUpErrorCodes.Changed);
+                break;
+            case "Cancel":
+                (await ChangeAsync(change => change.CancelAsync(id, default))).ShouldBeSuccess();
+                break;
+            case "Refuse":
+                _scene = await PublishedSessions.AnotherHostAsync(_store, _scene);
+                (await ChangeAsync(change => change.RefuseAsync(id, default))).ShouldBeSuccess();
+                break;
+            case "ProposeElsewhere":
+                _scene = await PublishedSessions.AnotherHostAsync(_store, _scene);
+                await ProposeAsync(id);
+                (await HostOccupancyAsync()).Should().Be(1);
+                break;
+            case "Leave":
+                await LeaveAsync();
+                break;
+            default:
+                await EraseAsync();
+                break;
+        }
+
+        var makeUp = await ReadAsync(id);
+        makeUp.Status.Name.Should().Be(status);
+        makeUp.SpentProposals.Should().Be(SpentProposals.None);
+    }
+
+    /// <summary>ENR-103. The proposals found for an enrollment are those of its own participant, in that session alone.</summary>
+    [Fact]
+    public async Task AProposal_IsFoundForItsParticipant_InItsSessionAlone()
+    {
+        var id = await RequestAsync();
+        await ProposeAsync(id);
+        var elsewhere = await PublishedSessions.AnotherHostAsync(_store, _scene);
+        await using var context = _store.OpenSession();
+        var makeUps = new MakeUpRepository(context);
+
+        (await makeUps.GetProposedToAsync(_guest, TrainingSessionId.Create(_scene.Host))).Should().ContainSingle().Which.Id.Value.Should().Be(id);
+        (await makeUps.GetProposedToAsync(_guest, TrainingSessionId.Create(elsewhere.Host))).Should().BeEmpty();
+        (await makeUps.GetProposedToAsync(UserId.Generate(), TrainingSessionId.Create(_scene.Host))).Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// ENR-100. A participant has a make-up place in a class while a proposal of it awaits their answer and once they
+    /// confirmed it, and in no other class.
+    /// </summary>
+    [Theory]
+    [InlineData("Requested", 0, false)]
+    [InlineData("Proposed", 0, true)]
+    [InlineData("Proposed", -1, true)]
+    [InlineData("Lapsed", 0, false)]
+    [InlineData("Booked", 0, true)]
+    [InlineData("GivenUp", 0, false)]
+    public async Task AMakeUpPlace_IsHeldFromTheProposalOn(string step, int ticks, bool held)
+    {
+        var id = await RequestAsync();
+        if (step != "Requested")
+        {
+            await (step is "Booked" or "GivenUp" ? BookAsync(id) : ProposeAsync(id));
+        }
+
+        if (step == "GivenUp")
+        {
+            (await ChangeAsync(change => change.CancelAsync(id, default))).ShouldBeSuccess();
+        }
+
+        var now = step == "Lapsed" || ticks != 0 ? _now.Add(MakeUp.ConfirmationDelay).AddTicks(ticks) : _now;
+        await using var context = _store.OpenSession();
+        var enrollments = new EnrollmentRepository(context);
+        var later = (await new TrainingSessionRepository(context).GetByIdAsync(TrainingSessionId.Create(_scene.Host)))!
+            .Occurrences.MaxBy(day => day.Schedule.StartsAt)!.Id;
+
+        (await enrollments.HoldsAMakeUpPlaceAsync(TrainingOccurrenceId.Create(_scene.HostClass), _guest, now)).Should().Be(held);
+        (await enrollments.HoldsAMakeUpPlaceAsync(TrainingOccurrenceId.Create(_scene.HostClass), UserId.Generate(), now)).Should().BeFalse();
+        (await enrollments.HoldsAMakeUpPlaceAsync(later, _guest, now)).Should().BeFalse();
     }
 
     /// <summary>A mark corrected, or an enrollment that ended, closes what was open and frees the place without a notice.</summary>
@@ -302,9 +439,7 @@ public sealed class MakeUpReadTests : IAsyncLifetime
             }
             else
             {
-                var enrollment = (await new EnrollmentRepository(context).GetByIdAsync(EnrollmentId.Create(_scene.Enrollment)))!;
-                var session = (await new TrainingSessionRepository(context).GetByIdAsync(TrainingSessionId.Create(_scene.Session)))!;
-                EnrollmentDomainService.Leave(session, enrollment, _now).ShouldBeSuccess();
+                await LeaveAsync(context);
             }
 
             await new SchedulingUnitOfWork(context).SaveChangesAsync();
@@ -321,21 +456,17 @@ public sealed class MakeUpReadTests : IAsyncLifetime
     {
         var id = await RequestAsync();
         await BookAsync(id);
-        var fact = new AccountErasedIntegrationEvent(_guest.Value, "guest@example.org", "guest@example.org", null);
 
         for (var delivery = 0; delivery < 2; delivery++)
         {
-            await using var context = _store.OpenSession();
-            await new WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler(new EnrollmentRepository(context),
-                new TrainingSessionRepository(context), new MakeUpRepository(context), new SchedulingUnitOfWork(context), new ManualClock(_now))
-                .HandleAsync(fact, CancellationToken.None);
+            await EraseAsync();
         }
 
         (await ReadAsync(id)).Status.Should().Be(MakeUpStatus.Closed);
         (await HostOccupancyAsync()).Should().Be(0);
     }
 
-    /// <summary>Every step names the trainer who answers, and the participant's account.</summary>
+    /// <summary>Every step names the trainer who answers, the participant's account and the seat held by then.</summary>
     [Fact]
     public async Task EveryStep_IsStagedForTheTrainerWhoAnswers()
     {
@@ -346,8 +477,39 @@ public sealed class MakeUpReadTests : IAsyncLifetime
         _staged.Should().OnlyContain(fact => fact.MakeUpId == id && fact.EnrollmentId == _scene.Enrollment && fact.TrainingId == _scene.Training
             && fact.ParticipantId == _guest.Value && fact.MissedStart == _scene.MissedSchedule.StartsAt);
         _staged[1].TrainerId.Should().Be(_scene.HostTrainer.Value);
-        _staged[1].ConfirmBy.Should().Be(_now.AddHours(24));
+        _staged[1].ConfirmBy.Should().Be(_now.AddDays(3));
         _staged[2].ConfirmBy.Should().BeNull();
+        _staged.Select(fact => fact.Seat).Should().Equal(null, "Onsite", "Onsite");
+    }
+
+    private async Task EraseAsync()
+    {
+        await using var context = _store.OpenSession();
+        await new WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler(new EnrollmentRepository(context),
+            new TrainingSessionRepository(context), new MakeUpRepository(context), new SchedulingUnitOfWork(context), new ManualClock(_now))
+            .HandleAsync(new AccountErasedIntegrationEvent(_guest.Value, "guest@example.org", "guest@example.org", null), CancellationToken.None);
+    }
+
+    private async Task LeaveAsync()
+    {
+        await using var context = Recording();
+        await LeaveAsync(context);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+    }
+
+    private async Task LeaveAsync(Infrastructure.ThirdParty.EfCore.SchedulingDbContext context)
+    {
+        var enrollment = (await new EnrollmentRepository(context).GetByIdAsync(EnrollmentId.Create(_scene.Enrollment)))!;
+        var session = (await new TrainingSessionRepository(context).GetByIdAsync(TrainingSessionId.Create(_scene.Session)))!;
+        EnrollmentDomainService.Leave(session, enrollment, _now).ShouldBeSuccess();
+    }
+
+    private async Task<MakeUpDto> ReadOwnAsync()
+    {
+        await using var context = _store.OpenSession();
+
+        return (await new MakeUpQuery(context, Mock.Of<ITrainingTitleQuery>(), Mock.Of<IAccountNameStore>(), new ManualClock(_now))
+            .GetByEnrollmentAsync(_scene.Enrollment, _now, CancellationToken.None)).Single();
     }
 
     private async Task<Guid> RequestAsync()
@@ -361,7 +523,15 @@ public sealed class MakeUpReadTests : IAsyncLifetime
 
     private async Task BookAsync(Guid id, string seat = "Onsite")
     {
-        (await ChangeAsync(change => change.ProposeAsync(id, new MakeUpClassRequest(_scene.Host, _scene.HostClass), default))).ShouldBeSuccess();
+        await ProposeAsync(id);
+        await ConfirmAsync(id, seat);
+    }
+
+    private async Task ProposeAsync(Guid id) => (await ChangeAsync(change => change.ProposeAsync(
+        id, new MakeUpClassRequest(_scene.Host, _scene.HostClass), default))).ShouldBeSuccess();
+
+    private async Task ConfirmAsync(Guid id, string seat = "Onsite")
+    {
         (await ChangeAsync(change => change.ConfirmAsync(
             id, new MakeUpConfirmationRequest(_scene.HostSchedule.StartsAt, seat, null), default))).ShouldBeSuccess();
     }
@@ -475,11 +645,11 @@ public sealed class MakeUpReadTests : IAsyncLifetime
                     EnrollmentEndedDomainEvent ended =>
                         new CloseMakeUpsWhenEnrollmentEndedDomainEventHandler(makeUps, sessions, clock).Handle(ended, cancellationToken),
                     OccurrenceNotGivenDomainEvent notGiven =>
-                        new ReopenMakeUpsWhenOccurrenceNotGivenDomainEventHandler(makeUps, clock).Handle(notGiven, cancellationToken),
+                        new ReopenMakeUpsWhenOccurrenceNotGivenDomainEventHandler(makeUps, sessions, clock).Handle(notGiven, cancellationToken),
                     TrainingSessionCanceledDomainEvent canceled =>
                         new ReopenMakeUpsWhenTrainingSessionCanceledDomainEventHandler(makeUps, sessions).Handle(canceled, cancellationToken),
                     TrainingOccurrenceCanceledDomainEvent canceled =>
-                        new ReopenMakeUpsWhenTrainingOccurrenceCanceledDomainEventHandler(makeUps, clock).Handle(canceled, cancellationToken),
+                        new ReopenMakeUpsWhenTrainingOccurrenceCanceledDomainEventHandler(makeUps, sessions, clock).Handle(canceled, cancellationToken),
                     TrainingOccurrenceRescheduledDomainEvent moved =>
                         new MoveMakeUpsWhenTrainingOccurrenceRescheduledDomainEventHandler(makeUps, sessions, clock).Handle(moved, cancellationToken),
                     _ => ValueTask.CompletedTask

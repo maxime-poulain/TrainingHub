@@ -11,5 +11,5 @@ internal static class MakeUpNoticeReading
     public static async Task<MakeUpNotice> ToNoticeAsync(
         this MakeUpChangedIntegrationEvent fact, ITrainingTitleQuery titleQuery, CancellationToken cancellationToken)
         => new(await titleQuery.TitleOfAsync(fact.TrainingId, cancellationToken),
-            fact.Step, fact.MissedStart, fact.HostStart, fact.ConfirmBy, fact.ClosesAt);
+            fact.Step, fact.MissedStart, fact.HostStart, fact.ConfirmBy, fact.ClosesAt, fact.Seat);
 }

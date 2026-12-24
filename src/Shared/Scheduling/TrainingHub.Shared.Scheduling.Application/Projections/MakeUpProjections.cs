@@ -30,7 +30,9 @@ public static class MakeUpProjections
         var day = host?.Occurrences.SingleOrDefault(candidate => candidate.Id == makeUp.Host!.TrainingOccurrenceId);
         var retained = sheet is not null && !ParticipantRetention.AttendanceExpired(sheet.Schedule.EndsAt, sheet.Outcome, now);
         var attended = retained && sheet!.Entries.Any(entry => entry.EnrollmentId == makeUp.EnrollmentId && entry.MakesUp(sheet.Outcome));
-        var status = StatusOf(makeUp, attended, sheet, now);
+        var missed = !attended && makeUp.Status == MakeUpStatus.Booked && sheet?.Outcome is not null;
+        var spent = missed ? makeUp.SpentOnceMissed : makeUp.SpentProposals.At(makeUp, host, now);
+        var status = missed ? MakeUpStatus.Missed : StatusAt(makeUp, spent, now);
         var holdsAPlace = status == MakeUpStatus.Booked && !attended && host?.Status == TrainingSessionStatus.Published && day is not null;
 
         return new MakeUpDto
@@ -43,7 +45,8 @@ public static class MakeUpProjections
             ConfirmBy = makeUp.ConfirmBy,
             Class = makeUp.ToClassDto(host, day),
             Reopened = makeUp.ReopenedAt is not null,
-            Seat = makeUp.Seat?.Name,
+            Seat = SeatAt(makeUp, now),
+            ProposalsLeft = spent.Left,
             Access = holdsAPlace && !day!.AwaitsNewDate && day.Schedule.EndsAt > now
                 ? SessionAccess.For(enrollment.Name, [makeUp.Seat!.Name], SessionAccess.Of(host!.Delivery?.At(day.ReplacementVenue)))
                 : null,
@@ -63,7 +66,8 @@ public static class MakeUpProjections
     {
         ArgumentNullException.ThrowIfNull(makeUp);
 
-        var status = makeUp.Status.At(makeUp.ConfirmBy, makeUp.ClosesAt, now);
+        var spent = makeUp.SpentProposals.At(makeUp, host, now);
+        var status = StatusAt(makeUp, spent, now);
         var position = missed?.Occurrences.OrderBy(day => day.Schedule.StartsAt).ToList()
             .FindIndex(day => day.Id == makeUp.MissedOccurrenceId);
 
@@ -79,7 +83,8 @@ public static class MakeUpProjections
             ConfirmBy = makeUp.ConfirmBy,
             Class = makeUp.ToClassDto(host, host?.Occurrences.SingleOrDefault(day => day.Id == makeUp.Host!.TrainingOccurrenceId)),
             Reopened = makeUp.ReopenedAt is not null,
-            Seat = makeUp.Seat?.Name
+            Seat = SeatAt(makeUp, now),
+            ProposalsLeft = spent.Left
         };
     }
 
@@ -107,8 +112,8 @@ public static class MakeUpProjections
 
     /// <summary>
     /// Adds what an enrollment did about its absences: each make-up, the absences reported in
-    /// time that it may still ask to make up (ADR 0207), and how many it caught up on. The absences
-    /// themselves stay counted.
+    /// time that it may still ask to make up (ADR 0207) with one of their three proposals left, and how many
+    /// it caught up on. The absences themselves stay counted.
     /// </summary>
     /// <param name="enrollment">The enrollment, whose participation is already counted.</param>
     /// <param name="makeUps">Its make-ups.</param>
@@ -122,7 +127,8 @@ public static class MakeUpProjections
         ArgumentNullException.ThrowIfNull(makeUps);
         ArgumentNullException.ThrowIfNull(sheets);
 
-        var closed = makeUps.Where(makeUp => makeUp.Attended || makeUp.CanCancel || makeUp.Status == MakeUpStatus.Booked.Name)
+        var closed = makeUps.Where(makeUp => makeUp.Attended || makeUp.CanCancel || makeUp.Status == MakeUpStatus.Booked.Name
+                || makeUp.ProposalsLeft == 0)
             .Select(makeUp => makeUp.MissedOccurrenceId).ToHashSet();
         List<MakeUpOpportunityDto> open = enrollment.Status != EnrollmentStatus.Confirmed.Name
             ? []
@@ -153,18 +159,15 @@ public static class MakeUpProjections
         };
     }
 
-    // A booking whose class was given without its guest was missed, whether or not anybody asked again.
-    private static MakeUpStatus StatusOf(MakeUp makeUp, bool attended, AttendanceSheet? sheet, DateTimeOffset now)
-    {
-        if (attended)
-        {
-            return MakeUpStatus.Booked;
-        }
-
-        return makeUp.Status == MakeUpStatus.Booked && sheet?.Outcome is not null
-            ? MakeUpStatus.Missed
+    // The third proposal nobody answered closes the request, before anybody writes it (ADR 0211).
+    private static MakeUpStatus StatusAt(MakeUp makeUp, SpentProposals spent, DateTimeOffset now)
+        => makeUp.Status.HasLapsed(makeUp.ConfirmBy, now) && spent.Left == 0
+            ? MakeUpStatus.Closed
             : makeUp.Status.At(makeUp.ConfirmBy, makeUp.ClosesAt, now);
-    }
+
+    // A place nobody confirmed in time is no longer theirs, whether or not it was given back already.
+    private static string? SeatAt(MakeUp makeUp, DateTimeOffset now)
+        => makeUp.Status.HasLapsed(makeUp.ConfirmBy, now) ? null : makeUp.Seat?.Name;
 
     private static MakeUpClassDto? ToClassDto(this MakeUp makeUp, TrainingSession? host, TrainingOccurrence? day)
     {
@@ -173,8 +176,8 @@ public static class MakeUpProjections
             return null;
         }
 
-        // A wish follows its class. Anything already answered keeps the date it was answered for.
-        var isAWish = makeUp.Status == MakeUpStatus.Requested && makeUp.ReopenedAt is null;
+        // A wish follows its class. Anything already answered, or left unanswered, keeps its date.
+        var isAWish = makeUp.Status == MakeUpStatus.Requested && makeUp.ReopenedAt is null && makeUp.ConfirmBy is null;
         var described = day?.ToClassDto(named.TrainingSessionId, host!.Delivery) ?? new MakeUpClassDto
         {
             TrainingSessionId = named.TrainingSessionId.Value,
