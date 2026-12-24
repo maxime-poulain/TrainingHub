@@ -60,6 +60,54 @@ public sealed class MainLayoutTests : ComponentTest
     }
 
     /// <summary>
+    /// The bar's sections, are marked for the phone's second row.
+    /// </summary>
+    /// <remarks>
+    /// The stylesheet moves these two links under the brand on a phone, so a link that loses the
+    /// class goes back to pushing the menus off the screen.
+    /// </remarks>
+    [Fact]
+    public void TheBarsSections_AreMarkedForThePhonesSecondRow()
+    {
+        // Arrange
+        this.AddAuthorization().SetNotAuthorized();
+
+        // Act
+        var layout = Render<MainLayout>();
+
+        // Assert
+        layout.FindAll("a.th-bar-section").Select(link => link.GetAttribute("href"))
+            .Should().Equal("/catalog", "/account/become-trainer");
+    }
+
+    /// <summary>
+    /// The account's name, can leave a narrow bar, and the button keeps its own.
+    /// </summary>
+    /// <remarks>
+    /// Below the desktop the stylesheet hides the element that holds the name. The initials stay
+    /// outside it, and the button is named by its label rather than by the name it shows.
+    /// </remarks>
+    [Fact]
+    public void TheAccountsName_CanLeaveANarrowBar_AndTheButtonKeepsItsOwn()
+    {
+        // Arrange
+        var authorization = this.AddAuthorization();
+        authorization.SetAuthorized("alice");
+        authorization.SetClaims(
+            new Claim(SessionClaims.Firstname, "Alice"),
+            new Claim(SessionClaims.Lastname, "Martin"));
+
+        // Act
+        var layout = Render<MainLayout>();
+
+        // Assert
+        layout.FindAll("button[aria-label='Account menu'] .th-account-name")
+            .Should().ContainSingle().Which.TextContent.Should().Be("Alice Martin");
+        layout.FindAll("button[aria-label='Account menu'] .th-avatar")
+            .Should().ContainSingle().Which.TextContent.Trim().Should().Be("AM");
+    }
+
+    /// <summary>
     /// The open menu, offers the trainer's space, and no sign-in.
     /// </summary>
     [Fact]
