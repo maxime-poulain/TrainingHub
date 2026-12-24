@@ -176,18 +176,15 @@ public sealed class WaitingListTests : ComponentTest
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
         try
         {
-            var dialogs = new Mock<IDialogService>();
-            Services.AddSingleton(dialogs.Object);
             _entry.ExpiresAt = offered ? _entry.ExpiresAt : null;
             _entry.LateInvitation = invited;
             _entry.Remote = remote;
+            var dialogs = Render<MudDialogProvider>();
             var page = Render<WaitingList>(parameters => parameters.Add(component => component.TrainingSessionId, _session));
 
             page.Find(".th-leave-list").Click();
 
-            page.WaitForAssertion(() => dialogs.Verify(service => service.ShowMessageBoxAsync(
-                It.IsAny<string>(), loss, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-                It.IsAny<DialogOptions>()), Times.Once));
+            dialogs.WaitForAssertion(() => dialogs.Find(".mud-dialog-content").TextContent.Trim().Should().Be(loss));
         }
         finally
         {
@@ -898,22 +895,23 @@ public sealed class WaitingListTests : ComponentTest
     [InlineData("en", "All your waiting list requests end, for every session of this training. To wait again, you must join a new waiting list.")]
     [InlineData("fr", "Toutes vos demandes en liste d’attente prennent fin, pour toutes les sessions de cette formation. Pour attendre à nouveau une place, vous devrez rejoindre une nouvelle liste d’attente.")]
     [InlineData("ru", "Все ваши заявки в списках ожидания всех сессий этого тренинга утратят силу. Чтобы снова ждать место, нужно будет встать в новый список ожидания.")]
-    public void DecliningAHeldSeat_SaysTheLoss_AndClosesOnEscape(string culture, string loss)
+    public async Task DecliningAHeldSeat_SaysTheLoss_AndClosesOnEscape(string culture, string loss)
     {
         var previous = CultureInfo.CurrentUICulture;
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
         try
         {
-            var dialogs = new Mock<IDialogService>();
-            Services.AddSingleton(dialogs.Object);
             HeldBeforeTheOpening();
+            var dialogs = Render<MudDialogProvider>();
             var page = Render<WaitingList>(parameters => parameters.Add(component => component.TrainingSessionId, _session));
 
             page.Find(".th-leave-list").Click();
 
-            page.WaitForAssertion(() => dialogs.Verify(service => service.ShowMessageBoxAsync(
-                It.IsAny<string>(), loss, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-                It.Is<DialogOptions>(options => options.CloseOnEscapeKey == true)), Times.Once));
+            dialogs.WaitForAssertion(() => dialogs.Find(".mud-dialog-content").TextContent.Trim().Should().Be(loss));
+
+            await PressEscapeAsync(dialogs);
+
+            dialogs.WaitForAssertion(() => dialogs.FindAll(".mud-dialog").Should().BeEmpty());
             _client.Verify(client => client.LeaveWaitingListAsync(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
         }
         finally

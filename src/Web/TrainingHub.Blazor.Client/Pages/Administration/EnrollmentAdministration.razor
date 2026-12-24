@@ -213,7 +213,7 @@
             }
 
             var title = row.TrainingTitle ?? L["UnknownTraining"].Value;
-            var confirm = await Dialogs.ShowMessageBoxAsync(L["ReinstateFor", name],
+            var confirm = await ConfirmationDialogs.AskAsync(Dialogs, L["ReinstateFor", name],
                 row.StartsAt is { } start
                     ? L["ReinstateExplanation", title, SessionTimes.Day(start)]
                     : L["ReinstateWithoutDates", title],

@@ -807,6 +807,37 @@ public sealed class EnrollmentsTests : ComponentTest
     }
 
     /// <summary>
+    /// A question with two answers and the one with three open on the answer that changes nothing,
+    /// so the Enter that opened them answers neither, and Escape closes them without sending
+    /// anything (ADR 0216).
+    /// </summary>
+    /// <param name="action">The button that asks.</param>
+    /// <param name="answers">How many answers the question offers.</param>
+    [Theory]
+    [InlineData(".th-enrollment-withdraw", 2)]
+    [InlineData(".th-absence-change", 3)]
+    public async Task AQuestion_OpensOnTheHarmlessAnswer_AndEscapeSendsNothing(string action, int answers)
+    {
+        Listing(AnEnrollment(Guid.CreateVersion7(), "Event storming"));
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Enrollments>();
+
+        await page.InvokeAsync(() => page.Find(action).Click());
+
+        dialogs.WaitForAssertion(() => dialogs.FindAll(".mud-dialog-actions button").Should().HaveCount(answers));
+        dialogs.Find(".mud-dialog button").TextContent.Trim().Should().Be("Cancel");
+        JSInterop.Invocations.Select(call => call.Identifier).Should()
+            .Contain("mudElementRef.focusInitial").And.NotContain("mudElementRef.focusLast");
+
+        await PressEscapeAsync(dialogs);
+
+        dialogs.WaitForAssertion(() => dialogs.FindAll(".mud-dialog").Should().BeEmpty());
+        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>()), Times.Never);
+        _enrollments.Verify(client => client.ReportAbsenceAsync(
+            It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<ReportAbsenceHttpRequest>()), Times.Never);
+    }
+
+    /// <summary>
     /// Withdrawing asks first, then gives the seat back and reads the list again; backing out sends
     /// nothing.
     /// </summary>

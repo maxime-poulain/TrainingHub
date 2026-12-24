@@ -1837,6 +1837,9 @@ clicking does and both gestures name one method; the four screens with a textare
 not, because a callback that cannot tell which field Enter was pressed in would turn a paragraph
 break into a save. Each dialog also states whether Escape closes it
 ([ADR 0093](docs/adr/0093-let-the-keyboard-finish-what-the-form-starts.md)).
+A question asked before an action opens on the answer that changes nothing, so a second Enter never
+confirms it, and every screen asks it through `ConfirmationDialogs.AskAsync`
+([ADR 0216](docs/adr/0216-open-a-question-on-the-answer-that-changes-nothing.md)).
 
 **The catalog's routes are also the crawler's.** They prerender on the host, per request path
 ([ADR 0072](docs/adr/0072-prerender-the-catalogs-routes.md)), and they describe themselves to the

@@ -381,12 +381,12 @@
     // back, so backing out of this question is worded otherwise.
     private async Task ConfirmGivingUpAsync(Guid sessionId, ReplacementSlotHttpResponse slot)
     {
-        var confirmed = await DialogService.ShowMessageBoxAsync(
+        var confirmed = await ConfirmationDialogs.AskAsync(
+            DialogService,
             L["GiveUpClassTitle"],
             L["GiveUpClassExplanation", SessionTimes.Day(slot.StartsAt), SessionTimes.Time(slot.StartsAt)],
             yesText: L["GiveUpClass"],
-            cancelText: Common["Cancel"],
-            options: new DialogOptions { CloseOnEscapeKey = true });
+            cancelText: Common["Cancel"]);
         if (confirmed == true)
         {
             await SaveAsync(() => Trainer.GiveUpClassAsync(OwnClass(sessionId, slot)), saved: L["ClassGivenUp"], explained: true);
@@ -402,7 +402,8 @@
 
     private async Task ConfirmPostponementAsync(Guid sessionId, ReplacementSlotHttpResponse slot)
     {
-        var confirmed = await DialogService.ShowMessageBoxAsync(
+        var confirmed = await ConfirmationDialogs.AskAsync(
+            DialogService,
             L["PostponeTitle"],
             L["PostponeExplanation", SessionTimes.Day(slot.StartsAt), SessionTimes.Time(slot.StartsAt)],
             yesText: L["PostponeNow"],

@@ -116,6 +116,24 @@ public abstract class ComponentTest : BunitContext, IAsyncLifetime
             await rendered.Find("form").KeyUpAsync(new KeyboardEventArgs { Key = "Enter" });
         });
 
+    /// <summary>
+    /// Presses Escape in the one dialog that is open.
+    /// </summary>
+    /// <remarks>
+    /// MudBlazor listens for the key in the browser, which no test here can press, and hands it to
+    /// this service. The press enters there, so what the dialog does with Escape is its own answer.
+    /// </remarks>
+    /// <param name="dialogs">The provider the dialog is rendered in.</param>
+    protected Task PressEscapeAsync(IRenderedComponent<MudDialogProvider> dialogs)
+    {
+        ArgumentNullException.ThrowIfNull(dialogs);
+
+        var container = dialogs.Find(".mud-dialog-container").Id!;
+
+        return dialogs.InvokeAsync(() => Services.GetRequiredService<IKeyInterceptorService>()
+            .DispatchAsync(container, KeyEventKind.Down, new KeyboardEventArgs { Key = "Escape" }));
+    }
+
     Task IAsyncLifetime.InitializeAsync() => Task.CompletedTask;
 
     Task IAsyncLifetime.DisposeAsync() => DisposeAsync().AsTask();

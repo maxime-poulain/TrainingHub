@@ -240,3 +240,4 @@ simpler from the outside.
 | [0213](0213-serve-the-members-who-waited-before-the-next-session-opens.md) | Serve the members who waited before the next session opens | Accepted |
 | [0214](0214-keep-a-class-with-the-colleague-who-agreed-to-teach-it.md) | Keep a class with the colleague who agreed to teach it | Accepted |
 | [0215](0215-serve-every-page-to-anybody-and-let-the-router-ask-for-the-sign-in.md) | Serve every page to anybody and let the router ask for the sign-in | Accepted |
+| [0216](0216-open-a-question-on-the-answer-that-changes-nothing.md) | Open a question on the answer that changes nothing | Accepted |

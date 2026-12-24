@@ -257,7 +257,7 @@
         string explanation = makeUp is { Class: { } named, Status: not MakeUps.Requested }
             ? L[named.AwaitsNewDate ? $"{key}FreeExplanation" : $"{key}Explanation", SessionTimes.Day(named.StartsAt), SessionTimes.Time(named.StartsAt)]
             : L["TakeBackExplanation"];
-        if (await DialogService.ShowMessageBoxAsync(L[$"{key}Title"], explanation,
+        if (await ConfirmationDialogs.AskAsync(DialogService, L[$"{key}Title"], explanation,
             yesText: L[key], cancelText: Common["Cancel"]) != true)
         {
             return;

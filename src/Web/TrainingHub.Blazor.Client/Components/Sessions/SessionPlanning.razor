@@ -263,7 +263,8 @@
 
     private async Task RemoveAsync(TrainingOccurrenceHttpResponse occurrence)
     {
-        var confirmed = await DialogService.ShowMessageBoxAsync(
+        var confirmed = await ConfirmationDialogs.AskAsync(
+            DialogService,
             L["RemoveOccurrenceTitle"],
             L["RemoveOccurrenceExplanation", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt)],
             yesText: L["RemoveOccurrence"],

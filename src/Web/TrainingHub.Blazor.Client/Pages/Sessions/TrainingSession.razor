@@ -515,7 +515,8 @@
 
     private async Task DiscardAsync()
     {
-        var confirmed = await DialogService.ShowMessageBoxAsync(
+        var confirmed = await ConfirmationDialogs.AskAsync(
+            DialogService,
             L["DiscardTitle"],
             L["DiscardExplanation"],
             yesText: L["Discard"],
