@@ -12,7 +12,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// road to a cancellation announces it: the trainer's decision, a session below its minimum when
 /// its enrollment closes (ADR 0121), and a training or a trainer leaving the catalog (ADR 0118).
 /// It travels outward as <c>TrainingSessionCanceledIntegrationEvent</c>, and the notices to the
-/// participants and to the trainer wait on it (ADR 0132).
+/// participants, to the trainer and to the colleagues who were still to teach wait on it (ADR 0132, NOT-55).
 /// <para>
 /// It carries the cause and never the note. The cause is a category precisely so that whatever
 /// participants are told reads from it; the note may say why a trainer could not come, and stays

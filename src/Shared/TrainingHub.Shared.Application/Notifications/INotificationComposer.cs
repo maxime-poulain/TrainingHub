@@ -55,8 +55,14 @@ public interface INotificationComposer
     string OccurrenceCanceledText(string? language, string? title, DateTimeOffset startsAt);
 
     /// <summary>Tells a trainer that a class they were to teach, or are responsible for, is canceled.</summary>
+    /// <param name="language">The language the trainer reads.</param>
+    /// <param name="recipient">The trainer's name.</param>
+    /// <param name="title">The training's title, or <see langword="null"/> when none was found.</param>
+    /// <param name="startsAt">When the class was to begin.</param>
+    /// <param name="cause">The name of the cancellation cause.</param>
+    /// <param name="wasAskedBack">Whether the cancellation ended a request to this trainer to give the class back.</param>
     Notification OccurrenceCanceledForItsTrainer(
-        string? language, string recipient, string? title, DateTimeOffset startsAt, string cause);
+        string? language, string recipient, string? title, DateTimeOffset startsAt, string cause, bool wasAskedBack);
 
     /// <summary>Tells a participant expected in the room that one class is held in another place.</summary>
     /// <param name="language">The language its reader reads in.</param>
@@ -442,6 +448,18 @@ public interface INotificationComposer
     /// <param name="startsAt">When the class was to begin.</param>
     /// <param name="wasAskedBack">Whether the postponement ended a request to give the class back.</param>
     Notification HeldClassPostponed(string? language, string recipient, string? title, DateTimeOffset startsAt, bool wasAskedBack);
+
+    /// <summary>
+    /// Tells a colleague that the whole session is canceled, which of its classes they no longer have to teach and
+    /// that they are free, without a word about its trainer (NOT-55).
+    /// </summary>
+    /// <param name="language">The language the colleague reads.</param>
+    /// <param name="recipient">The colleague's name.</param>
+    /// <param name="title">The training's title, or <see langword="null"/> when none was found.</param>
+    /// <param name="starts">When each of their classes was to begin, soonest first.</param>
+    /// <param name="wasAskedBack">Whether the cancellation ended a request to give one of them back.</param>
+    Notification HeldClassesCanceled(
+        string? language, string recipient, string? title, IReadOnlyList<DateTimeOffset> starts, bool wasAskedBack);
 
     /// <summary>Confirms to a member that the seat they gave back is given back.</summary>
     /// <param name="language">The language its reader reads in.</param>

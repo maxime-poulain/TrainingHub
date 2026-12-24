@@ -319,7 +319,7 @@ verification, the account's language, account erasure.
 - **Language:** `EmailMessage` — a recipient, a subject, a body. Deliberately primitive: the port
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
-- **Status:** real. `IEmailSender` is declared in the application layer beside its forty-five consumers
+- **Status:** real. `IEmailSender` is declared in the application layer beside its forty-six consumers
   and implemented by `SmtpEmailSender` over MailKit, at whatever relay the `Smtp` section names
   ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md),
   [ADR 0217](../adr/0217-name-a-relay-and-ship-no-mail-server.md)). The
@@ -356,7 +356,8 @@ verification, the account's language, account erasure.
   (ADR 0084, ADR 0090); and the farewell's address travels on its own fact, because by delivery time the
   rows that could answer it are gone (ADR 0085). Scheduling's notices to a trainer go the same way
   as the sanctions', through `ITrainerAccountQuery`, and its participants are resolved through
-  `IParticipantAccountQuery`, both when the notice is written (ADR 0132).
+  `IParticipantAccountQuery`, both when the notice is written (ADR 0132). The colleagues a canceled
+  session frees are named by `IFreedColleagueQuery` (NOT-55).
   For a participant's cancellation email, use only the account's first name in the greeting.
   If it is missing, use a neutral greeting in the recipient's language (NOT-13).
 - **Session maintained.** On training unpublication, Scheduling stages the session ID once
@@ -739,6 +740,7 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - While a colleague who accepted holds an occurrence, nobody else is asked to teach it. Only that
   colleague can give it up, until it starts. It then awaits cover, in nobody's calendar (SES-38).
   An organizer who postpones it instead frees that colleague, who is told (NOT-54).
+  So does the cancellation of the session, for each class that has yet to begin (NOT-55).
 - When a training leaves the catalog, published sessions with occupied seats continue for the
   remaining participants and accept nobody new. Empty published sessions are canceled unless
   already over. Account erasure or suspension cancels every published session the trainer has

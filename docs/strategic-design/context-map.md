@@ -246,7 +246,8 @@ the ports no context owns since Scheduling asks it too, and answered by the Cata
 two stores to do it. Those notices are addressed to the account rather than to the published
 contact address, and it answers where that is when the notice is sent rather than when the
 decision committed. Scheduling's own `IParticipantAccountQuery` answers the participants the same
-way.
+way. Its `IFreedColleagueQuery` names the colleagues a canceled session frees, whose accounts the
+trainer's port then answers (NOT-55).
 
 **State:** real, since [ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md):
 the facts land durably with the changes that justify them, the delivery worker (ADR 0025)

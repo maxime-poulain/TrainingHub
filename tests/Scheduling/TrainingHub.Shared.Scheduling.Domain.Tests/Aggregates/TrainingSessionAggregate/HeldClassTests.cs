@@ -5,6 +5,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using Xunit;
 
@@ -266,6 +267,91 @@ public sealed class HeldClassTests
         fact.Outcome.Name.Should().Be("Postponed");
         fact.CandidateId.Should().BeNull();
         fact.ProposalId.Should().BeNull();
+    }
+
+    /// <summary>
+    /// NOT-55. Whoever ends the session, the trainer or the system for any of its causes, the colleague who was still
+    /// to teach its class is named, and their unanswered question ends with it.
+    /// </summary>
+    [Theory]
+    [InlineData("Trainer")]
+    [InlineData("BelowMinimum")]
+    [InlineData("TrainingUnpublished")]
+    [InlineData("TrainingDeleted")]
+    [InlineData("TrainerSuspended")]
+    [InlineData("TrainerDeleted")]
+    public void ACanceledSession_ByAnyRoad_NamesTheColleagueStillToTeach(string road)
+    {
+        var (session, trainer) = Sessions.Published();
+        var day = session.Occurrences.Single();
+        HandOver(session, trainer, day);
+        TrainingSessionPlanningDomainService.RequestReturn(session, trainer, _requester, day.Id, Moments.Now).ShouldBeSuccess();
+        FreedColleagues.ClassesTheyWereToTeach(session).Should().BeEmpty("the session still takes place");
+        session.ClearDomainEvents();
+
+        (road switch
+        {
+            "Trainer" => TrainingSessionPlanningDomainService.Cancel(session, trainer, Cancellations.ByTheTrainer(Moments.Now)),
+            "BelowMinimum" => TrainingSessionPlanningDomainService.SettleEnrollment(session, trainer, session.EnrollmentPeriod!.ClosesAt),
+            "TrainingUnpublished" => TrainingSessionPlanningDomainService.WithdrawTraining(
+                session, trainer, TrainingWithdrawal.Reversible, Moments.Now),
+            "TrainingDeleted" => TrainingSessionPlanningDomainService.WithdrawTraining(
+                session, trainer, TrainingWithdrawal.Final, Moments.Now),
+            "TrainerSuspended" => TrainingSessionPlanningDomainService.WithdrawTrainer(
+                session, trainer, TrainerWithdrawal.Reversible, Moments.Now),
+            _ => TrainingSessionPlanningDomainService.WithdrawTrainer(session, trainer, TrainerWithdrawal.Final, Moments.Now)
+        }).ShouldBeSuccess();
+
+        session.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<TrainingSessionCanceledDomainEvent>();
+        FreedColleagues.ClassesTheyWereToTeach(session).Should().Equal(day);
+        day.ReplacementTrainerId.Should().Be(_colleague.Id);
+        FreedColleagues.WereAskedBack(session, day.Id).Should().BeTrue();
+    }
+
+    /// <summary>
+    /// NOT-55. Only the classes colleagues still hold and that have not begun are named, soonest first. One given up,
+    /// one postponed, one nobody accepted and one its trainer teaches are not.
+    /// </summary>
+    /// <param name="ticksAfterTheFirstStart">When the session is canceled, from the start of its first class.</param>
+    /// <param name="expected">The classes named, by their place in the session.</param>
+    [Theory]
+    [InlineData(-1, new[] { 0, 1, 2, 3 })]
+    [InlineData(0, new[] { 1, 2, 3 })]
+    public void ACanceledSession_NamesOnlyTheClassesColleaguesWereStillToTeach(int ticksAfterTheFirstStart, int[] expected)
+    {
+        var (session, trainer) = Sessions.PublishedWeekly(weeks: 8);
+        var days = Days(session);
+        HandOver(session, trainer, days[1], days[0], days[3], days[4], days[5]);
+        TrainingSessionPlanningDomainService.ProposeReplacement(session, _other, _requester, [days[2].Id], Moments.Now).ShouldBeSuccess();
+        Answer(session, trainer, _other, accept: true).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.GiveUpClass(session, _colleague, days[4].Id, Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(session, _colleague, days[5].Id, Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ProposeReplacement(session, _other, _requester, [days[6].Id], Moments.Now).ShouldBeSuccess();
+        session.ClearDomainEvents();
+
+        TrainingSessionPlanningDomainService.Cancel(session, trainer,
+            Cancellations.ByTheTrainer(days[0].Schedule.StartsAt.AddTicks(ticksAfterTheFirstStart))).ShouldBeSuccess();
+
+        FreedColleagues.ClassesTheyWereToTeach(session).Should().Equal(expected.Select(index => days[index]));
+        FreedColleagues.ClassesTheyWereToTeach(session).Select(day => day.ReplacementTrainerId).Distinct().Should().Equal(_colleague.Id, _other.Id);
+        Facts(session).Should().ContainSingle().Which.Outcome.Name.Should().Be("Expired", "the invitation nobody answered ends as before");
+    }
+
+    /// <summary>NOT-55. A question that ended earlier with a class given up is not one the cancellation ended.</summary>
+    [Fact]
+    public void ACanceledSession_AfterAnEarlierQuestionEnded_AsksNobodyToIgnoreIt()
+    {
+        var (session, trainer) = Sessions.Published();
+        var day = session.Occurrences.Single();
+        HandOver(session, trainer, day);
+        TrainingSessionPlanningDomainService.RequestReturn(session, trainer, _requester, day.Id, Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.GiveUpClass(session, _colleague, day.Id, Moments.Now).ShouldBeSuccess();
+        HandOver(session, trainer, day);
+
+        TrainingSessionPlanningDomainService.Cancel(session, trainer, Cancellations.ByTheTrainer(Moments.Now.AddDays(1))).ShouldBeSuccess();
+
+        FreedColleagues.ClassesTheyWereToTeach(session).Should().Equal(day);
+        FreedColleagues.WereAskedBack(session, day.Id).Should().BeFalse();
     }
 
     /// <summary>SES-38. Nobody covers the class given up, so it is postponed at its start and not a tick before.</summary>

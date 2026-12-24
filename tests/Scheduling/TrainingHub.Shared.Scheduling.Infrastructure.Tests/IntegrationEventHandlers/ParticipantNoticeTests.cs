@@ -221,27 +221,32 @@ public sealed class ParticipantNoticeTests
     /// <summary>
     /// NOT-36. A class called off reaches its participants by email and by text, then both trainers
     /// it concerns. Nobody left to tell, on either side, is no failure. Whether a share is owed is the
-    /// participant's own seat's to say (FIN-02).
+    /// participant's own seat's to say (FIN-02). Only the colleague who was asked to give the class back reads
+    /// that they need not answer (NOT-55).
     /// </summary>
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ACanceledClass_IsToldToItsParticipantsAndToBothTrainers(bool seatHasAPrice)
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task ACanceledClass_IsToldToItsParticipantsAndToBothTrainers(bool seatHasAPrice, bool askedBack)
     {
         var member = Guid.CreateVersion7();
         var fact = new TrainingOccurrenceCanceledIntegrationEvent(_sessionId, Guid.CreateVersion7(), Guid.CreateVersion7(),
-            Guid.CreateVersion7(), Guid.CreateVersion7(), "VenueUnavailable", DateTimeOffset.UnixEpoch);
+            Guid.CreateVersion7(), Guid.CreateVersion7(), "VenueUnavailable", DateTimeOffset.UnixEpoch, askedBack);
         var titles = new Mock<ITrainingTitleQuery>();
         titles.Setup(query => query.FindTitlesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), CancellationToken.None))
             .ReturnsAsync(new Dictionary<Guid, string> { [fact.TrainingId] = "C#" });
         var trainers = new Mock<ITrainerAccountQuery>();
+        trainers.Setup(query => query.GetByTrainerIdAsync(fact.TrainerId, CancellationToken.None))
+            .ReturnsAsync(new TrainerAccountDto("alan@example.org", "Alan", "Turing", "en"));
         trainers.Setup(query => query.GetByTrainerIdAsync(fact.AssignedTrainerId, CancellationToken.None))
             .ReturnsAsync(new TrainerAccountDto("grace@example.org", "Grace", "Hopper", "ru"));
         _composer.Setup(composer => composer.OccurrenceCanceled("fr", "Ada Lovelace", "C#", fact.StartsAt, fact.Cause, seatHasAPrice))
             .Returns(new Notification("subject", "body"));
         _composer.Setup(composer => composer.OccurrenceCanceledText("fr", "C#", fact.StartsAt)).Returns("notice");
-        _composer.Setup(composer => composer.OccurrenceCanceledForItsTrainer("ru", "Grace Hopper", "C#", fact.StartsAt, fact.Cause))
+        _composer.Setup(composer => composer.OccurrenceCanceledForItsTrainer("ru", "Grace Hopper", "C#", fact.StartsAt, fact.Cause, askedBack))
             .Returns(new Notification("trainer", "freed"));
+        _composer.Setup(composer => composer.OccurrenceCanceledForItsTrainer("en", "Alan Turing", "C#", fact.StartsAt, fact.Cause, false))
+            .Returns(new Notification("trainer", "told"));
         var sms = new Mock<ISmsSender>();
         var read = _accounts.SetupSequence(query => query.GetForOccurrenceCancellationAsync(
             _sessionId, fact.TrainingOccurrenceId, CancellationToken.None));
@@ -267,10 +272,10 @@ public sealed class ParticipantNoticeTests
 
         _sender.Verify(sender => sender.SendAsync(new EmailMessage("ada@example.org", "subject", "body"), CancellationToken.None), Times.Once);
         _sender.Verify(sender => sender.SendAsync(new EmailMessage("grace@example.org", "trainer", "freed"), CancellationToken.None), Times.Once);
+        _sender.Verify(sender => sender.SendAsync(new EmailMessage("alan@example.org", "trainer", "told"), CancellationToken.None), Times.Once);
         _sender.VerifyNoOtherCalls();
         sms.Verify(sender => sender.SendAsync(member, "notice", CancellationToken.None), Times.Once);
         sms.VerifyNoOtherCalls();
-        trainers.Verify(query => query.GetByTrainerIdAsync(fact.TrainerId, CancellationToken.None), Times.Once);
     }
 
     /// <summary>

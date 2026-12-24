@@ -92,16 +92,19 @@ public sealed class NotificationComposer(
 
     /// <inheritdoc />
     public Notification OccurrenceCanceledForItsTrainer(
-        string? language, string recipient, string? title, DateTimeOffset startsAt, string cause)
+        string? language, string recipient, string? title, DateTimeOffset startsAt, string cause, bool wasAskedBack)
     {
         ArgumentNullException.ThrowIfNull(recipient);
         return Compose(language, () => new Notification(
             localizer["OccurrenceCanceledForItsTrainerSubject"],
             Paragraphs(
+            [
                 localizer["OccurrenceRescheduledGreeting", recipient],
                 CanceledClass(title, startsAt, Resolve(language)),
                 ClassCanceledBecause(cause),
-                localizer["OccurrenceCanceledForItsTrainerCalendar"])));
+                localizer["OccurrenceCanceledForItsTrainerCalendar"],
+                .. wasAskedBack ? [localizer["HeldClassPostponedAnswer"]] : Array.Empty<string>()
+            ])));
     }
 
     /// <inheritdoc />
@@ -829,6 +832,29 @@ public sealed class NotificationComposer(
                 wasAskedBack ? localizer["HeldClassPostponedAnswer"] : string.Empty,
                 localizer["SessionCanceledSignature"]));
         });
+    }
+
+    /// <inheritdoc />
+    public Notification HeldClassesCanceled(
+        string? language, string recipient, string? title, IReadOnlyList<DateTimeOffset> starts, bool wasAskedBack)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(starts);
+        var culture = Resolve(language);
+        return Compose(language, () => new Notification(
+            localizer["HeldClassesCanceledSubject"],
+            Paragraphs(
+            [
+                localizer["SessionCanceledGreeting", recipient],
+                string.IsNullOrWhiteSpace(title)
+                    ? localizer["HeldClassesCanceledBodyUntitled"]
+                    : localizer["HeldClassesCanceledBody", title],
+                .. starts.Select(startsAt =>
+                    localizer["HeldClassesCanceledClass", Day(startsAt, culture), Time(startsAt, culture)].Value),
+                localizer["HeldClassesCanceledFree"],
+                .. wasAskedBack ? [localizer["HeldClassesCanceledAnswer"]] : Array.Empty<string>(),
+                localizer["SessionCanceledSignature"]
+            ])));
     }
 
     /// <inheritdoc />

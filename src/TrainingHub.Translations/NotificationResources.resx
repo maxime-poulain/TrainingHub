@@ -631,6 +631,12 @@
   <data name="HeldClassPostponed" xml:space="preserve"><value>The class you agreed to teach is postponed</value></data>
   <data name="HeldClassPostponedBody" xml:space="preserve"><value>No new date is set yet. Your time is free, and you do not have to come or connect.</value></data>
   <data name="HeldClassPostponedAnswer" xml:space="preserve"><value>You no longer need to reply to the request to give this class back.</value></data>
+  <data name="HeldClassesCanceledSubject" xml:space="preserve"><value>A session you agreed to teach in is canceled</value></data>
+  <data name="HeldClassesCanceledBody" xml:space="preserve"><value>The session of the training “{0}” is canceled as a whole. You no longer have to teach:</value></data>
+  <data name="HeldClassesCanceledBodyUntitled" xml:space="preserve"><value>The session is canceled as a whole. You no longer have to teach:</value></data>
+  <data name="HeldClassesCanceledClass" xml:space="preserve"><value>{0} at {1}, Brussels time</value></data>
+  <data name="HeldClassesCanceledFree" xml:space="preserve"><value>Your time is free, and you do not have to come or connect.</value></data>
+  <data name="HeldClassesCanceledAnswer" xml:space="preserve"><value>You no longer need to reply to the request to give a class back.</value></data>
   <data name="OccurrenceRescheduledTravel" xml:space="preserve">
     <value>Check your travel time between classes. Available time / recommended time in minutes, Brussels time — {0}. Both commitments remain in place.</value>
   </data>

@@ -46,7 +46,7 @@ public sealed class IntegrationEventSerializerTests
         new TrainingOccurrenceVenueChangedIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UnixEpoch),
         new TrainingOccurrenceCanceledIntegrationEvent(
-            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "VenueUnavailable", DateTimeOffset.UnixEpoch),
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "VenueUnavailable", DateTimeOffset.UnixEpoch, WasAskedBack: true),
         new TrainingOccurrencePostponedIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UnixEpoch),
         new TrainingOccurrenceRescheduledIntegrationEvent(
@@ -166,6 +166,18 @@ public sealed class IntegrationEventSerializerTests
         stored.Remove("Seat").Should().BeTrue();
 
         IntegrationEventSerializer.Deserialize(name, version, stored.ToJsonString()).Should().Be(fact with { Seat = null });
+    }
+
+    /// <summary>NOT-55. A canceled class stored before it told of a request to give it back is still delivered, and says none ended.</summary>
+    [Fact]
+    public void ACanceledClassStoredWithoutItsRequest_IsStillRead()
+    {
+        var fact = Instances.OfType<TrainingOccurrenceCanceledIntegrationEvent>().Single();
+        var (name, version) = IntegrationEventTypes.NameOf(fact.GetType());
+        var stored = JsonNode.Parse(IntegrationEventSerializer.Serialize(fact))!.AsObject();
+        stored.Remove("WasAskedBack").Should().BeTrue();
+
+        IntegrationEventSerializer.Deserialize(name, version, stored.ToJsonString()).Should().Be(fact with { WasAskedBack = false });
     }
 
     /// <summary>

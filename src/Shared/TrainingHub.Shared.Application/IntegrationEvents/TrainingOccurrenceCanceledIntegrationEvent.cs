@@ -14,6 +14,10 @@ namespace TrainingHub.Shared.Application.IntegrationEvents;
 /// <param name="AssignedTrainerId">The trainer who was to teach the class: the same one, or a colleague.</param>
 /// <param name="Cause">Why the class was called off.</param>
 /// <param name="StartsAt">When it was to start.</param>
+/// <param name="WasAskedBack">
+/// Whether the cancellation ended a request to the assigned trainer to give the class back, which they no longer have
+/// to answer. A fact stored before it was told says no.
+/// </param>
 public sealed record TrainingOccurrenceCanceledIntegrationEvent(
     Guid TrainingSessionId,
     Guid TrainingOccurrenceId,
@@ -21,4 +25,5 @@ public sealed record TrainingOccurrenceCanceledIntegrationEvent(
     Guid TrainerId,
     Guid AssignedTrainerId,
     string Cause,
-    DateTimeOffset StartsAt) : IntegrationEvent;
+    DateTimeOffset StartsAt,
+    bool WasAskedBack = false) : IntegrationEvent;
