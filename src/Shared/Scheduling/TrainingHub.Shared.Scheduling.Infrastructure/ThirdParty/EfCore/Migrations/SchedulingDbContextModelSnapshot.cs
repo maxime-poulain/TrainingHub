@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223204221_HoldMakeUpPlaces";
+    public override string LastMigrationId => "20261223230646_KeepWaitingPriority";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -922,6 +922,10 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(7)
                     .HasColumnType("datetime2(7)");
 
+                b.Property<DateTimeOffset?>("PriorityServedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
                 b.Property<string>("RoomCode")
                     .ValueGeneratedOnAddOrUpdate()
                     .HasMaxLength(40)
@@ -1025,6 +1029,17 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("Position")
                     .HasColumnType("bigint");
+
+                b.Property<DateTimeOffset?>("PriorityEndsAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<bool>("PrioritySpent")
+                    .HasColumnType("bit");
+
+                b.Property<DateTimeOffset?>("RequestedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
 
                 b.Property<Guid>("TrainingSessionId")
                     .HasColumnType("uniqueidentifier");

@@ -21,13 +21,15 @@ public sealed class OfferedSessionsTests : ComponentTest
     private static readonly Guid TrainingId = Guid.CreateVersion7();
 
     private readonly Mock<IOfferedSessionClient> _sessions = new();
+    private readonly Mock<IEnrollmentClient> _enrollments = new();
+    private readonly Mock<IDialogService> _dialogs = new();
 
     /// <summary>Registers the offer's client and the dialogs.</summary>
     public OfferedSessionsTests()
     {
         Services.AddSingleton(_sessions.Object);
-        Services.AddSingleton(new Mock<IEnrollmentClient>().Object);
-        Services.AddSingleton(new Mock<IDialogService>().Object);
+        Services.AddSingleton(_enrollments.Object);
+        Services.AddSingleton(_dialogs.Object);
     }
 
     /// <summary>
@@ -84,6 +86,284 @@ public sealed class OfferedSessionsTests : ComponentTest
 
         list.WaitForAssertion(() => list.Find(".th-offered-enroll").HasAttribute("disabled").Should().BeFalse());
         list.FindAll(".th-offered-sign-in").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Before enrollment opens, the reader learns the day and the time it does, in Brussels time,
+    /// and cannot enroll yet.
+    /// </summary>
+    /// <param name="culture">The language of the screen.</param>
+    /// <param name="opening">How the opening is worded.</param>
+    [Theory]
+    [InlineData("en", "Enrollment opens on {0} at {1}.")]
+    [InlineData("fr", "Les inscriptions ouvrent le {0} à {1}.")]
+    [InlineData("ru", "Открытие записи: {0} в {1}.")]
+    public void BeforeTheOpening_TheDayAndTheTimeAreSaid_AndNobodyEnrolls(string culture, string opening)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var authorization = AddAuthorization();
+            authorization.SetAuthorized("grace");
+            authorization.SetPolicies(SessionPolicies.Member);
+            var session = OfferedSessionSamples.Offered("Onsite", onsiteLeft: 3);
+            session.EnrollmentOpensAt = DateTimeOffset.UtcNow.AddDays(3);
+            Offering(session);
+
+            var list = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
+
+            list.WaitForAssertion(() => list.Find(".th-offered-window").TextContent.Trim().Should().Be(string.Format(
+                CultureInfo.InvariantCulture,
+                opening,
+                SessionTimes.Day(session.EnrollmentOpensAt),
+                SessionTimes.Time(session.EnrollmentOpensAt))));
+            list.Find(".th-offered-enroll").HasAttribute("disabled").Should().BeTrue();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>
+    /// Before enrollment opens, no seat is announced as left: members of an earlier waiting list are
+    /// served first and nobody else is told. A room whose seats are all taken still reads as full (WAI-08).
+    /// </summary>
+    /// <param name="onsiteLeft">The seats nobody has taken.</param>
+    /// <param name="seats">What the page says of the room.</param>
+    [Theory]
+    [InlineData(3, new string[0])]
+    [InlineData(0, new[] { "On site: Full" })]
+    public void BeforeTheOpening_NoSeatIsAnnouncedAsLeft(int onsiteLeft, string[] seats)
+    {
+        AddAuthorization();
+        var session = OfferedSessionSamples.Offered("Onsite", onsiteLeft);
+        session.EnrollmentOpensAt = DateTimeOffset.UtcNow.AddDays(3);
+        Offering(session);
+
+        var list = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
+
+        list.WaitForAssertion(() => list.FindAll(".th-offered-session").Should().ContainSingle());
+        list.FindAll(".th-offered-onsite").Select(line => line.TextContent.Trim()).Should().Equal(seats);
+        list.FindAll(".th-waiting-list, .th-my-priority").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A member finds the way back to their own request, whatever became of its session: a seat held, a
+    /// priority kept or a request still waiting.
+    /// </summary>
+    /// <param name="situation">What became of the request.</param>
+    /// <param name="sentence">What the member reads.</param>
+    [Theory]
+    [InlineData("held", "A seat is held for you until Friday, 07 May 2027 at 10:00 (Brussels time).")]
+    [InlineData("kept", "You keep your priority for the next session of this training until")]
+    [InlineData("waiting", "You are waiting for a seat in a session of this training.")]
+    public void AMember_FindsTheirOwnRequest_EvenWithoutASessionOnOffer(string situation, string sentence)
+    {
+        SignInAsAMember();
+        var waited = Guid.CreateVersion7();
+        _enrollments.Setup(client => client.GetWaitingPriorityAsync(TrainingId)).ReturnsAsync(new WaitingPriorityHttpResponse
+        {
+            TrainingSessionId = waited,
+            WaitingEntryId = Guid.CreateVersion7(),
+            ExpiresAt = situation == "held" ? new DateTimeOffset(2027, 5, 7, 8, 0, 0, TimeSpan.Zero) : null,
+            PriorityUntil = situation == "kept" ? new DateTimeOffset(2028, 3, 1, 8, 0, 0, TimeSpan.Zero) : null
+        });
+        Offering();
+
+        var list = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
+
+        list.WaitForAssertion(() => list.Find(".th-my-priority").TextContent.Trim().Should().StartWith(sentence));
+        list.Find(".th-my-request").GetAttribute("href").Should().Be($"/waiting-list/{waited}");
+        list.FindAll(".th-offered-sessions-none").Should().ContainSingle();
+    }
+
+    /// <summary>The deadline of a seat held reads as a day and a time, in every language.</summary>
+    /// <param name="culture">The language of the page.</param>
+    /// <param name="held">How the seat is announced.</param>
+    [Theory]
+    [InlineData("en", "A seat is held for you until Friday, May 7, 2027 at 10:00 AM (Brussels time).")]
+    [InlineData("fr", "Une place vous est réservée jusqu’au vendredi 7 mai 2027 à 10:00 (heure de Bruxelles).")]
+    [InlineData("ru", "Место зарезервировано для вас. Крайний срок ответа: пятница, 7 мая 2027 г. в 10:00 (брюссельское время).")]
+    public void ASeatHeld_SaysItsDeadlineAsADayAndATime(string culture, string held)
+    {
+        var (language, format) = (CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture);
+        CultureInfo.CurrentUICulture = CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            SignInAsAMember();
+            var seat = AHeldSeat();
+            seat.ExpiresAt = seat.ExpiresAt!.Value.AddSeconds(33);
+            _enrollments.Setup(client => client.GetWaitingPriorityAsync(TrainingId)).ReturnsAsync(seat);
+            Offering();
+
+            var list = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
+
+            list.WaitForAssertion(() => list.Find(".th-my-priority p").TextContent.Trim()
+                .Replace('\u202f', ' ').Replace('\u00a0', ' ').Should().Be(held));
+            Stylesheet.HasABrassFocus(".th-my-priority .mud-button-root").Should().BeTrue();
+        }
+        finally
+        {
+            (CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture) = (language, format);
+        }
+    }
+
+    /// <summary>
+    /// The page of the training asks again each time it opens, so a member back from declining their seat finds
+    /// no notice of it, without reloading the application (WAI-14).
+    /// </summary>
+    [Fact]
+    public void BackFromDecliningTheSeat_NothingIsAnnounced()
+    {
+        SignInAsAMember();
+        _enrollments.SetupSequence(client => client.GetWaitingPriorityAsync(TrainingId))
+            .ReturnsAsync(AHeldSeat()).ReturnsAsync((WaitingPriorityHttpResponse)null!);
+        Offering();
+        var before = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
+        before.WaitForAssertion(() => before.FindAll(".th-my-priority").Should().ContainSingle());
+
+        var after = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
+
+        after.WaitForAssertion(() => _enrollments.Verify(client => client.GetWaitingPriorityAsync(TrainingId), Times.Exactly(2)));
+        after.WaitForAssertion(() => after.FindAll(".th-offered-sessions-none").Should().ContainSingle());
+        after.FindAll(".th-my-priority").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A member without a request reads the sessions alone, and so does one whose request cannot be read.
+    /// </summary>
+    /// <param name="unreachable">Whether the read failed, or answered that there is nothing.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WithoutARequest_TheSessionsAreReadAlone(bool unreachable)
+    {
+        SignInAsAMember();
+        _enrollments.Setup(client => client.GetWaitingPriorityAsync(TrainingId))
+            .ThrowsAsync(unreachable ? ApiExceptions.Unreachable() : ApiExceptions.NoContent());
+        Offering(OfferedSessionSamples.Offered("Onsite", onsiteLeft: 3));
+
+        var list = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
+
+        list.WaitForAssertion(() => list.FindAll(".th-offered-enroll").Should().ContainSingle());
+        list.FindAll(".th-my-priority, .th-offered-sessions-failed").Should().BeEmpty();
+    }
+
+    /// <summary>The sessions are shown before the member's own request is read, which joins them when it arrives.</summary>
+    [Fact]
+    public void ASlowRequest_NeverKeepsTheSessionsWaiting()
+    {
+        SignInAsAMember();
+        var slow = new TaskCompletionSource<WaitingPriorityHttpResponse>();
+        _enrollments.Setup(client => client.GetWaitingPriorityAsync(TrainingId)).Returns(slow.Task);
+        Offering(OfferedSessionSamples.Offered("Onsite", onsiteLeft: 3));
+
+        var list = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
+
+        list.WaitForAssertion(() => list.FindAll(".th-offered-enroll").Should().ContainSingle());
+        list.FindAll(".mud-skeleton, .th-my-priority").Should().BeEmpty();
+
+        slow.SetResult(AHeldSeat());
+
+        list.WaitForAssertion(() => list.FindAll(".th-my-priority").Should().ContainSingle());
+        list.FindAll(".th-offered-enroll").Should().ContainSingle();
+    }
+
+    /// <summary>A member still finds their own request when the sessions cannot be read, or are still being read.</summary>
+    /// <param name="failed">Whether the read of the sessions failed, or has not answered.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SessionsNotRead_NeverHideTheRequest(bool failed)
+    {
+        SignInAsAMember();
+        _enrollments.Setup(client => client.GetWaitingPriorityAsync(TrainingId)).ReturnsAsync(AHeldSeat());
+        _sessions.Setup(client => client.GetOfferedSessionsByTrainingAsync(TrainingId, 1, It.IsAny<int?>()))
+            .Returns(failed
+                ? Task.FromException<PagedHttpResponseOfOfferedSessionHttpResponse>(ApiExceptions.Unreachable())
+                : new TaskCompletionSource<PagedHttpResponseOfOfferedSessionHttpResponse>().Task);
+
+        var list = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
+
+        list.WaitForAssertion(() => list.FindAll(".th-my-priority").Should().ContainSingle());
+        list.WaitForAssertion(() => list.FindAll(".th-offered-sessions-failed").Should().HaveCount(failed ? 1 : 0));
+    }
+
+    /// <summary>
+    /// Enrolling ends the priority, so the alert goes away with the next read, and an answer to the earlier
+    /// read that arrives last never brings it back.
+    /// </summary>
+    /// <param name="late">Whether the first read answers only after the second.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OnceEnrolled_TheRequestIsGone_WhateverAnEarlierReadAnswers(bool late)
+    {
+        SignInAsAMember();
+        var first = new TaskCompletionSource<WaitingPriorityHttpResponse>();
+        _enrollments.SetupSequence(client => client.GetWaitingPriorityAsync(TrainingId))
+            .Returns(first.Task).ThrowsAsync(ApiExceptions.NoContent());
+        var accepted = new Mock<IDialogReference>();
+        accepted.Setup(dialog => dialog.Result).ReturnsAsync(DialogResult.Ok(true));
+        _dialogs.Setup(service => service.ShowAsync<EnrollDialog>(It.IsAny<string>(), It.IsAny<DialogParameters>(), It.IsAny<DialogOptions>()))
+            .ReturnsAsync(accepted.Object);
+        Offering(OfferedSessionSamples.Offered("Onsite", onsiteLeft: 3));
+        var list = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
+        list.WaitForAssertion(() => list.FindAll(".th-offered-enroll").Should().ContainSingle());
+        if (!late)
+        {
+            first.SetResult(AHeldSeat());
+            list.WaitForAssertion(() => list.FindAll(".th-my-priority").Should().ContainSingle());
+        }
+
+        list.Find(".th-offered-enroll").Click();
+        list.WaitForAssertion(() => _enrollments.Verify(client => client.GetWaitingPriorityAsync(TrainingId), Times.Exactly(2)));
+        if (late)
+        {
+            await list.InvokeAsync(() => first.SetResult(AHeldSeat()));
+        }
+
+        list.WaitForAssertion(() => list.FindAll(".th-my-priority").Should().BeEmpty());
+    }
+
+    /// <summary>A visitor or an administrator has no request, so none is asked for.</summary>
+    /// <param name="signedIn">Whether they signed in, without being a member.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WhoeverIsNoMember_IsAskedForNoRequest(bool signedIn)
+    {
+        var authorization = AddAuthorization();
+        if (signedIn)
+        {
+            authorization.SetAuthorized("administrator");
+        }
+
+        Offering(OfferedSessionSamples.Offered("Onsite", onsiteLeft: 3));
+
+        var list = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
+
+        list.WaitForAssertion(() => list.FindAll(".th-offered-session").Should().ContainSingle());
+        _enrollments.Verify(client => client.GetWaitingPriorityAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    /// <summary>A participant changing sessions already holds a seat in the training, so no request is asked for.</summary>
+    [Fact]
+    public void ATransfer_AsksForNoRequest()
+    {
+        SignInAsAMember();
+        var session = OfferedSessionSamples.Offered("Onsite", onsiteLeft: 3);
+        Offering(session);
+        var source = new EnrollmentHttpResponse { TrainingSessionId = Guid.CreateVersion7(), AgreedPrice = session.Price };
+
+        var list = Render<OfferedSessions>(parameters => parameters
+            .Add(component => component.TrainingId, TrainingId)
+            .Add(component => component.TransferFrom, source));
+
+        list.WaitForAssertion(() => list.FindAll(".th-offered-session").Should().ContainSingle());
+        _enrollments.Verify(client => client.GetWaitingPriorityAsync(It.IsAny<Guid>()), Times.Never);
     }
 
     /// <summary>
@@ -182,6 +462,20 @@ public sealed class OfferedSessionsTests : ComponentTest
 
         var failed = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
         failed.WaitForAssertion(() => failed.FindAll(".th-offered-sessions-failed").Should().ContainSingle());
+    }
+
+    private static WaitingPriorityHttpResponse AHeldSeat() => new()
+    {
+        TrainingSessionId = Guid.CreateVersion7(),
+        WaitingEntryId = Guid.CreateVersion7(),
+        ExpiresAt = new DateTimeOffset(2027, 5, 7, 8, 0, 0, TimeSpan.Zero)
+    };
+
+    private void SignInAsAMember()
+    {
+        var authorization = AddAuthorization();
+        authorization.SetAuthorized("grace");
+        authorization.SetPolicies(SessionPolicies.Member);
     }
 
     private void Offering(params OfferedSessionHttpResponse[] sessions) =>

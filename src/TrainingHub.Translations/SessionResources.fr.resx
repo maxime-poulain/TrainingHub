@@ -216,6 +216,9 @@
   <data name="GuestSeatNotice" xml:space="preserve">
     <value>Un invité venu d’une autre session a une place à l’une des séances, ou une place réservée jusqu’à sa réponse. Elle compte parmi les places prises pour cette séance, mais pas dans le minimum de participants.</value>
   </data>
+  <data name="PrioritySeatsHeldNotice" xml:space="preserve">
+    <value>Places réservées à des membres qui attendaient déjà : {0}. Tant qu’ils n’ont pas répondu et que les inscriptions ne sont pas ouvertes, la période d’inscription reste fixe et la session ne peut pas repasser en brouillon.</value>
+  </data>
   <data name="VenueChangeNotice" xml:space="preserve">
     <value>Le lieu d’au moins une séance a été modifié séparément : le mode et le lieu de la session restent donc fixes.</value>
   </data>
@@ -314,6 +317,9 @@
   </data>
   <data name="PublishedMessage" xml:space="preserve">
     <value>Session publiée. Les membres peuvent désormais s'inscrire.</value>
+  </data>
+  <data name="PublishedBeforeOpeningMessage" xml:space="preserve">
+    <value>Session publiée. Les inscriptions ouvrent à tout le monde le {0} à {1}.</value>
   </data>
   <data name="PublishNeeds" xml:space="preserve">
     <value>Cette session ne peut pas encore être publiée.</value>

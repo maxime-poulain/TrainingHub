@@ -1139,6 +1139,13 @@ public sealed class NotificationComposer(
     private static string Time(DateTimeOffset instant, CultureInfo culture) =>
         TimeZoneInfo.ConvertTime(instant, Brussels).ToString("t", culture);
 
+    // The seconds are left out, so a deadline never reads later than it is. In the hour that happens twice when
+    // the clocks go back, the offset says which one is meant.
+    private static string DeadlineTime(DateTimeOffset instant, CultureInfo culture) =>
+        Brussels.IsAmbiguousTime(instant)
+            ? $"{Time(instant, culture)} {TimeZoneInfo.ConvertTime(instant, Brussels).ToString("zzz", culture)}"
+            : Time(instant, culture);
+
     /// <summary>Describes the canceled session in the first paragraph of its notice.</summary>
     private string CancellationOpening(
         string? title, DateTimeOffset startsAt, CultureInfo culture, SessionCancellationDelivery? delivery)
@@ -1222,19 +1229,57 @@ public sealed class NotificationComposer(
         var culture = Resolve(language);
         return Compose(language, () =>
         {
-            var until = TimeZoneInfo.ConvertTime(offer.Deadline, Brussels).ToString("yyyy-MM-dd HH:mm:ss zzz", culture);
+            if (offer.OpensToEverybodyAt is { } opensAt)
+            {
+                return PrioritySeatOffered(recipient, title, offer, opensAt, culture);
+            }
+
+            // A late invitation may reach a member who never waited, so it names what is lost only if they were
+            // waiting (ENR-61). A remote seat costs nothing: it is on no waiting list (WAI-01).
+            string[] cost = offer switch
+            {
+                { Remote: true } => [],
+                { LateInvitation: true } => [localizer["LateSeatOfferedConsequence"]],
+                _ => [localizer["SeatOfferedConsequence"]]
+            };
+
             return new Notification(
                 localizer[offer.Remote ? "RemoteSeatOfferedSubject" : "SeatOfferedSubject"],
                 Paragraphs(
+                [
                     localizer["SessionCanceledGreeting", recipient],
                     offer.StartsAt is { } startsAt
                         ? localizer[offer.Remote ? "RemoteSeatOfferedBody" : "SeatOfferedBody", title ?? offer.SessionId.ToString(), Day(startsAt, culture),
-                            Time(startsAt, culture), offer.AmountIncludingVat.ToString("N2", culture), until]
+                            Time(startsAt, culture), offer.AmountIncludingVat.ToString("N2", culture),
+                            Day(offer.Deadline, culture), DeadlineTime(offer.Deadline, culture)]
                         : localizer["SeatOfferedBodyPending", title ?? offer.SessionId.ToString(),
-                            offer.AmountIncludingVat.ToString("N2", culture), until],
+                            offer.AmountIncludingVat.ToString("N2", culture),
+                            Day(offer.Deadline, culture), DeadlineTime(offer.Deadline, culture)],
                     publicSite.Value.LinkTo($"/waiting-list/{offer.SessionId}/{offer.EntryId}").ToString(),
-                    localizer["SessionCanceledSignature"]));
+                    .. cost,
+                    localizer["SessionCanceledSignature"]
+                ]));
         });
+    }
+
+    // A seat held before the opening is always in the room, and refusing it ends all their requests for the training.
+    private Notification PrioritySeatOffered(
+        string recipient, string? title, SeatOfferDetails offer, DateTimeOffset opensAt, CultureInfo culture)
+    {
+        var training = title ?? offer.SessionId.ToString();
+        var price = offer.AmountIncludingVat.ToString("N2", culture);
+
+        return new Notification(
+            localizer["PrioritySeatOfferedSubject"],
+            Paragraphs(
+                localizer["SessionCanceledGreeting", recipient],
+                offer.StartsAt is { } startsAt
+                    ? localizer["PrioritySeatOfferedBody", training, Day(startsAt, culture), Time(startsAt, culture), price]
+                    : localizer["PrioritySeatOfferedBodyPending", training, price],
+                localizer["PrioritySeatOfferedDeadline", Day(offer.Deadline, culture), DeadlineTime(offer.Deadline, culture)],
+                publicSite.Value.LinkTo($"/waiting-list/{offer.SessionId}/{offer.EntryId}").ToString(),
+                localizer["PrioritySeatOfferedConsequence", Day(opensAt, culture), Time(opensAt, culture)],
+                localizer["SessionCanceledSignature"]));
     }
 
     /// <inheritdoc />

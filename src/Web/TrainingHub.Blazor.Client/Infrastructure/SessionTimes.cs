@@ -27,9 +27,16 @@ public static class SessionTimes
     public static string Time(DateTimeOffset instant) =>
         InBrussels(instant).ToString("t", CultureInfo.CurrentCulture);
 
-    /// <summary>An exclusive deadline in Brussels including seconds and UTC offset.</summary>
-    public static string Deadline(DateTimeOffset instant) =>
-        InBrussels(instant).ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.CurrentCulture);
+    /// <summary>
+    /// The time of day of an exclusive deadline in Brussels. Its seconds are left out, so it never reads later
+    /// than it is. In the hour that happens twice when the clocks go back, the offset says which one is meant.
+    /// </summary>
+    /// <param name="instant">The instant.</param>
+    /// <returns>The time, in the current culture.</returns>
+    public static string DeadlineTime(DateTimeOffset instant) =>
+        Brussels.IsAmbiguousTime(instant)
+            ? $"{Time(instant)} {InBrussels(instant).ToString("zzz", CultureInfo.CurrentCulture)}"
+            : Time(instant);
 
     /// <summary>The weekday of an instant in Brussels, abbreviated: "Mon".</summary>
     /// <param name="instant">The instant.</param>

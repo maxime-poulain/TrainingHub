@@ -216,6 +216,9 @@
   <data name="GuestSeatNotice" xml:space="preserve">
     <value>A guest from another session has a seat at one of the occurrences, or one held until they answer. It counts among the seats taken for that occurrence, but not toward the minimum number of participants.</value>
   </data>
+  <data name="PrioritySeatsHeldNotice" xml:space="preserve">
+    <value>Seats held for members who were already waiting: {0}. Until they answer or enrollment opens, the enrollment period stays fixed and the session cannot return to draft.</value>
+  </data>
   <data name="VenueChangeNotice" xml:space="preserve">
     <value>The place of at least one occurrence was changed separately, so the delivery mode and the place of the session stay fixed.</value>
   </data>
@@ -314,6 +317,9 @@
   </data>
   <data name="PublishedMessage" xml:space="preserve">
     <value>Session published. Members can now enroll.</value>
+  </data>
+  <data name="PublishedBeforeOpeningMessage" xml:space="preserve">
+    <value>Session published. Enrollment opens to everybody on {0} at {1}.</value>
   </data>
   <data name="PublishNeeds" xml:space="preserve">
     <value>This session cannot be published yet.</value>

@@ -81,6 +81,16 @@ public sealed class OfferedSessionHandlerTests : IAsyncLifetime
             (true, _fixture.Now), (false, null));
     }
 
+    /// <summary>WAI-12. Before the opening, nobody learns from the offer that a seat is held for a member who waited.</summary>
+    [Fact]
+    public async Task ASeatHeldBeforeTheOpening_IsNotRevealed()
+    {
+        var (training, _, next) = await _fixture.WaitingPriorityAsync(served: true);
+
+        (await _fixture.GetOfferedSessionsAsync(training)).Items.Single(session => session.Id == next)
+            .OnsiteSeatsLeft.Should().Be(10);
+    }
+
     /// <summary>A draft is offered to nobody, however ready it is.</summary>
     [Fact]
     public async Task ADraft_IsNotOffered()

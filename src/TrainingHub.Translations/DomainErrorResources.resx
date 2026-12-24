@@ -226,7 +226,10 @@
     <value>This session is canceled and no longer changes.</value>
   </data>
   <data name="TrainingSession.CapacityBelowOccupancy" xml:space="preserve">
-    <value>The room's capacity cannot fall below the seats already taken in it.</value>
+    <value>The room's capacity cannot fall below the seats already taken or held in it.</value>
+  </data>
+  <data name="TrainingSession.SeatsHeldForPriority" xml:space="preserve">
+    <value>A member of an earlier waiting list holds a seat until they answer or enrollment opens.</value>
   </data>
   <data name="TrainingSession.Completed" xml:space="preserve">
     <value>This session is completed and no longer changes.</value>

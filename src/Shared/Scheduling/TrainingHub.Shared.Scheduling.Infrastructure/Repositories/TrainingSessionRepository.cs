@@ -377,16 +377,29 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
     /// <inheritdoc />
     public async Task<IReadOnlyList<TrainingSession>> GetWithExpiredOffersAsync(
         DateTimeOffset now, int count, CancellationToken cancellationToken = default)
-        => await schedulingDbContext.TrainingSessions
+    {
+        // The months are taken from the instant, so the starts are compared as they are stored. A class planned on
+        // 29 February is found up to a day late, and its requests give nothing meanwhile.
+        var startOfAnEndedPriority = now.ToUniversalTime().AddMonths(-TrainingSession.PriorityMonths);
+
+        return await schedulingDbContext.TrainingSessions
             .Where(session => session.EnrollmentPeriod != null &&
                 (session.WaitingEntries.Any(entry => entry.ExpiresAt <= now
                     && entry.ExpiresAt != session.EnrollmentPeriod.ClosesAt)
-                 || (session.WaitingEntries.Any() && session.Occurrences.Any(day =>
-                     !day.NeedsReplacement && day.Schedule.StartsAt <= now))))
+                 || session.WaitingEntries.Any(entry => entry.ExpiresAt == null && entry.PriorityEndsAt <= now)
+                 // Once a session began, only requests with a recorded end and nothing to answer for remain.
+                 || (session.WaitingEntries.Any(entry => entry.PriorityEndsAt == null || entry.ExpiresAt != null)
+                     && session.Occurrences.Any(day => !day.NeedsReplacement && day.Schedule.StartsAt <= now))
+                 // While every class awaits a date the session never begins, and its first former slot counts.
+                 // An invitation still open keeps its own deadline, so it would be found on every pass.
+                 || (session.WaitingEntries.Any(entry => entry.PriorityEndsAt == null && (entry.ExpiresAt == null || entry.ExpiresAt <= now))
+                     && session.Occurrences.All(day => day.PostponedAt != null)
+                     && session.Occurrences.Any(day => day.Schedule.StartsAt <= startOfAnEndedPriority))))
             .OrderBy(session => session.WaitingEntries.Min(entry => entry.ExpiresAt))
             .Take(count)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+    }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<TrainingSession>> GetWaitingByMemberAsync(
@@ -395,4 +408,46 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
             .Where(session => session.WaitingEntries.Any(entry => entry.Member == member))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<TrainingSession?> GetWaitedForAsync(
+        TrainingSessionId id, UserId member, CancellationToken cancellationToken = default)
+        => await schedulingDbContext.TrainingSessions
+            .FirstOrDefaultAsync(
+                session => session.Id == id && session.WaitingEntries.Any(entry => entry.Member == member),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<TrainingSessionId>> GetOpeningToWaitingMembersAsync(
+        DateTimeOffset now, CancellationToken cancellationToken = default)
+    {
+        // The window is a column and a constant, so the database finds it. Who is next is left to the domain.
+        var from = now + TrainingSession.MinimumPriorityOfferDuration;
+        var until = now + TrainingSession.PriorityLeadTime;
+        return await schedulingDbContext.TrainingSessions
+            .Where(session => session.Status == TrainingSessionStatus.Published && !session.KeptForItsParticipants
+                              && session.EnrollmentPeriod != null
+                              && session.EnrollmentPeriod.OpensAt >= from && session.EnrollmentPeriod.OpensAt <= until
+                              && schedulingDbContext.TrainingSessions.Any(other =>
+                                  other.TrainingId == session.TrainingId && other.Id != session.Id
+                                  && other.WaitingEntries.Any(entry => entry.RequestedAt != null && !entry.PrioritySpent)))
+            .OrderBy(session => session.EnrollmentPeriod!.OpensAt).ThenBy(session => session.Id)
+            .Select(session => session.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<TrainingSession>> GetOthersWaitedForAsync(
+        TrainingSessionId id, UserId? member, CancellationToken cancellationToken = default)
+    {
+        var others = schedulingDbContext.TrainingSessions.Where(session => session.Id != id
+            && schedulingDbContext.TrainingSessions.Any(same => same.Id == id && same.TrainingId == session.TrainingId));
+        others = member is null
+            ? others.Where(session => session.WaitingEntries.Any())
+            : others.Where(session => session.WaitingEntries.Any(entry => entry.Member == member));
+
+        return await others.ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
 }

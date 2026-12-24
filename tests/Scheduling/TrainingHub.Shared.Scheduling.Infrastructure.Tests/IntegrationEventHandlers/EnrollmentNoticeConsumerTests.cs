@@ -756,6 +756,52 @@ public sealed class EnrollmentNoticeConsumerTests
     }
 
     /// <summary>
+    /// WAI-10, WAI-13. The email knows which seat it offers, because silence does not cost the same: an ordinary one,
+    /// one held before the opening, or a late invitation to somebody who may never have waited.
+    /// </summary>
+    /// <param name="late">Whether the trainer invited the member after enrollment closed.</param>
+    /// <param name="beforeTheOpening">Whether the seat is held before enrollment opens to everybody.</param>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task InviteMember_TellsALateInvitationFromAnOfferToAWaitingMember(bool late, bool beforeTheOpening)
+    {
+        ParticipantHasAnAccount();
+        var fact = new SeatOfferedIntegrationEvent(Guid.CreateVersion7(), Guid.CreateVersion7(), ParticipantId);
+        var now = StartsAt.AddDays(-40);
+        DateTimeOffset? opening = beforeTheOpening ? now.AddDays(10) : null;
+        var clock = new Mock<TimeProvider>();
+        clock.Setup(provider => provider.GetUtcNow()).Returns(now);
+        var entries = new Mock<IWaitingEntryQuery>();
+        entries.Setup(query => query.GetAsync(fact.TrainingSessionId, ParticipantId, now, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new WaitingEntryDto
+            {
+                Id = fact.WaitingEntryId,
+                TrainingId = TrainingId,
+                AmountIncludingVat = 100m,
+                ExpiresAt = now.AddDays(1),
+                LateInvitation = late,
+                OpensToEverybodyAt = opening,
+                Occurrences = [new() { StartsAt = StartsAt, EndsAt = StartsAt.AddHours(2) }]
+            });
+        _composer.Setup(composer => composer.SeatOffered("en", "Ada Lovelace", "Advanced C#", It.IsAny<SeatOfferDetails>()))
+            .Returns(new Notification("subject", "body"));
+
+        await new InviteMemberWhenSeatOfferedIntegrationEventHandler(
+                _participants.Object, _titles.Object, entries.Object, clock.Object, _composer.Object, _emailSender.Object)
+            .HandleAsync(fact, CancellationToken.None);
+
+        _composer.Verify(composer => composer.SeatOffered("en", "Ada Lovelace", "Advanced C#",
+            new SeatOfferDetails(fact.TrainingSessionId, fact.WaitingEntryId, StartsAt, 100m, now.AddDays(1))
+            {
+                LateInvitation = late,
+                OpensToEverybodyAt = opening
+            }), Times.Once);
+        _sent.Should().ContainSingle();
+    }
+
+    /// <summary>
     /// ENR-55. An offered seat names the first start that still stands, and none while every
     /// occurrence awaits a new date: a former slot is offered to nobody as the day the session
     /// begins (ADR 0186).

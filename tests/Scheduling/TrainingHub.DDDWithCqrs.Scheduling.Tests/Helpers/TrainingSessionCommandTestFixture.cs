@@ -1,3 +1,9 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetWaitingEntry;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetWaitingPriority;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.JoinWaitingList;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.LeaveWaitingList;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetWaitingEntry;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetWaitingPriority;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.FeedbackSurveys.GetPage;
@@ -466,6 +472,12 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             RefuseMakeUpCommand refuse => await new RefuseMakeUpCommandHandler(MakeUps(caller)).Handle(refuse, CancellationToken.None),
             ConfirmMakeUpCommand confirm => await new ConfirmMakeUpCommandHandler(MakeUps(member)).Handle(confirm, CancellationToken.None),
             CancelMakeUpCommand giveUp => await new CancelMakeUpCommandHandler(MakeUps(member)).Handle(giveUp, CancellationToken.None),
+            JoinWaitingListCommand join => await new JoinWaitingListCommandHandler(
+                sessions, new EnrollmentRepository(context), new Verification(MemberIsVerified), member, new FixedClock(Now), unitOfWork)
+                .Handle(join, CancellationToken.None),
+            LeaveWaitingListCommand stop => await new LeaveWaitingListCommandHandler(
+                sessions, new EnrollmentRepository(context), new Verification(MemberIsVerified), member, new FixedClock(Now), unitOfWork)
+                .Handle(stop, CancellationToken.None),
             WithdrawEnrollmentCommand withdraw => await new WithdrawEnrollmentCommandHandler(
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(withdraw, CancellationToken.None),
@@ -511,6 +523,10 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     /// <summary>A completed session followed by two participants on break for one class, only one of whom attended another.</summary>
     public Task<SurveyedSession> ASurveyedSessionAfterABreakAsync(DateTimeOffset completedAt)
         => PublishedSessions.SurveyedAfterABreakAsync(_store, completedAt);
+
+    /// <summary>Makes the following member use cases run as this member again.</summary>
+    /// <param name="member">The member.</param>
+    public void SignInAs(UserId member) => Member = member;
 
     /// <summary>Makes the following member use cases run as one of the participants.</summary>
     public void SignInAs(Enrollment enrollment)
@@ -622,7 +638,8 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     {
         await using var context = _store.OpenSession();
 
-        return await new GetTrainingSessionsByTrainingIdQueryHandler(context, new SignedInUser(Caller, CallerAccount))
+        return await new GetTrainingSessionsByTrainingIdQueryHandler(
+                context, new SignedInUser(Caller, CallerAccount), new FixedClock(Now))
             .Handle(new GetTrainingSessionsByTrainingIdQuery { TrainingId = trainingId }, CancellationToken.None);
     }
 
@@ -633,8 +650,55 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     {
         await using var context = _store.OpenSession();
 
-        return await new GetOfferedSessionsByTrainingIdQueryHandler(context, new FixedClock(Moments.Now))
+        return await new GetOfferedSessionsByTrainingIdQueryHandler(context, new FixedClock(Now))
             .Handle(new GetOfferedSessionsByTrainingIdQuery { TrainingId = trainingId }, CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Stores the session <see cref="Member"/> waited for in vain and the next one of its training, and moves the
+    /// clock ten days before that one opens (ADR 0213).
+    /// </summary>
+    /// <param name="served">Whether a seat is held for them there.</param>
+    /// <returns>The training and both sessions.</returns>
+    public Task<(Guid Training, Guid Earlier, Guid Next)> WaitingPriorityAsync(bool served)
+    {
+        Now = Priorities.Start;
+        return PublishedSessions.WaitingPriorityAsync(_store, Member, served);
+    }
+
+    /// <summary>
+    /// Stores the full session <see cref="Member"/> waits for, beside a seat they have just left without an answer in
+    /// another one, and moves the clock there before any worker saw it (WAI-16).
+    /// </summary>
+    /// <returns>The full session.</returns>
+    public Task<Guid> WaitedForBesideASilenceAsync()
+    {
+        Now = PublishedSessions.AfterTheSilence;
+        return PublishedSessions.WaitedForBesideASilenceAsync(_store, Member);
+    }
+
+    /// <summary>Reads what the member waits for in a session, as its query handler does.</summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <returns>Their request, and whether enrollment has closed.</returns>
+    public async Task<WaitingListDto> GetWaitingEntryAsync(Guid trainingSessionId)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new GetWaitingEntryByTrainingSessionIdQueryHandler(
+                new WaitingEntryQuery(context), new SignedInMember(Member, MemberAsTrainer), new FixedClock(Now))
+            .Handle(new GetWaitingEntryByTrainingSessionIdQuery { TrainingSessionId = trainingSessionId }, CancellationToken.None);
+    }
+
+    /// <summary>Reads the priority the member has in a training, as its query handler does.</summary>
+    /// <param name="trainingId">The training.</param>
+    /// <returns>The held seat or the oldest request, or <see langword="null"/> when they have neither.</returns>
+    public async Task<WaitingPriorityDto?> GetWaitingPriorityAsync(Guid trainingId)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new GetWaitingPriorityByTrainingIdQueryHandler(
+                new WaitingEntryQuery(context), new SignedInMember(Member, MemberAsTrainer), new FixedClock(Now))
+            .Handle(new GetWaitingPriorityByTrainingIdQuery { TrainingId = trainingId }, CancellationToken.None);
     }
 
     /// <summary>Stores the member's enrollment in a session canceled before it began.</summary>
@@ -972,7 +1036,8 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     public async Task<TrainingSessionDto?> SessionDetailAsync(Guid id)
     {
         await using var context = _store.OpenSession();
-        return await new GetTrainingSessionByIdQueryHandler(context, new SignedInUser(Caller, CallerAccount))
+        return await new GetTrainingSessionByIdQueryHandler(
+                context, new SignedInUser(Caller, CallerAccount), new FixedClock(Now))
             .Handle(new GetTrainingSessionByIdQuery(id), CancellationToken.None);
     }
 }

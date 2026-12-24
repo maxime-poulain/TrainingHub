@@ -226,6 +226,36 @@ public sealed partial class MakeUpTests
     }
 
     /// <summary>
+    /// ENR-104, WAI-13. While waiting members hold every seat before the opening, no make-up class is proposed there.
+    /// At the opening those seats are free, whether or not the worker ran, and a proposal holds one.
+    /// </summary>
+    [Fact]
+    public async Task Proposal_WhileWaitingMembersHoldEverySeat_WaitsForTheOpeningThatFreesThem()
+    {
+        var waitedFor = HostOf(seats: 2, minimum: 2, participants: 2);
+        foreach (var member in Enumerable.Range(0, 3).Select(_ => UserId.Generate()))
+        {
+            (await JoinAsync(waitedFor, member)).ShouldBeSuccess();
+        }
+
+        var opening = _asked.AddDays(1);
+        var host = Host(delivery: Deliveries.Onsite(3));
+        host.Session.ChangeEnrollmentPeriod(
+                EnrollmentPeriod.Create(opening, Day(host).Schedule.StartsAt.AddHours(-1)).ShouldBeSuccess(), Moments.Now)
+            .ShouldBeSuccess();
+        (await EnrollmentDomainService.OfferPrioritySeatsAsync(host.Session, [waitedFor.Session], new ParticipantVerifications(),
+            new EnrollmentQuestions(), (_, _) => Task.FromResult<TrainerId?>(null), _asked)).ShouldBeSuccess();
+        host.Session.WaitingEntries.Should().HaveCount(3).And.OnlyContain(entry => entry.ExpiresAt == opening);
+        var makeUp = (await RequestAsync()).ShouldBeSuccess();
+
+        (await ProposeAsync(host, makeUp, opening.AddTicks(-1))).ShouldContainError(TrainingSessionErrorCodes.EnrollmentNotOpen);
+        Counted(host).Should().Be((0, 0, 0));
+
+        (await ProposeAsync(host, makeUp, opening)).ShouldBeSuccess();
+        Counted(host).Should().Be((1, 1, 0));
+    }
+
+    /// <summary>
     /// ENR-103. What the participant refuses, leaves unanswered, gives up or misses counts. What the trainer moves,
     /// cancels or refuses does not, nor does a request nobody answered. A class without a date or a trainer costs
     /// nothing either, whatever the participant does about it.

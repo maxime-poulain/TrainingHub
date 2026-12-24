@@ -47,6 +47,70 @@ public static class PublishedSessions
         return (source.Session.Id.Value, destination.Session.Id.Value);
     }
 
+    /// <summary>
+    /// A session a member waited for in vain, called off since, and the next one of the training ten days before it
+    /// opens (ADR 0213).
+    /// </summary>
+    /// <param name="store">The store.</param>
+    /// <param name="member">The member who waited.</param>
+    /// <param name="served">Whether a seat is held for them in the next session, which uses up their request.</param>
+    /// <returns>The training and both sessions.</returns>
+    public static async Task<(Guid Training, Guid Earlier, Guid Next)> WaitingPriorityAsync(SchedulingStore store, UserId member, bool served)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        var training = TrainingId.Generate();
+        var earlier = await Priorities.WaitedForAsync(training, member);
+        var next = Priorities.Next(training);
+        if (served)
+        {
+            await Priorities.ServeAsync(next, Priorities.Start, earlier);
+        }
+        else
+        {
+            TrainingSessionPlanningDomainService.Cancel(earlier.Session, earlier.Calendar, Cancellations.ByTheTrainer(Moments.Now.AddDays(1)))
+                .ShouldBeSuccess();
+        }
+
+        await using var context = store.OpenSession();
+        foreach (var (session, calendar) in new[] { earlier, next })
+        {
+            new TrainerCalendarRepository(context).Add(calendar);
+            new TrainingSessionRepository(context).Add(session);
+        }
+
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        return (training.Value, earlier.Session.Id.Value, next.Session.Id.Value);
+    }
+
+    /// <summary>
+    /// The full session a member waits for beside the seat held for them in another one, which they let go a minute
+    /// before <see cref="AfterTheSilence"/>. No worker has seen it yet (WAI-16).
+    /// </summary>
+    /// <param name="store">The store.</param>
+    /// <param name="member">The member.</param>
+    /// <returns>The full session.</returns>
+    public static async Task<Guid> WaitedForBesideASilenceAsync(SchedulingStore store, UserId member)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        var training = TrainingId.Generate();
+        var running = Priorities.Full(training, Priorities.Opening.AddDays(63));
+        await Priorities.JoinAsync(running, member, Moments.Now);
+        var next = Priorities.Next(training);
+        await Priorities.ServeAsync(next, Priorities.Start, running);
+        await using var context = store.OpenSession();
+        foreach (var (session, calendar) in new[] { running, next })
+        {
+            new TrainerCalendarRepository(context).Add(calendar);
+            new TrainingSessionRepository(context).Add(session);
+        }
+
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        return running.Session.Id.Value;
+    }
+
+    /// <summary>A minute after the deadline of the first seats offered before <see cref="Priorities.Opening"/>.</summary>
+    public static readonly DateTimeOffset AfterTheSilence = Priorities.Start.AddDays(7).AddMinutes(1);
+
     /// <summary>A published session whose only occurrence starts in the given number of days.</summary>
     /// <param name="calendar">The calendar of the trainer who delivers it.</param>
     /// <param name="days">How many days from now its occurrence starts.</param>

@@ -1,6 +1,6 @@
 # 0210 — Hold an offered seat for three days while enrollment is open
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0213](0213-serve-the-members-who-waited-before-the-next-session-opens.md): a seat held before enrollment opens to everybody has deadlines of its own, and the seats published do not subtract it
 - **Amends:** [0141](0141-give-only-the-room-a-capacity.md), [0142](0142-let-a-participant-change-seat-for-one-occurrence.md), [0172](0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md)
 - **Date:** 2026-12-23
 

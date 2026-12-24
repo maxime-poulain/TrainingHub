@@ -230,11 +230,41 @@ public interface ITrainingSessionRepository
     /// <param name="trainingSession">The session.</param>
     void Delete(TrainingSession trainingSession);
 
-    /// <summary>Finds expired offers and sessions whose former waiting priority has ended.</summary>
+    /// <summary>
+    /// Finds the sessions whose waiting list is behind the clock: an offer nobody answered, a session that began and
+    /// whose requests now only give a priority elsewhere, or a request whose priority has ended, that of a session
+    /// nobody gave a new date included (ADR 0213).
+    /// </summary>
+    /// <remarks>A session leaves this set once its list is brought up to date, so a full batch always advances.</remarks>
     Task<IReadOnlyList<TrainingSession>> GetWithExpiredOffersAsync(
         DateTimeOffset now, int count, CancellationToken cancellationToken = default);
 
     /// <summary>Finds an erased account's waiting entries, including outstanding offers.</summary>
     Task<IReadOnlyList<TrainingSession>> GetWaitingByMemberAsync(
         UserId member, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds the session one member waits for, or waited for, whatever became of it: a request that outlived its
+    /// session can still be left (ADR 0213).
+    /// </summary>
+    Task<TrainingSession?> GetWaitedForAsync(
+        TrainingSessionId id, UserId member, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds the published sessions in the days before they open to everybody, while a member still has the least time
+    /// to answer and somebody who waited for another session of the training has a priority to use. The earliest
+    /// opening comes first (ADR 0213).
+    /// </summary>
+    Task<IReadOnlyList<TrainingSessionId>> GetOpeningToWaitingMembersAsync(
+        DateTimeOffset now, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds the other sessions of the same training that members wait for, or waited for, or that hold a seat
+    /// for one of them.
+    /// </summary>
+    /// <param name="id">The session left out.</param>
+    /// <param name="member">The only member asked about, or <see langword="null"/> for everybody.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    Task<IReadOnlyList<TrainingSession>> GetOthersWaitedForAsync(
+        TrainingSessionId id, UserId? member, CancellationToken cancellationToken = default);
 }

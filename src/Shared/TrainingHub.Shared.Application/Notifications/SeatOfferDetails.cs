@@ -18,4 +18,13 @@ public sealed record SeatOfferDetails(
 {
     /// <summary>The invitation is for a remote seat.</summary>
     public bool Remote { get; init; }
+
+    /// <summary>The trainer invited the member after enrollment closed, whether or not they were waiting (ENR-61).</summary>
+    public bool LateInvitation { get; init; }
+
+    /// <summary>
+    /// The instant enrollment opens to everybody, only when the seat is held before it, thanks to an earlier
+    /// request (WAI-12).
+    /// </summary>
+    public DateTimeOffset? OpensToEverybodyAt { get; init; }
 }

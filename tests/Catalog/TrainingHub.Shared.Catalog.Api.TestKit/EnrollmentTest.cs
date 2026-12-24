@@ -1087,6 +1087,189 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         }
     }
 
+    /// <summary>
+    /// AC-WAI-07, AC-WAI-08. Ten days before the next session opens, its only seat is held for the member who asked
+    /// first in the previous one. She declines, and the next member has until the opening to accept the terms he read.
+    /// Meanwhile the trainer cannot move the opening, and a class held elsewhere asks for a new review. Whoever has no
+    /// request reads why none can be made. A request outlives its canceled session and can be given up.
+    /// </summary>
+    [Fact]
+    public async Task TheWaitingList_IsServedBeforeTheNextSessionOpens()
+    {
+        var morning = PlanningDay.ToDateTime(new TimeOnly(8, 0));
+        using var trip = Factory.Clock.TravelTo(new DateTimeOffset(
+            morning, TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels").GetUtcOffset(morning)));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var full = await APublishedSessionOfAsync(trainer, "Served before everybody", new SessionPlan(
+            Day: PlanningDay.AddDays(21), StartsAt: "09:00:00", EndsAt: "12:00:00",
+            OpensOn: PlanningDay.AddDays(-1), OpensAt: "09:00:00",
+            ClosesOn: PlanningDay.AddDays(18), ClosesAt: "18:00:00", MinimumParticipants: 1), onsiteCapacity: 1);
+        (await EnrollAsync(await AMemberCalledAsync("Ada", verified: true), full, "Onsite")).StatusCode.Should().Be(HttpStatusCode.Created);
+        var zoe = await AMemberCalledAsync("Zoe", verified: true);
+        var marc = await AMemberCalledAsync("Marc", verified: true);
+        var paul = await AMemberCalledAsync("Paul", verified: true);
+        var stranger = await AMemberCalledAsync("Edgar", verified: true);
+        var earlier = $"/Enrollment/waiting/{full}";
+        foreach (var member in new[] { zoe, marc, paul })
+        {
+            (await member.PostAsync(earlier, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        var training = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{full}")).GetProperty("trainingId").GetGuid();
+        var created = await trainer.PostAsJsonAsync("/TrainingSession", new { trainingId = training });
+        var draft = await created.Content.ReadFromJsonAsync<Guid>();
+        await ShouldNameNothingAsync(await zoe.GetAsync($"/Enrollment/waiting/{draft}"));
+        await ShouldNameNothingAsync(await zoe.GetAsync($"/Enrollment/waiting/{Guid.NewGuid()}"));
+        var next = await PublishSessionAsync(trainer, draft, new SessionPlan(
+            Day: PlanningDay.AddDays(42), StartsAt: "09:00:00", EndsAt: "12:00:00",
+            OpensOn: PlanningDay.AddDays(15), OpensAt: "09:00:00",
+            ClosesOn: PlanningDay.AddDays(35), ClosesAt: "18:00:00", MinimumParticipants: 1), onsiteCapacity: 1);
+        var opening = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{next}"))
+            .GetProperty("enrollmentOpensAt").GetDateTimeOffset();
+        var priority = $"/Enrollment/priority/{training}";
+        var path = $"/Enrollment/waiting/{next}";
+
+        // Fifteen days before, she only reads the request that ranks her.
+        var asked = await zoe.GetFromJsonAsync<JsonElement>(priority);
+        asked.GetProperty("trainingSessionId").GetGuid().Should().Be(full);
+        asked.GetProperty("expiresAt").ValueKind.Should().Be(JsonValueKind.Null);
+        asked.GetProperty("priorityUntil").ValueKind.Should().Be(JsonValueKind.Null);
+        (await stranger.GetAsync(priority)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedWithAsync(await zoe.GetAsync(path), HttpStatusCode.NotFound, "TrainingSession.EnrollmentNotOpen");
+
+        Factory.Clock.Advance(opening.AddDays(-10).AddMinutes(1) - Factory.Clock.GetUtcNow());
+        var held = await HeldAsync(zoe);
+        held.GetProperty("expiresAt").GetDateTimeOffset().Should().BeCloseTo(opening.AddDays(-3), TimeSpan.FromMinutes(5));
+        held.GetProperty("opensToEverybodyAt").GetDateTimeOffset().Should().Be(opening);
+        await ShouldBeRefusedWithAsync(await marc.GetAsync(path), HttpStatusCode.NotFound, "TrainingSession.EnrollmentNotOpen");
+        (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{next}")).GetProperty("prioritySeatsHeld").GetInt32().Should().Be(1);
+        await ShouldBeRefusedWithAsync(await trainer.PostAsync($"/TrainingSession/{next}/unpublish", null),
+            HttpStatusCode.BadRequest, "TrainingSession.SeatsHeldForPriority");
+        await ShouldBeRefusedWithAsync(await trainer.PutWithIfMatchAsync($"/TrainingSession/{next}/enrollment-period", new
+        {
+            opensOn = Iso(PlanningDay.AddDays(16)),
+            opensAt = "09:00:00",
+            closesOn = Iso(PlanningDay.AddDays(35)),
+            closesAt = "18:00:00"
+        }, await trainer.GetETagAsync($"/TrainingSession/{next}")), HttpStatusCode.BadRequest, "TrainingSession.SeatsHeldForPriority");
+        await ShouldBeRefusedWithAsync(await EnrollAsync(stranger, next, "Onsite"), HttpStatusCode.BadRequest, "TrainingSession.EnrollmentNotOpen");
+
+        var offer = $"{path}/{held.GetProperty("id").GetGuid()}";
+        (await stranger.PostAsync($"{offer}/accept", null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await stranger.DeleteAsync(offer)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await zoe.DeleteAsync(offer)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await zoe.GetAsync(priority)).StatusCode.Should().Be(HttpStatusCode.NoContent, "declining ends her priority");
+        (await zoe.GetAsync(earlier)).StatusCode.Should().Be(HttpStatusCode.NotFound, "and her place in the first list with it");
+
+        held = await HeldAsync(marc);
+        held.GetProperty("expiresAt").GetDateTimeOffset().Should().Be(opening);
+        var accept = $"{path}/{held.GetProperty("id").GetGuid()}/accept?prerequisitesReference={await ReadPrerequisitesAsync(marc, next)}";
+        await ShouldBeRefusedWithAsync(await marc.PostAsync(accept, null), HttpStatusCode.Conflict, "Enrollment.OfferChanged");
+        var day = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{next}")).GetProperty("occurrences")[0];
+        (await trainer.PostAsJsonAsync("/TrainerReplacement/venue", new
+        {
+            trainingSessionId = next,
+            occurrenceId = day.GetProperty("id").GetGuid(),
+            expectedStart = day.GetProperty("startsAt").GetDateTimeOffset(),
+            place = new { venueName = "The Annex", street = "Rue Haute 5", postalCode = "1000", city = "Brussels" },
+            onsiteCapacity = 1,
+            reason = "Burst pipe."
+        })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedWithAsync(await marc.PostAsync($"{accept}&offerRevision={held.GetProperty("offerRevision").GetString()}", null),
+            HttpStatusCode.Conflict, "Enrollment.OfferChanged");
+        held = await HeldAsync(marc);
+        held.GetProperty("occurrences")[0].GetProperty("movedToVenue").GetString().Should().Be("The Annex");
+        held.GetProperty("occurrences")[0].GetProperty("movedToCity").GetString().Should().Be("Brussels");
+        (await marc.PostAsync($"{accept}&offerRevision={held.GetProperty("offerRevision").GetString()}", null))
+            .StatusCode.Should().Be(HttpStatusCode.Created);
+        (await marc.GetAsync(priority)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{next}")).GetProperty("prioritySeatsHeld").GetInt32().Should().Be(0);
+
+        (await trainer.PostAsJsonAsync($"/TrainingSession/{full}/cancel", new { cause = "TrainerUnavailable" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var kept = await paul.GetFromJsonAsync<JsonElement>(earlier);
+        var firstClass = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{full}")).GetProperty("occurrences")[0];
+        kept.GetProperty("priorityUntil").GetDateTimeOffset()
+            .Should().Be(firstClass.GetProperty("startsAt").GetDateTimeOffset().ToUniversalTime().AddMonths(12));
+        (await paul.GetFromJsonAsync<JsonElement>(priority)).GetProperty("priorityUntil").GetDateTimeOffset()
+            .Should().Be(kept.GetProperty("priorityUntil").GetDateTimeOffset());
+        await ShouldBeRefusedWithAsync(await zoe.GetAsync(earlier), HttpStatusCode.NotFound, "TrainingSession.EnrollmentClosed");
+        (await paul.DeleteAsync($"{earlier}/{kept.GetProperty("id").GetGuid()}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await paul.GetAsync(priority)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        static async Task ShouldNameNothingAsync(HttpResponseMessage response)
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+            (await response.Content.ReadAsStringAsync()).Should().NotContain("TrainingSession.");
+        }
+
+        // The clock jumps, but the worker that holds the seats polls on a real timer.
+        async Task<JsonElement> HeldAsync(HttpClient member)
+        {
+            for (var attempt = 0; attempt < 40; attempt++)
+            {
+                if (await member.GetAsync(path) is { StatusCode: HttpStatusCode.OK } response)
+                {
+                    return await response.Content.ReadFromJsonAsync<JsonElement>();
+                }
+
+                await Task.Delay(TimeSpan.FromMilliseconds(250));
+            }
+
+            throw new InvalidOperationException("No seat was held in time.");
+        }
+    }
+
+    /// <summary>
+    /// AC-WAI-12. Zoé waits for two full sessions of a training and declines the seat one of them offers. Nothing is left
+    /// of her request in the other. She asks there again, and the next free seat goes to the member who asked after her
+    /// first request and before the new one.
+    /// </summary>
+    [Fact]
+    public async Task TheWaitingList_EndsEveryRequestOfWhoeverDeclinesASeat()
+    {
+        var morning = PlanningDay.ToDateTime(new TimeOnly(8, 0));
+        using var trip = Factory.Clock.TravelTo(new DateTimeOffset(
+            morning, TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels").GetUtcOffset(morning)));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        static SessionPlan PlanFor(int day) => new(
+            Day: PlanningDay.AddDays(day), StartsAt: "09:00:00", EndsAt: "12:00:00",
+            OpensOn: PlanningDay.AddDays(-1), OpensAt: "09:00:00",
+            ClosesOn: PlanningDay.AddDays(18), ClosesAt: "18:00:00", MinimumParticipants: 1);
+        var first = await APublishedSessionOfAsync(trainer, "One answer for every list", PlanFor(21), onsiteCapacity: 1);
+        var training = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{first}")).GetProperty("trainingId").GetGuid();
+        var created = await trainer.PostAsJsonAsync("/TrainingSession", new { trainingId = training });
+        var second = await PublishSessionAsync(trainer, await created.Content.ReadFromJsonAsync<Guid>(), PlanFor(42), onsiteCapacity: 1);
+        var ada = await AMemberCalledAsync("Ada", verified: true);
+        var grace = await AMemberCalledAsync("Grace", verified: true);
+        var zoe = await AMemberCalledAsync("Zoe", verified: true);
+        var marc = await AMemberCalledAsync("Marc", verified: true);
+        var seatOfAda = await (await EnrollAsync(ada, first, "Onsite")).Content.ReadFromJsonAsync<Guid>();
+        var seatOfGrace = await (await EnrollAsync(grace, second, "Onsite")).Content.ReadFromJsonAsync<Guid>();
+        var (path, other) = ($"/Enrollment/waiting/{first}", $"/Enrollment/waiting/{second}");
+        foreach (var (member, list) in new[] { (zoe, path), (zoe, other), (marc, other) })
+        {
+            (await member.PostAsync(list, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        (await ada.PostAsync($"/Enrollment/{seatOfAda}/withdraw", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var offer = await zoe.GetFromJsonAsync<JsonElement>(path);
+        offer.GetProperty("expiresAt").ValueKind.Should().Be(JsonValueKind.String);
+        (await zoe.GetAsync(other)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await zoe.DeleteAsync($"{path}/{offer.GetProperty("id").GetGuid()}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await zoe.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await zoe.GetAsync(other)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await zoe.GetAsync($"/Enrollment/priority/{training}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await marc.GetAsync(other)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await zoe.PostAsync(other, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await grace.PostAsync($"/Enrollment/{seatOfGrace}/withdraw", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await marc.GetFromJsonAsync<JsonElement>(other)).GetProperty("expiresAt").ValueKind.Should().Be(JsonValueKind.String);
+        (await zoe.GetFromJsonAsync<JsonElement>(other)).GetProperty("expiresAt").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
     /// <summary>A declaration warns the assigned trainer without exposing its administrative review.</summary>
     [Fact]
     public async Task OnlyAdministrationReviewsAnAbsence()

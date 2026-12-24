@@ -62,14 +62,24 @@ internal static class ApiExceptions
             innerException: null);
     }
 
+    /// <summary>The refusal of a class at the hours of another one, with the interval the API writes in UTC.</summary>
+    /// <param name="sentence">The sentence in the reader's language.</param>
+    public static ApiException<ProblemDetails> CommitmentConflict(string sentence) =>
+        Named(400, "TrainingSession.CommitmentConflict", sentence);
+
     /// <summary>The 404 of a member without a request once no request can be made.</summary>
-    public static ApiException<ProblemDetails> EnrollmentClosed()
+    public static ApiException<ProblemDetails> EnrollmentClosed() =>
+        Named(404, "TrainingSession.EnrollmentClosed", "Enrollment has closed.");
+
+    /// <summary>The 404 of a member without a request before any request can be made.</summary>
+    public static ApiException<ProblemDetails> EnrollmentNotOpen() =>
+        Named(404, "TrainingSession.EnrollmentNotOpen", "Enrollment has not opened yet.");
+
+    private static ApiException<ProblemDetails> Named(int statusCode, string code, string sentence)
     {
-        var exception = Refused(404, "Enrollment has closed.");
-        exception.Result.AdditionalProperties["domainErrors"] = JsonSerializer.SerializeToElement(new[]
-        {
-            new { errorCode = "TrainingSession.EnrollmentClosed", errorMessage = exception.Result.Detail }
-        });
+        var exception = Refused(statusCode, sentence);
+        exception.Result.AdditionalProperties["domainErrors"] =
+            JsonSerializer.SerializeToElement(new[] { new { errorCode = code, errorMessage = sentence } });
         return exception;
     }
 
@@ -114,6 +124,20 @@ internal static class ApiExceptions
 
     /// <summary>The 503 nothing answered.</summary>
     public static ApiException Unreachable() => Bare(503);
+
+    /// <summary>The 204 of a read that has nothing to answer, which the generated client throws.</summary>
+    public static ApiException NoContent() => Bare(204);
+
+    /// <summary>The 409 of a member whose offer no longer states the terms they reviewed.</summary>
+    public static ApiException<ProblemDetails> OfferChanged()
+    {
+        var exception = Refused(409, "The offer has changed. Review the current dates, delivery and price before confirming.");
+        exception.Result.AdditionalProperties["domainErrors"] = JsonSerializer.SerializeToElement(new[]
+        {
+            new { errorCode = "Enrollment.OfferChanged", errorMessage = exception.Result.Detail }
+        });
+        return exception;
+    }
 
     /// <summary>The bare 404 an undeclared body arrives as.</summary>
     public static ApiException NotFound() => Bare(404);

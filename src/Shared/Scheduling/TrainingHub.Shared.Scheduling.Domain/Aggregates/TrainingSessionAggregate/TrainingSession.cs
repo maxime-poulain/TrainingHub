@@ -368,7 +368,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
                 && (delivery.OnsiteCapacity?.Seats ?? 0) < occurrence.Occupancy.Onsite + ProtectedPlaces(now)))
         {
             errors.Add(TrainingSessionErrorCodes.CapacityBelowOccupancy,
-                "The room's capacity cannot fall below the seats already taken in it.");
+                "The room's capacity cannot fall below the seats already taken or held in it.");
         }
 
         if (MinimumParticipants is not null && !delivery.CanSeat(MinimumParticipants.Count))
@@ -413,9 +413,9 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <param name="enrollmentPeriod">The enrollment period.</param>
     /// <param name="now">The present instant.</param>
     /// <returns>
-    /// Success, or a refusal: someone has enrolled or enrollment has been settled, or a published session would still
+    /// Success, or a refusal: someone has enrolled or enrollment has been settled, a published session would still
     /// be open for enrollment when its first occurrence starts, or would offer an enrollment that
-    /// has already closed.
+    /// has already closed, or a waiting member holds a seat before the opening (ADR 0213).
     /// </returns>
     public Result ChangeEnrollmentPeriod(EnrollmentPeriod enrollmentPeriod, DateTimeOffset now)
     {
@@ -443,9 +443,16 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
             return EnrollmentAlreadyClosed();
         }
 
-        EnrollmentPeriod = enrollmentPeriod;
+        return EnsureNoPrioritySeatIsHeld(now).Tap(() =>
+        {
+            if (enrollmentPeriod.OpensAt != EnrollmentPeriod?.OpensAt)
+            {
+                // Another opening has ten days of its own, and first members of its own (WAI-13).
+                PriorityServedAt = null;
+            }
 
-        return Result.Success();
+            EnrollmentPeriod = enrollmentPeriod;
+        });
     }
 
     /// <summary>
@@ -642,6 +649,10 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     /// Neither does one whose colleague has yet to answer or has accepted. A request that ended
     /// without a colleague is forgotten: its trainer is to teach the occurrence again (SES-35).
     /// </para>
+    /// <para>
+    /// Nor does one that holds a seat for a waiting member before its opening, until they answer or the
+    /// time ends (ADR 0213).
+    /// </para>
     /// </remarks>
     /// <param name="now">The present instant.</param>
     /// <returns>Success, or the rule that refused it.</returns>
@@ -656,9 +667,13 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
                 ? Result.Failure(TrainingSessionErrorCodes.AlreadyStarted,
                     "A session that has begun cannot return to a draft.")
                 : Result.Success())
+            .Bind(() => EnsureNoPrioritySeatIsHeld(now))
             .Tap(() =>
             {
                 EndTheSearchForAColleague(now);
+                EndUnansweredOffers(now);
+                _waitingEntries.Clear();
+                PriorityServedAt = null;
                 Status = TrainingSessionStatus.Draft;
             });
 
@@ -785,7 +800,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     private void RecordCancellation(SessionCancellation cancellation)
     {
         Status = TrainingSessionStatus.Canceled;
-        _waitingEntries.Clear();
+        AdvanceWaitingList(cancellation.CanceledAt);
         Cancellation = cancellation;
         foreach (var proposal in _replacements.Where(item => item.IsUnanswered))
         {
@@ -914,7 +929,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
         if (!Occupancy.Equals(SeatOccupancy.Empty))
         {
             KeptForItsParticipants = true;
-            _waitingEntries.Clear();
+            AdvanceWaitingList(now);
 
             return Result.Success();
         }

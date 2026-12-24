@@ -115,7 +115,7 @@
     <value>Ваша запись не принята.</value>
   </data>
   <data name="EnrollmentOpensOn" xml:space="preserve">
-    <value>Запись откроется {0}.</value>
+    <value>Открытие записи: {0} в {1}.</value>
   </data>
   <data name="EnrollmentsLoadFailed" xml:space="preserve">
     <value>Не удалось загрузить ваши записи. Повторите попытку чуть позже.</value>
@@ -334,22 +334,22 @@
     <value>Отказано</value>
   </data>
   <data name="WaitingList" xml:space="preserve">
-    <value>Лист ожидания очных мест</value>
+    <value>Список ожидания очных мест</value>
   </data>
   <data name="JoinWaitingList" xml:space="preserve">
-    <value>Встать в очередь на всю сессию</value>
+    <value>Встать в список ожидания на всю сессию</value>
   </data>
   <data name="WaitingStatus" xml:space="preserve">
-    <value>Вы в очереди на очное место на все даты.</value>
+    <value>Вы в списке ожидания очного места на все даты.</value>
   </data>
   <data name="LeaveWaitingList" xml:space="preserve">
-    <value>Покинуть очередь</value>
+    <value>Покинуть список</value>
   </data>
   <data name="OfferPrice" xml:space="preserve">
     <value>{0} € с НДС за все даты</value>
   </data>
   <data name="OfferDeadline" xml:space="preserve">
-    <value>Место зарезервировано. Примите предложение до {0} (брюссельское время).</value>
+    <value>Место зарезервировано. Крайний срок ответа: {0} в {1} (брюссельское время).</value>
   </data>
   <data name="AcceptOffer" xml:space="preserve">
     <value>Принять и записаться очно</value>
@@ -358,10 +358,55 @@
     <value>Отказаться от места</value>
   </data>
   <data name="OfferExpired" xml:space="preserve">
-    <value>Срок предложения истёк или оно больше недоступно.</value>
+    <value>Это приглашение больше не действует: на него уже ответили, его срок истёк или оно было отозвано.</value>
+  </data>
+  <data name="NoRequest" xml:space="preserve">
+    <value>У вас нет заявки на эту сессию. Если вы приняли приглашение, ваше место — в разделе «Мои записи».</value>
+  </data>
+  <data name="LeaveWaitingListExplanation" xml:space="preserve">
+    <value>Вы потеряете место в этом списке и приоритет, который оно даёт на следующую сессию этого тренинга.</value>
+  </data>
+  <data name="DeclineInvitationExplanation" xml:space="preserve">
+    <value>Вы потеряете это приглашение. Если вы ждали место на этом тренинге, все ваши заявки в списках ожидания всех его сессий тоже утратят силу. Чтобы снова ждать место, нужно будет встать в новый список ожидания.</value>
+  </data>
+  <data name="DeclineOfferExplanation" xml:space="preserve">
+    <value>Все ваши заявки в списках ожидания всех сессий этого тренинга утратят силу. Чтобы снова ждать место, нужно будет встать в новый список ожидания.</value>
+  </data>
+  <data name="DeclineRemoteInvitationExplanation" xml:space="preserve">
+    <value>Вы потеряете это приглашение.</value>
+  </data>
+  <data name="PriorityOffer" xml:space="preserve">
+    <value>Открытие записи для всех: {0} в {1} (брюссельское время). Если вы откажетесь или не ответите вовремя, все ваши заявки в списках ожидания всех сессий этого тренинга утратят силу. Чтобы снова ждать место, нужно будет встать в новый список ожидания.</value>
+  </data>
+  <data name="OfferCost" xml:space="preserve">
+    <value>Если вы откажетесь, все ваши заявки в списках ожидания всех сессий этого тренинга утратят силу. Чтобы снова ждать место, нужно будет встать в новый список ожидания. Три дня без ответа приведут к тому же, если запись не закроется раньше.</value>
+  </data>
+  <data name="LateOfferCost" xml:space="preserve">
+    <value>Если вы откажетесь или не ответите вовремя, вы потеряете это приглашение. Если вы ждали место на этом тренинге, все ваши заявки в списках ожидания всех его сессий тоже утратят силу. Чтобы снова ждать место, нужно будет встать в новый список ожидания.</value>
+  </data>
+  <data name="PriorityKept" xml:space="preserve">
+    <value>Окончание вашего приоритета на следующую сессию этого тренинга: {0} в {1} (брюссельское время). Мы напишем вам, если для вас зарезервируют место.</value>
+  </data>
+  <data name="PriorityHeld" xml:space="preserve">
+    <value>Место зарезервировано для вас. Крайний срок ответа: {0} в {1} (брюссельское время).</value>
+  </data>
+  <data name="PriorityWaiting" xml:space="preserve">
+    <value>Вы ждёте место в одной из сессий этого тренинга.</value>
+  </data>
+  <data name="OpenMyRequest" xml:space="preserve">
+    <value>Открыть мою заявку</value>
+  </data>
+  <data name="PrioritySeatEnded" xml:space="preserve">
+    <value>Место для вас больше не зарезервировано, и ваш приоритет на этот тренинг закончился.</value>
+  </data>
+  <data name="PriorityEnded" xml:space="preserve">
+    <value>Ваш приоритет на этот тренинг закончился.</value>
+  </data>
+  <data name="SeeTraining" xml:space="preserve">
+    <value>Посмотреть тренинг</value>
   </data>
   <data name="WaitingFailed" xml:space="preserve">
-    <value>Не удалось обновить очередь. Попробуйте ещё раз.</value>
+    <value>Не удалось обновить список ожидания. Попробуйте ещё раз.</value>
   </data>
   <data name="WaitingRefresh" xml:space="preserve">
     <value>Проверить мою заявку</value>

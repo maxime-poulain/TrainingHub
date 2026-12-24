@@ -20,9 +20,11 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSes
 /// </remarks>
 /// <param name="schedulingDbContext">The Scheduling context, read and never written here.</param>
 /// <param name="currentUserService">The caller, as a trainer.</param>
+/// <param name="timeProvider">The clock, for the seats held at the instant of the read.</param>
 public sealed class GetTrainingSessionsByTrainingIdQueryHandler(
     SchedulingDbContext schedulingDbContext,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    TimeProvider timeProvider)
     : IQueryHandler<GetTrainingSessionsByTrainingIdQuery, PagedResult<TrainingSessionDto>>
 {
     /// <summary>
@@ -43,6 +45,6 @@ public sealed class GetTrainingSessionsByTrainingIdQueryHandler(
         return await schedulingDbContext.TrainingSessions
             .Where(session => session.TrainingId == trainingId && session.TrainerId == trainerId)
             .NewestFirst<TrainingSession, TrainingSessionId>()
-            .ToPagedResultAsync(TrainingSessionProjections.ToDtoExpression, request.Paging, cancellationToken);
+            .ToPagedResultAsync(TrainingSessionProjections.ToDtoExpression(timeProvider.GetUtcNow()), request.Paging, cancellationToken);
     }
 }

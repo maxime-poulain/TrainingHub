@@ -130,6 +130,7 @@ public static class SchedulingToHttpMappings
             MinimumParticipants = trainingSession.MinimumParticipants,
             Price = trainingSession.Price?.ToHttp(),
             OnsiteSeatsTaken = trainingSession.OnsiteSeatsTaken,
+            PrioritySeatsHeld = trainingSession.PrioritySeatsHeld,
             ReconfirmedCount = trainingSession.ReconfirmedCount,
             PendingCount = trainingSession.PendingCount,
             RemoteSeatsTaken = trainingSession.RemoteSeatsTaken,
@@ -657,11 +658,28 @@ public static class SchedulingToHttpMappings
             Id = entry.Id,
             TrainingId = entry.TrainingId,
             ExpiresAt = entry.ExpiresAt,
+            OpensToEverybodyAt = entry.OpensToEverybodyAt,
+            PriorityUntil = entry.PriorityUntil,
             LateInvitation = entry.LateInvitation,
             OfferRevision = entry.OfferRevision,
             Remote = entry.Remote,
+            VenueName = entry.VenueName,
+            City = entry.City,
             AmountIncludingVat = entry.AmountIncludingVat,
             Occurrences = [.. entry.Occurrences.Select(occurrence => occurrence.ToHttp())]
+        };
+    }
+
+    /// <summary>Maps the member's own priority in a training.</summary>
+    public static WaitingPriorityHttpResponse ToHttp(this WaitingPriorityDto priority)
+    {
+        ArgumentNullException.ThrowIfNull(priority);
+        return new WaitingPriorityHttpResponse
+        {
+            TrainingSessionId = priority.TrainingSessionId,
+            WaitingEntryId = priority.WaitingEntryId,
+            ExpiresAt = priority.ExpiresAt,
+            PriorityUntil = priority.PriorityUntil
         };
     }
 

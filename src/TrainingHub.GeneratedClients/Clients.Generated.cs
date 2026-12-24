@@ -10864,6 +10864,15 @@ namespace TrainingHub.GeneratedClients
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<System.Guid> AcceptSeatOfferAsync(System.Guid trainingSessionId, System.Guid waitingEntryId, string? x_Travel_Acknowledgment, string? offerRevision, string? prerequisitesReference, System.Threading.CancellationToken cancellationToken);
 
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<WaitingPriorityHttpResponse> GetWaitingPriorityAsync(System.Guid trainingId);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<WaitingPriorityHttpResponse> GetWaitingPriorityAsync(System.Guid trainingId, System.Threading.CancellationToken cancellationToken);
+
         /// <returns>No Content</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task ReportAbsenceAsync(System.Guid enrollmentId, System.Guid trainingOccurrenceId, ReportAbsenceHttpRequest body);
@@ -12883,6 +12892,116 @@ namespace TrainingHub.GeneratedClients
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new ApiException<ProblemDetails>("Conflict", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<WaitingPriorityHttpResponse> GetWaitingPriorityAsync(System.Guid trainingId)
+        {
+            return GetWaitingPriorityAsync(trainingId, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<WaitingPriorityHttpResponse> GetWaitingPriorityAsync(System.Guid trainingId, System.Threading.CancellationToken cancellationToken)
+        {
+            if (trainingId == null)
+                throw new System.ArgumentNullException("trainingId");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                
+                    // Operation Path: "Enrollment/priority/{trainingId}"
+                    urlBuilder_.Append("Enrollment/priority/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(trainingId, System.Globalization.CultureInfo.InvariantCulture)));
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<WaitingPriorityHttpResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 204)
+                        {
+                            string responseText_ = ( response_.Content == null ) ? string.Empty : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("No Content", status_, responseText_, headers_, null);
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Bad Request", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            string responseText_ = ( response_.Content == null ) ? string.Empty : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("Unauthorized", status_, responseText_, headers_, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            string responseText_ = ( response_.Content == null ) ? string.Empty : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("Forbidden", status_, responseText_, headers_, null);
                         }
                         else
                         {
@@ -32993,6 +33112,15 @@ namespace TrainingHub.GeneratedClients
         public System.Collections.Generic.List<CanceledOccurrenceHttpResponse> CanceledOccurrences { get; set; } = new System.Collections.Generic.List<CanceledOccurrenceHttpResponse>();
 
         /// <summary>
+        /// The seats held before enrollment opens for members of an earlier waiting list of the training. It
+        /// <br/>names nobody.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("prioritySeatsHeld")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
+        public int PrioritySeatsHeld { get; set; } = default!;
+
+        /// <summary>
         /// Participants who reconfirmed the current first class, on the trainer's detail view.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("reconfirmedCount")]
@@ -33448,13 +33576,27 @@ namespace TrainingHub.GeneratedClients
         public System.DateTimeOffset? ExpiresAt { get; set; } = default!;
 
         /// <summary>
+        /// The instant enrollment opens to everybody, present only while the seat is held before it, thanks to
+        /// <br/>the priority of an earlier request.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("opensToEverybodyAt")]
+        public System.DateTimeOffset? OpensToEverybodyAt { get; set; } = default!;
+
+        /// <summary>
+        /// The exclusive end of the caller's priority for the next session of the training, present only once
+        /// <br/>the request outlived its own session.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("priorityUntil")]
+        public System.DateTimeOffset? PriorityUntil { get; set; } = default!;
+
+        /// <summary>
         /// Whether this is a private exception after enrollment closed.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("lateInvitation")]
         public bool LateInvitation { get; set; } = default!;
 
         /// <summary>
-        /// Send this revision back when accepting the late invitation.
+        /// Send this revision back when accepting a late invitation or a seat held before the opening.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("offerRevision")]
         public string? OfferRevision { get; set; } = default!;
@@ -33464,6 +33606,18 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("remote")]
         public bool Remote { get; set; } = default!;
+
+        /// <summary>
+        /// The venue of the room, if the session names one.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("venueName")]
+        public string? VenueName { get; set; } = default!;
+
+        /// <summary>
+        /// The city of the room, if the session has one.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("city")]
+        public string? City { get; set; } = default!;
 
         /// <summary>
         /// The current total in euros.
@@ -33479,6 +33633,50 @@ namespace TrainingHub.GeneratedClients
         [System.Text.Json.Serialization.JsonPropertyName("occurrences")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.List<SessionOccurrenceHttpResponse> Occurrences { get; set; } = new System.Collections.Generic.List<SessionOccurrenceHttpResponse>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// The caller's own priority in one training. Nobody else reads it.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class WaitingPriorityHttpResponse
+    {
+
+        /// <summary>
+        /// The session that holds the seat, or the one the caller waited for.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("trainingSessionId")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Guid TrainingSessionId { get; set; } = default!;
+
+        /// <summary>
+        /// The caller's request in that session.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("waitingEntryId")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Guid WaitingEntryId { get; set; } = default!;
+
+        /// <summary>
+        /// The exclusive deadline of the held seat, absent while nothing is held.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("expiresAt")]
+        public System.DateTimeOffset? ExpiresAt { get; set; } = default!;
+
+        /// <summary>
+        /// The exclusive end of the priority, absent while the session has not begun.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("priorityUntil")]
+        public System.DateTimeOffset? PriorityUntil { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

@@ -533,7 +533,8 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **AttendanceCorrectionReason** | The confidential justification for an administrative correction | Required for each administrative change, 1 to 500 characters after trimming. The trainer sees the change without the reason (ATT-13). |
 | **AttendanceReview** | A challenge to the participant’s own entry on an existing sheet | One pending request per entry. A refusal permits one appeal. Decisions check the current mark and correction count. Approval follows the administrative correction rules and supplies a missing mark once the trainer’s window has closed (ADR 0198). The receipt expires with the evidence (ATT-31). |
 | **ReviewedMark** | The mark and correction count the administrator saw | Every correction requires a fresh decision, even if the mark returns to its former value (ATT-31). |
-| **LateOfferRevision** | The terms a member reviewed for one late invitation | Acceptance requires the same dates, postponements, seat and total price (ENR-61). |
+| **LateOfferRevision** | The terms a member reviewed for one late invitation, or for a seat held before the opening | Acceptance requires the same dates, postponements, place, seat and total price (ENR-61, WAI-13). |
+| **DeclinedOffer** | A member's refusal of an onsite seat, spoken or silent | The member and the instant that counts: their answer, or the deadline they let pass. It ends what they asked before that instant (WAI-16). |
 | **AttendanceObservation** | Private text about one participant on one occurrence | Requires a mark, including Absent. Independent of grades (ATT-27) |
 | **MemberAppointment** | A class a member attends or teaches | Combines a dated schedule with the actual onsite location, when known, to check neighboring trips (ENR-60). |
 | **TravelAcknowledgment** | A member's acceptance of one exact travel warning | Carries the reference of the warning shown. Any change to the trip or the session needs a new one (ENR-60). |
@@ -721,7 +722,9 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   before anyone has enrolled and unless the session is kept for its participants. Its calendar
   commitments remain. The first enrollment permanently rules out both a return to draft and
   deletion. Even the last withdrawal only frees a seat. The session remains available under its
-  usual enrollment rules, and the member can still read it in My enrollments
+  usual enrollment rules, and the member can still read it in My enrollments. While a seat is held
+  for a member before the opening, the session also stays published and its enrollment period stays
+  fixed, until they answer or enrollment opens (WAI-12)
   ([LIF-05 and LIF-07](../functional/scheduling-rules.md#3-lifecycle-of-a-training-session),
   [ENR-07 and ENR-23](../functional/scheduling-rules.md#8-enrollment-and-withdrawal)).
 - A colleague asked to teach an occurrence holds the session as published while they may
@@ -850,7 +853,7 @@ needs from the catalog, and of an account, arrives through the layers no context
 | **Administrator** | Find participants with recorded marks by both names and correct one mark with a confidential reason | Implemented on both stacks. Only the trainer may supply the first mark, except in answer to a request after the trainer’s window (ADM-07, ATT-13, ATT-31). |
 | **Trainer** | Create a session for one of their own trainings, plan, move and remove its occurrences, describe how it is delivered, when it can be enrolled in, the fewest participants it needs and its price, publish it, return it to draft or discard the draft before the first enrollment, reschedule an occurrence and cancel a published session, read it back and read who holds a seat; approve or refuse a participant's request for a break; propose a class to a participant who asks to make one up, or refuse; open the attendance sheet of an occurrence of their own session, take each participant's mark, close it or declare the occurrence not given, and read it | Implemented, on both stacks, with screens reached from each training's "Sessions" — the attendance sheet opens from the Planning tab (ATT-24, ATT-25), and a request for a break is answered from the Participants tab (ENR-68). A session of somebody else's is not found rather than forbidden |
 | **Member** | Enroll in a published session of somebody else's, in a seat it offers, once they confirmed the prerequisites of its training; change the seat held for one occurrence; withdraw before it begins; ask for a break with a date of return, take the request back or return early; ask to make up a class they missed, confirm the class proposed or give it up; read their own enrollments, each with its session, the title enrolled under and its training's present title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments", which offers the change of seat per occurrence and the break (ENR-67, ENR-72). An enrollment of somebody else's is not found |
-| **Visitor** | Read the sessions a training is offered in — when, how, where, at what price, how many seats are left — without signing in | Implemented, on both stacks, under the catalog's training page ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
+| **Visitor** | Read the sessions a training is offered in — when, how, where, at what price and, once enrollment is open, how many seats are left — without signing in | Implemented, on both stacks, under the catalog's training page ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 
 ### Business capabilities
 
@@ -1030,15 +1033,20 @@ the session change in one save. The participant alone receives an email. The agr
 determines the full refund due (FIN-23). The decision survives expiry of the motive.
 
 - **Late admission (ENR-61).** Scheduling records one trainer approval per invitation,
-  protects onsite priority and confirms a seat only if the dates, seat and price still match what the member accepted.
-- **Waiting list (WAI-01–11, WAI-15).** Scheduling
+  protects onsite priority and confirms a seat only if the dates, the place, the seat and the price still match what the member accepted.
+- **Waiting list (WAI-01–16).** Scheduling
   keeps the order of requests per session and reserves room capacity for the first eligible
   member across every occurrence. Only acceptance creates an enrollment. Waiting and live offers
   do not freeze the session or count toward its minimum. Remote seats stay available in hybrid
   sessions under the usual enrollment rules ([ADR 0172](../adr/0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md)).
   An offer lasts three days or until enrollment closes ([ADR 0210](../adr/0210-hold-an-offered-seat-for-three-days-while-enrollment-is-open.md)).
-  Decided and not built yet: members who never got a seat enroll in the next session of the training
-  ten days before everybody (WAI-12 to WAI-14).
+  Members who never got a seat keep a priority for twelve months from the start of the session they
+  waited for. When a new session of the training is published, its onsite seats are held for them, one
+  each and in the order of their requests, during the ten days before enrollment opens to everybody
+  (WAI-12 to WAI-14). Nobody is offered one with less than twenty-four hours to answer. A member who
+  declines an onsite seat, or does not answer in time, loses every request they made for the
+  training, in the same save (WAI-16). A seat already offered to them in another session stays until
+  its own answer or deadline.
 - **Exclusion.** Scheduling holds the decision, reprimands and correction history on one
   enrollment. The session continues. Earlier marks and evaluations survive, while future
   sheets, access and reminders omit that participant. A correction belongs to administration.

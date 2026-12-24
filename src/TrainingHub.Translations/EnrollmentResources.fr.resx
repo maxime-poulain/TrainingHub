@@ -115,7 +115,7 @@
     <value>Votre inscription n'a pas été acceptée.</value>
   </data>
   <data name="EnrollmentOpensOn" xml:space="preserve">
-    <value>Les inscriptions ouvrent le {0}.</value>
+    <value>Les inscriptions ouvrent le {0} à {1}.</value>
   </data>
   <data name="EnrollmentsLoadFailed" xml:space="preserve">
     <value>Vos inscriptions n'ont pas pu être chargées. Réessayez dans un instant.</value>
@@ -349,7 +349,7 @@
     <value>{0} € TVAC pour toutes les dates</value>
   </data>
   <data name="OfferDeadline" xml:space="preserve">
-    <value>Votre place est réservée. Acceptez avant le {0} (heure de Bruxelles).</value>
+    <value>Votre place est réservée. Acceptez avant le {0} à {1} (heure de Bruxelles).</value>
   </data>
   <data name="AcceptOffer" xml:space="preserve">
     <value>Accepter et m’inscrire en présentiel</value>
@@ -358,7 +358,52 @@
     <value>Décliner la place</value>
   </data>
   <data name="OfferExpired" xml:space="preserve">
-    <value>Cette invitation a expiré ou n’est plus disponible.</value>
+    <value>Cette invitation n’est plus ouverte : elle a reçu une réponse, a expiré ou a été retirée.</value>
+  </data>
+  <data name="NoRequest" xml:space="preserve">
+    <value>Vous n’avez pas de demande pour cette session. Si vous avez accepté une invitation, votre place se trouve dans Mes inscriptions.</value>
+  </data>
+  <data name="LeaveWaitingListExplanation" xml:space="preserve">
+    <value>Vous perdez votre place sur cette liste et la priorité qu’elle vous donne pour la prochaine session de cette formation.</value>
+  </data>
+  <data name="DeclineInvitationExplanation" xml:space="preserve">
+    <value>Vous perdez cette invitation. Si vous attendiez une place dans cette formation, toutes vos demandes en liste d’attente prennent fin aussi, pour toutes ses sessions. Pour attendre à nouveau une place, vous devrez rejoindre une nouvelle liste d’attente.</value>
+  </data>
+  <data name="DeclineOfferExplanation" xml:space="preserve">
+    <value>Toutes vos demandes en liste d’attente prennent fin, pour toutes les sessions de cette formation. Pour attendre à nouveau une place, vous devrez rejoindre une nouvelle liste d’attente.</value>
+  </data>
+  <data name="DeclineRemoteInvitationExplanation" xml:space="preserve">
+    <value>Vous perdez cette invitation.</value>
+  </data>
+  <data name="PriorityOffer" xml:space="preserve">
+    <value>Les inscriptions ouvrent à tout le monde le {0} à {1} (heure de Bruxelles). Si vous déclinez ou ne répondez pas à temps, toutes vos demandes en liste d’attente prennent fin, pour toutes les sessions de cette formation. Pour attendre à nouveau une place, vous devrez rejoindre une nouvelle liste d’attente.</value>
+  </data>
+  <data name="OfferCost" xml:space="preserve">
+    <value>Si vous déclinez, toutes vos demandes en liste d’attente prennent fin, pour toutes les sessions de cette formation. Pour attendre à nouveau une place, vous devrez rejoindre une nouvelle liste d’attente. Trois jours sans réponse ont le même effet, sauf si les inscriptions ferment avant.</value>
+  </data>
+  <data name="LateOfferCost" xml:space="preserve">
+    <value>Si vous déclinez ou ne répondez pas à temps, vous perdez cette invitation. Si vous attendiez une place dans cette formation, toutes vos demandes en liste d’attente prennent fin aussi, pour toutes ses sessions. Pour attendre à nouveau une place, vous devrez rejoindre une nouvelle liste d’attente.</value>
+  </data>
+  <data name="PriorityKept" xml:space="preserve">
+    <value>Vous gardez votre priorité pour la prochaine session de cette formation jusqu’au {0} à {1} (heure de Bruxelles). Nous vous écrirons si une place vous est réservée.</value>
+  </data>
+  <data name="PriorityHeld" xml:space="preserve">
+    <value>Une place vous est réservée jusqu’au {0} à {1} (heure de Bruxelles).</value>
+  </data>
+  <data name="PriorityWaiting" xml:space="preserve">
+    <value>Vous attendez une place dans une session de cette formation.</value>
+  </data>
+  <data name="OpenMyRequest" xml:space="preserve">
+    <value>Ouvrir ma demande</value>
+  </data>
+  <data name="PrioritySeatEnded" xml:space="preserve">
+    <value>La réservation de votre place et votre priorité pour cette formation ont pris fin.</value>
+  </data>
+  <data name="PriorityEnded" xml:space="preserve">
+    <value>Votre priorité pour cette formation a pris fin.</value>
+  </data>
+  <data name="SeeTraining" xml:space="preserve">
+    <value>Voir la formation</value>
   </data>
   <data name="WaitingFailed" xml:space="preserve">
     <value>Impossible de mettre à jour la liste d’attente. Réessayez.</value>

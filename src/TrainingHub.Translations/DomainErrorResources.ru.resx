@@ -226,7 +226,10 @@
     <value>Эта сессия отменена и больше не меняется.</value>
   </data>
   <data name="TrainingSession.CapacityBelowOccupancy" xml:space="preserve">
-    <value>Вместимость зала не может быть меньше числа уже занятых в нём мест.</value>
+    <value>Вместимость зала не может быть меньше числа уже занятых и зарезервированных в нём мест.</value>
+  </data>
+  <data name="TrainingSession.SeatsHeldForPriority" xml:space="preserve">
+    <value>Место зарезервировано для участника из более раннего списка ожидания до его ответа или до открытия записи.</value>
   </data>
   <data name="TrainingSession.Completed" xml:space="preserve">
     <value>Эта сессия завершена и больше не меняется.</value>

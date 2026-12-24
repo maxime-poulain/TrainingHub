@@ -1,0 +1,44 @@
+@using TrainingHub.GeneratedClients
+@inject ICatalogClient CatalogClient
+
+@* The title of a training that a page knows by its identifier alone. The page never waits for it: a title that
+   cannot be read, such as that of a training withdrawn since, is left out. *@
+@if (_title is not null)
+{
+    <MudText Typo="Typo.h6" Class="th-waiting-title">@_title</MudText>
+}
+
+@code {
+    /// <summary>The training to name.</summary>
+    [Parameter, EditorRequired]
+    public Guid TrainingId { get; set; }
+
+    private Guid _asked;
+    private string? _title;
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_asked == TrainingId)
+        {
+            return;
+        }
+
+        var asked = _asked = TrainingId;
+        _title = null;
+        try
+        {
+            var training = await CatalogClient.GetOfferedTrainingAsync(asked);
+
+            // The title of another training may arrive last.
+            if (_asked == asked)
+            {
+                _title = training?.Title;
+            }
+        }
+        catch (Exception exception)
+        {
+            await Console.Error.WriteLineAsync(exception.GetType().Name);
+        }
+    }
+}

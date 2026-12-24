@@ -317,6 +317,93 @@ public sealed class TrainingSessionTests : ComponentTest
         page.FindAll(notice).Should().ContainSingle();
     }
 
+    /// <summary>
+    /// While seats are held before the opening, the trainer reads how many, in every language. The
+    /// enrollment period and the return to draft wait; the place, the price and the minimum still change.
+    /// </summary>
+    /// <param name="culture">The language of the screen.</param>
+    /// <param name="notice">What the trainer reads.</param>
+    [Theory]
+    [InlineData("en", "Seats held for members who were already waiting: 2. Until they answer or enrollment opens, the enrollment period stays fixed and the session cannot return to draft.")]
+    [InlineData("fr", "Places réservées à des membres qui attendaient déjà : 2. Tant qu’ils n’ont pas répondu et que les inscriptions ne sont pas ouvertes, la période d’inscription reste fixe et la session ne peut pas repasser en brouillon.")]
+    [InlineData("ru", "Мест зарезервировано для тех, кто уже ждал: 2. Пока они не ответят или не откроется запись, период записи не меняется, а сессию нельзя вернуть в черновик.")]
+    public async Task SeatsHeldBeforeTheOpening_AreCounted_AndFreezeTheOpeningAlone(string culture, string notice)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var session = TrainingSessionSamples.Published(TrainingId);
+            session.PrioritySeatsHeld = 2;
+
+            var page = await DescriptionOfAsync(session);
+
+            page.Find(".th-session-priority").TextContent.Trim().Should().Be(notice);
+            page.FindAll(".th-session-unpublish, .th-period-save").Should().BeEmpty();
+            page.Find(".th-period-opens-on input").HasAttribute("disabled").Should().BeTrue();
+            page.FindAll(".th-session-cancel, .th-delivery-save, .th-minimum-save, .th-price-save").Should().HaveCount(4);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>Without a seat held, nothing is said of one, and the period and the return to draft stay open.</summary>
+    [Fact]
+    public async Task WithoutASeatHeld_NothingIsSaidNorFrozen()
+    {
+        var page = await DescriptionOfAsync(TrainingSessionSamples.Published(TrainingId));
+
+        page.FindAll(".th-session-priority").Should().BeEmpty();
+        page.FindAll(".th-session-unpublish, .th-period-save").Should().HaveCount(2);
+    }
+
+    /// <summary>
+    /// A seat offered while the page stayed open refuses the return to draft by name, and the page then
+    /// shows the seat held.
+    /// </summary>
+    [Fact]
+    public void ASeatHeldSinceThePageWasRead_RefusesTheReturnToDraft()
+    {
+        const string refusal = "A member of an earlier waiting list holds a seat until they answer or enrollment opens.";
+        var session = Reading(TrainingSessionSamples.Published(TrainingId));
+        _sessions.Setup(client => client.UnpublishTrainingSessionAsync(session.Id))
+            .Callback(() => session.PrioritySeatsHeld = 1)
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, refusal));
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, session.Id));
+        page.WaitForAssertion(() => page.FindAll(".th-session-unpublish").Should().ContainSingle());
+
+        page.Find(".th-session-unpublish").Click();
+
+        page.WaitForAssertion(() => Shown().Should().ContainSingle().Which.Message.Should().Be(refusal));
+        page.WaitForAssertion(() => page.FindAll(".th-session-priority").Should().ContainSingle());
+        page.FindAll(".th-session-unpublish").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A seat held since the page was read refuses a new enrollment period by name, and the page then
+    /// closes the fields.
+    /// </summary>
+    [Fact]
+    public async Task ASeatHeldSinceThePageWasRead_RefusesANewEnrollmentPeriod()
+    {
+        const string refusal = "A member of an earlier waiting list holds a seat until they answer or enrollment opens.";
+        var session = TrainingSessionSamples.Published(TrainingId);
+        _sessions.Setup(client => client.ChangeTrainingSessionEnrollmentPeriodAsync(
+                session.Id, It.IsAny<string>(), It.IsAny<ChangeTrainingSessionEnrollmentPeriodHttpRequest>()))
+            .Callback(() => session.PrioritySeatsHeld = 1)
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, refusal));
+        var page = await DescriptionOfAsync(session);
+
+        page.Find(".th-period-save").Click();
+
+        page.WaitForAssertion(() => Shown().Should().ContainSingle().Which.Message.Should().Be(refusal));
+        page.WaitForAssertion(() => page.FindAll(".th-period-save").Should().BeEmpty());
+        page.Find(".th-period-opens-on input").HasAttribute("disabled").Should().BeTrue();
+        page.FindAll(".th-session-priority").Should().ContainSingle();
+    }
+
     /// <summary>SES-29. An occurrence moved elsewhere freezes no schedule: the session is still planned and taken back to draft.</summary>
     [Fact]
     public void AMovedDay_LeavesTheScheduleOpen()
@@ -481,6 +568,63 @@ public sealed class TrainingSessionTests : ComponentTest
             .Which.Message.Should().Be("Session published. Members can now enroll."));
         page.FindAll(".th-session-publish-needs").Should().BeEmpty();
         _sessions.Verify(client => client.GetTrainingSessionByIdAsync(draft.Id), Times.Exactly(2));
+    }
+
+    /// <summary>
+    /// Publishing before enrollment opens says when it opens to everybody, even when the session
+    /// cannot be read again.
+    /// </summary>
+    /// <param name="readAgain">Whether the session is read after the publication.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PublishingBeforeTheOpening_SaysWhenItOpens(bool readAgain)
+    {
+        var draft = TrainingSessionSamples.Draft(TrainingId);
+        var opening = DateTimeOffset.UtcNow.AddDays(10);
+        draft.EnrollmentOpensAt = opening;
+        Reading(draft);
+        if (!readAgain)
+        {
+            _sessions.Setup(client => client.PublishTrainingSessionAsync(draft.Id))
+                .Callback(() => _sessions.Setup(client => client.GetTrainingSessionByIdAsync(draft.Id))
+                    .ThrowsAsync(ApiExceptions.Unreachable()))
+                .Returns(Task.CompletedTask);
+        }
+
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, draft.Id));
+        page.WaitForAssertion(() => page.FindAll(".th-session-publish").Should().ContainSingle());
+
+        page.Find(".th-session-publish").Click();
+
+        page.WaitForAssertion(() => Shown().Should().ContainSingle().Which.Message.Should().Be(
+            $"Session published. Enrollment opens to everybody on {SessionTimes.Day(opening)} at {SessionTimes.Time(opening)}."));
+    }
+
+    /// <summary>An opening changed elsewhere since the page was read is the one the trainer is told after publishing.</summary>
+    [Fact]
+    public void PublishingAfterTheOpeningChanged_SaysTheOneReadAfterward()
+    {
+        var draft = TrainingSessionSamples.Draft(TrainingId);
+        draft.EnrollmentOpensAt = DateTimeOffset.UtcNow.AddDays(10);
+        Reading(draft);
+        var opening = DateTimeOffset.UtcNow.AddDays(20);
+        _sessions.Setup(client => client.PublishTrainingSessionAsync(draft.Id))
+            .Callback(() =>
+            {
+                var published = TrainingSessionSamples.Draft(TrainingId);
+                published.Id = draft.Id;
+                published.EnrollmentOpensAt = opening;
+                Reading(published);
+            })
+            .Returns(Task.CompletedTask);
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, draft.Id));
+        page.WaitForAssertion(() => page.FindAll(".th-session-publish").Should().ContainSingle());
+
+        page.Find(".th-session-publish").Click();
+
+        page.WaitForAssertion(() => Shown().Should().ContainSingle().Which.Message.Should().Be(
+            $"Session published. Enrollment opens to everybody on {SessionTimes.Day(opening)} at {SessionTimes.Time(opening)}."));
     }
 
     /// <summary>

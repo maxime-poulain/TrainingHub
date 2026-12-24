@@ -192,7 +192,7 @@ public static class TrainingSessionErrorCodes
     /// <summary>Somebody has enrolled, so the minimum number of participants no longer changes.</summary>
     public static readonly ErrorCode MinimumParticipantsFrozen = new("TrainingSession.MinimumParticipantsFrozen");
 
-    /// <summary>The room's capacity would fall below the seats already taken in it.</summary>
+    /// <summary>The room's capacity would fall below the seats already taken or held in it.</summary>
     public static readonly ErrorCode CapacityBelowOccupancy = new("TrainingSession.CapacityBelowOccupancy");
 
     /// <summary>A planned reschedule was asked for less than forty-eight hours before the occurrence.</summary>
@@ -209,6 +209,12 @@ public static class TrainingSessionErrorCodes
 
     /// <summary>A reschedule named a reason that is neither planned nor unforeseen.</summary>
     public static readonly ErrorCode UnknownRescheduleReason = new("TrainingSession.UnknownRescheduleReason");
+
+    /// <summary>
+    /// The enrollment period stays as it is, and the session stays published, while a member of an earlier
+    /// waiting list holds a seat before the opening.
+    /// </summary>
+    public static readonly ErrorCode SeatsHeldForPriority = new("TrainingSession.SeatsHeldForPriority");
 
     /// <summary>Enrollment has not opened yet.</summary>
     public static readonly ErrorCode EnrollmentNotOpen = new("TrainingSession.EnrollmentNotOpen");

@@ -134,6 +134,9 @@ public static class SchedulingServiceCollectionExtensions
             // The places held for make-up classes nobody confirmed in time, given back by the same
             // worker just before it settles the closed enrollments (ADR 0211).
             .AddScoped<MakeUpSettlement>()
+            // The seats offered to the members who waited for another session, in the ten days before
+            // enrollment opens to everybody, by the same worker (ADR 0213).
+            .AddScoped<WaitingPrioritySettlement>()
             // The settlement of closed enrollments: the batch a scope runs, and the worker each
             // host runs on a timer to call it (ADR 0121).
             .AddScoped<EnrollmentSettlement>()
