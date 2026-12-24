@@ -47,25 +47,6 @@ public static class ProblemResultExtensions
         ArgumentNullException.ThrowIfNull(controller);
         ArgumentNullException.ThrowIfNull(errors);
 
-        return controller.Problem(statusCode, errors.ToHttp());
-    }
-
-    /// <summary>
-    /// Builds the problem body from errors already expressed in the API's own vocabulary.
-    /// </summary>
-    /// <remarks>
-    /// The overload exists for the few places that have no <c>Result</c> to start from — a
-    /// missing <c>If-Match</c> header, for one, which is a failure the application layer never
-    /// hears about.
-    /// </remarks>
-    public static ActionResult Problem(
-        this ControllerBase controller,
-        int statusCode,
-        IReadOnlyList<ErrorHttpResponse> errors)
-    {
-        ArgumentNullException.ThrowIfNull(controller);
-        ArgumentNullException.ThrowIfNull(errors);
-
         var problem = CreateProblem(controller.HttpContext, statusCode, errors);
 
         // ObjectResult with the media type stated, not StatusCode(int, object). That overload
@@ -85,7 +66,7 @@ public static class ProblemResultExtensions
     internal static ProblemDetails CreateProblem(
         HttpContext context,
         int statusCode,
-        IReadOnlyList<ErrorHttpResponse> errors)
+        IEnumerable<Error> errors)
     {
         var translatedErrors = Translate(context, errors);
 
@@ -103,41 +84,29 @@ public static class ProblemResultExtensions
     }
 
     /// <summary>
-    /// Answers each refusal in the request's language, where the catalog knows its code.
+    /// Answers each refusal in the request's language, where the catalog knows its sentence.
     /// </summary>
     /// <remarks>
-    /// The one translation point of the API, seated in the sink both overloads flow through
-    /// (ADR 0089). Each entry is looked up by its code in the domain error catalog against the
-    /// culture the localization middleware resolved: a hit answers that language's sentence, a
-    /// miss keeps the sentence the layer authored — which covers the codes whose messages
-    /// interpolate runtime values, the codes several sentences share, and everything the catalog
-    /// has not learned yet. A resource with a placeholder wraps the invariant detail supplied by
-    /// the application, such as a conflicting time interval. The codes themselves never move: a client branching on them keeps its logic in
-    /// every language.
+    /// The one translation point of the API, seated in the sink every failure flows through
+    /// (ADR 0089). <see cref="DomainErrorCatalog"/> finds the entry whose neutral text is the
+    /// template of the refusal and puts its values back (ADR 0218). A resource with a placeholder
+    /// under a code whose sentence it does not repeat wraps the detail supplied by the application,
+    /// such as a conflicting time interval. The codes themselves never move: a client branching on
+    /// them keeps its logic in every language.
     /// </remarks>
-    private static List<ErrorHttpResponse> Translate(
-        HttpContext context,
-        IReadOnlyList<ErrorHttpResponse> errors)
+    private static List<ErrorHttpResponse> Translate(HttpContext context, IEnumerable<Error> errors)
     {
         // The BCL's own GetService rather than the container package's helper, because outside an
         // .Extensions namespace this layer may not depend on that package at all
         // (OnlyTheCompositionRoot_RegistersServices) — and a host that never registered
         // localization keeps the authored sentences rather than throwing on its first refusal.
-        if (context.RequestServices
-                .GetService(typeof(IStringLocalizer<DomainErrorResources>))
+        if (context.RequestServices.GetService(typeof(IStringLocalizer<DomainErrorResources>))
             is not IStringLocalizer<DomainErrorResources> localizer)
         {
-            return [.. errors];
+            return [.. errors.Select(error => error.ToHttp(error.ErrorMessage))];
         }
 
-        return [.. errors.Select(error =>
-        {
-            var sentence = localizer[error.ErrorCode, error.ErrorMessage];
-
-            return sentence.ResourceNotFound
-                ? error
-                : new ErrorHttpResponse { ErrorCode = error.ErrorCode, ErrorMessage = sentence.Value, ItemIndex = error.ItemIndex, Acknowledgment = error.Acknowledgment };
-        })];
+        return [.. errors.Select(error => error.ToHttp(DomainErrorCatalog.Say(error, localizer)))];
     }
 
     /// <summary>

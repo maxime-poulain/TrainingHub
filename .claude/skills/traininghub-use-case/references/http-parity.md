@@ -52,8 +52,8 @@ on each line, and the controllers in `src/DDD/<Context>/TrainingHub.DDD.<Context
 
 - Every failure leaves as RFC 7807 Problem Details, with the domain codes under `domainErrors`
   (ADR 0004, ADR 0012).
-- The BFF resolves the culture once, and the problem funnel translates each domain code it knows into
-  the culture's sentence (ADR 0088, ADR 0089).
+- The BFF resolves the culture once, and the problem funnel answers each refusal's sentence in that
+  culture, its values included (ADR 0088, ADR 0089, ADR 0218).
 
 ## 6. Proof
 

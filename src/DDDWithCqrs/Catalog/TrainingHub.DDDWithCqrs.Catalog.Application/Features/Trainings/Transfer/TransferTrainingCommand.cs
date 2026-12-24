@@ -51,7 +51,7 @@ public sealed class TransferTrainingCommandHandler(
         var training = await trainingRepository.GetByIdAsync(TrainingId.Create(request.TrainingId), cancellationToken);
         if (training is null)
         {
-            return Result.Failure(ErrorCodes.NotFound, $"Training with id `{request.TrainingId}` does not exist");
+            return Result.Failure(ErrorCodes.NotFound, $"Training with id `{request.TrainingId}` not found.");
         }
 
         var recipient = TrainerId.Create(request.RecipientTrainerId);

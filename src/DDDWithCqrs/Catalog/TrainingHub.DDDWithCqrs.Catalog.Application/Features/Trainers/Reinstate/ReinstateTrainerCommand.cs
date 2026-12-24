@@ -44,7 +44,7 @@ public sealed class ReinstateTrainerCommandHandler(
         if (trainer is null)
         {
             return Result.Failure(ErrorCodes.NotFound,
-                $"Trainer with id `{request.TrainerId}` could not be found.");
+                $"Trainer with id `{request.TrainerId}` not found.");
         }
 
         return await trainer.Reinstate().MatchAsync(

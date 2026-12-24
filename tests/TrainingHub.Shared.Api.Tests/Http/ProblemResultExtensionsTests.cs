@@ -1,6 +1,6 @@
-using System.Globalization;
 using AwesomeAssertions;
 using TrainingHub.Shared.Api.Contracts.Errors;
+using TrainingHub.Shared.Common.Errors;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,7 +11,8 @@ namespace TrainingHub.Shared.Api.Tests.Http;
 
 /// <summary>
 /// Behavior covered for the problem funnel's language: each refusal answered in the request's
-/// culture where the catalog knows its code, and left as authored everywhere else (ADR 0089).
+/// culture where the catalog knows its sentence, with the values it carries, and left as authored
+/// everywhere else (ADR 0089, ADR 0218).
 /// </summary>
 /// <remarks>
 /// Through the real localizer over the real satellite assemblies, because the lookup-or-fallback
@@ -26,12 +27,12 @@ public sealed class ProblemResultExtensionsTests
     [Fact]
     public void ACatalogedCode_AnswersTheRequestsLanguage()
     {
-        var problem = ProblemFor("fr", Refusal("Trainer.AlreadySuspended", "This trainer is already suspended."));
+        var problem = LocalizedProblem.For("fr", new Error(ErrorCodes.ConcurrencyConflict, "This invitation has ended."));
 
-        problem.Detail.Should().Be("Ce formateur est déjà suspendu.",
+        problem.Detail.Should().Be("Cette invitation n’est plus valable.",
             "the funnel is the API's one translation point, and the summary follows the first entry");
-        Entries(problem).Single().ErrorMessage.Should().Be("Ce formateur est déjà suspendu.");
-        Entries(problem).Single().ErrorCode.Should().Be("Trainer.AlreadySuspended",
+        problem.DomainErrors().Single().ErrorMessage.Should().Be("Cette invitation n’est plus valable.");
+        problem.DomainErrors().Single().ErrorCode.Should().Be("ConcurrencyConflict",
             "the code never moves — a client branching on it keeps its logic in every language");
     }
 
@@ -41,24 +42,74 @@ public sealed class ProblemResultExtensionsTests
     [Fact]
     public void AnEnglishRequest_ReadsTheDomainsSentenceVerbatim()
     {
-        var problem = ProblemFor("en", Refusal("Trainer.AlreadySuspended", "This trainer is already suspended."));
+        var problem = LocalizedProblem.For("en", new Error(ErrorCodes.ConcurrencyConflict, "This invitation has ended."));
 
-        problem.Detail.Should().Be("This trainer is already suspended.",
+        problem.Detail.Should().Be("This invitation has ended.",
             "the neutral entries restate the domain's sentences verbatim, so the English wire " +
             "is byte-identical to what the domain wrote");
     }
 
     /// <summary>
-    /// A code the catalog does not know, keeps the authored sentence.
+    /// A sentence the catalog does not know, keeps the authored one.
     /// </summary>
     [Fact]
-    public void ACodeTheCatalogDoesNotKnow_KeepsTheAuthoredSentence()
+    public void ASentenceTheCatalogDoesNotKnow_KeepsTheAuthoredOne()
     {
-        var problem = ProblemFor("fr", Refusal("NotFound", "Training with id `42` not found."));
+        var problem = LocalizedProblem.For("fr", new Error(ErrorCodes.NotFound, "Nobody translated {this} sentence."));
 
-        problem.Detail.Should().Be("Training with id `42` not found.",
-            "a miss keeps the layer's own sentence — the codes whose messages interpolate " +
-            "runtime values and the codes several sentences share stay as authored (ADR 0089)");
+        problem.Detail.Should().Be("Nobody translated {this} sentence.",
+            "a miss keeps the layer's own sentence, and never fails the refusal (ADR 0089)");
+    }
+
+    /// <summary>
+    /// A refusal that carries a value, is read in each language with that value.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "Training with id `42` not found.")]
+    [InlineData("fr", "La formation avec l’identifiant `42` est introuvable.")]
+    [InlineData("ru", "Тренинг с идентификатором `42` не найден.")]
+    public void ARefusalThatCarriesAValue_IsReadInEachLanguage(string language, string sentence)
+    {
+        const int id = 42;
+
+        LocalizedProblem.For(language, new Error(ErrorCodes.NotFound, $"Training with id `{id}` not found."))
+            .Detail.Should().Be(sentence);
+    }
+
+    /// <summary>
+    /// A code that raises several sentences, answers the one that was raised.
+    /// </summary>
+    [Theory]
+    [InlineData("The participant already holds a seat.", "Le participant a déjà une place.")]
+    [InlineData("Who teaches this class has changed.", "Le formateur de cette séance a changé.")]
+    public void ACodeThatRaisesSeveralSentences_AnswersTheOneThatWasRaised(string authored, string sentence)
+    {
+        var problem = LocalizedProblem.For("fr", new Error(ErrorCodes.ConcurrencyConflict, authored));
+
+        problem.Detail.Should().Be(sentence);
+        problem.DomainErrors().Single().ErrorCode
+            .Should().Be("ConcurrencyConflict", "the name of the entry never reaches the wire");
+    }
+
+    /// <summary>
+    /// The item and the acknowledgment of a refusal, survive its translation.
+    /// </summary>
+    [Fact]
+    public void TheItemAndTheAcknowledgment_SurviveTheTranslation()
+    {
+        var problem = LocalizedProblem.For("fr", new Error(ErrorCodes.ConcurrencyConflict, "This invitation has ended.")
+        {
+            ItemIndex = 3,
+            Acknowledgment = "seen"
+        });
+
+        problem.DomainErrors().Single().Should().BeEquivalentTo(new ErrorHttpResponse
+        {
+            ErrorCode = "ConcurrencyConflict",
+            ErrorMessage = "Cette invitation n’est plus valable.",
+            ItemIndex = 3,
+            Acknowledgment = "seen"
+        });
     }
 
     /// <summary>
@@ -67,16 +118,16 @@ public sealed class ProblemResultExtensionsTests
     [Fact]
     public void EveryEntryIsAnswered_NotJustTheFirst()
     {
-        var problem = ProblemFor(
+        var problem = LocalizedProblem.For(
             "fr",
-            Refusal("Trainer.AlreadySuspended", "This trainer is already suspended."),
-            Refusal("NotFound", "Trainer with id `7` not found."));
+            new Error(ErrorCodes.ConcurrencyConflict, "This invitation has ended."),
+            new Error(ErrorCodes.NotFound, "Nobody translated this sentence."));
 
-        var entries = Entries(problem);
+        var entries = problem.DomainErrors();
 
         entries.Should().HaveCount(2, "translation rewrites sentences, never the set of refusals");
-        entries[0].ErrorMessage.Should().Be("Ce formateur est déjà suspendu.");
-        entries[1].ErrorMessage.Should().Be("Trainer with id `7` not found.",
+        entries[0].ErrorMessage.Should().Be("Cette invitation n’est plus valable.");
+        entries[1].ErrorMessage.Should().Be("Nobody translated this sentence.",
             "each entry is looked up on its own, so a miss beside a hit stays as authored");
     }
 
@@ -94,7 +145,7 @@ public sealed class ProblemResultExtensionsTests
     {
         using var services = new ServiceCollection().BuildServiceProvider();
 
-        var controller = new Probe
+        var controller = new LocalizedProblem.Probe
         {
             ControllerContext = new ControllerContext
             {
@@ -105,99 +156,12 @@ public sealed class ProblemResultExtensionsTests
 
         var result = (ObjectResult)controller.Problem(
             StatusCodes.Status409Conflict,
-            [Refusal("Trainer.AlreadySuspended", "This trainer is already suspended.")]);
+            [new Error(ErrorCodes.ConcurrencyConflict, "This invitation has ended.")]);
 
         var problem = (ProblemDetails)result.Value!;
 
-        problem.Detail.Should().Be("This trainer is already suspended.",
+        problem.Detail.Should().Be("This invitation has ended.",
             "a missing catalog is a passthrough, never a failure");
-        Entries(problem).Single().ErrorMessage.Should().Be("This trainer is already suspended.");
+        problem.DomainErrors().Single().ErrorMessage.Should().Be("This invitation has ended.");
     }
-
-    /// <summary>Keep the conflicting interval in the private refusal in each language.</summary>
-    [Theory]
-    [InlineData("en", "You already have a commitment")]
-    [InlineData("fr", "Vous avez déjà un engagement")]
-    [InlineData("ru", "У вас уже есть занятие")]
-    public void CommitmentConflictKeepsTheInterval(string language, string beginning)
-    {
-        const string interval = "2026-03-10T09:00Z/2026-03-10T11:00Z";
-        var problem = ProblemFor(language, Refusal("TrainingSession.CommitmentConflict", interval));
-
-        problem.Detail.Should().StartWith(beginning).And.Contain(interval);
-        Entries(problem).Single().ErrorMessage.Should().Be(problem.Detail);
-    }
-
-    /// <summary>
-    /// A second invitation, a reconfirmation that lost a race, a declined class and an unreadable
-    /// photo each have a code of their own, so each is translated without rewriting the sentences
-    /// other refusals share.
-    /// </summary>
-    [Theory]
-    [InlineData("TrainingSession.AlreadyInvited", "en", "This member already holds an invitation.")]
-    [InlineData("TrainingSession.AlreadyInvited", "fr", "Ce membre a déjà reçu une invitation.")]
-    [InlineData("TrainingSession.AlreadyInvited", "ru", "Этот участник уже получил приглашение.")]
-    [InlineData("Enrollment.ReconfirmationOutdated", "en", "The schedule or enrollment changed. Review your enrollment.")]
-    [InlineData("Enrollment.ReconfirmationOutdated", "fr", "L’horaire ou l’inscription a changé. Consultez votre inscription.")]
-    [InlineData("Enrollment.ReconfirmationOutdated", "ru", "Расписание или запись изменились. Проверьте свою запись.")]
-    [InlineData("Enrollment.ProposalChanged", "en", "The date of this class changed since you read it. Review the latest one before answering.")]
-    [InlineData("Enrollment.ProposalChanged", "fr", "La date de cette séance a changé depuis que vous l’avez lue. Consultez la plus récente avant de répondre.")]
-    [InlineData("Enrollment.ProposalChanged", "ru", "Дата этого занятия изменилась с тех пор, как вы её видели. Проверьте последнюю дату, прежде чем отвечать.")]
-    [InlineData("Enrollment.NothingToDecline", "en", "Only a class moved since you enrolled, before it began, can be declined.")]
-    [InlineData("Enrollment.NothingToDecline", "fr", "Seule une séance déplacée depuis votre inscription, avant d’avoir commencé, peut être refusée.")]
-    [InlineData("Enrollment.NothingToDecline", "ru", "Отказаться можно только от занятия, которое перенесли после вашей записи и до его начала.")]
-    [InlineData("Enrollment.DeclineTooLate", "en", "This class has started. It can no longer be declined.")]
-    [InlineData("Enrollment.DeclineTooLate", "fr", "Cette séance a commencé. Elle ne peut plus être refusée.")]
-    [InlineData("Enrollment.DeclineTooLate", "ru", "Это занятие уже началось. Отказаться от него больше нельзя.")]
-    [InlineData("Enrollment.OccurrenceDeclined", "en", "You already declined this class. Your seat for it was given back.")]
-    [InlineData("Enrollment.OccurrenceDeclined", "fr", "Vous avez déjà refusé cette séance. Votre place y a été rendue.")]
-    [InlineData("Enrollment.OccurrenceDeclined", "ru", "Вы уже отказались от этого занятия. Ваше место на нём освобождено.")]
-    [InlineData("Trainer.PhotoUnreadable", "en", "This photo cannot be read: the file is damaged. Choose another one.")]
-    [InlineData("Trainer.PhotoUnreadable", "fr", "Cette photo est illisible : le fichier est endommagé. Choisissez-en une autre.")]
-    [InlineData("Trainer.PhotoUnreadable", "ru", "Не удалось прочитать это фото: файл повреждён. Выберите другое.")]
-    public void ARefusalWithItsOwnCode_IsReadInEachLanguage(string code, string language, string sentence)
-        => ProblemFor(language, Refusal(code, "As authored.")).Detail.Should().Be(sentence);
-
-    /// <summary>One refusal, as the application layer would have reported it.</summary>
-    private static ErrorHttpResponse Refusal(string code, string message) =>
-        new() { ErrorCode = code, ErrorMessage = message };
-
-    /// <summary>The domainErrors extension, read back as the funnel wrote it.</summary>
-    private static IReadOnlyList<ErrorHttpResponse> Entries(ProblemDetails problem) =>
-        (IReadOnlyList<ErrorHttpResponse>)problem.Extensions[ProblemResultExtensions.DomainErrorsExtension]!;
-
-    /// <summary>Runs the funnel under a culture, against the real localizer, and restores it.</summary>
-    private static ProblemDetails ProblemFor(string language, params ErrorHttpResponse[] errors)
-    {
-        using var services = new ServiceCollection()
-            .AddLogging()
-            .AddLocalization()
-            .BuildServiceProvider();
-
-        var controller = new Probe
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { RequestServices = services }
-            }
-        };
-        controller.HttpContext.Request.Path = "/trainings";
-
-        var previous = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
-
-        try
-        {
-            var result = (ObjectResult)controller.Problem(StatusCodes.Status409Conflict, errors);
-
-            return (ProblemDetails)result.Value!;
-        }
-        finally
-        {
-            CultureInfo.CurrentUICulture = previous;
-        }
-    }
-
-    /// <summary>The barest controller the extension can be exercised through.</summary>
-    private sealed class Probe : ControllerBase;
 }

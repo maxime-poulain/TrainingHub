@@ -49,19 +49,21 @@ public static class ApplicationToHttpMappings
         this IEnumerable<PoisonedMessageDto> messages) => [.. messages.Select(ToHttp)];
 
     /// <summary>
-    /// Publishes the errors an application call reported.
+    /// Publishes one error an application call reported, in the words the caller reads.
     /// </summary>
-    /// <remarks>
-    /// The shape matches what the kernel's <c>Error</c> used to serialize, nested code included,
-    /// so no caller sees a difference. It is also the single place to change the day the API
-    /// answers in <c>ProblemDetails</c>.
-    /// </remarks>
-    public static List<ErrorHttpResponse> ToHttp(this IEnumerable<Error> errors)
-        => [.. errors.Select(error => new ErrorHttpResponse
+    /// <param name="error">The error.</param>
+    /// <param name="sentence">Its sentence, in the language of the request.</param>
+    /// <returns>The error, in the API's own vocabulary.</returns>
+    public static ErrorHttpResponse ToHttp(this Error error, string sentence)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+
+        return new ErrorHttpResponse
         {
-            ErrorMessage = error.ErrorMessage,
+            ErrorMessage = sentence,
             ItemIndex = error.ItemIndex,
             Acknowledgment = error.Acknowledgment,
             ErrorCode = error.ErrorCode.Value
-        })];
+        };
+    }
 }

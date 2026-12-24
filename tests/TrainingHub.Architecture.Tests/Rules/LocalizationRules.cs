@@ -3,7 +3,6 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NetArchTest.Rules;
 using TrainingHub.Architecture.Tests.Framework;
@@ -240,11 +239,13 @@ public sealed partial class LocalizationRules
     /// Every domain error key, is a code the domain raises.
     /// </summary>
     /// <remarks>
-    /// The funnel looks a refusal's sentence up by its code, so the catalog's keys are claims
+    /// The funnel looks a refusal's sentence up under its code, so the catalog's keys are claims
     /// about the domain's vocabulary — and a key nothing raises is a translation of nothing,
     /// invisible until somebody wonders why a renamed code stopped answering French. The declared
     /// set is read the way the documentation rules read it: off the <c>*ErrorCodes</c> holders
-    /// themselves, so a code that moves takes its key along or goes red here.
+    /// themselves, so a code that moves takes its key along or goes red here. A key that adds a name
+    /// to its code holds one of several sentences, and only the sentence itself leads to it, so it
+    /// must be one the sources write (ADR 0218).
     /// </remarks>
     [Fact]
     [ArchitectureRule("0089",
@@ -252,47 +253,55 @@ public sealed partial class LocalizationRules
         "translation of nothing, kept green only by never being read")]
     public void EveryDomainErrorKey_IsACodeTheDomainRaises()
     {
-        var declared = DeclaredCodes();
+        var declared = CodesByField().Values.ToHashSet(StringComparer.Ordinal);
+        var written = RaisedRefusals().Select(refusal => refusal.Template).ToHashSet(StringComparer.Ordinal);
 
-        Keys(Path.Combine(
-                SourceTree.RepositoryRoot, "src", "TrainingHub.Translations", "DomainErrorResources.resx"))
-            .Selected("domain error key")
-            .Where(key => !declared.Contains(key))
-            .OrderBy(key => key, StringComparer.Ordinal)
-            .Select(key =>
-                $"DomainErrorResources.resx carries '{key}', which no *ErrorCodes holder declares. " +
+        DomainErrorEntries(string.Empty)
+            .Selected("domain error entry")
+            .Where(entry => !declared.Contains(entry.Key)
+                            && !(declared.Any(code => IsNamedAfter(entry.Key, code)) && written.Contains(entry.Value)))
+            .OrderBy(entry => entry.Key, StringComparer.Ordinal)
+            .Select(entry =>
+                $"DomainErrorResources.resx carries '{entry.Key}', which is neither a code an *ErrorCodes " +
+                "holder declares nor such a code with a name after it and a sentence the sources write. " +
                 "The catalog translates the domain's vocabulary, not a guess at it (ADR 0089)")
             .ShouldHold();
     }
 
     /// <summary>
-    /// Every refusal with one fixed sentence, is translated.
+    /// Every refusal, is translated.
     /// </summary>
     /// <remarks>
-    /// The other direction of <see cref="EveryDomainErrorKey_IsACodeTheDomainRaises"/>. A code the
+    /// The other direction of <see cref="EveryDomainErrorKey_IsACodeTheDomainRaises"/>. A sentence the
     /// catalog misses falls back on the authored English, so a forgotten entry breaks nothing and
-    /// only a French or Russian reader ever sees it. A refusal is a code followed by its sentence
-    /// in one argument list. The rule asks nothing of the two groups ADR 0089 sets apart: a code
-    /// whose sentence carries a value, and a code several sentences share.
+    /// only a French or Russian reader ever sees it. The neutral entry is what the funnel matches, so
+    /// it repeats the sentence word for word, placeholders included. A code that raises several
+    /// sentences may still answer them all with the one entry of its code, provided that entry
+    /// has no placeholder: the funnel would put the English sentence there.
+    /// <para>
+    /// A text the sources do not write, such as the hours of a conflicting commitment, is accepted
+    /// under a code whose entry has a place for it. The messages of the command validators are the other
+    /// exception: FluentValidation says its own in the culture of the request, and the two this product
+    /// words itself refuse an empty identifier, which no screen sends.
+    /// </para>
     /// </remarks>
     [Fact]
-    [ArchitectureRule("0089",
-        "the catalog holds exactly the codes the domain raises with one non-interpolated sentence")]
-    public void EveryRefusalWithOneFixedSentence_IsTranslated()
+    [ArchitectureRule("0218",
+        "a refusal hands over its sentence with its values apart, and the boundary finds the translation by that sentence")]
+    public void EveryRefusal_IsTranslated()
     {
-        var translated = Keys(Path.Combine(
-            SourceTree.RepositoryRoot, "src", "TrainingHub.Translations", "DomainErrorResources.resx"));
+        var entries = DomainErrorEntries(string.Empty);
 
         RaisedRefusals()
-            .Selected("refusal raised with a declared code")
-            .GroupBy(refusal => refusal.Code, StringComparer.Ordinal)
-            .Where(raised => raised.Select(refusal => refusal.Sentence).Distinct().ToArray() is [not null])
-            .Where(raised => !translated.Contains(raised.Key))
-            .OrderBy(raised => raised.Key, StringComparer.Ordinal)
-            .Select(raised =>
-                $"{raised.First().Where} refuses with '{raised.Key}' and always says " +
-                $"\"{raised.First().Sentence}\", but DomainErrorResources.resx has no entry for it: " +
-                "a French or Russian reader gets the English sentence (ADR 0089)")
+            .Selected("sentence of a refusal")
+            .Where(refusal => refusal.Code != ErrorCodes.Validation.Value)
+            .Where(refusal => !Answers(entries, refusal.Code, refusal.Template))
+            .Select(refusal => refusal.Template is null
+                ? $"{refusal.Where} refuses{Naming(refusal.Code)} with a finished text, whose values can no longer be " +
+                  "told from its words. Hand over the interpolated string itself, or answer an ErrorSentence from " +
+                  "the helper that composes it (ADR 0218)"
+                : $"{refusal.Where} refuses{Naming(refusal.Code)} and says \"{refusal.Template}\", but no entry of " +
+                  "DomainErrorResources.resx repeats that sentence: a French or Russian reader gets the English one (ADR 0218)")
             .ShouldHold();
     }
 
@@ -302,36 +311,93 @@ public sealed partial class LocalizationRules
     /// <remarks>
     /// A reader gets the neutral entry and a log or a domain test gets the authored sentence, so a
     /// sentence reworded on one side alone leaves one refusal with two wordings. The comparison is
-    /// exact and stops at the codes one fixed sentence answers: a sentence built from values or
-    /// a code several sentences share has no single text to compare the entry with.
+    /// exact and stops at the codes one fixed sentence answers: under a code several sentences share,
+    /// the entry of the code alone has no single text to be compared with.
     /// </remarks>
     [Fact]
     [ArchitectureRule("0089",
         "the neutral entries restate the authored sentences verbatim, so one refusal reads one way in English")]
     public void EveryRefusalWithOneFixedSentence_ReadsTheSameInTheNeutralResource()
     {
-        var entries = XDocument.Load(Path.Combine(
-                SourceTree.RepositoryRoot, "src", "TrainingHub.Translations", "DomainErrorResources.resx"))
-            .Descendants("data")
-            .ToDictionary(data => data.Attribute("name")!.Value, data => data.Element("value")!.Value, StringComparer.Ordinal);
+        var entries = DomainErrorEntries(string.Empty);
 
         RaisedRefusals()
-            .GroupBy(refusal => refusal.Code, StringComparer.Ordinal)
-            .Where(raised => raised.Select(refusal => refusal.Sentence).Distinct().ToArray() is [not null])
+            .Where(refusal => refusal.Code is not null)
+            .GroupBy(refusal => refusal.Code!, StringComparer.Ordinal)
+            .Where(raised => raised.Select(refusal => refusal.Template).Distinct().ToArray() is [{ } only] && Placeholders(only).Count == 0)
             .Where(raised => entries.ContainsKey(raised.Key))
             .Selected("translated refusal with one fixed sentence")
-            .Where(raised => entries[raised.Key] != raised.First().Sentence)
+            .Where(raised => entries[raised.Key] != raised.First().Template)
             .OrderBy(raised => raised.Key, StringComparer.Ordinal)
             .Select(raised =>
-                $"{raised.First().Where} refuses with '{raised.Key}' and says \"{raised.First().Sentence}\", " +
+                $"{raised.First().Where} refuses with '{raised.Key}' and says \"{raised.First().Template}\", " +
                 $"but DomainErrorResources.resx says \"{entries[raised.Key]}\". Keep the more accurate " +
                 "sentence on both sides, and its meaning in French and Russian (ADR 0089)")
             .ShouldHold();
     }
 
-    /// <summary>Every code value the solution's holders declare, read off the holders themselves.</summary>
-    private static IReadOnlySet<string> DeclaredCodes() =>
-        CodesByField().Values.ToHashSet(StringComparer.Ordinal);
+    /// <summary>
+    /// Every translated refusal, keeps the values of its sentence.
+    /// </summary>
+    /// <remarks>
+    /// A placeholder is a number in a text, so nothing else compares them: a translation that drops
+    /// one hides the limit the reader broke, and one that asks for a value the sentence never had
+    /// throws while the refusal is being answered. Their order and their format belong to the language.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0218",
+        "the translation of a refusal carries the same values as its sentence, in the order and the format of its language")]
+    public void EveryTranslatedRefusal_KeepsTheValuesOfItsSentence()
+    {
+        var neutral = DomainErrorEntries(string.Empty);
+
+        DeclaredLanguages()
+            .Where(language => !string.Equals(language, DeclaredDefault(), StringComparison.OrdinalIgnoreCase))
+            .Selected("supported language besides the default")
+            .SelectMany(language => DomainErrorEntries(language)
+                .Where(entry => neutral.TryGetValue(entry.Key, out var sentence)
+                                && !Placeholders(sentence).SetEquals(Placeholders(entry.Value)))
+                .Select(entry =>
+                    $"DomainErrorResources.{language}.resx says '{entry.Key}' as \"{entry.Value}\", which does not " +
+                    $"carry the values of \"{neutral[entry.Key]}\" (ADR 0218)"))
+            .ShouldHold();
+    }
+
+    /// <summary>Whether an entry says this sentence under this code, or answers the whole code.</summary>
+    private static bool Answers(IReadOnlyDictionary<string, string> entries, string? code, string? template)
+    {
+        var shared = code is null ? null : entries.GetValueOrDefault(code);
+
+        return template is null
+            ? shared is not null && Placeholders(shared).Count == 1
+            : (shared is not null && Placeholders(shared).Count == 0)
+              || entries.Any(entry => entry.Value == template
+                                      && (code is null || entry.Key == code || IsNamedAfter(entry.Key, code)));
+    }
+
+    /// <summary>Whether a key is a code with a name after it, for one of the code's sentences.</summary>
+    private static bool IsNamedAfter(string key, string code) =>
+        key.StartsWith(code + ".", StringComparison.Ordinal);
+
+    private static string Naming(string? code) => code is null ? string.Empty : $" with '{code}'";
+
+    /// <summary>The numbers of the values a composite format asks for.</summary>
+    private static HashSet<string> Placeholders(string format) =>
+        Placeholder.Matches(format).Select(match => match.Groups["number"].Value).ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>One value in a composite format, a doubled brace being a brace.</summary>
+    [GeneratedRegex(@"(?<!\{)(?:\{\{)*\{(?<number>\d+)", RegexOptions.CultureInvariant)]
+    private static partial Regex Placeholder { get; }
+
+    /// <summary>The catalog of refusals in one language, the neutral one under an empty name.</summary>
+    private static IReadOnlyDictionary<string, string> DomainErrorEntries(string language) =>
+        XDocument.Load(Path.Combine(
+                SourceTree.RepositoryRoot,
+                "src",
+                "TrainingHub.Translations",
+                language.Length == 0 ? "DomainErrorResources.resx" : $"DomainErrorResources.{language}.resx"))
+            .Descendants("data")
+            .ToDictionary(data => data.Attribute("name")!.Value, data => data.Element("value")!.Value, StringComparer.Ordinal);
 
     /// <summary>The code value behind each <c>Holder.Field</c>, as a source file writes it.</summary>
     private static IReadOnlyDictionary<string, string> CodesByField() =>
@@ -345,30 +411,21 @@ public sealed partial class LocalizationRules
             .ToDictionary(field => field.Name, field => field.Code, StringComparer.Ordinal);
 
     /// <summary>
-    /// Every place a source file hands over a declared code and its sentence, with a null sentence
-    /// when it is not fixed.
+    /// Every sentence the sources refuse with, under each code written before it, or under no code
+    /// where a helper composes it. The template is null for a text the sources do not write.
     /// </summary>
-    private static IEnumerable<(string Code, string? Sentence, string Where)> RaisedRefusals()
+    private static IEnumerable<(string? Code, string? Template, string Where)> RaisedRefusals()
     {
         var codes = CodesByField();
 
-        return SourceTree.SourceFiles
-            .Where(path => SourceTree.Relative(path).StartsWith("src/", StringComparison.Ordinal)
-                           && !SourceTree.IsGenerated(path))
-            .SelectMany(path => CSharpSyntaxTree.ParseText(SourceTree.ReadText(path)).GetRoot()
-                .DescendantNodes()
-                .OfType<ArgumentListSyntax>()
-                .SelectMany(list => list.Arguments.Zip(list.Arguments.Skip(1)))
-                .Where(pair => !CodesIn(pair.Second.Expression, codes).Any())
-                .SelectMany(pair => CodesIn(pair.First.Expression, codes)
-                    .Select(code => (
-                        code,
-                        FixedSentence(pair.Second.Expression),
-                        $"{SourceTree.Relative(path)}:{pair.First.GetLocation().GetLineSpan().StartLinePosition.Line + 1}"))));
+        return BoundSources.Sentences.SelectMany(sentence =>
+            from code in sentence.Code is null ? [null] : CodesIn(sentence.Code, codes).DefaultIfEmpty()
+            from template in sentence.Templates
+            select (code, template, $"{SourceTree.Relative(sentence.Path)}:{sentence.Line}"));
     }
 
     /// <summary>The declared codes an argument may stand for, both branches of a condition included.</summary>
-    private static IEnumerable<string> CodesIn(ExpressionSyntax expression, IReadOnlyDictionary<string, string> codes) =>
+    private static IEnumerable<string?> CodesIn(ExpressionSyntax expression, IReadOnlyDictionary<string, string> codes) =>
         expression switch
         {
             ConditionalExpressionSyntax either =>
@@ -377,26 +434,6 @@ public sealed partial class LocalizationRules
                 when codes.TryGetValue(string.Join('.', member.ToString().Split('.').TakeLast(2)), out var code) => [code],
             _ => []
         };
-
-    /// <summary>
-    /// The sentence written as a literal, as literals joined together or as a constant of the same
-    /// file, and null when it is anything else.
-    /// </summary>
-    private static string? FixedSentence(ExpressionSyntax expression) => expression switch
-    {
-        LiteralExpressionSyntax literal when literal.Kind() is SyntaxKind.StringLiteralExpression => literal.Token.ValueText,
-        BinaryExpressionSyntax sum when sum.Kind() is SyntaxKind.AddExpression =>
-            FixedSentence(sum.Left) is { } left && FixedSentence(sum.Right) is { } right ? left + right : null,
-        IdentifierNameSyntax name => expression.SyntaxTree.GetRoot().DescendantNodes()
-            .OfType<VariableDeclaratorSyntax>()
-            .Where(constant => constant.Identifier.Text == name.Identifier.Text
-                               && constant.Initializer is not null
-                               && constant.Parent?.Parent is FieldDeclarationSyntax field
-                               && field.Modifiers.Any(modifier => modifier.Kind() is SyntaxKind.ConstKeyword))
-            .Select(constant => FixedSentence(constant.Initializer!.Value))
-            .FirstOrDefault(),
-        _ => null
-    };
 
     /// <summary>
     /// Both api hosts, resolve the same culture.

@@ -281,7 +281,7 @@ public static class AttendanceChange
     /// <param name="trainingSessionId">The session asked for.</param>
     /// <param name="trainingOccurrenceId">The occurrence asked for.</param>
     /// <returns>The sentence.</returns>
-    public static string NotFound(Guid trainingSessionId, Guid trainingOccurrenceId)
+    public static ErrorSentence NotFound(Guid trainingSessionId, Guid trainingOccurrenceId)
         => $"Attendance sheet of the occurrence `{trainingOccurrenceId}` of the training session `{trainingSessionId}` not found.";
 
     private static async Task<Result> ChangeAsync(

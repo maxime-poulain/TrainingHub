@@ -269,7 +269,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
 
         void Report(int index, IReadOnlyErrorCollection failures)
             => errors.AddErrors(failures.Select(error =>
-                new Error(error.ErrorCode, error.ErrorMessage) { ItemIndex = index }));
+                new Error(error.ErrorCode, error.Sentence) { ItemIndex = index }));
     }
 
     /// <summary>

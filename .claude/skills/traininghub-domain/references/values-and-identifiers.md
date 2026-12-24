@@ -144,7 +144,9 @@ public static class TrainingErrorCodes
 - A code is never built where it is used (`NoCode_IsBuiltAtACallSite`).
 - A code reaches clients as a string of the published contract, so renaming one breaks them. Name
   it for the rule, not for the method that happens to check it.
-- The message is a full sentence a trainer could read, and it does not repeat the code.
+- The message is a full sentence a trainer could read, and it does not repeat the code. Write it, values
+  interpolated, beside its code, and add its entry to `DomainErrorResources` in three languages. A
+  helper that composes it answers an `ErrorSentence` (ADR 0218).
 - The kernel's `ErrorCodes` belong to nobody: `NotFound`, `ConcurrencyConflict`, `Unspecified`.
   `ErrorCodes.Validation` belongs to the FluentValidation pipeline alone (ADR 0016). The domain
   never answers it.

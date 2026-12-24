@@ -192,12 +192,12 @@ given in the README, because its `__Host-` cookie is never stored over plain HTT
   through `LocalizedIdentityErrorDescriber`, and no application layer reads the culture of the
   request: a notice's language is the one its account recorded (ADR 0158,
   `EveryAccountSentence_IsReadFromTheAccountFamily`, `NoApplicationLayer_ReadsTheCultureOfTheRequest`).
-- **The problem funnel translates per entry**: a `domainErrors[].errorCode` found in
-  `DomainErrorResources` answers the culture's sentence, and a miss passes the domain's own sentence
-  through (ADR 0089, `EveryDomainErrorKey_IsACodeTheDomainRaises`). A new code with one fixed sentence
-  needs its entry in all three languages (`EveryRefusalWithOneFixedSentence_IsTranslated`), and its
-  neutral entry repeats that sentence word for word
-  (`EveryRefusalWithOneFixedSentence_ReadsTheSameInTheNeutralResource`).
+- **The problem funnel translates each refusal by its sentence** (ADR 0089, ADR 0218). A new sentence
+  needs its entry in all three languages (`EveryRefusal_IsTranslated`), and the neutral entry repeats
+  it word for word with `{0}` for its first value. The key is the code, followed by a name when the
+  code raises several sentences, such as `Training.Withheld.Delete`
+  (`EveryDomainErrorKey_IsACodeTheDomainRaises`). A helper that composes a sentence answers an
+  `ErrorSentence`, never a `string`: a finished text has lost its values.
 - Adding a language means growing `SupportedLanguages`, adding its resx beside every neutral file, and
   declaring its compound extension unread in `AmericanSpellingRules`.
 

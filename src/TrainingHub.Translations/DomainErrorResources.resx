@@ -538,4 +538,415 @@
   <data name="TrainingSession.DuplicateOccurrence" xml:space="preserve">
     <value>This session already has an occurrence with that identifier.</value>
   </data>
+  <data name="ConcurrencyConflict.AnswerToSurvey" xml:space="preserve">
+    <value>Another answer to this survey arrived at the same time, so yours was not recorded. Send it again.</value>
+  </data>
+  <data name="ConcurrencyConflict.Resource" xml:space="preserve">
+    <value>Another request changed the resource. Reload it before trying again.</value>
+  </data>
+  <data name="ConcurrencyConflict.VersionMissing" xml:space="preserve">
+    <value>This request must carry an If-Match header holding the ETag returned when the resource was read.</value>
+  </data>
+  <data name="ConcurrencyConflict.Absence" xml:space="preserve">
+    <value>The session or absence changed. Reload and try again.</value>
+  </data>
+  <data name="ConcurrencyConflict.AttendanceMark" xml:space="preserve">
+    <value>The attendance mark changed. Read it again before correcting it.</value>
+  </data>
+  <data name="ConcurrencyConflict.AttendanceReview" xml:space="preserve">
+    <value>The request or mark changed. Read it again.</value>
+  </data>
+  <data name="ConcurrencyConflict.AttendanceSheet" xml:space="preserve">
+    <value>The attendance sheet was changed by another request since it was read. Read it again before changing it.</value>
+  </data>
+  <data name="ConcurrencyConflict.AttendanceTimes" xml:space="preserve">
+    <value>Review the latest attendance times before changing them.</value>
+  </data>
+  <data name="ConcurrencyConflict.BreakDates" xml:space="preserve">
+    <value>The session or the enrollment changed at the same time. Review the latest dates and try again.</value>
+  </data>
+  <data name="ConcurrencyConflict.Calendar" xml:space="preserve">
+    <value>The calendar changed. Read it again before retrying.</value>
+  </data>
+  <data name="ConcurrencyConflict.ClassCancellation" xml:space="preserve">
+    <value>This class changed since it was read. Read it again before canceling it.</value>
+  </data>
+  <data name="ConcurrencyConflict.ClassVenue" xml:space="preserve">
+    <value>This class changed since it was read. Read it again before moving it.</value>
+  </data>
+  <data name="ConcurrencyConflict.ColleagueAsked" xml:space="preserve">
+    <value>A colleague is already considering this occurrence.</value>
+  </data>
+  <data name="ConcurrencyConflict.Declining" xml:space="preserve">
+    <value>The session or enrollment changed while you were answering. Review the latest date and try again.</value>
+  </data>
+  <data name="ConcurrencyConflict.Discipline" xml:space="preserve">
+    <value>The session or enrollment changed. Review it again.</value>
+  </data>
+  <data name="ConcurrencyConflict.Enrolling" xml:space="preserve">
+    <value>The session changed while you were enrolling: another member may have taken the last seat. Try again.</value>
+  </data>
+  <data name="ConcurrencyConflict.Invitation" xml:space="preserve">
+    <value>The invitation or availability changed.</value>
+  </data>
+  <data name="ConcurrencyConflict.InvitationEnded" xml:space="preserve">
+    <value>This invitation has ended.</value>
+  </data>
+  <data name="ConcurrencyConflict.Leaving" xml:space="preserve">
+    <value>The session or enrollment changed while you were leaving. Try again.</value>
+  </data>
+  <data name="ConcurrencyConflict.MakeUp" xml:space="preserve">
+    <value>The class or the request changed at the same time: somebody else may have taken the last place. Review it and try again.</value>
+  </data>
+  <data name="ConcurrencyConflict.NewTrainer" xml:space="preserve">
+    <value>Who teaches this class has changed.</value>
+  </data>
+  <data name="ConcurrencyConflict.Photo" xml:space="preserve">
+    <value>The photo was changed by another request while this one was in flight. Try again.</value>
+  </data>
+  <data name="ConcurrencyConflict.RequestSaving" xml:space="preserve">
+    <value>The session or the enrollment changed while your request was being saved. Read it again, then try again.</value>
+  </data>
+  <data name="ConcurrencyConflict.RoomClosure" xml:space="preserve">
+    <value>This closure changed since it was read. Read it again before lifting it.</value>
+  </data>
+  <data name="ConcurrencyConflict.SeatHeld" xml:space="preserve">
+    <value>The participant already holds a seat.</value>
+  </data>
+  <data name="ConcurrencyConflict.SeatChange" xml:space="preserve">
+    <value>The session changed while you were changing your seat: another participant may have taken the last seat in the room. Try again.</value>
+  </data>
+  <data name="ConcurrencyConflict.Session" xml:space="preserve">
+    <value>The training session was changed by another request since it was read. Read it again before changing it.</value>
+  </data>
+  <data name="ConcurrencyConflict.Trainer" xml:space="preserve">
+    <value>The trainer was modified by someone else since it was read. Reload it and try again.</value>
+  </data>
+  <data name="ConcurrencyConflict.Training" xml:space="preserve">
+    <value>The training was modified by someone else since it was read. Reload it and try again.</value>
+  </data>
+  <data name="ConcurrencyConflict.UnavailabilityDeclared" xml:space="preserve">
+    <value>This declaration already exists.</value>
+  </data>
+  <data name="ConcurrencyConflict.WaitingList" xml:space="preserve">
+    <value>The waiting list changed while your choice was being saved. Read it again, then try again.</value>
+  </data>
+  <data name="ConcurrencyConflict.Withdrawing" xml:space="preserve">
+    <value>The session or the enrollment changed while you were withdrawing. Try again.</value>
+  </data>
+  <data name="Enrollment.BreakChanged.AlreadyAnswered" xml:space="preserve">
+    <value>This request changed or was already answered. Review the participant.</value>
+  </data>
+  <data name="Enrollment.BreakChanged.ClassesChanged" xml:space="preserve">
+    <value>The classes changed since this break was requested. Refuse it, and ask the participant for a new request.</value>
+  </data>
+  <data name="Enrollment.BreakChanged.DateChanged" xml:space="preserve">
+    <value>The date of a class changed since you read it. Review the latest dates before asking.</value>
+  </data>
+  <data name="Enrollment.BreakChanged.NotAwaiting" xml:space="preserve">
+    <value>This request no longer awaits an answer. Review your enrollment.</value>
+  </data>
+  <data name="Enrollment.BreakChanged.NotOnBreak" xml:space="preserve">
+    <value>You are not on break. Review your enrollment.</value>
+  </data>
+  <data name="Enrollment.InvalidAgreedTitle" xml:space="preserve">
+    <value>The title an enrollment keeps is between 1 and {0} characters.</value>
+  </data>
+  <data name="Enrollment.InvalidPrerequisites" xml:space="preserve">
+    <value>The prerequisites a member confirms are between 1 and {0} characters.</value>
+  </data>
+  <data name="NotFound.Assignment" xml:space="preserve">
+    <value>Assignment not found.</value>
+  </data>
+  <data name="NotFound.AttendanceEntry" xml:space="preserve">
+    <value>No such attendance entry.</value>
+  </data>
+  <data name="NotFound.AttendanceReview" xml:space="preserve">
+    <value>No such attendance review.</value>
+  </data>
+  <data name="NotFound.AttendanceSheet" xml:space="preserve">
+    <value>Attendance sheet of the occurrence `{0}` of the training session `{1}` not found.</value>
+  </data>
+  <data name="NotFound.Class" xml:space="preserve">
+    <value>Class not found.</value>
+  </data>
+  <data name="NotFound.ClassOrMakeUp" xml:space="preserve">
+    <value>Class or make-up not found.</value>
+  </data>
+  <data name="NotFound.Enrollment" xml:space="preserve">
+    <value>Enrollment with id `{0}` not found.</value>
+  </data>
+  <data name="NotFound.EnrollmentEntry" xml:space="preserve">
+    <value>This enrollment has no attendance entry.</value>
+  </data>
+  <data name="NotFound.EnrollmentOrOccurrence" xml:space="preserve">
+    <value>No such enrollment or occurrence.</value>
+  </data>
+  <data name="NotFound.EnrollmentSession" xml:space="preserve">
+    <value>The session of enrollment `{0}` no longer exists.</value>
+  </data>
+  <data name="NotFound.EnrollmentSurvey" xml:space="preserve">
+    <value>There is no survey for this enrollment.</value>
+  </data>
+  <data name="NotFound.Invitation" xml:space="preserve">
+    <value>The invitation was not found.</value>
+  </data>
+  <data name="NotFound.OccurrenceSheet" xml:space="preserve">
+    <value>No attendance sheet exists for this occurrence.</value>
+  </data>
+  <data name="NotFound.OfferedTrainer" xml:space="preserve">
+    <value>No offered trainer with id `{0}` could be found.</value>
+  </data>
+  <data name="NotFound.OfferedTraining" xml:space="preserve">
+    <value>Trainer `{0}` offers no training with id `{1}`.</value>
+  </data>
+  <data name="NotFound.OutboxMessage" xml:space="preserve">
+    <value>No outbox message with identifier '{0}' exists.</value>
+  </data>
+  <data name="NotFound.PublishedSession" xml:space="preserve">
+    <value>No published training session with id `{0}`.</value>
+  </data>
+  <data name="NotFound.Request" xml:space="preserve">
+    <value>The request was not found.</value>
+  </data>
+  <data name="NotFound.RoomClosure" xml:space="preserve">
+    <value>Room closure not found.</value>
+  </data>
+  <data name="NotFound.SeatOffer" xml:space="preserve">
+    <value>Seat offer not found.</value>
+  </data>
+  <data name="NotFound.Session" xml:space="preserve">
+    <value>Session not found.</value>
+  </data>
+  <data name="NotFound.SessionSurvey" xml:space="preserve">
+    <value>This session has no survey.</value>
+  </data>
+  <data name="NotFound.Trainer" xml:space="preserve">
+    <value>Trainer with id `{0}` not found.</value>
+  </data>
+  <data name="NotFound.TrainerPhoto" xml:space="preserve">
+    <value>This trainer has no photo.</value>
+  </data>
+  <data name="NotFound.Training" xml:space="preserve">
+    <value>Training with id `{0}` not found.</value>
+  </data>
+  <data name="NotFound.TrainingSession" xml:space="preserve">
+    <value>Training session with id `{0}` not found.</value>
+  </data>
+  <data name="NotFound.Unavailability" xml:space="preserve">
+    <value>This declaration of unavailability was not found.</value>
+  </data>
+  <data name="NotFound.WaitingEntry" xml:space="preserve">
+    <value>Waiting entry not found.</value>
+  </data>
+  <data name="Outbox.NotPoison.Delivered" xml:space="preserve">
+    <value>The message was delivered and cannot be requeued.</value>
+  </data>
+  <data name="Outbox.NotPoison.StillScheduled" xml:space="preserve">
+    <value>The message still has attempts left and is already scheduled for another try.</value>
+  </data>
+  <data name="Trainer.InvalidEmail.Empty" xml:space="preserve">
+    <value>Email should not be empty.</value>
+  </data>
+  <data name="Trainer.InvalidEmail.Format" xml:space="preserve">
+    <value>Email format is invalid.</value>
+  </data>
+  <data name="Trainer.InvalidEmail.TooLong" xml:space="preserve">
+    <value>Email is longer than {0} characters.</value>
+  </data>
+  <data name="Trainer.PhotoContentMismatch" xml:space="preserve">
+    <value>The upload is declared as {0} but its content is {1}.</value>
+  </data>
+  <data name="Trainer.PhotoFormatNotSupported.Content" xml:space="preserve">
+    <value>The uploaded bytes are none of {0}, {1} or {2}.</value>
+  </data>
+  <data name="Trainer.PhotoFormatNotSupported.Type" xml:space="preserve">
+    <value>A photo is one of {0}, {1} or {2}.</value>
+  </data>
+  <data name="Trainer.PhotoTooLarge" xml:space="preserve">
+    <value>A photo cannot exceed {0} bytes.</value>
+  </data>
+  <data name="Trainer.SuspensionReasonTooLong" xml:space="preserve">
+    <value>A suspension reason cannot exceed {0} characters.</value>
+  </data>
+  <data name="Training.CatalogFull" xml:space="preserve">
+    <value>A trainer cannot publish more than {0} trainings.</value>
+  </data>
+  <data name="Training.DuplicateTitle.OwnCatalog" xml:space="preserve">
+    <value>A training with the same title already exists for this trainer.</value>
+  </data>
+  <data name="Training.DuplicateTitle.RecipientCatalog" xml:space="preserve">
+    <value>The recipient already has a training under that title.</value>
+  </data>
+  <data name="Training.InvalidAcquiredSkills.Empty" xml:space="preserve">
+    <value>Acquired skills description cannot be empty.</value>
+  </data>
+  <data name="Training.InvalidAcquiredSkills.TooLong" xml:space="preserve">
+    <value>Acquired skills description cannot exceed {0} characters.</value>
+  </data>
+  <data name="Training.InvalidDescription.Empty" xml:space="preserve">
+    <value>Training description cannot be empty.</value>
+  </data>
+  <data name="Training.InvalidDescription.TooLong" xml:space="preserve">
+    <value>Training description cannot exceed {0} characters.</value>
+  </data>
+  <data name="Training.InvalidIndicativePrice" xml:space="preserve">
+    <value>An indicative price is an amount from 0 to {0} euros excluding VAT, to the cent.</value>
+  </data>
+  <data name="Training.InvalidPrerequisites.Empty" xml:space="preserve">
+    <value>Training prerequisites cannot be empty.</value>
+  </data>
+  <data name="Training.InvalidPrerequisites.TooLong" xml:space="preserve">
+    <value>Training prerequisites cannot exceed {0} characters.</value>
+  </data>
+  <data name="Training.InvalidTitle.Empty" xml:space="preserve">
+    <value>Training title cannot be empty.</value>
+  </data>
+  <data name="Training.InvalidTitle.Length" xml:space="preserve">
+    <value>Training title must be between {0} and {1} characters.</value>
+  </data>
+  <data name="Training.InvalidTopic" xml:space="preserve">
+    <value>Topic '{0}' does not exist.</value>
+  </data>
+  <data name="Training.RecipientCatalogFull" xml:space="preserve">
+    <value>The recipient already publishes {0} trainings and cannot receive another.</value>
+  </data>
+  <data name="Training.TrainerSuspended.PublishNew" xml:space="preserve">
+    <value>A suspended trainer cannot publish a new training.</value>
+  </data>
+  <data name="Training.TrainerSuspended.Publish" xml:space="preserve">
+    <value>A suspended trainer cannot publish a training.</value>
+  </data>
+  <data name="Training.TrainerSuspended.Transfer" xml:space="preserve">
+    <value>A suspended trainer cannot transfer a training.</value>
+  </data>
+  <data name="Training.UnknownRecipient" xml:space="preserve">
+    <value>No trainer with id `{0}` exists to receive the training.</value>
+  </data>
+  <data name="Training.UnknownVatRate" xml:space="preserve">
+    <value>'{0}' is not a Belgian VAT rate: an indicative price carries 0, 6, 12 or 21 percent.</value>
+  </data>
+  <data name="Training.Withheld.Change" xml:space="preserve">
+    <value>This training has been withheld and its owner cannot change that.</value>
+  </data>
+  <data name="Training.Withheld.Delete" xml:space="preserve">
+    <value>This training has been withheld and its owner cannot delete it.</value>
+  </data>
+  <data name="Training.Withheld.Publish" xml:space="preserve">
+    <value>This training has been withheld and its owner cannot publish it.</value>
+  </data>
+  <data name="Training.Withheld.Transfer" xml:space="preserve">
+    <value>This training has been withheld and cannot be transferred.</value>
+  </data>
+  <data name="Training.WithholdingReasonTooLong" xml:space="preserve">
+    <value>A withholding reason cannot exceed {0} characters.</value>
+  </data>
+  <data name="TrainingSession.InvalidAddress.City" xml:space="preserve">
+    <value>The city of an address is between 1 and {0} characters.</value>
+  </data>
+  <data name="TrainingSession.InvalidAddress.PostalCode" xml:space="preserve">
+    <value>The postal code of an address is between 1 and {0} characters.</value>
+  </data>
+  <data name="TrainingSession.InvalidAddress.Street" xml:space="preserve">
+    <value>The street of an address is between 1 and {0} characters.</value>
+  </data>
+  <data name="TrainingSession.InvalidCancellationNote" xml:space="preserve">
+    <value>A cancellation note says something, in at most {0} characters.</value>
+  </data>
+  <data name="TrainingSession.InvalidDelivery.CapacityMissing" xml:space="preserve">
+    <value>A session with seats in a room needs a capacity for that room.</value>
+  </data>
+  <data name="TrainingSession.InvalidDelivery.CapacityUnexpected" xml:space="preserve">
+    <value>A remote session has no use for the capacity of a room.</value>
+  </data>
+  <data name="TrainingSession.InvalidDelivery.PlaceMissing" xml:space="preserve">
+    <value>A session with seats in a room needs a place.</value>
+  </data>
+  <data name="TrainingSession.InvalidDelivery.PlaceUnexpected" xml:space="preserve">
+    <value>A remote session has no use for a place.</value>
+  </data>
+  <data name="TrainingSession.InvalidDelivery.RemoteRoomMissing" xml:space="preserve">
+    <value>A session with remote seats needs a remote room.</value>
+  </data>
+  <data name="TrainingSession.InvalidDelivery.RemoteRoomUnexpected" xml:space="preserve">
+    <value>An onsite session has no use for a remote room.</value>
+  </data>
+  <data name="TrainingSession.InvalidInstructions" xml:space="preserve">
+    <value>Access instructions are between 1 and {0} characters.</value>
+  </data>
+  <data name="TrainingSession.InvalidPrice" xml:space="preserve">
+    <value>A price is an amount from 0 to {0} euros excluding VAT, to the cent.</value>
+  </data>
+  <data name="TrainingSession.InvalidRemoteAccessUrl" xml:space="preserve">
+    <value>The address of a remote room is an absolute HTTPS address of at most {0} characters.</value>
+  </data>
+  <data name="TrainingSession.InvalidRescheduleNote" xml:space="preserve">
+    <value>A reschedule note is between 1 and {0} characters.</value>
+  </data>
+  <data name="TrainingSession.InvalidVenueName" xml:space="preserve">
+    <value>The name of a venue is between 1 and {0} characters.</value>
+  </data>
+  <data name="TrainingSession.LocalTimeDoesNotExist.Skipped" xml:space="preserve">
+    <value>{0:HH\:mm} does not exist in Brussels on {1:yyyy-MM-dd}: the clocks move forward that night.</value>
+  </data>
+  <data name="TrainingSession.LocalTimeDoesNotExist.OutsideCalendar" xml:space="preserve">
+    <value>This local time cannot be represented in UTC.</value>
+  </data>
+  <data name="TrainingSession.LocalTimeIsAmbiguous" xml:space="preserve">
+    <value>{0:HH\:mm} happens twice in Brussels on {1:yyyy-MM-dd}: the clocks move back that night.</value>
+  </data>
+  <data name="TrainingSession.MinimumAboveCapacity.AnyRoom" xml:space="preserve">
+    <value>The minimum number of participants cannot exceed the seats of any room the session is held in.</value>
+  </data>
+  <data name="TrainingSession.MinimumAboveCapacity.RoomTooSmall" xml:space="preserve">
+    <value>The session would seat fewer participants than its minimum.</value>
+  </data>
+  <data name="TrainingSession.NoOccurrence.Kept" xml:space="preserve">
+    <value>A published session keeps at least one occurrence.</value>
+  </data>
+  <data name="TrainingSession.NoOccurrence.ToPublish" xml:space="preserve">
+    <value>A session needs at least one occurrence to be published.</value>
+  </data>
+  <data name="TrainingSession.NoSeatToRelease.Guest" xml:space="preserve">
+    <value>No guest holds a seat of that kind for that occurrence.</value>
+  </data>
+  <data name="TrainingSession.NoSeatToRelease.Occurrence" xml:space="preserve">
+    <value>No seat of that kind is taken for that occurrence.</value>
+  </data>
+  <data name="TrainingSession.NoSeatToRelease.Session" xml:space="preserve">
+    <value>No seat of that kind is taken in this session.</value>
+  </data>
+  <data name="TrainingSession.NotDraft.Discard" xml:space="preserve">
+    <value>Only a draft is discarded: a published session is canceled, and a canceled one is kept.</value>
+  </data>
+  <data name="TrainingSession.NotDraft.Published" xml:space="preserve">
+    <value>This session is already published.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceInThePast.Publish" xml:space="preserve">
+    <value>A session cannot be published once one of its occurrences has started.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceInThePast.Schedule" xml:space="preserve">
+    <value>An occurrence starts in the future.</value>
+  </data>
+  <data name="TrainingSession.UnknownCancellationCause.Occurrence" xml:space="preserve">
+    <value>'{0}' is a cause the system records for a whole session, not for one occurrence.</value>
+  </data>
+  <data name="TrainingSession.UnknownCancellationCause.System" xml:space="preserve">
+    <value>'{0}' is a cause the system records, not one a trainer cancels for.</value>
+  </data>
+  <data name="TrainingSession.UnknownCancellationCause.Trainer" xml:space="preserve">
+    <value>'{0}' is not a cause a trainer cancels for: TrainerUnavailable, VenueUnavailable, InsufficientDemand or Other.</value>
+  </data>
+  <data name="TrainingSession.UnknownDeliveryMode" xml:space="preserve">
+    <value>'{0}' is not a delivery mode: a session is delivered Onsite, Remote or Hybrid.</value>
+  </data>
+  <data name="TrainingSession.UnknownRescheduleReason" xml:space="preserve">
+    <value>'{0}' is not a reason to reschedule: a move is Planned or Unforeseen.</value>
+  </data>
+  <data name="TrainingSession.UnknownSeat" xml:space="preserve">
+    <value>'{0}' is not a seat: a participant takes an Onsite or a Remote seat.</value>
+  </data>
+  <data name="TrainingSession.UnknownVatRate" xml:space="preserve">
+    <value>'{0}' is not a VAT rate: a price carries 0, 6, 12 or 21 percent.</value>
+  </data>
 </root>

@@ -33,7 +33,7 @@ public sealed class RemoveCurrentTrainerPhotoCommandHandler(
         if (trainer is null)
         {
             return Result.Failure(ErrorCodes.NotFound,
-                $"Trainer with id `{trainerId}` could not be found.");
+                $"Trainer with id `{trainerId}` not found.");
         }
 
         var removed = trainer.Photo;

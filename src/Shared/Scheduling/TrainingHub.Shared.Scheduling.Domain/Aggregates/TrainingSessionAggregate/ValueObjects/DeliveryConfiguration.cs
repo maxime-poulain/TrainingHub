@@ -80,9 +80,24 @@ public sealed class DeliveryConfiguration : ValueObject
         var onsite = mode != DeliveryMode.Remote;
         var remote = mode != DeliveryMode.Onsite;
 
-        Check(location, onsite, "a place", mode, errors);
-        Check(onsiteCapacity, onsite, "a capacity for the room", mode, errors);
-        Check(remoteAccess, remote, "a remote room", mode, errors);
+        Check(
+            location,
+            onsite,
+            "A session with seats in a room needs a place.",
+            "A remote session has no use for a place.",
+            errors);
+        Check(
+            onsiteCapacity,
+            onsite,
+            "A session with seats in a room needs a capacity for that room.",
+            "A remote session has no use for the capacity of a room.",
+            errors);
+        Check(
+            remoteAccess,
+            remote,
+            "A session with remote seats needs a remote room.",
+            "An onsite session has no use for a remote room.",
+            errors);
 
         return errors.ToResult(new DeliveryConfiguration(mode, location, onsiteCapacity, remoteAccess));
     }
@@ -123,16 +138,16 @@ public sealed class DeliveryConfiguration : ValueObject
             ? this
             : new DeliveryConfiguration(Mode, venue.Location, venue.Capacity, RemoteAccess);
 
-    private static void Check(object? part, bool needed, string name, DeliveryMode mode, ErrorCollection errors)
+    private static void Check(object? part, bool needed, ErrorSentence missing, ErrorSentence unexpected, ErrorCollection errors)
     {
         if (needed && part is null)
         {
-            errors.Add(TrainingSessionErrorCodes.InvalidDelivery, $"A session delivered {mode} needs {name}.");
+            errors.Add(TrainingSessionErrorCodes.InvalidDelivery, missing);
         }
 
         if (!needed && part is not null)
         {
-            errors.Add(TrainingSessionErrorCodes.InvalidDelivery, $"A session delivered {mode} has no use for {name}.");
+            errors.Add(TrainingSessionErrorCodes.InvalidDelivery, unexpected);
         }
     }
 

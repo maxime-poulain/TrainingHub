@@ -52,7 +52,7 @@ public sealed class SuspendTrainerCommandHandler(
         if (trainer is null)
         {
             return Result.Failure(ErrorCodes.NotFound,
-                $"Trainer with id `{request.TrainerId}` could not be found.");
+                $"Trainer with id `{request.TrainerId}` not found.");
         }
 
         var reasonResult = SuspensionReason.Create(request.Reason);

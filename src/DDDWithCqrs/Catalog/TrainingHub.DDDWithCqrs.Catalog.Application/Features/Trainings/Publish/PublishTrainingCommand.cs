@@ -41,7 +41,7 @@ public sealed class PublishTrainingCommandHandler(
 
         if (training is null)
         {
-            return Result.Failure(ErrorCodes.NotFound, $"Training with id `{request.TrainingId}` does not exist");
+            return Result.Failure(ErrorCodes.NotFound, $"Training with id `{request.TrainingId}` not found.");
         }
 
         await using var quota = await trainingRepository.LockQuotaAsync(training.TrainerId, cancellationToken);

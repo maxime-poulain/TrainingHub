@@ -51,7 +51,7 @@ public sealed class WithholdTrainingCommandHandler(
         if (training is null)
         {
             return Result.Failure(ErrorCodes.NotFound,
-                $"Training with id `{request.TrainingId}` does not exist");
+                $"Training with id `{request.TrainingId}` not found.");
         }
 
         var reasonResult = WithholdingReason.Create(request.Reason);

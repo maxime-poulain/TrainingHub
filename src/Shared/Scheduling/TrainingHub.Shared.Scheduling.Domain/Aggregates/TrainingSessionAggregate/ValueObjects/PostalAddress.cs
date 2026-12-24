@@ -63,21 +63,23 @@ public sealed class PostalAddress : ValueObject
     {
         var errors = new ErrorCollection();
 
-        var trimmedStreet = Required(street, StreetMaximumLength, "street", errors);
-        var trimmedPostalCode = Required(postalCode, PostalCodeMaximumLength, "postal code", errors);
-        var trimmedCity = Required(city, CityMaximumLength, "city", errors);
+        var trimmedStreet = Required(
+            street, StreetMaximumLength, $"The street of an address is between 1 and {StreetMaximumLength} characters.", errors);
+        var trimmedPostalCode = Required(
+            postalCode, PostalCodeMaximumLength, $"The postal code of an address is between 1 and {PostalCodeMaximumLength} characters.", errors);
+        var trimmedCity = Required(
+            city, CityMaximumLength, $"The city of an address is between 1 and {CityMaximumLength} characters.", errors);
 
         return errors.ToResult(new PostalAddress(trimmedStreet, trimmedPostalCode, trimmedCity));
     }
 
-    private static string Required(string value, int maximumLength, string part, ErrorCollection errors)
+    private static string Required(string value, int maximumLength, ErrorSentence refusal, ErrorCollection errors)
     {
         var trimmed = value?.Trim() ?? string.Empty;
 
         if (trimmed.Length == 0 || trimmed.Length > maximumLength)
         {
-            errors.Add(TrainingSessionErrorCodes.InvalidAddress,
-                $"The {part} of an address is between 1 and {maximumLength} characters.");
+            errors.Add(TrainingSessionErrorCodes.InvalidAddress, refusal);
         }
 
         return trimmed;

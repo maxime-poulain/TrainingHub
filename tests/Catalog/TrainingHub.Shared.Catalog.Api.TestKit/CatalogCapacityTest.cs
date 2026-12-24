@@ -126,8 +126,12 @@ public abstract class CatalogCapacityTest<TFactory>(TFactory factory) : Integrat
                 $"training {published} of {Training.MaximumPerTrainer} is still within the catalog's capacity");
         }
 
-        var refused = await client.PostAsJsonAsync(
-            "/Training", TrainingRequests.Valid("One training too many"));
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/Training")
+        {
+            Content = JsonContent.Create(TrainingRequests.Valid("One training too many"))
+        };
+        request.Headers.AcceptLanguage.ParseAdd("fr");
+        var refused = await client.SendAsync(request);
 
         // The refusal is a business failure like any other (ADR 0016): a problem document whose
         // domain code names the rule, so a caller can tell "your catalog is full" apart from
@@ -136,10 +140,12 @@ public abstract class CatalogCapacityTest<TFactory>(TFactory factory) : Integrat
         refused.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
 
         var body = JsonElement.Parse(await refused.Content.ReadAsStringAsync());
-        body.GetProperty("domainErrors")
-            .EnumerateArray()
-            .Select(error => error.GetProperty("errorCode").GetString())
-            .Should().Contain(TrainingErrorCodes.CatalogFull.Value);
+        var refusal = body.GetProperty("domainErrors").EnumerateArray().Single();
+        refusal.GetProperty("errorCode").GetString().Should().Be(TrainingErrorCodes.CatalogFull.Value);
+
+        // The limit crosses the translation: the sentence is French and still says how many (ADR 0218).
+        refusal.GetProperty("errorMessage").GetString()
+            .Should().Be($"Un formateur ne peut pas publier plus de {Training.MaximumPerTrainer} formations.");
     }
 
     /// <summary>

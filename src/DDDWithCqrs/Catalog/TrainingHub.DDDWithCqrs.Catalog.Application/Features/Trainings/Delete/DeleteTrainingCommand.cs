@@ -34,7 +34,7 @@ public sealed class DeleteTrainingCommandHandler(
 
         if (training == null)
         {
-            return Result.Failure(ErrorCodes.NotFound, $"Training with id `{request.Id}` does not exist");
+            return Result.Failure(ErrorCodes.NotFound, $"Training with id `{request.Id}` not found.");
         }
 
         // The aggregate announces its own disappearance before the repository stages it. Deleting

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using TrainingHub.Shared.Common.Errors;
 
 namespace TrainingHub.Architecture.Tests.Framework;
 
@@ -29,7 +30,7 @@ namespace TrainingHub.Architecture.Tests.Framework;
 /// </remarks>
 internal static class BoundSources
 {
-    private static readonly Lazy<IReadOnlyList<DeclaredLocal>> LocalsOnce = new(BindLocals);
+    private static readonly Lazy<(IReadOnlyList<DeclaredLocal> Locals, IReadOnlyList<AuthoredSentence> Sentences)> BoundOnce = new(Bind);
 
     /// <summary>
     /// Every local variable a hand-written source file declares, however it is declared, with the
@@ -39,9 +40,19 @@ internal static class BoundSources
     /// A variable declaration, a <c>foreach</c> variable, a pattern's or an <c>out</c> variable's
     /// designation and a <c>catch</c> variable. A parameter, a lambda's included, is not a local.
     /// </remarks>
-    public static IReadOnlyList<DeclaredLocal> Locals => LocalsOnce.Value;
+    public static IReadOnlyList<DeclaredLocal> Locals => BoundOnce.Value.Locals;
 
-    private static IReadOnlyList<DeclaredLocal> BindLocals()
+    /// <summary>
+    /// Every string a hand-written file under <c>src/</c> turns into the sentence of a refusal.
+    /// </summary>
+    /// <remarks>
+    /// Found by the conversion to <see cref="ErrorSentence"/> the compiler inserts, wherever the
+    /// string is written: beside its code, in a helper that answers a sentence, or as an argument a
+    /// method passes on. The text alone cannot tell such a string from any other.
+    /// </remarks>
+    public static IReadOnlyList<AuthoredSentence> Sentences => BoundOnce.Value.Sentences;
+
+    private static (IReadOnlyList<DeclaredLocal> Locals, IReadOnlyList<AuthoredSentence> Sentences) Bind()
     {
         var parseOptions = new CSharpParseOptions(LanguageVersion.Preview);
         var compilationOptions = new CSharpCompilationOptions(
@@ -50,6 +61,7 @@ internal static class BoundSources
         var references = LoadedAssemblies();
         var projectDirectories = SourceTree.ProjectFiles.Select(Path.GetDirectoryName).ToHashSet(StringComparer.Ordinal);
         var locals = new ConcurrentBag<DeclaredLocal>();
+        var sentences = new ConcurrentBag<AuthoredSentence>();
 
         Parallel.ForEach(SourceTree.ProjectFiles, project =>
         {
@@ -83,10 +95,90 @@ internal static class BoundSources
                             local.Type));
                     }
                 }
+
+                if (SourceTree.Relative(tree.FilePath).StartsWith("src/", StringComparison.Ordinal))
+                {
+                    foreach (var expression in tree.GetRoot().DescendantNodes().OfType<ExpressionSyntax>()
+                        .Where(expression => BecomesASentence(expression, model)))
+                    {
+                        sentences.Add(new AuthoredSentence(
+                            tree.FilePath,
+                            expression.GetLocation().GetLineSpan().StartLinePosition.Line + 1,
+                            CodeBefore(expression),
+                            TemplatesOf(expression, model)));
+                    }
+                }
             }
         });
 
-        return [.. locals.OrderBy(local => local.Path, StringComparer.Ordinal).ThenBy(local => local.Line)];
+        return (
+            [.. locals.OrderBy(local => local.Path, StringComparer.Ordinal).ThenBy(local => local.Line)],
+            [.. sentences.OrderBy(sentence => sentence.Path, StringComparer.Ordinal).ThenBy(sentence => sentence.Line)]);
+    }
+
+    /// <summary>Whether the compiler converts a string expression into the sentence of a refusal.</summary>
+    /// <remarks>
+    /// The syntax is asked first, because it is cheap and a conversion only happens where a value is
+    /// handed over: an argument, an answer, an assignment or one branch of a choice.
+    /// </remarks>
+    private static bool BecomesASentence(ExpressionSyntax expression, SemanticModel model) =>
+        expression.Parent is ArgumentSyntax
+            or ArrowExpressionClauseSyntax
+            or ReturnStatementSyntax
+            or LambdaExpressionSyntax
+            or EqualsValueClauseSyntax
+            or AssignmentExpressionSyntax
+            or ConditionalExpressionSyntax
+            or SwitchExpressionArmSyntax
+        && model.GetTypeInfo(expression) is
+        {
+            Type.SpecialType: SpecialType.System_String,
+            ConvertedType.Name: nameof(ErrorSentence)
+        };
+
+    /// <summary>The argument written before the sentence, where a refusal names its code.</summary>
+    private static ExpressionSyntax? CodeBefore(ExpressionSyntax expression) =>
+        expression.Parent is ArgumentSyntax { Parent: ArgumentListSyntax list } argument
+        && list.Arguments.IndexOf(argument) is > 0 and var index
+            ? list.Arguments[index - 1].Expression
+            : null;
+
+    /// <summary>
+    /// The templates a string expression can hand over, with <see langword="null"/> for one that
+    /// reaches the sentence as a finished text.
+    /// </summary>
+    /// <remarks>
+    /// An interpolated string keeps its values only where the compiler converts it directly. Inside
+    /// a condition, or joined to a plain literal, it is a finished text before the conversion.
+    /// </remarks>
+    private static IReadOnlyList<string?> TemplatesOf(ExpressionSyntax expression, SemanticModel model)
+    {
+        if (expression is ConditionalExpressionSyntax either)
+        {
+            return
+            [
+                .. new[] { either.WhenTrue, either.WhenFalse }
+                    .SelectMany(branch => branch is InterpolatedStringExpressionSyntax ? [null] : TemplatesOf(branch, model))
+            ];
+        }
+
+        if (expression is InterpolatedStringExpressionSyntax interpolated)
+        {
+            var values = 0;
+
+            return
+            [
+                string.Concat(interpolated.Contents.Select(content => content is InterpolationSyntax value
+                    ? $"{{{values++}{value.FormatClause?.ToString().Replace("\\\\", "\\", StringComparison.Ordinal)}}}"
+                    : ((InterpolatedStringTextSyntax)content).TextToken.ValueText
+                        .Replace("{", "{{", StringComparison.Ordinal)
+                        .Replace("}", "}}", StringComparison.Ordinal)))
+            ];
+        }
+
+        return model.GetConstantValue(expression) is { HasValue: true, Value: string sentence }
+            ? [sentence.Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal)]
+            : [null];
     }
 
     /// <summary>The syntax that can declare a local variable.</summary>
@@ -151,3 +243,14 @@ internal static class BoundSources
 /// <param name="Name">The variable's name.</param>
 /// <param name="Type">The type the compiler gives it.</param>
 internal sealed record DeclaredLocal(string Path, int Line, string Name, ITypeSymbol Type);
+
+/// <summary>
+/// One string the sources turn into the sentence of a refusal.
+/// </summary>
+/// <param name="Path">The absolute path of the source file.</param>
+/// <param name="Line">The line the string starts on, from one.</param>
+/// <param name="Code">The argument written before it, or <see langword="null"/> when it stands alone.</param>
+/// <param name="Templates">
+/// What it says, one template per branch, with <see langword="null"/> for a text the sources do not write.
+/// </param>
+internal sealed record AuthoredSentence(string Path, int Line, ExpressionSyntax? Code, IReadOnlyList<string?> Templates);

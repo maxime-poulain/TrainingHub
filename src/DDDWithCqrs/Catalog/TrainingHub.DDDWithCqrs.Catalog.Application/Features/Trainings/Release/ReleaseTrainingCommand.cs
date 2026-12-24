@@ -44,7 +44,7 @@ public sealed class ReleaseTrainingCommandHandler(
         if (training is null)
         {
             return Result.Failure(ErrorCodes.NotFound,
-                $"Training with id `{request.TrainingId}` does not exist");
+                $"Training with id `{request.TrainingId}` not found.");
         }
 
         return await training.Release().MatchAsync(
