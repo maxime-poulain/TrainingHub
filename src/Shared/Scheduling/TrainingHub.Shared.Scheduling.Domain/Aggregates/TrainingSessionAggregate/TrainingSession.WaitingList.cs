@@ -55,7 +55,7 @@ public sealed partial class TrainingSession
             && (EnrollmentSettled || MeetsMinimum) && FirstScheduledStart > now && !HasBegun(now)
             ? Result.Success()
             : Result.Failure(TrainingSessionErrorCodes.LateAdmissionUnavailable,
-                "Late admission requires a successful close and a future start.");
+                "The minimum must have been reached at closing and the first class must still be ahead.");
 
     // Asked before the room, because the member's own invitation may hold its last seat. The next
     // waiting request never holds one, so an invitation naming nobody has nothing to check.
@@ -73,13 +73,13 @@ public sealed partial class TrainingSession
         if ((next is not null && member is not null && next.Member != member)
             || (choice == DeliveryChoice.Remote && _waitingEntries.Exists(entry => entry.Member == member && HasPriority(entry))))
         {
-            return Result.Failure(TrainingSessionErrorCodes.WaitingPriority, "Invite the next waiting member first.");
+            return Result.Failure(TrainingSessionErrorCodes.WaitingPriority, "Invite the next member on the waiting list first.");
         }
 
         var recipient = next?.Member ?? member;
         if (recipient is null)
         {
-            return Result.Failure(TrainingSessionErrorCodes.NobodyWaiting, "Nobody is waiting.");
+            return Result.Failure(TrainingSessionErrorCodes.NobodyWaiting, "No one is waiting. Enter a member reference.");
         }
 
         var start = FirstScheduledStart!.Value;
@@ -117,7 +117,7 @@ public sealed partial class TrainingSession
             .Bind(() => EnsureEnrollmentIsOpen(now))
             .Bind(() => EnsureTheSeatIsOffered(DeliveryChoice.Onsite))
             .Bind(() => RoomForAnother(now)
-                ? Result.Failure(TrainingSessionErrorCodes.RoomAvailable, "A seat is available. Enroll directly.")
+                ? Result.Failure(TrainingSessionErrorCodes.RoomAvailable, "An onsite seat is available. You can enroll directly.")
                 : Result.Success())
             .Tap(() =>
             {
@@ -178,7 +178,7 @@ public sealed partial class TrainingSession
 
         if (entry.ExpiresAt <= now)
         {
-            return Result.Failure(TrainingSessionErrorCodes.OfferExpired, "This offer has expired.");
+            return Result.Failure(TrainingSessionErrorCodes.OfferExpired, "This invitation has expired.");
         }
 
         var approval = _lateApprovals.Find(item => item.OfferId == entryId);

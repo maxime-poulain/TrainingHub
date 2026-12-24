@@ -16,7 +16,7 @@
     <value>Le résultat de cette séance est déjà définitif.</value>
   </data>
   <data name="AttendanceSheet.DayNotHeld" xml:space="preserve">
-    <value>Cette séance n’a pas eu lieu. La session n’est pas publiée ou a été annulée avant le début de la séance.</value>
+    <value>Cette séance n’a pas eu lieu. Sa session n’est pas publiée ou a été annulée avant le début de la séance, ou la séance attend un formateur ou une nouvelle date.</value>
   </data>
   <data name="AttendanceSheet.NotOver" xml:space="preserve">
     <value>Cette séance n'est pas terminée : sa feuille de présence ne peut pas être clôturée avant.</value>
@@ -169,7 +169,7 @@
     <value>Prévoyez au moins 60 minutes libres pour vous déplacer entre deux lieux.</value>
   </data>
   <data name="TrainerCalendar.Unavailable" xml:space="preserve">
-    <value>Vous êtes indisponible pendant cette occurrence.</value>
+    <value>Le formateur est indisponible pendant cette séance.</value>
   </data>
   <data name="TrainerCalendar.InvalidUnavailability" xml:space="preserve">
     <value>L’indisponibilité doit se terminer après son début et dans le futur.</value>
@@ -376,7 +376,7 @@
     <value>Choisissez un blâme mineur ou majeur.</value>
   </data>
   <data name="Enrollment.ReprimandsRequired" xml:space="preserve">
-    <value>Les blâmes consignés ne suffisent pas pour prendre cette décision.</value>
+    <value>Les blâmes consignés ne permettent pas encore une exclusion pour ce motif.</value>
   </data>
   <data name="Enrollment.SessionOver" xml:space="preserve">
     <value>Cette session est terminée. Vous ne pouvez plus la quitter.</value>
@@ -397,7 +397,7 @@
     <value>Enregistrez d’abord la remise, puis le refus éventuel et la signature.</value>
   </data>
   <data name="AttendanceSheet.InvalidTaughtMinutes" xml:space="preserve">
-    <value>Vérifiez la durée d’enseignement et la justification.</value>
+    <value>La durée d’enseignement ne peut pas être négative.</value>
   </data>
   <data name="AttendanceSheet.TeachingAlreadyRecorded" xml:space="preserve">
     <value>La durée d’enseignement a déjà été enregistrée.</value>
@@ -407,6 +407,7 @@
   </data>
   <data name="TrainingSession.InvalidReplacement" xml:space="preserve"><value>Choisissez un collègue habilité et des occurrences futures. Une seule occurrence peut changer de date à la fois.</value></data>
   <data name="TrainingSession.TrainerSettled" xml:space="preserve"><value>Ce cours a commencé. Son formateur ne peut plus changer.</value></data>
+  <data name="TrainingSession.HeldByAColleague" xml:space="preserve"><value>Un collègue a déjà accepté d’assurer au moins un des cours sélectionnés. Retirez ce cours de votre sélection. Vous pourrez demander à quelqu’un d’autre si ce collègue indique qu’il ne peut plus l’assurer.</value></data>
   <data name="Enrollment.InvalidTransfer" xml:space="preserve">
     <value>Choisissez une autre session de la même formation au tarif convenu, avant le début des deux sessions.</value>
   </data>

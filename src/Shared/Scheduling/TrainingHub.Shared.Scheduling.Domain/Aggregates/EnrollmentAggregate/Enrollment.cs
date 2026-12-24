@@ -340,7 +340,7 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
     {
         if (index < 0 || index >= _reprimands.Count || _reprimands[index].CorrectedAt is not null)
         {
-            return Result.Failure(EnrollmentErrorCodes.InvalidReprimand, "Select a current reprimand for correction.");
+            return Result.Failure(EnrollmentErrorCodes.InvalidReprimand, "Choose a reprimand that has not already been corrected.");
         }
 
         var original = _reprimands[index];

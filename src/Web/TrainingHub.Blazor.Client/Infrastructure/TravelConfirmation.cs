@@ -34,7 +34,7 @@ public static class TravelConfirmation
                 && reference != acknowledgment
                 && errors[0].GetProperty("errorMessage").GetString() is { Length: > 0 } message)
             {
-                if (await dialogs.ShowMessageBoxAsync(text["TravelTitle"], message,
+                if (await ConfirmationDialogs.AskAsync(dialogs, text["TravelTitle"], message,
                     yesText: text["TravelAccept"], cancelText: text["TravelCancel"]) != true)
                 {
                     return false;

@@ -19,6 +19,9 @@ internal static class ApiExceptions
     /// <summary>The room refusal names no competing trainer, session or participant.</summary>
     internal const string RoomUnavailable = "The room is already booked for at least one of these times.";
 
+    /// <summary>What an organizer reads when a colleague already teaches a class of their selection.</summary>
+    internal const string ClassHeldByAColleague = "A colleague already agreed to teach at least one of the selected classes.";
+
     /// <summary>A private trip that can be acknowledged by its current reference.</summary>
     public static ApiException<ProblemDetails> TravelWarning(string reference)
     {
@@ -74,6 +77,13 @@ internal static class ApiExceptions
     /// <summary>The 404 of a member without a request before any request can be made.</summary>
     public static ApiException<ProblemDetails> EnrollmentNotOpen() =>
         Named(404, "TrainingSession.EnrollmentNotOpen", "Enrollment has not opened yet.");
+
+    /// <summary>The refusal of a class a colleague already agreed to teach.</summary>
+    public static ApiException<ProblemDetails> HeldByAColleague() => Named(400, "TrainingSession.HeldByAColleague", ClassHeldByAColleague);
+
+    /// <summary>The refusal of a change of trainer once the class began.</summary>
+    public static ApiException<ProblemDetails> ClassHasBegun() =>
+        Named(400, "TrainingSession.TrainerSettled", "This class has begun. Its trainer can no longer change.");
 
     private static ApiException<ProblemDetails> Named(int statusCode, string code, string sentence)
     {

@@ -665,7 +665,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
             .Bind(() => EnsureNotOver(now))
             .Bind(() => HasBegun(now)
                 ? Result.Failure(TrainingSessionErrorCodes.AlreadyStarted,
-                    "A session that has begun cannot return to a draft.")
+                    "A session that has begun cannot return to draft.")
                 : Result.Success())
             .Bind(() => EnsureNoPrioritySeatIsHeld(now))
             .Tap(() =>
@@ -1336,7 +1336,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
         if (KeptForItsParticipants)
         {
             return Result.Failure(TrainingSessionErrorCodes.SessionKeptForParticipants,
-                "This session is reserved for its current participants and accepts no new enrollments.");
+                "This session is reserved for its current participants. No new participants can enroll.");
         }
 
         return Result.Success();
@@ -1502,7 +1502,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
 
         return now > occurrence.Schedule.StartsAt - SeatChangeNotice
             ? Result.Failure(TrainingSessionErrorCodes.SeatChangeTooLate,
-                "A seat changes until forty-eight hours before the occurrence starts.")
+                "You can change your seat up to forty-eight hours before the occurrence starts.")
             : Result.Success();
     }
 

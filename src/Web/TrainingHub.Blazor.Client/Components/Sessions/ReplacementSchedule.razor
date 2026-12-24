@@ -47,6 +47,10 @@
                                       id="@($"occurrence-{slot.OccurrenceId}")">
                                 <DayTicket StartsAt="slot.StartsAt" EndsAt="slot.EndsAt" />
                                 <MudLink Href="@($"/catalog/trainers/{slot.AssignedTrainerId}")">@L["AssignedTrainer"]</MudLink>
+                                @if (slot.HeldByAColleague)
+                                {
+                                    <MudText Typo="Typo.body2" Class="mud-text-secondary th-held-by-colleague">@L["TaughtByColleague"]</MudText>
+                                }
                                 @if (slot.Postponed || slot.NeedsReplacement)
                                 {
                                     <MudText Color="Color.Warning" Class="th-replacement-hold">@HoldText(slot)</MudText>
@@ -72,6 +76,13 @@
                                     <MudButton Class="th-request-return" Disabled="@(_busy || _suspended)"
                                                OnClick="@(() => RequestReturnAsync(session.TrainingSessionId, slot))">
                                         @L["RequestReturn"]
+                                    </MudButton>
+                                }
+                                @if (slot.CanGiveUp)
+                                {
+                                    <MudButton Class="th-give-up" Disabled="@(_busy || _suspended)" Color="Color.Warning"
+                                               OnClick="@(() => ConfirmGivingUpAsync(session.TrainingSessionId, slot))">
+                                        @L["GiveUpClass"]
                                     </MudButton>
                                 }
                                 @if (slot.CanPostpone)
@@ -159,13 +170,7 @@
                                 {
                                     <DayTicket StartsAt="@(slot.ProposedStart ?? slot.StartsAt)" EndsAt="@(slot.ProposedEnd ?? slot.EndsAt)" />
                                 }
-                                @if (_refusal is { } refusal && refusal.InvitationId == group.Key)
-                                {
-                                    @foreach (var message in refusal.Messages)
-                                    {
-                                        <MudAlert Severity="Severity.Error" Dense="true" Class="th-replacement-refusal">@message</MudAlert>
-                                    }
-                                }
+                                @RefusalOf(group.Key)
                                 <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(_busy || _suspended)"
                                            Class="th-replacement-accept" OnClick="@(() => ReplyAsync(session.TrainingSessionId, group.Key, true))">@L[askedBack ? "GiveClassBack" : "AcceptInvitation"]</MudButton>
                                 <MudButton Disabled="@(_busy || _suspended)" Class="th-replacement-decline" OnClick="@(() => ReplyAsync(session.TrainingSessionId, group.Key, false))">
@@ -173,6 +178,7 @@
                                 </MudButton>
                             </MudPaper>
                         }
+                        @RefusalOf(session.TrainingSessionId)
                         @if (_sessionId == session.TrainingSessionId && _selected.Count > 0)
                         {
                             <MudForm OnEnterPressed="InviteAsync" autocomplete="off">
@@ -227,7 +233,8 @@
     private Guid _sessionId;
     private Guid? _attendance;
     private Guid? _grades;
-    private (Guid InvitationId, IReadOnlyList<string> Messages)? _refusal;
+    // What the person had answered or chosen, an invitation or classes of a session, and why it was refused.
+    private (Guid RequestedOn, IReadOnlyList<string> Messages)? _refusal;
     private bool _suspended;
     private string? _profile;
     private bool _busy;
@@ -249,6 +256,17 @@
     /// <inheritdoc />
     protected override Task OnInitializedAsync() => LoadAsync(1);
 
+    private RenderFragment RefusalOf(Guid requestedOn) =>
+        @<text>
+            @if (_refusal is { } refusal && refusal.RequestedOn == requestedOn)
+            {
+                @foreach (var message in refusal.Messages)
+                {
+                    <MudAlert Severity="Severity.Error" Dense="true" Class="th-replacement-refusal">@message</MudAlert>
+                }
+            }
+        </text>;
+
     // Why a class is on hold. One called off without a new date says since when it awaits it, so an
     // old postponement reads as one to whoever must set the date (ADR 0186).
     private string HoldText(ReplacementSlotHttpResponse slot) => slot switch
@@ -258,18 +276,25 @@
         _ => L["WaitingForTrainer"]
     };
 
-    private async Task LoadAsync(int page)
+    private Task LoadAsync(int page)
     {
         _loading = true;
-        _refusal = null;
         _page = null;
+        return ReloadAsync(page);
+    }
+
+    // The classes on screen stay until the new ones replace them, so the reader does not lose their place.
+    private async Task ReloadAsync(int page)
+    {
+        _refusal = null;
         ResetSelection();
         try
         {
             _suspended = !Administration && (await Standing.GetAsync()).IsSuspended;
-            _page = Administration
-                ? await Admin.GetReplacementSessionsForAdministrationAsync(page, 10)
-                : await Trainer.GetReplacementSessionsAsync(page, 10);
+            var read = await ReadAsync(page);
+
+            // The only class of the last page just left the list. The others are on the page before it.
+            _page = read.Items.Count == 0 && page > 1 ? await ReadAsync(page - 1) : read;
         }
         catch (Exception exception) when (exception is HttpRequestException or ApiException)
         {
@@ -280,6 +305,10 @@
             _loading = false;
         }
     }
+
+    private Task<PagedHttpResponseOfReplacementSessionHttpResponse> ReadAsync(int page) => Administration
+        ? Admin.GetReplacementSessionsForAdministrationAsync(page, 10)
+        : Trainer.GetReplacementSessionsAsync(page, 10);
 
     private Task<PagedHttpResponseOfAccommodationRequestHttpResponse> ReadAccommodationsAsync(Guid sessionId, int page) =>
         Administration
@@ -348,6 +377,22 @@
     private Task RequestReturnAsync(Guid sessionId, ReplacementSlotHttpResponse slot) =>
         SaveAsync(() => Trainer.RequestClassReturnAsync(OwnClass(sessionId, slot)), saved: L["ReturnRequested"], explained: true);
 
+    // No reason is asked: it could be medical. "Keep the class" already answers a trainer who asks for the class
+    // back, so backing out of this question is worded otherwise.
+    private async Task ConfirmGivingUpAsync(Guid sessionId, ReplacementSlotHttpResponse slot)
+    {
+        var confirmed = await ConfirmationDialogs.AskAsync(
+            DialogService,
+            L["GiveUpClassTitle"],
+            L["GiveUpClassExplanation", SessionTimes.Day(slot.StartsAt), SessionTimes.Time(slot.StartsAt)],
+            yesText: L["GiveUpClass"],
+            cancelText: Common["Cancel"]);
+        if (confirmed == true)
+        {
+            await SaveAsync(() => Trainer.GiveUpClassAsync(OwnClass(sessionId, slot)), saved: L["ClassGivenUp"], explained: true);
+        }
+    }
+
     private static OwnClassHttpRequest OwnClass(Guid sessionId, ReplacementSlotHttpResponse slot) => new()
     {
         TrainingSessionId = sessionId,
@@ -357,7 +402,8 @@
 
     private async Task ConfirmPostponementAsync(Guid sessionId, ReplacementSlotHttpResponse slot)
     {
-        var confirmed = await DialogService.ShowMessageBoxAsync(
+        var confirmed = await ConfirmationDialogs.AskAsync(
+            DialogService,
             L["PostponeTitle"],
             L["PostponeExplanation", SessionTimes.Day(slot.StartsAt), SessionTimes.Time(slot.StartsAt)],
             yesText: L["PostponeNow"],
@@ -472,6 +518,12 @@
             Snackbar.Add(saved ?? L["ReplacementSaved"], Severity.Success);
             await LoadAsync(_page!.Page);
         }
+        catch (ApiException<ProblemDetails> exception) when (Refuses(exception, "TrainingSession.HeldByAColleague"))
+        {
+            // The colleague agreed after this page was read. Say so beside the choice, on classes read again.
+            await ReloadAsync(_page!.Page);
+            _refusal = (_sessionId, ProblemDetailsMessages.Read(exception.Result, L["ReplacementFailed"]).ToList());
+        }
         catch (ApiException<ProblemDetails> exception) when (invitationId.HasValue && exception.StatusCode == 400)
         {
             _refusal = (invitationId.Value, ProblemDetailsMessages.Read(exception.Result, L["ReplacementFailed"]).ToList());
@@ -482,6 +534,12 @@
             foreach (var message in ProblemDetailsMessages.Read(exception.Result, L["ReplacementFailed"]))
             {
                 Snackbar.Add(message, Severity.Error);
+            }
+
+            if (Refuses(exception, "TrainingSession.TrainerSettled"))
+            {
+                // The class began since this page was read, so what it offered before the start is over.
+                await LoadAsync(_page!.Page);
             }
         }
         catch (ApiException exception) when (exception.StatusCode is 404 or 409)
@@ -498,4 +556,7 @@
             _busy = false;
         }
     }
+
+    private static bool Refuses(ApiException<ProblemDetails> exception, string errorCode) =>
+        exception.StatusCode == 400 && ProblemDetailsMessages.Names(exception.Result, errorCode);
 }

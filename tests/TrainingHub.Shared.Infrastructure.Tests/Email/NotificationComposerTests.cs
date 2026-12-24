@@ -52,8 +52,8 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
-    /// NOT-52. Every step of a class changing hands has its own words in each language, and only a question
-    /// links to the page that answers it.
+    /// NOT-52. Every step of a class changing hands has its own words in each language, and only what its reader
+    /// has to act on, a question or a class given up, links to the page where they do it.
     /// </summary>
     [Theory]
     [InlineData("en", "Can you give this class back to its trainer? Without a reply, you keep it.",
@@ -67,7 +67,7 @@ public sealed class NotificationComposerTests
         string[] outcomes =
         [
             "Pending", "Accepted", "Declined", "Unavailable", "Expired", "Postponed", "Withdrawn", "TakenBack", "ReturnRequested",
-            "ReturnAccepted", "ReturnDeclined", "ReturnExpired", "ReturnUnavailable", "ReturnWithdrawn"
+            "ReturnAccepted", "ReturnDeclined", "ReturnExpired", "ReturnUnavailable", "ReturnWithdrawn", "GivenUp"
         ];
 
         var notices = outcomes.ToDictionary(outcome => outcome,
@@ -78,7 +78,50 @@ public sealed class NotificationComposerTests
         notices["ReturnRequested"].Subject.Should().Be(question);
         notices["Withdrawn"].Subject.Should().Be(noLongerNeeded);
         notices.Where(notice => notice.Value.Body.Contains("https://web.test/replacements", StringComparison.Ordinal))
-            .Select(notice => notice.Key).Should().Equal("Pending", "ReturnRequested");
+            .Select(notice => notice.Key).Should().Equal("Pending", "ReturnRequested", "GivenUp");
+    }
+
+    /// <summary>
+    /// The trainer whose colleague gave a class up reads which one, what they can do and what happens otherwise,
+    /// with the page where they do it.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "Your colleague can no longer teach this class. It needs a replacement again.",
+        "Ask another colleague, or take back the absence if you can teach the class. If nobody covers it before it starts, it will be postponed.")]
+    [InlineData("fr", "Votre collègue ne peut plus assurer ce cours. Il faut à nouveau un remplaçant.",
+        "Demandez à un autre collègue, ou retirez l’absence si vous pouvez assurer le cours. Si personne ne l’assure avant son début, il sera reporté.")]
+    [InlineData("ru", "Ваш коллега больше не может провести это занятие. Снова требуется замена.",
+        "Пригласите другого коллегу или отзовите отсутствие, если можете провести занятие сами. Если до начала замены не будет, занятие перенесут.")]
+    public void AClassGivenUp_TellsItsTrainerWhatToDo(string language, string subject, string next)
+    {
+        var notice = _sut.TrainerReplacement(language, Recipient, "Introduction to .NET", "GivenUp", SessionStart);
+        var takenBack = _sut.TrainerReplacement(language, Recipient, "Introduction to .NET", "TakenBack", SessionStart);
+
+        notice.Subject.Should().Be(subject);
+        notice.Body.Should().Contain("Introduction to .NET").And.Contain(subject).And.Contain(next)
+            .And.Contain("https://web.test/replacements");
+        takenBack.Body.Should().NotContain(next);
+    }
+
+    /// <summary>
+    /// NOT-54. The colleague reads in their language which class is off, that no date is set and that they are free.
+    /// Only somebody who was asked to give the class back reads that they need not answer.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "The class you agreed to teach is postponed", "No new date is set yet. Your time is free", "You no longer need to reply")]
+    [InlineData("fr", "Le cours que vous aviez accepté d’assurer est reporté", "Aucune nouvelle date n’est encore fixée. Votre créneau est de nouveau libre", "Vous n’avez plus à répondre")]
+    [InlineData("ru", "Занятие, которое вы согласились провести, перенесено", "Новая дата пока не назначена. Это время у вас снова свободно", "Отвечать на запрос")]
+    public void AHeldClassPostponed_FreesTheColleague(string language, string subject, string body, string answer)
+    {
+        var notice = _sut.HeldClassPostponed(language, Recipient, "Introduction to .NET", SessionStart, wasAskedBack: false);
+        var asked = _sut.HeldClassPostponed(language, Recipient, title: null, SessionStart, wasAskedBack: true);
+        var toItsTrainer = _sut.TrainerReplacement(language, Recipient, "Introduction to .NET", "Postponed", SessionStart);
+
+        notice.Subject.Should().Be(subject);
+        notice.Body.Should().Contain(Recipient).And.Contain("Introduction to .NET").And.Contain(body).And.NotContain(answer)
+            .And.NotContain("https://");
+        asked.Body.Should().Contain(body).And.Contain(answer);
+        toItsTrainer.Body.Should().NotContain(body);
     }
 
     /// <summary>An undated postponement identifies the original Brussels start and tells the reader what to do.</summary>

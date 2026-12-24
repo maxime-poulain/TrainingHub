@@ -196,7 +196,9 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
             .Where(session => session.Status == TrainingSessionStatus.Published
                 && (session.Replacements.Any(item => item.ExpiresAt <= now
                         && (item.Outcome == TrainerReplacement.Pending || item.Outcome == TrainerReplacement.ReturnRequested))
-                    || session.Occurrences.Any(item => item.NeedsReplacement && item.PostponedAt == null && item.Schedule.StartsAt <= now)))
+                    || session.Occurrences.Any(item => item.NeedsReplacement && item.PostponedAt == null
+                        // A class both held and awaiting cover was stored before ADR 0214, and is repaired at once.
+                        && (item.Schedule.StartsAt <= now || item.ReplacementTrainerId != null))))
             .OrderBy(session => session.Id).Take(count).ToListAsync(cancellationToken);
 
     /// <inheritdoc />

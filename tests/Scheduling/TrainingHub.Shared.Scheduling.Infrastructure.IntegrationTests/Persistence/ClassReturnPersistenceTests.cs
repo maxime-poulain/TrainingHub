@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common;
@@ -11,13 +12,14 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests.Persistence;
 
 /// <summary>
-/// SES-36, SES-37. Who teaches a class, disputed on SQL Server: two decisions made on the same reading
-/// never both commit, so the class always has one trainer and one calendar (ADR 0212).
+/// SES-36, SES-37, SES-38. Who teaches a class, disputed on SQL Server: two decisions made on the same reading
+/// never both commit, so the class always has one trainer and one calendar (ADR 0212, ADR 0214).
 /// </summary>
 public sealed class ClassReturnPersistenceTests(SchedulingDatabase database) : IClassFixture<SchedulingDatabase>
 {
@@ -58,6 +60,86 @@ public sealed class ClassReturnPersistenceTests(SchedulingDatabase database) : I
             (stored, _, _) => stored.ExpireReplacements(start).ShouldBeSuccess());
 
         await ShouldBeTaughtByAsync(session, consentFirst ? session.TrainerId : _colleague.Id);
+    }
+
+    /// <summary>
+    /// The colleague gives the class up while somebody else decides about it. Whoever commits first decides, and
+    /// the class is in the calendar of whoever holds it, or in none.
+    /// </summary>
+    /// <param name="rival">What the other request does.</param>
+    /// <param name="givenUpFirst">Whether the colleague commits first.</param>
+    [Theory]
+    [InlineData("Postpone", true)]
+    [InlineData("Postpone", false)]
+    [InlineData("Suspend", true)]
+    [InlineData("Suspend", false)]
+    [InlineData("GiveBack", true)]
+    [InlineData("GiveBack", false)]
+    [InlineData("Start", true)]
+    [InlineData("Start", false)]
+    public async Task GivingUp_AndAnotherDecision_OnlyOneDecides(string rival, bool givenUpFirst)
+    {
+        var session = await StoreAClassAskedBackAsync();
+        var day = session.Occurrences.Single();
+
+        await RaceAsync(session, givenUpFirst,
+            (stored, _, colleague) => TrainingSessionPlanningDomainService.GiveUpClass(
+                stored, colleague, day.Id, Moments.Now).ShouldBeSuccess(),
+            Decide);
+
+        await using var scope = database.OpenScope();
+        var (kept, trainer, holder) = await ReadAsync(scope, session);
+        var expected = givenUpFirst ? "GivenUp" : rival;
+        kept.Occurrences.Single().Should().BeEquivalentTo(new
+        {
+            ReplacementTrainerId = expected == "Start" ? _colleague.Id : null,
+            NeedsReplacement = expected is "GivenUp" or "Postpone" or "Suspend",
+            AwaitsNewDate = expected == "Postpone"
+        });
+        holder.Commitments.Should().HaveCount(expected == "Start" ? 1 : 0);
+        trainer.Commitments.Should().HaveCount(expected == "GiveBack" ? 1 : 0);
+
+        void Decide(TrainingSession stored, TrainerCalendar own, TrainerCalendar colleague)
+        {
+            if (rival == "GiveBack")
+            {
+                GiveBack(stored, own, colleague, Moments.Now);
+                return;
+            }
+
+            (rival switch
+            {
+                "Postpone" => TrainingSessionPlanningDomainService.PostponeWithoutDate(stored, colleague, day.Id, Moments.Now),
+                "Suspend" => TrainingSessionPlanningDomainService.WithdrawSubstitute(stored, colleague, Moments.Now),
+                _ => stored.ExpireReplacements(day.Schedule.StartsAt)
+            }).ShouldBeSuccess();
+        }
+    }
+
+    /// <summary>The first pass of the worker finds, on SQL Server, a held class an earlier version left awaiting cover, and repairs it once.</summary>
+    [Fact]
+    public async Task AHeldClassStoredAwaitingCover_IsRepairedByTheFirstPass()
+    {
+        var session = await StoreAClassAskedBackAsync();
+        await using (var earlier = database.OpenScope())
+        {
+            await Get<SchedulingDbContext>(earlier).Set<TrainingOccurrence>().Where(day => day.Id == session.Occurrences.Single().Id)
+                .ExecuteUpdateAsync(row => row.SetProperty(day => day.NeedsReplacement, true));
+        }
+
+        await using (var worker = database.OpenScope())
+        {
+            var sessions = Get<ITrainingSessionRepository>(worker);
+            var due = (await sessions.GetWithDueReplacementsAsync(Moments.Now, 100)).Single(item => item.Id == session.Id);
+            due.ExpireReplacements(Moments.Now).ShouldBeSuccess();
+            sessions.Update(due);
+            await Get<ISchedulingUnitOfWork>(worker).SaveChangesAsync();
+        }
+
+        await using var again = database.OpenScope();
+        (await Get<ITrainingSessionRepository>(again).GetWithDueReplacementsAsync(Moments.Now, 100))
+            .Should().NotContain(item => item.Id == session.Id);
+        await ShouldBeTaughtByAsync(session, _colleague.Id);
     }
 
     /// <summary>The colleague gives the class back while its trainer plans something else at that time.</summary>

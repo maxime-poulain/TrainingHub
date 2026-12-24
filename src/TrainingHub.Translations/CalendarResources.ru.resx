@@ -108,6 +108,11 @@
   <data name="ReturnQuestion" xml:space="preserve"><value>Ответственный преподаватель хотел бы снова провести это занятие. Без ответа до {0} в {1} оно остаётся за вами.</value></data>
   <data name="GiveClassBack" xml:space="preserve"><value>Вернуть занятие</value></data>
   <data name="KeepClass" xml:space="preserve"><value>Оставить занятие за собой</value></data>
+  <data name="GiveUpClass" xml:space="preserve"><value>Я больше не могу провести это занятие</value></data>
+  <data name="GiveUpClassTitle" xml:space="preserve"><value>Отказаться от этого занятия?</value></data>
+  <data name="GiveUpClassExplanation" xml:space="preserve"><value>Занятие ({0}, {1}) больше не будет за вами. Его преподаватель получит уведомление и сможет пригласить другого коллегу или провести занятие сам. Если до начала никто не согласится, занятие перенесут. Причину указывать не нужно.</value></data>
+  <data name="ClassGivenUp" xml:space="preserve"><value>Вы больше не ведёте это занятие. Его преподаватель получит уведомление.</value></data>
+  <data name="TaughtByColleague" xml:space="preserve"><value>Это занятие согласился провести коллега</value></data>
   <data name="ReplacementSaved" xml:space="preserve"><value>Ваше решение сохранено.</value></data>
   <data name="ReplacementFailed" xml:space="preserve"><value>Проверьте коллегу, доступность и время. Обновите страницу, если срок приглашения истёк.</value></data>
   <data name="NoDuties" xml:space="preserve"><value>Нет занятий и приглашений.</value></data>

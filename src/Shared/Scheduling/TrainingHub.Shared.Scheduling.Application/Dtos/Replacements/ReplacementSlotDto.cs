@@ -33,6 +33,15 @@ public sealed record ReplacementSlotDto(
     public bool CanRequestReturn { get; init; }
 
     /// <summary>
+    /// Whether a colleague who agreed holds the class, for those who organize it. Nobody else is asked to
+    /// teach it meanwhile (ADR 0214).
+    /// </summary>
+    public bool HeldByAColleague { get; init; }
+
+    /// <summary>Whether the caller agreed to teach the class and can still give it up.</summary>
+    public bool CanGiveUp { get; init; }
+
+    /// <summary>
     /// Where the class is held onsite, or <see langword="null"/> when it is remote or the caller
     /// neither organizes nor teaches it.
     /// </summary>

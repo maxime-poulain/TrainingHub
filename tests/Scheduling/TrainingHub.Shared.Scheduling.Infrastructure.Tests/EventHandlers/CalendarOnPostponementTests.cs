@@ -18,7 +18,10 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.EventHandlers;
 /// <summary>At a missed start, the assignment and calendar release commit with the postponement.</summary>
 public sealed class CalendarOnPostponementTests
 {
-    /// <summary>The clock may discover a missed start on either the principal's or a substitute's calendar.</summary>
+    /// <summary>
+    /// The clock discovers a missed start in the principal's calendar, or of a class a substitute gave up. Only
+    /// that class leaves its trainer's calendar.
+    /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -36,9 +39,13 @@ public sealed class CalendarOnPostponementTests
             TrainingSessionPlanningDomainService.AnswerReplacement(session, calendar, session.Replacements.Single().Id,
                 true, true, new Dictionary<TrainerId, TrainerCalendar> { [initial.Id] = initial }, Moments.Now, UserId.Generate())
                 .ShouldBeSuccess();
+            TrainingSessionPlanningDomainService.GiveUpClass(session, calendar, days[0].Id, Moments.Now).ShouldBeSuccess();
+        }
+        else
+        {
+            session.RequestReplacement([days[0].Id], Moments.Now).ShouldBeSuccess();
         }
 
-        session.RequestReplacement([days[0].Id], Moments.Now).ShouldBeSuccess();
         await using (var seed = store.OpenSession())
         {
             seed.TrainingSessions.Add(session);
@@ -75,7 +82,7 @@ public sealed class CalendarOnPostponementTests
         var next = Moments.ScheduleIn(32);
         TrainingSessionPlanningDomainService.RescheduleOccurrence(stored, owner, first.Id, next, RescheduleReason.Unforeseen,
             UserId.Generate(), days[0].Schedule.EndsAt).ShouldBeSuccess();
-        TrainingSessionPlanningDomainService.ReleasePostponed(stored, former, dispatcher.Change).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ReleasePostponed(stored, owner, dispatcher.Change).ShouldBeSuccess();
         owner.Commitments.Single(item => item.TrainingOccurrenceId == first.Id).Schedule.Should().Be(next);
     }
 

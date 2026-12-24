@@ -36,6 +36,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacement
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.ChangeVenue;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Postpone;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.GiveUp;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.RequestReturn;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.TakeBack;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Answer;
@@ -886,6 +887,10 @@ public static class HttpToApplicationMappings
 
     /// <summary>The session's trainer asks for themselves.</summary>
     public static RequestClassReturnCommand ToReturnCommand(this OwnClassHttpRequest request)
+        => new(request.ToApplicationRequest());
+
+    /// <summary>The colleague gives up their own class.</summary>
+    public static GiveUpClassCommand ToGiveUpCommand(this OwnClassHttpRequest request)
         => new(request.ToApplicationRequest());
 
     /// <summary>Name the class and the time the organizer was shown.</summary>

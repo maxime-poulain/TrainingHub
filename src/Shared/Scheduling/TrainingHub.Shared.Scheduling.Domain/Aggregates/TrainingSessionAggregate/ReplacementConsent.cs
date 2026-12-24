@@ -10,20 +10,25 @@ public static class ReplacementConsent
     /// <param name="session">The session that holds the request.</param>
     /// <param name="request">The request to answer.</param>
     /// <returns>
-    /// The trainer whose answer counts, or <see langword="null"/> when a version before ADR 0212 let the
-    /// session's trainer invite themselves to a class their colleague teaches.
+    /// The trainer whose answer counts, or <see langword="null"/> for an invitation to a class a colleague
+    /// already holds. Only a version before ADR 0212 or ADR 0214 could send one.
     /// </returns>
     public static TrainerId? AnsweredBy(TrainingSession session, TrainerReplacement request)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(request);
 
-        if (request.CandidateId != session.TrainerId || ColleagueTeaching(session, request) is not { } colleague)
+        if (ColleagueTeaching(session, request) is not { } colleague)
         {
             return request.CandidateId;
         }
 
-        return request.Outcome == TrainerReplacement.Pending ? null : colleague;
+        if (request.Outcome == TrainerReplacement.Pending)
+        {
+            return null;
+        }
+
+        return request.CandidateId == session.TrainerId ? colleague : request.CandidateId;
     }
 
     /// <summary>The colleague who holds a class of the request, if one does.</summary>

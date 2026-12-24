@@ -73,13 +73,13 @@ public sealed class OccurrenceEvaluation : ValueObject
         var errors = new ErrorCollection();
         if (motives.Any(motive => !ConductMotive.IsKnown(motive)))
         {
-            errors.Add(AttendanceSheetErrorCodes.InvalidMotive, "Unknown conduct motive.");
+            errors.Add(AttendanceSheetErrorCodes.InvalidMotive, "Select a listed conduct reason.");
         }
 
         if ((score?.RequiresComment == true || motives.Contains(ConductMotive.OtherName)) && string.IsNullOrWhiteSpace(comment))
         {
             errors.Add(AttendanceSheetErrorCodes.MissingComment,
-                "Explain a grade below 6 or a conduct motive of Other.");
+                "Explain a grade below 6 or the reason for selecting Other.");
         }
 
         return errors.ToResult();

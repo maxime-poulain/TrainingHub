@@ -1,12 +1,17 @@
 using System.Reflection;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Blazor.Bff;
+using TrainingHub.Blazor.Client.Infrastructure;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Catalog.Api.Controllers;
 using Xunit;
 using Yarp.ReverseProxy.Configuration;
+
+// MVC declares a RouteAttribute too, and this file reads controllers beside pages.
+using PageAddress = Microsoft.AspNetCore.Components.RouteAttribute;
 
 namespace TrainingHub.Architecture.Tests.Rules;
 
@@ -65,6 +70,51 @@ public sealed class AnonymousAccessRules
                     $"'{prefix}' is served from AnonymousControllerBase, which declares no 401 and " +
                     "no 403, and the proxy forwards it only with a session. The endpoint is open " +
                     "and unreachable, which is the shape ADR 0059 left behind (ADR 0062)"))
+            .ShouldHold();
+    }
+
+    /// <summary>
+    /// Every page, is served to anybody, and a guarded one is never prerendered.
+    /// </summary>
+    /// <remarks>
+    /// The two halves hold each other up. Serving a guarded page to anybody is safe because what is
+    /// served is the empty application, which stops being true the day such a page prerenders. The pages
+    /// are read off the compiled application, so a new one is judged the day it exists, and the mapping
+    /// off the host's text, because an endpoint convention leaves no trace in the metadata.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0215",
+        "the BFF serves every page to anybody, and the application's router decides who may open it")]
+    public void EveryPage_IsServedToAnybody_AndAGuardedOneIsNeverPrerendered()
+    {
+        var guarded = typeof(BffContract).Assembly.DeclaredTypes()
+            .Where(type => type.GetCustomAttributes<AuthorizeAttribute>().Any())
+            .SelectMany(
+                type => type.GetCustomAttributes<PageAddress>(),
+                (page, address) => (Page: page.Name, address.Template))
+            .Selected("address of a page that asks for a session")
+            .ToList();
+
+        var mapping = SourceTree.ReadText(Path.Combine(
+                SourceTree.RepositoryRoot, TheHostOfThePages.Replace('/', Path.DirectorySeparatorChar)))
+            .Split(';')
+            .Where(statement => statement.Contains("MapRazorComponents<App>()", StringComparison.Ordinal))
+            .Selected("statement mapping the pages")
+            .Single();
+
+        guarded
+            .Where(_ => !mapping.Contains(".AllowAnonymous()", StringComparison.Ordinal))
+            .Select(address =>
+                $"'{address.Template}' ({address.Page}) asks for a session and '{TheHostOfThePages}' maps the " +
+                "pages without AllowAnonymous. A visitor who follows a link to it reads an empty page " +
+                "instead of the sign-in (ADR 0215)")
+            .Concat(guarded
+                .Where(address => address.Template is "/" or "/catalog"
+                    || address.Template.StartsWith("/catalog/", StringComparison.OrdinalIgnoreCase))
+                .Select(address =>
+                    $"'{address.Template}' ({address.Page}) asks for a session and is one of the routes the " +
+                    "host prerenders. Pages are served to anybody, so what this one shows would no longer " +
+                    "be the empty application (ADR 0072, ADR 0215)"))
             .ShouldHold();
     }
 
@@ -130,6 +180,9 @@ public sealed class AnonymousAccessRules
         "IsPublished()",
         ".Status"
     ];
+
+    /// <summary>The file that maps the pages of the application onto addresses.</summary>
+    private const string TheHostOfThePages = "src/Web/TrainingHub.Blazor/Program.cs";
 
     /// <summary>The adapter that answers the catalog's read by identifier.</summary>
     private const string TheDetailAdapter =

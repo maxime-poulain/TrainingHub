@@ -1,0 +1,40 @@
+@* A question asked before an action, with the answer that changes nothing first. The focus opens
+   there, so the Enter that opened the question, pressed twice or held too long, never answers yes.
+   MudBlazor's own message box always moves it to its last button, which confirms, whatever its
+   options say (ADR 0216). *@
+<MudDialog DefaultFocus="DefaultFocus.FirstChild">
+    <DialogContent>@Message</DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Class="th-confirmation-cancel">@CancelText</MudButton>
+        @if (NoText is not null)
+        {
+            <MudButton OnClick="@(() => Answer(false))" Class="th-confirmation-no">@NoText</MudButton>
+        }
+        <MudButton Color="Color.Primary" OnClick="@(() => Answer(true))" Class="th-confirmation-yes">@YesText</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>What the action does, read before answering.</summary>
+    [Parameter, EditorRequired]
+    public string Message { get; set; } = string.Empty;
+
+    /// <summary>The answer that carries the action out.</summary>
+    [Parameter, EditorRequired]
+    public string YesText { get; set; } = string.Empty;
+
+    /// <summary>The answer that changes nothing, where the focus opens.</summary>
+    [Parameter, EditorRequired]
+    public string CancelText { get; set; } = string.Empty;
+
+    /// <summary>The other way to carry the action out, when the question offers three answers.</summary>
+    [Parameter]
+    public string? NoText { get; set; }
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Answer(bool yes) => MudDialog.Close(DialogResult.Ok(yes));
+}

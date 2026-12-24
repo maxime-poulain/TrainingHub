@@ -626,6 +626,11 @@
   <data name="ReplacementReturnExpired" xml:space="preserve"><value>До начала ответа не было. Занятие проводит ваш коллега.</value></data>
   <data name="ReplacementReturnUnavailable" xml:space="preserve"><value>Вы больше не можете провести это занятие. Оно остаётся за вашим коллегой.</value></data>
   <data name="ReplacementReturnWithdrawn" xml:space="preserve"><value>Отвечать на запрос о возврате занятия больше не нужно</value></data>
+  <data name="ReplacementGivenUp" xml:space="preserve"><value>Ваш коллега больше не может провести это занятие. Снова требуется замена.</value></data>
+  <data name="ReplacementGivenUpNext" xml:space="preserve"><value>Пригласите другого коллегу или отзовите отсутствие, если можете провести занятие сами. Если до начала замены не будет, занятие перенесут.</value></data>
+  <data name="HeldClassPostponed" xml:space="preserve"><value>Занятие, которое вы согласились провести, перенесено</value></data>
+  <data name="HeldClassPostponedBody" xml:space="preserve"><value>Новая дата пока не назначена. Это время у вас снова свободно: приезжать и подключаться не нужно.</value></data>
+  <data name="HeldClassPostponedAnswer" xml:space="preserve"><value>Отвечать на запрос о возврате занятия больше не нужно.</value></data>
   <data name="OccurrenceRescheduledTravel" xml:space="preserve">
     <value>Проверьте время на дорогу между занятиями. Доступное / рекомендуемое время в минутах, время Брюсселя — {0}. Оба занятия остаются в вашем расписании.</value>
   </data>

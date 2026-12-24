@@ -20,7 +20,7 @@ public sealed class EvaluationScore : ValueObject
     /// <summary>Accepts the inclusive scale from zero to ten.</summary>
     public static Result<EvaluationScore> Create(int value) => value is >= 0 and <= 10
         ? Result<EvaluationScore>.Success(new EvaluationScore(value))
-        : Result<EvaluationScore>.Failure(AttendanceSheetErrorCodes.InvalidScore, "Choose a grade from 0 to 10.");
+        : Result<EvaluationScore>.Failure(AttendanceSheetErrorCodes.InvalidScore, "Enter a whole number from 0 to 10.");
 
     /// <inheritdoc />
     protected override IEnumerable<object?> GetEqualityComponents()

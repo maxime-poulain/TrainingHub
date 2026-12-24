@@ -100,7 +100,7 @@
 
     private async Task LiftAsync(RoomClosureHttpResponse closure)
     {
-        if (_lifting || await DialogService.ShowMessageBoxAsync(L["LiftTitle"], L["LiftExplanation", string.Join(", ", closure.Rooms)].Value,
+        if (_lifting || await ConfirmationDialogs.AskAsync(DialogService, L["LiftTitle"], L["LiftExplanation", string.Join(", ", closure.Rooms)].Value,
                 yesText: L["Lift"], cancelText: Common["Cancel"]) != true)
         {
             return;

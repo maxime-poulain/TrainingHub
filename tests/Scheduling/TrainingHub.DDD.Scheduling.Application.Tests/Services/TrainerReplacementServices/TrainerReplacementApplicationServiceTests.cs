@@ -24,6 +24,10 @@ public sealed class TrainerReplacementApplicationServiceTests : TrainerReplaceme
         => Service(context).RequestReturnAsync(request, CancellationToken.None);
 
     /// <inheritdoc />
+    protected override Task<Result> GiveUpAsync(SchedulingDbContext context, OwnClassRequest request)
+        => Service(context).GiveUpAsync(request, CancellationToken.None);
+
+    /// <inheritdoc />
     protected override Task<Result> PostponeAsync(SchedulingDbContext context, PostponeOccurrenceRequest request, bool administration)
         => Service(context).PostponeAsync(request, administration, CancellationToken.None);
 

@@ -178,11 +178,12 @@
 
     private async Task RemoveAsync(UnavailabilityHttpResponse period)
     {
-        var confirmed = await DialogService.ShowMessageBoxAsync(
+        var confirmed = await ConfirmationDialogs.AskAsync(
+            DialogService,
             L["RemoveTitle"],
             L["RemoveBody", SessionTimes.Day(period.StartsAt), SessionTimes.Time(period.StartsAt),
                 SessionTimes.Day(period.EndsAt), SessionTimes.Time(period.EndsAt)],
-            yesText: L["Remove"], cancelText: Common["Cancel"], options: new DialogOptions { CloseOnEscapeKey = true });
+            yesText: L["Remove"], cancelText: Common["Cancel"]);
 
         if (confirmed == true)
         {

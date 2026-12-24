@@ -192,7 +192,9 @@ given in the README, because its `__Host-` cookie is never stored over plain HTT
 - **The problem funnel translates per entry**: a `domainErrors[].errorCode` found in
   `DomainErrorResources` answers the culture's sentence, and a miss passes the domain's own sentence
   through (ADR 0089, `EveryDomainErrorKey_IsACodeTheDomainRaises`). A new code with one fixed sentence
-  needs its entry in all three languages (`EveryRefusalWithOneFixedSentence_IsTranslated`).
+  needs its entry in all three languages (`EveryRefusalWithOneFixedSentence_IsTranslated`), and its
+  neutral entry repeats that sentence word for word
+  (`EveryRefusalWithOneFixedSentence_ReadsTheSameInTheNeutralResource`).
 - Adding a language means growing `SupportedLanguages`, adding its resx beside every neutral file, and
   declaring its compound extension unread in `AmericanSpellingRules`.
 

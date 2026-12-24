@@ -43,6 +43,7 @@ public sealed class SchedulingFactTranslationTests
     [InlineData("ReturnExpired", false)]
     [InlineData("ReturnUnavailable", false)]
     [InlineData("ReturnWithdrawn", false)]
+    [InlineData("GivenUp", false)]
     public async Task Replacement_StagesOneParticipantNoticeOnlyForAMissedStart(string outcome, bool postponed)
     {
         var occurrence = TrainingOccurrenceId.Generate();

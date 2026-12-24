@@ -252,7 +252,10 @@ public static class TrainingSessionErrorCodes
     /// <summary>The selected occurrences or the proposed trainer cannot be used.</summary>
     public static readonly ErrorCode InvalidReplacement = new("TrainingSession.InvalidReplacement");
 
-    /// <summary>The class has begun, so its absence is no longer taken back and it is no longer asked back.</summary>
+    /// <summary>A colleague who agreed to teach a class holds it, so nobody else is asked to teach it.</summary>
+    public static readonly ErrorCode HeldByAColleague = new("TrainingSession.HeldByAColleague");
+
+    /// <summary>The class has begun, so its absence is no longer taken back, and it is no longer asked back or given up.</summary>
     public static readonly ErrorCode TrainerSettled = new("TrainingSession.TrainerSettled");
 
     /// <summary>The occurrence has begun: it is no longer removed or canceled, and moves only by a reschedule.</summary>

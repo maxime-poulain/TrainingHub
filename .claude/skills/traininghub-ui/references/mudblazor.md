@@ -34,8 +34,9 @@ component's own documentation when a parameter is not listed here.
 - Open it through a small static helper in `Infrastructure/` (`ReasonDialogs`, `EnrollDialogs`,
   `OccurrenceDialogs`): typed `DialogParameters<TDialog>`, `ShowAsync<TDialog>`, unwrap the result.
   State `CloseOnEscapeKey = true` explicitly — the provider's default is unset (ADR 0093).
-- A confirmation is `DialogService.ShowMessageBoxAsync(title, message, yesText:, cancelText:)`,
-  which answers `bool?`: `true` only when confirmed.
+- A confirmation is `ConfirmationDialogs.AskAsync(DialogService, title, message, yesText:, cancelText:)`,
+  with `noText:` for a third answer. It answers `bool?`: `true` for yes, `false` for no, `null` when the
+  person backs out. MudBlazor's own message box opens on the button that confirms (ADR 0216).
 - A refusal the person can act on is shown inside the dialog (a `MudAlert`), where they can change
   their choice; a toast leaves before it is read.
 
