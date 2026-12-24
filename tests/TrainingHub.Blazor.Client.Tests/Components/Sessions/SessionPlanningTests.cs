@@ -19,8 +19,12 @@ public sealed class SessionPlanningTests : ComponentTest
 {
     private readonly Mock<ITrainingSessionClient> _sessions = new();
 
-    /// <summary>Registers the session client.</summary>
-    public SessionPlanningTests() => Services.AddSingleton(_sessions.Object);
+    /// <summary>Registers the session client, and the one that reads the absences reported for a day.</summary>
+    public SessionPlanningTests()
+    {
+        Services.AddSingleton(_sessions.Object);
+        Services.AddSingleton(Mock.Of<IAttendanceClient>());
+    }
 
     /// <summary>
     /// Moving a day opens on its own day and hours as Brussels reads them, and sends them back as
@@ -474,10 +478,37 @@ public sealed class SessionPlanningTests : ComponentTest
     [InlineData(true, false, true)]
     [InlineData(false, false, false)]
     [InlineData(false, true, true)]
-    public void WithAGuest_ADayIsRescheduledOnlyWhereTheServerAcceptsIt(bool taughtByItsTrainer, bool postponed, bool offered)
+    public void WithAGuest_ADayIsRescheduledOnlyWhereTheServerAcceptsIt(bool taughtByItsTrainer, bool postponed, bool offered) =>
+        OffersToRescheduleTheSecondDay(TrainingSessionSamples.WithAGuest(Guid.CreateVersion7()), taughtByItsTrainer, postponed)
+            .Should().Be(offered);
+
+    /// <summary>
+    /// RES-01. The same holds once somebody enrolled, and while a replacement holds a session nobody joined.
+    /// </summary>
+    /// <param name="enrolled">Whether somebody enrolled, rather than a replacement holding the session.</param>
+    /// <param name="taughtByItsTrainer">Whether the session's trainer teaches the second day.</param>
+    /// <param name="postponed">Whether the second day awaits a new date.</param>
+    /// <param name="offered">Whether the second day is rescheduled from here.</param>
+    [Theory]
+    [InlineData(true, true, false, true)]
+    [InlineData(true, false, false, false)]
+    [InlineData(true, false, true, true)]
+    [InlineData(false, true, false, true)]
+    [InlineData(false, false, false, false)]
+    [InlineData(false, false, true, true)]
+    public void ADay_IsRescheduledOnlyByTheTrainerWhoTeachesIt(
+        bool enrolled, bool taughtByItsTrainer, bool postponed, bool offered)
     {
-        Services.AddSingleton(Mock.Of<IAttendanceClient>());
-        var session = TrainingSessionSamples.WithAGuest(Guid.CreateVersion7());
+        var session = TrainingSessionSamples.Upcoming(Guid.CreateVersion7());
+        session.EnrollmentHasBegun = enrolled;
+        session.HeldByAReplacement = !enrolled;
+
+        OffersToRescheduleTheSecondDay(session, taughtByItsTrainer, postponed).Should().Be(offered);
+    }
+
+    // Whether the second day of a session is rescheduled from here, beside a first one always taught by its trainer.
+    private bool OffersToRescheduleTheSecondDay(TrainingSessionHttpResponse session, bool taughtByItsTrainer, bool postponed)
+    {
         var other = session.Occurrences[1];
         other.AssignedToOwner = taughtByItsTrainer;
         other.Postponed = postponed;
@@ -487,7 +518,26 @@ public sealed class SessionPlanningTests : ComponentTest
             .Add(view => view.Reschedulable, true));
 
         planning.FindAll($"#occurrence-{session.Occurrences[0].Id} .th-planning-reschedule").Should().ContainSingle();
-        planning.FindAll($"#occurrence-{other.Id} .th-planning-reschedule").Should().HaveCount(offered ? 1 : 0);
+        return planning.FindAll($"#occurrence-{other.Id} .th-planning-reschedule").Count > 0;
+    }
+
+    /// <summary>
+    /// SES-35. A day whose colleague declined holds nothing while nobody enrolled: it is still moved or
+    /// removed, which gives it back to its trainer.
+    /// </summary>
+    [Fact]
+    public void ADayItsColleagueDeclined_IsStillMovedAndRemoved()
+    {
+        var session = TrainingSessionSamples.Upcoming(Guid.CreateVersion7());
+        session.Occurrences[0].AssignedToOwner = false;
+
+        var planning = Render<SessionPlanning>(parameters => parameters
+            .Add(view => view.Session, session)
+            .Add(view => view.Editable, true));
+
+        planning.FindAll(".th-planning-move").Should().HaveCount(2);
+        planning.FindAll(".th-planning-remove").Should().HaveCount(2);
+        planning.FindAll(".th-planning-reschedule").Should().BeEmpty();
     }
 
     /// <summary>A session read only shows its days and offers no way to change them.</summary>

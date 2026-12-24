@@ -61,7 +61,7 @@ public sealed class AbsenceReportsTests : ComponentTest
     {
         var session = TrainingSessionSamples.Published(Guid.CreateVersion7());
         var assigned = session.Occurrences[0];
-        assigned.AssignedToOwner = true;
+        session.Occurrences[1].AssignedToOwner = false;
         var attendance = new Mock<IAttendanceClient>();
         var first = Pending();
         first.TotalPages = 2;

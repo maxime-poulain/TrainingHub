@@ -529,14 +529,29 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         await ShouldBeRefusedWithAsync(await trainer.PostAsync($"{url}/unpublish", content: null),
             HttpStatusCode.BadRequest, "TrainingSession.InvalidReplacement");
         (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("status").GetString().Should().Be("Published");
+        await ShouldReadAsHeldAsync(true);
 
         await DeclineAsync(colleague, sessionId);
 
+        await ShouldReadAsHeldAsync(false);
         (await trainer.PostAsync($"{url}/unpublish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         var draft = await trainer.GetFromJsonAsync<JsonElement>(url);
         draft.GetProperty("status").GetString().Should().Be("Draft");
         draft.GetProperty("occurrences")[0].GetProperty("assignedToOwner").GetBoolean().Should().BeTrue();
         (await trainer.PostAsync($"{url}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        // Its trainer reads it on the session and in the list. The public offer says nothing of it.
+        async Task ShouldReadAsHeldAsync(bool held)
+        {
+            var session = await trainer.GetFromJsonAsync<JsonElement>(url);
+            session.GetProperty("heldByAReplacement").GetBoolean().Should().Be(held);
+            var trainingId = session.GetProperty("trainingId").GetGuid();
+            var listed = await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/trainings/{trainingId}");
+            listed.GetProperty("items").EnumerateArray().Should().ContainSingle()
+                .Which.GetProperty("heldByAReplacement").GetBoolean().Should().Be(held);
+            (await colleague.GetStringAsync($"/OfferedSession/trainings/{trainingId}")).Should()
+                .Contain(sessionId.ToString()).And.NotContain("heldByAReplacement");
+        }
     }
 
     /// <summary>

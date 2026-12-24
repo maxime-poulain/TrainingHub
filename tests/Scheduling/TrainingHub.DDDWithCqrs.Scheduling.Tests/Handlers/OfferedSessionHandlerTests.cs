@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using Xunit;
 
@@ -79,6 +80,28 @@ public sealed class OfferedSessionHandlerTests : IAsyncLifetime
             (days[0].Schedule.StartsAt, true), (days[1].Schedule.StartsAt, false));
         own.Occurrences.Select(day => (day.Postponed, day.PostponedAt)).Should().Equal(
             (true, _fixture.Now), (false, null));
+    }
+
+    /// <summary>
+    /// SES-35. Alone or in the list, its trainer reads the session as held while a colleague teaches its class,
+    /// and as free once a colleague declined.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ItsTrainer_ReadsWhetherAReplacementHoldsIt_AloneAndInTheList(bool held)
+    {
+        var sessionId = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var stored = (await _fixture.ReadSessionAsync(sessionId))!;
+        var occurrenceId = stored.Occurrences.First().Id.Value;
+        (await _fixture.SessionDetailAsync(sessionId))!.HeldByAReplacement.Should().BeFalse("nobody was asked");
+        await (held
+            ? _fixture.LeaveCoverUnansweredAsync(sessionId, occurrenceId, TrainerId.Generate())
+            : _fixture.DeclineCoverAsync(sessionId, occurrenceId));
+
+        (await _fixture.SessionDetailAsync(sessionId))!.HeldByAReplacement.Should().Be(held);
+        (await _fixture.GetTrainingSessionsAsync(stored.TrainingId.Value))
+            .Items.Should().ContainSingle().Which.HeldByAReplacement.Should().Be(held);
     }
 
     /// <summary>WAI-12. Before the opening, nobody learns from the offer that a seat is held for a member who waited.</summary>

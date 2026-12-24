@@ -257,26 +257,7 @@ public sealed partial class TrainingSession
         }
     }
 
-    /// <summary>
-    /// Whether a search for a colleague still holds the session as it stands (SES-35).
-    /// </summary>
-    /// <remarks>
-    /// A request holds it while it awaits an answer. So does a class a colleague teaches, or one they lost
-    /// and nobody took over since: it is in no calendar. So does an absence whose class lost its date, whose
-    /// start passed without a trainer, or that no colleague was ever asked to cover.
-    /// A class whose request was declined, expired or could not be taken up holds nothing.
-    /// </remarks>
-    private bool IsHeldByAReplacement(DateTimeOffset now)
-        => _replacements.Exists(request => request.AwaitsAnAnswer(now))
-           || _occurrences.Exists(occurrence => occurrence.ReplacementTrainerId is not null
-               || (occurrence.NeedsReplacement
-                   && (occurrence.AwaitsNewDate || occurrence.FirstStart <= now || WasLastGivenToAColleague(occurrence)
-                       || !_replacements.Exists(request => request.Selection.Contains(occurrence.Id)))));
-
-    // Only a request that moved the class says whose it was. One refused, late or withdrawn changed nothing.
-    private bool WasLastGivenToAColleague(TrainingOccurrence occurrence)
-        => _replacements.Where(request => request.MovedItsClasses && request.Selection.Contains(occurrence.Id))
-            .OrderBy(request => request.AnsweredAt).LastOrDefault() is { } last && last.CandidateId != TrainerId;
+    private bool IsHeldByAReplacement(DateTimeOffset now) => ReplacementHold.Holds(TrainerId, _occurrences, _replacements, now);
 
     // A draft seeks no colleague, and the worker reads published sessions alone: what an ended request
     // left open is closed here, or the session published again would be postponed for want of a trainer.

@@ -219,6 +219,15 @@
   <data name="PrioritySeatsHeldNotice" xml:space="preserve">
     <value>Places réservées à des membres qui attendaient déjà : {0}. Tant qu’ils n’ont pas répondu et que les inscriptions ne sont pas ouvertes, la période d’inscription reste fixe et la session ne peut pas repasser en brouillon.</value>
   </data>
+  <data name="ReplacementNotice" xml:space="preserve">
+    <value>Au moins une séance a été confiée à un collègue ou attend encore un formateur. Vous pouvez reprogrammer celles que vous assurez, mais pas en ajouter ni en retirer, ni changer le mode ou le lieu, ni repasser la session en brouillon.</value>
+  </data>
+  <data name="ReplacementRescheduleNotice" xml:space="preserve">
+    <value>Une séance confiée à un collègue, ou qui attend encore un formateur, ne peut pas être reprogrammée.</value>
+  </data>
+  <data name="NewDateNotice" xml:space="preserve">
+    <value>Au moins une séance attend encore sa nouvelle date. Tant que vous ne l’avez pas reprogrammée, vous ne pouvez pas en ajouter ni en retirer, ni changer le mode ou le lieu, ni repasser la session en brouillon.</value>
+  </data>
   <data name="VenueChangeNotice" xml:space="preserve">
     <value>Le lieu d’au moins une séance a été modifié séparément : le mode et le lieu de la session restent donc fixes.</value>
   </data>

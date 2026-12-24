@@ -24,8 +24,12 @@ public sealed class RepeatedOccurrencesTests : ComponentTest
     private readonly Mock<ITrainingSessionClient> _sessions = new();
     private int _reloads;
 
-    /// <summary>Registers the generated client.</summary>
-    public RepeatedOccurrencesTests() => Services.AddSingleton(_sessions.Object);
+    /// <summary>Registers the generated clients.</summary>
+    public RepeatedOccurrencesTests()
+    {
+        Services.AddSingleton(_sessions.Object);
+        Services.AddSingleton(Mock.Of<IAttendanceClient>());
+    }
 
     /// <summary>Enter previews the total count across a clock change. Canceling reserves nothing.</summary>
     [Fact]

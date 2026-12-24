@@ -855,6 +855,28 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
             .Should().Be(stored.Occurrences.Single().Schedule);
     }
 
+    /// <summary>
+    /// SES-35. Alone or in the list, the session reads as held while a colleague teaches its class, and as free
+    /// once a colleague declined.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASession_ReadsWhetherAReplacementHoldsIt_AloneAndInTheList(bool held)
+    {
+        var session = await AReadyDraftAsync();
+        (await _fixture.RunAsync(service => service.PublishAsync(session.Id))).ShouldBeSuccess();
+        var occurrenceId = await OnlyOccurrenceIdAsync(session.Id);
+        (await _fixture.ReadBackAsync(session.Id)).HeldByAReplacement.Should().BeFalse("nobody was asked");
+        await (held
+            ? _fixture.LeaveCoverUnansweredAsync(session.Id, occurrenceId, TrainerId.Generate())
+            : _fixture.DeclineCoverAsync(session.Id, occurrenceId));
+
+        (await _fixture.ReadBackAsync(session.Id)).HeldByAReplacement.Should().Be(held);
+        (await _fixture.RunAsync(service => service.GetByTrainingAsync(session.TrainingId, new PageRequest())))
+            .Items.Should().ContainSingle().Which.HeldByAReplacement.Should().Be(held);
+    }
+
     /// <summary>A draft is not unpublished: it is refused by name.</summary>
     [Fact]
     public async Task Unpublish_ADraft_IsRefused()
