@@ -189,7 +189,7 @@ public sealed class TrainerApplicationService(
 
         if (trainer is null)
         {
-            return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` could not be found.");
+            return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` not found.");
         }
 
         if (!trainer.IsAtVersion(expectedVersion))
@@ -240,7 +240,7 @@ public sealed class TrainerApplicationService(
 
         if (trainer is null)
         {
-            return Result<TrainerDto>.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` could not be found.");
+            return Result<TrainerDto>.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` not found.");
         }
 
         return Result<TrainerDto>.Success(trainer.ToDto());
@@ -255,7 +255,7 @@ public sealed class TrainerApplicationService(
 
         if (trainer is null)
         {
-            return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` could not be found.");
+            return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` not found.");
         }
 
         var erasureResult = trainer.MarkForDeletion();
@@ -282,7 +282,7 @@ public sealed class TrainerApplicationService(
 
         if (trainer is null)
         {
-            return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` could not be found.");
+            return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` not found.");
         }
 
         // Three steps, and the order is the whole of ADR 0063. The upload is judged first, because
@@ -367,7 +367,7 @@ public sealed class TrainerApplicationService(
 
         if (trainer is null)
         {
-            return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` could not be found.");
+            return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` not found.");
         }
 
         var removed = trainer.Photo;
@@ -436,7 +436,7 @@ public sealed class TrainerApplicationService(
 
         if (trainer is null)
         {
-            return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{trainerId}` could not be found.");
+            return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{trainerId}` not found.");
         }
 
         // The reason is judged before the trainer is asked anything: a sanction whose motive the
@@ -463,7 +463,7 @@ public sealed class TrainerApplicationService(
 
         if (trainer is null)
         {
-            return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{trainerId}` could not be found.");
+            return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{trainerId}` not found.");
         }
 
         return await trainer.Reinstate().MatchAsync(

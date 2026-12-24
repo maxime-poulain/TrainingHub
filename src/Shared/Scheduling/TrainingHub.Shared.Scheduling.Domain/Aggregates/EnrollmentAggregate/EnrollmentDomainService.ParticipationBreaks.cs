@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -191,7 +192,7 @@ public static partial class EnrollmentDomainService
         });
     }
 
-    private static Result BreakChanged(string reason) => Result.Failure(EnrollmentErrorCodes.BreakChanged, reason);
+    private static Result BreakChanged(ErrorSentence reason) => Result.Failure(EnrollmentErrorCodes.BreakChanged, reason);
 
     private static Result DateChanged()
         => BreakChanged("The date of a class changed since you read it. Review the latest dates before asking.");

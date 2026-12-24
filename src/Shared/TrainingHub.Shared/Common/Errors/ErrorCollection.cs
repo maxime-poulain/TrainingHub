@@ -49,9 +49,9 @@ public sealed class ErrorCollection : IReadOnlyErrorCollection
     /// <summary>
     /// Adds an error to the collection from an error code and a message.
     /// </summary>
-    public void Add(ErrorCode errorCode, string errorMessage)
+    public void Add(ErrorCode errorCode, ErrorSentence sentence)
     {
-        Add(new Error(errorCode, errorMessage));
+        Add(new Error(errorCode, sentence));
     }
 
     /// <summary>

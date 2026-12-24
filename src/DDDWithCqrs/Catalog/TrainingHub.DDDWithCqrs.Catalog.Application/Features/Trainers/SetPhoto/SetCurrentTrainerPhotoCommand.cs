@@ -54,7 +54,7 @@ public sealed class SetCurrentTrainerPhotoCommandHandler(
         if (trainer is null)
         {
             return Result.Failure(ErrorCodes.NotFound,
-                $"Trainer with id `{trainerId}` could not be found.");
+                $"Trainer with id `{trainerId}` not found.");
         }
 
         // Three steps, and the order is the whole of ADR 0063. The upload is judged first, because

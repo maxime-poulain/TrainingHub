@@ -452,7 +452,7 @@ public static class EnrollmentChange
         Guid enrollmentId,
         UserId participant,
         Func<TrainingSession, Enrollment, Task<Result>> decide,
-        string lostRace,
+        ErrorSentence lostRace,
         CancellationToken cancellationToken,
         ErrorCode? lostRaceCode = null,
         Func<Enrollment, Task<bool>>? acceptsWhatWon = null)
@@ -546,10 +546,10 @@ public static class EnrollmentChange
     /// <summary>The sentence of an enrollment that is not the caller's, or not at all.</summary>
     /// <param name="enrollmentId">The enrollment asked for.</param>
     /// <returns>The sentence.</returns>
-    public static string EnrollmentNotFound(Guid enrollmentId) => $"Enrollment with id `{enrollmentId}` not found.";
+    public static ErrorSentence EnrollmentNotFound(Guid enrollmentId) => $"Enrollment with id `{enrollmentId}` not found.";
 
     /// <summary>What a session nobody can enroll in answers.</summary>
-    public static string SessionNotFound(Guid trainingSessionId) =>
+    public static ErrorSentence SessionNotFound(Guid trainingSessionId) =>
         $"No published training session with id `{trainingSessionId}`.";
 
     /// <summary>Joins the list or releases a particular request, under the session's version.</summary>
@@ -619,6 +619,6 @@ public static class EnrollmentChange
             (session, enrollment) => Task.FromResult(EnrollmentDomainService.Reconfirm(
                 session, enrollment, FirstScheduleId.Create(firstScheduleId), now)),
             "The schedule or enrollment changed. Review your enrollment.", cancellationToken,
-            // The answer has a code of its own because one code names one translated sentence (ADR 0089).
+            // The answer has a code of its own: the participant reviews their enrollment instead of trying again.
             EnrollmentErrorCodes.ReconfirmationOutdated);
 }

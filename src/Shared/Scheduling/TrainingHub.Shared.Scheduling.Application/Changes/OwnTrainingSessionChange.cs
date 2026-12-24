@@ -646,5 +646,5 @@ public static class OwnTrainingSessionChange
         return AccommodationProjections.MayRead(session, trainer) ? session : null;
     }
 
-    private static string NotFound(Guid trainingSessionId) => $"Training session with id `{trainingSessionId}` not found.";
+    private static ErrorSentence NotFound(Guid trainingSessionId) => $"Training session with id `{trainingSessionId}` not found.";
 }

@@ -41,7 +41,7 @@ public static class MemberCommitments
         {
             var conflictResult = requested[index].Match(slot => Check([slot], commitments), _ => Result.Success());
             conflictResult.Switch(() => { }, failures => errors.AddErrors(failures.Select(error =>
-                new Error(error.ErrorCode, error.ErrorMessage) { ItemIndex = index })));
+                new Error(error.ErrorCode, error.Sentence) { ItemIndex = index })));
         }
 
         return errors.ToResult();

@@ -22,6 +22,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Shared\Catalog\TrainingHub.Shared.Catalog.Api\TrainingHub.Shared.Catalog.Api.csproj" />
+    <!-- The helper that refuses a request in a language, through the real funnel. -->
+    <ProjectReference Include="..\..\TrainingHub.Shared.Api.Tests\TrainingHub.Shared.Api.Tests.csproj" />
     <!--
       Stated rather than inherited through Shared.Catalog.Api: this suite names both DbContexts itself, and
       a reference that resolves through somebody else's graph is one nobody chose.

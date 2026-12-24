@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
-using TrainingHub.Shared.Api.Contracts.Errors;
 using TrainingHub.Shared.Api.Http;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
@@ -32,11 +31,7 @@ public sealed class ConcurrencyConflictHandler : IExceptionHandler
 
         var problem = ProblemResultExtensions.CreateProblem(httpContext, StatusCodes.Status409Conflict,
         [
-            new ErrorHttpResponse
-            {
-                ErrorCode = ErrorCodes.ConcurrencyConflict.Value,
-                ErrorMessage = "Another request changed the resource. Reload it before trying again."
-            }
+            new Error(ErrorCodes.ConcurrencyConflict, "Another request changed the resource. Reload it before trying again.")
         ]);
 
         httpContext.Response.StatusCode = StatusCodes.Status409Conflict;

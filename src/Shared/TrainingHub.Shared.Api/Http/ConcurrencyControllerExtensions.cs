@@ -1,4 +1,3 @@
-using TrainingHub.Shared.Api.Contracts.Errors;
 using TrainingHub.Shared.Common.Errors;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -41,7 +40,7 @@ public static class ConcurrencyControllerExtensions
     /// Refusing an unconditional write is the point: accepting it would let the
     /// caller overwrite changes they never saw.
     /// <para>
-    /// The body goes through <see cref="ProblemResultExtensions.Problem(ControllerBase, int, IReadOnlyList{ErrorHttpResponse})"/>
+    /// The body goes through <see cref="ProblemResultExtensions.Problem(ControllerBase, int, IEnumerable{Error})"/>
     /// like every other failure. This one has no <c>Result</c> behind it — the application layer
     /// never hears about a missing header — so it states its own error, and still comes out in the
     /// same shape.
@@ -54,12 +53,9 @@ public static class ConcurrencyControllerExtensions
         return controller.Problem(
             StatusCodes.Status428PreconditionRequired,
             [
-                new ErrorHttpResponse
-                {
-                    ErrorMessage =
-                        "This request must carry an If-Match header holding the ETag returned when the resource was read.",
-                    ErrorCode = ErrorCodes.ConcurrencyConflict.Value
-                }
+                new Error(
+                    ErrorCodes.ConcurrencyConflict,
+                    "This request must carry an If-Match header holding the ETag returned when the resource was read.")
             ]);
     }
 }

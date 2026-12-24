@@ -74,7 +74,7 @@ public sealed class EditCurrentTrainerCommandHandler(
         if (trainer is null)
         {
             return Result.Failure(ErrorCodes.NotFound,
-                $"Trainer with id `{trainerId}` could not be found.");
+                $"Trainer with id `{trainerId}` not found.");
         }
 
         if (!trainer.IsAtVersion(request.ExpectedVersion))

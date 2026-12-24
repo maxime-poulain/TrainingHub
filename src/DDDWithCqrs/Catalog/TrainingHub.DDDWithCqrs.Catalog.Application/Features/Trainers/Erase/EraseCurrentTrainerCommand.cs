@@ -38,7 +38,7 @@ public sealed class EraseCurrentTrainerCommandHandler(
 
         if (trainer == null)
         {
-            return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` could not be found.");
+            return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` not found.");
         }
 
         // The aggregate announces its own disappearance before the repository stages it: the

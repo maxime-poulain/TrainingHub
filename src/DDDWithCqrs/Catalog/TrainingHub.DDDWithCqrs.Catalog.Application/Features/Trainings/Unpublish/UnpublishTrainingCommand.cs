@@ -39,7 +39,7 @@ public sealed class UnpublishTrainingCommandHandler(
 
         if (training is null)
         {
-            return Result.Failure(ErrorCodes.NotFound, $"Training with id `{request.TrainingId}` does not exist");
+            return Result.Failure(ErrorCodes.NotFound, $"Training with id `{request.TrainingId}` not found.");
         }
 
         var result = training.Unpublish();

@@ -129,7 +129,7 @@ public sealed partial class TrainingSession
         {
             if (occurrence.ReplacementTrainerId != colleague)
             {
-                return Result.Failure(ErrorCodes.NotFound, "The class was not found.");
+                return Result.Failure(ErrorCodes.NotFound, "Class not found.");
             }
 
             return release().Tap(() =>

@@ -907,6 +907,6 @@ public sealed class TrainingSessionApplicationService(
         return actionResult.Match(_ => Result.Success(), Result.Failure);
     }
 
-    private static string SessionNotFound(Guid trainingSessionId)
+    private static ErrorSentence SessionNotFound(Guid trainingSessionId)
         => $"Training session with id `{trainingSessionId}` not found.";
 }

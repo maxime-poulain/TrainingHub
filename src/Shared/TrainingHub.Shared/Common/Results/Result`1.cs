@@ -146,11 +146,11 @@ public closed class Result<TValue>
     /// Creates a new instance of the <see cref="Result{TValue}"/> class that represents a failed computation.
     /// </summary>
     /// <param name="errorCode">The error code that resulted from the failed computation.</param>
-    /// <param name="errorMessage">The error message that resulted from the failed computation.</param>
+    /// <param name="sentence">The sentence that resulted from the failed computation.</param>
     /// <returns>A new instance of the <see cref="Result{TValue}"/> class that represents a failed computation.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Result<TValue> Failure(ErrorCode errorCode, string errorMessage)
-        => Failure(new Error(errorCode, errorMessage));
+    public static Result<TValue> Failure(ErrorCode errorCode, ErrorSentence sentence)
+        => Failure(new Error(errorCode, sentence));
 
     /// <summary>
     /// Creates a new instance of the <see cref="Task"/> class that represents a failed computation.
@@ -174,11 +174,11 @@ public closed class Result<TValue>
     /// Creates a new instance of the <see cref="Task"/> class that represents a failed computation.
     /// </summary>
     /// <param name="errorCode">The error code that resulted from the failed computation.</param>
-    /// <param name="errorMessage">The error message that resulted from the failed computation.</param>
+    /// <param name="sentence">The sentence that resulted from the failed computation.</param>
     /// <returns>A new instance of the <see cref="Task"/> class that represents a failed computation.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Task<Result<TValue>> FailureAsync(ErrorCode errorCode, string errorMessage) =>
-        Task.FromResult(Failure(new Error(errorCode, errorMessage)));
+    public static Task<Result<TValue>> FailureAsync(ErrorCode errorCode, ErrorSentence sentence) =>
+        Task.FromResult(Failure(new Error(errorCode, sentence)));
 
     private sealed class SuccessResult(TValue value) : Result<TValue>
     {

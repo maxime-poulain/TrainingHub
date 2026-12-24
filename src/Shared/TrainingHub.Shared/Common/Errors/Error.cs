@@ -6,9 +6,15 @@ namespace TrainingHub.Shared.Common.Errors;
 public sealed class Error : ValueObject
 {
     /// <summary>
-    /// Gets the error message associated with this error.
+    /// Gets the sentence associated with this error, its values kept apart from its words so that
+    /// the boundary can say it in another language.
     /// </summary>
-    public string ErrorMessage { get; }
+    public ErrorSentence Sentence { get; }
+
+    /// <summary>
+    /// Gets the error message associated with this error, as its author wrote it.
+    /// </summary>
+    public string ErrorMessage => Sentence.ToString();
 
     /// <summary>
     /// Gets the error code associated with this error.
@@ -22,14 +28,16 @@ public sealed class Error : ValueObject
     public string? Acknowledgment { get; init; }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="Error"/> class with the specified error code and error message.
+    /// Initializes a new instance of the <see cref="Error"/> class with the specified error code and sentence.
     /// </summary>
     /// <param name="errorCode">The error code associated with this error.</param>
-    /// <param name="errorMessage">The error message associated with this error.</param>
-    public Error(ErrorCode errorCode, string errorMessage)
+    /// <param name="sentence">The sentence associated with this error.</param>
+    public Error(ErrorCode errorCode, ErrorSentence sentence)
     {
+        ArgumentNullException.ThrowIfNull(sentence);
+
         ErrorCode = errorCode;
-        ErrorMessage = errorMessage;
+        Sentence = sentence;
     }
 
     /// <summary>

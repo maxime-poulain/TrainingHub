@@ -109,12 +109,12 @@ public closed class Result
     /// Creates a new instance of the <see cref="Result"/> class that represents a failed computation.
     /// </summary>
     /// <param name="errorCode">The error code that resulted from the failed computation.</param>
-    /// <param name="errorMessage">The error message that resulted from the failed computation.</param>
+    /// <param name="sentence">The sentence that resulted from the failed computation.</param>
     /// <returns>A new instance of the <see cref="Result"/> class that represents a failed computation.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Result Failure(ErrorCode errorCode, string errorMessage)
+    public static Result Failure(ErrorCode errorCode, ErrorSentence sentence)
     {
-        var errorCollection = new ErrorCollection([new Error(errorCode, errorMessage)]);
+        var errorCollection = new ErrorCollection([new Error(errorCode, sentence)]);
         return Failure(errorCollection);
     }
 

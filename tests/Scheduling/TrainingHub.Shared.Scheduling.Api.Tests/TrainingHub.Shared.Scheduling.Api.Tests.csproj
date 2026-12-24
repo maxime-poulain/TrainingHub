@@ -15,6 +15,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Shared\Scheduling\TrainingHub.Shared.Scheduling.Api\TrainingHub.Shared.Scheduling.Api.csproj" />
+    <!-- The helper that refuses a request in a language, through the real funnel. -->
+    <ProjectReference Include="..\..\TrainingHub.Shared.Api.Tests\TrainingHub.Shared.Api.Tests.csproj" />
   </ItemGroup>
 
 </Project>

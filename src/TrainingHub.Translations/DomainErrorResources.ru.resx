@@ -538,4 +538,415 @@
   <data name="TrainingSession.DuplicateOccurrence" xml:space="preserve">
     <value>В этой сессии уже есть занятие с таким идентификатором.</value>
   </data>
+  <data name="ConcurrencyConflict.AnswerToSurvey" xml:space="preserve">
+    <value>Другой ответ на этот опрос пришёл одновременно, поэтому ваш не был сохранён. Отправьте его ещё раз.</value>
+  </data>
+  <data name="ConcurrencyConflict.Resource" xml:space="preserve">
+    <value>Эти данные изменил другой запрос. Обновите их и повторите попытку.</value>
+  </data>
+  <data name="ConcurrencyConflict.VersionMissing" xml:space="preserve">
+    <value>Этот запрос должен содержать заголовок If-Match со значением ETag, полученным при чтении данных.</value>
+  </data>
+  <data name="ConcurrencyConflict.Absence" xml:space="preserve">
+    <value>Сессия или сведения о пропуске изменились. Обновите страницу и повторите попытку.</value>
+  </data>
+  <data name="ConcurrencyConflict.AttendanceMark" xml:space="preserve">
+    <value>Отметка о посещении изменилась. Просмотрите её снова, прежде чем исправлять.</value>
+  </data>
+  <data name="ConcurrencyConflict.AttendanceReview" xml:space="preserve">
+    <value>Запрос или отметка изменились. Просмотрите их снова.</value>
+  </data>
+  <data name="ConcurrencyConflict.AttendanceSheet" xml:space="preserve">
+    <value>Лист посещаемости изменил другой запрос после того, как вы его открыли. Просмотрите его снова, прежде чем вносить изменения.</value>
+  </data>
+  <data name="ConcurrencyConflict.AttendanceTimes" xml:space="preserve">
+    <value>Проверьте актуальное время посещения, прежде чем менять его.</value>
+  </data>
+  <data name="ConcurrencyConflict.BreakDates" xml:space="preserve">
+    <value>Сессия или запись изменились одновременно с вашим запросом. Проверьте актуальные даты и повторите попытку.</value>
+  </data>
+  <data name="ConcurrencyConflict.Calendar" xml:space="preserve">
+    <value>Календарь изменился. Просмотрите его снова, прежде чем повторить попытку.</value>
+  </data>
+  <data name="ConcurrencyConflict.ClassCancellation" xml:space="preserve">
+    <value>Это занятие изменилось после того, как вы его открыли. Просмотрите его снова, прежде чем отменять.</value>
+  </data>
+  <data name="ConcurrencyConflict.ClassVenue" xml:space="preserve">
+    <value>Это занятие изменилось после того, как вы его открыли. Просмотрите его снова, прежде чем переносить.</value>
+  </data>
+  <data name="ConcurrencyConflict.ColleagueAsked" xml:space="preserve">
+    <value>Другой преподаватель уже рассматривает это занятие.</value>
+  </data>
+  <data name="ConcurrencyConflict.Declining" xml:space="preserve">
+    <value>Сессия или запись изменились, пока вы отвечали. Проверьте актуальную дату и повторите попытку.</value>
+  </data>
+  <data name="ConcurrencyConflict.Discipline" xml:space="preserve">
+    <value>Сессия или запись изменились. Просмотрите их снова.</value>
+  </data>
+  <data name="ConcurrencyConflict.Enrolling" xml:space="preserve">
+    <value>Сессия изменилась во время вашей записи: возможно, последнее место занял другой участник. Повторите попытку.</value>
+  </data>
+  <data name="ConcurrencyConflict.Invitation" xml:space="preserve">
+    <value>Приглашение или доступность изменились.</value>
+  </data>
+  <data name="ConcurrencyConflict.InvitationEnded" xml:space="preserve">
+    <value>Это приглашение больше не действует.</value>
+  </data>
+  <data name="ConcurrencyConflict.Leaving" xml:space="preserve">
+    <value>Сессия или запись изменились, пока вы выходили из неё. Повторите попытку.</value>
+  </data>
+  <data name="ConcurrencyConflict.MakeUp" xml:space="preserve">
+    <value>Занятие или запрос изменились одновременно с вашим действием: возможно, последнее место уже занято. Проверьте их и повторите попытку.</value>
+  </data>
+  <data name="ConcurrencyConflict.NewTrainer" xml:space="preserve">
+    <value>У этого занятия сменился преподаватель.</value>
+  </data>
+  <data name="ConcurrencyConflict.Photo" xml:space="preserve">
+    <value>Фотографию одновременно изменил другой запрос. Повторите попытку.</value>
+  </data>
+  <data name="ConcurrencyConflict.RequestSaving" xml:space="preserve">
+    <value>Сессия или запись изменились, пока сохранялся ваш запрос. Просмотрите их снова и повторите попытку.</value>
+  </data>
+  <data name="ConcurrencyConflict.RoomClosure" xml:space="preserve">
+    <value>Данные об этом закрытии изменились после того, как вы их открыли. Просмотрите их снова, прежде чем открывать аудитории.</value>
+  </data>
+  <data name="ConcurrencyConflict.SeatHeld" xml:space="preserve">
+    <value>У участника уже есть место.</value>
+  </data>
+  <data name="ConcurrencyConflict.SeatChange" xml:space="preserve">
+    <value>Сессия изменилась, пока вы меняли место: возможно, последнее место в аудитории занял другой участник. Повторите попытку.</value>
+  </data>
+  <data name="ConcurrencyConflict.Session" xml:space="preserve">
+    <value>Сессию изменил другой запрос после того, как вы её открыли. Просмотрите её снова, прежде чем вносить изменения.</value>
+  </data>
+  <data name="ConcurrencyConflict.Trainer" xml:space="preserve">
+    <value>Профиль тренера изменил кто-то другой после того, как вы его открыли. Обновите его и повторите попытку.</value>
+  </data>
+  <data name="ConcurrencyConflict.Training" xml:space="preserve">
+    <value>Тренинг изменил кто-то другой после того, как вы его открыли. Обновите его и повторите попытку.</value>
+  </data>
+  <data name="ConcurrencyConflict.UnavailabilityDeclared" xml:space="preserve">
+    <value>Этот период недоступности уже указан.</value>
+  </data>
+  <data name="ConcurrencyConflict.WaitingList" xml:space="preserve">
+    <value>Лист ожидания изменился, пока сохранялся ваш выбор. Просмотрите его снова и повторите попытку.</value>
+  </data>
+  <data name="ConcurrencyConflict.Withdrawing" xml:space="preserve">
+    <value>Сессия или запись изменились, пока вы отказывались от участия. Повторите попытку.</value>
+  </data>
+  <data name="Enrollment.BreakChanged.AlreadyAnswered" xml:space="preserve">
+    <value>Этот запрос изменился или на него уже ответили. Проверьте данные участника.</value>
+  </data>
+  <data name="Enrollment.BreakChanged.ClassesChanged" xml:space="preserve">
+    <value>Занятия изменились после запроса перерыва. Отклоните его и попросите участника отправить новый.</value>
+  </data>
+  <data name="Enrollment.BreakChanged.DateChanged" xml:space="preserve">
+    <value>Дата одного из занятий изменилась с тех пор, как вы её видели. Проверьте актуальные даты, прежде чем отправлять запрос.</value>
+  </data>
+  <data name="Enrollment.BreakChanged.NotAwaiting" xml:space="preserve">
+    <value>Этот запрос больше не ожидает ответа. Проверьте свою запись.</value>
+  </data>
+  <data name="Enrollment.BreakChanged.NotOnBreak" xml:space="preserve">
+    <value>У вас сейчас нет перерыва. Проверьте свою запись.</value>
+  </data>
+  <data name="Enrollment.InvalidAgreedTitle" xml:space="preserve">
+    <value>Название, которое сохраняется в записи, содержит от 1 до {0} символов.</value>
+  </data>
+  <data name="Enrollment.InvalidPrerequisites" xml:space="preserve">
+    <value>Требования, которые подтверждает участник, содержат от 1 до {0} символов.</value>
+  </data>
+  <data name="NotFound.Assignment" xml:space="preserve">
+    <value>Запрос на замену не найден.</value>
+  </data>
+  <data name="NotFound.AttendanceEntry" xml:space="preserve">
+    <value>Такая отметка о посещении не найдена.</value>
+  </data>
+  <data name="NotFound.AttendanceReview" xml:space="preserve">
+    <value>Такой запрос на проверку посещаемости не найден.</value>
+  </data>
+  <data name="NotFound.AttendanceSheet" xml:space="preserve">
+    <value>Лист посещаемости занятия `{0}` сессии `{1}` не найден.</value>
+  </data>
+  <data name="NotFound.Class" xml:space="preserve">
+    <value>Занятие не найдено.</value>
+  </data>
+  <data name="NotFound.ClassOrMakeUp" xml:space="preserve">
+    <value>Занятие или отработка не найдены.</value>
+  </data>
+  <data name="NotFound.Enrollment" xml:space="preserve">
+    <value>Запись с идентификатором `{0}` не найдена.</value>
+  </data>
+  <data name="NotFound.EnrollmentEntry" xml:space="preserve">
+    <value>Для этой записи нет отметки о посещении.</value>
+  </data>
+  <data name="NotFound.EnrollmentOrOccurrence" xml:space="preserve">
+    <value>Такая запись или такое занятие не найдены.</value>
+  </data>
+  <data name="NotFound.EnrollmentSession" xml:space="preserve">
+    <value>Сессия записи `{0}` больше не существует.</value>
+  </data>
+  <data name="NotFound.EnrollmentSurvey" xml:space="preserve">
+    <value>Для этой записи нет опроса.</value>
+  </data>
+  <data name="NotFound.Invitation" xml:space="preserve">
+    <value>Приглашение не найдено.</value>
+  </data>
+  <data name="NotFound.OccurrenceSheet" xml:space="preserve">
+    <value>Для этого занятия нет листа посещаемости.</value>
+  </data>
+  <data name="NotFound.OfferedTrainer" xml:space="preserve">
+    <value>Среди предлагаемых тренеров нет тренера с идентификатором `{0}`.</value>
+  </data>
+  <data name="NotFound.OfferedTraining" xml:space="preserve">
+    <value>Тренер `{0}` не предлагает тренинг с идентификатором `{1}`.</value>
+  </data>
+  <data name="NotFound.OutboxMessage" xml:space="preserve">
+    <value>В исходящих нет сообщения с идентификатором '{0}'.</value>
+  </data>
+  <data name="NotFound.PublishedSession" xml:space="preserve">
+    <value>Нет опубликованной сессии с идентификатором `{0}`.</value>
+  </data>
+  <data name="NotFound.Request" xml:space="preserve">
+    <value>Запрос не найден.</value>
+  </data>
+  <data name="NotFound.RoomClosure" xml:space="preserve">
+    <value>Закрытие аудиторий не найдено.</value>
+  </data>
+  <data name="NotFound.SeatOffer" xml:space="preserve">
+    <value>Предложение места не найдено.</value>
+  </data>
+  <data name="NotFound.Session" xml:space="preserve">
+    <value>Сессия не найдена.</value>
+  </data>
+  <data name="NotFound.SessionSurvey" xml:space="preserve">
+    <value>У этой сессии нет опроса.</value>
+  </data>
+  <data name="NotFound.Trainer" xml:space="preserve">
+    <value>Тренер с идентификатором `{0}` не найден.</value>
+  </data>
+  <data name="NotFound.TrainerPhoto" xml:space="preserve">
+    <value>У этого тренера нет фотографии.</value>
+  </data>
+  <data name="NotFound.Training" xml:space="preserve">
+    <value>Тренинг с идентификатором `{0}` не найден.</value>
+  </data>
+  <data name="NotFound.TrainingSession" xml:space="preserve">
+    <value>Сессия с идентификатором `{0}` не найдена.</value>
+  </data>
+  <data name="NotFound.Unavailability" xml:space="preserve">
+    <value>Этот период недоступности не найден.</value>
+  </data>
+  <data name="NotFound.WaitingEntry" xml:space="preserve">
+    <value>Место в листе ожидания не найдено.</value>
+  </data>
+  <data name="Outbox.NotPoison.Delivered" xml:space="preserve">
+    <value>Сообщение доставлено, его нельзя вернуть в очередь.</value>
+  </data>
+  <data name="Outbox.NotPoison.StillScheduled" xml:space="preserve">
+    <value>У сообщения ещё остались попытки, и следующая уже запланирована.</value>
+  </data>
+  <data name="Trainer.InvalidEmail.Empty" xml:space="preserve">
+    <value>Адрес электронной почты не может быть пустым.</value>
+  </data>
+  <data name="Trainer.InvalidEmail.Format" xml:space="preserve">
+    <value>Неверный формат адреса электронной почты.</value>
+  </data>
+  <data name="Trainer.InvalidEmail.TooLong" xml:space="preserve">
+    <value>Адрес электронной почты длиннее {0} символов.</value>
+  </data>
+  <data name="Trainer.PhotoContentMismatch" xml:space="preserve">
+    <value>Файл заявлен как {0}, но его содержимое — {1}.</value>
+  </data>
+  <data name="Trainer.PhotoFormatNotSupported.Content" xml:space="preserve">
+    <value>Содержимое файла не соответствует ни одному из форматов: {0}, {1}, {2}.</value>
+  </data>
+  <data name="Trainer.PhotoFormatNotSupported.Type" xml:space="preserve">
+    <value>Фотография должна быть в одном из форматов: {0}, {1} или {2}.</value>
+  </data>
+  <data name="Trainer.PhotoTooLarge" xml:space="preserve">
+    <value>Размер фотографии не может превышать {0} байт.</value>
+  </data>
+  <data name="Trainer.SuspensionReasonTooLong" xml:space="preserve">
+    <value>Причина приостановки не может превышать {0} символов.</value>
+  </data>
+  <data name="Training.CatalogFull" xml:space="preserve">
+    <value>Тренер не может опубликовать больше {0} тренингов.</value>
+  </data>
+  <data name="Training.DuplicateTitle.OwnCatalog" xml:space="preserve">
+    <value>У этого тренера уже есть тренинг с таким названием.</value>
+  </data>
+  <data name="Training.DuplicateTitle.RecipientCatalog" xml:space="preserve">
+    <value>У получателя уже есть тренинг с таким названием.</value>
+  </data>
+  <data name="Training.InvalidAcquiredSkills.Empty" xml:space="preserve">
+    <value>Описание приобретаемых навыков не может быть пустым.</value>
+  </data>
+  <data name="Training.InvalidAcquiredSkills.TooLong" xml:space="preserve">
+    <value>Описание приобретаемых навыков не может превышать {0} символов.</value>
+  </data>
+  <data name="Training.InvalidDescription.Empty" xml:space="preserve">
+    <value>Описание тренинга не может быть пустым.</value>
+  </data>
+  <data name="Training.InvalidDescription.TooLong" xml:space="preserve">
+    <value>Описание тренинга не может превышать {0} символов.</value>
+  </data>
+  <data name="Training.InvalidIndicativePrice" xml:space="preserve">
+    <value>Ориентировочная цена — это сумма от 0 до {0} евро без НДС, с точностью до цента.</value>
+  </data>
+  <data name="Training.InvalidPrerequisites.Empty" xml:space="preserve">
+    <value>Предварительные требования тренинга не могут быть пустыми.</value>
+  </data>
+  <data name="Training.InvalidPrerequisites.TooLong" xml:space="preserve">
+    <value>Предварительные требования тренинга не могут превышать {0} символов.</value>
+  </data>
+  <data name="Training.InvalidTitle.Empty" xml:space="preserve">
+    <value>Название тренинга не может быть пустым.</value>
+  </data>
+  <data name="Training.InvalidTitle.Length" xml:space="preserve">
+    <value>Название тренинга должно содержать от {0} до {1} символов.</value>
+  </data>
+  <data name="Training.InvalidTopic" xml:space="preserve">
+    <value>Темы «{0}» не существует.</value>
+  </data>
+  <data name="Training.RecipientCatalogFull" xml:space="preserve">
+    <value>Получатель уже публикует {0} тренингов и не может получить ещё один.</value>
+  </data>
+  <data name="Training.TrainerSuspended.PublishNew" xml:space="preserve">
+    <value>Приостановленный тренер не может опубликовать новый тренинг.</value>
+  </data>
+  <data name="Training.TrainerSuspended.Publish" xml:space="preserve">
+    <value>Приостановленный тренер не может опубликовать тренинг.</value>
+  </data>
+  <data name="Training.TrainerSuspended.Transfer" xml:space="preserve">
+    <value>Приостановленный тренер не может передать тренинг.</value>
+  </data>
+  <data name="Training.UnknownRecipient" xml:space="preserve">
+    <value>Нет тренера с идентификатором `{0}`, которому можно передать тренинг.</value>
+  </data>
+  <data name="Training.UnknownVatRate" xml:space="preserve">
+    <value>«{0}» не является бельгийской ставкой НДС: для ориентировочной цены допустимы 0, 6, 12 или 21 процент.</value>
+  </data>
+  <data name="Training.Withheld.Change" xml:space="preserve">
+    <value>Этот тренинг изъят, и его владелец не может это изменить.</value>
+  </data>
+  <data name="Training.Withheld.Delete" xml:space="preserve">
+    <value>Этот тренинг изъят, и его владелец не может его удалить.</value>
+  </data>
+  <data name="Training.Withheld.Publish" xml:space="preserve">
+    <value>Этот тренинг изъят, и его владелец не может его опубликовать.</value>
+  </data>
+  <data name="Training.Withheld.Transfer" xml:space="preserve">
+    <value>Этот тренинг изъят, и его нельзя передать.</value>
+  </data>
+  <data name="Training.WithholdingReasonTooLong" xml:space="preserve">
+    <value>Причина изъятия не может превышать {0} символов.</value>
+  </data>
+  <data name="TrainingSession.InvalidAddress.City" xml:space="preserve">
+    <value>Город в адресе содержит от 1 до {0} символов.</value>
+  </data>
+  <data name="TrainingSession.InvalidAddress.PostalCode" xml:space="preserve">
+    <value>Почтовый индекс в адресе содержит от 1 до {0} символов.</value>
+  </data>
+  <data name="TrainingSession.InvalidAddress.Street" xml:space="preserve">
+    <value>Улица в адресе содержит от 1 до {0} символов.</value>
+  </data>
+  <data name="TrainingSession.InvalidCancellationNote" xml:space="preserve">
+    <value>Примечание к отмене не может быть пустым и содержит не более {0} символов.</value>
+  </data>
+  <data name="TrainingSession.InvalidDelivery.CapacityMissing" xml:space="preserve">
+    <value>Для сессии с местами в аудитории нужно указать вместимость этой аудитории.</value>
+  </data>
+  <data name="TrainingSession.InvalidDelivery.CapacityUnexpected" xml:space="preserve">
+    <value>Для дистанционной сессии вместимость аудитории не нужна.</value>
+  </data>
+  <data name="TrainingSession.InvalidDelivery.PlaceMissing" xml:space="preserve">
+    <value>Для сессии с местами в аудитории нужно указать место проведения.</value>
+  </data>
+  <data name="TrainingSession.InvalidDelivery.PlaceUnexpected" xml:space="preserve">
+    <value>Для дистанционной сессии место проведения не нужно.</value>
+  </data>
+  <data name="TrainingSession.InvalidDelivery.RemoteRoomMissing" xml:space="preserve">
+    <value>Для сессии с дистанционными местами нужна виртуальная комната.</value>
+  </data>
+  <data name="TrainingSession.InvalidDelivery.RemoteRoomUnexpected" xml:space="preserve">
+    <value>Для очной сессии виртуальная комната не нужна.</value>
+  </data>
+  <data name="TrainingSession.InvalidInstructions" xml:space="preserve">
+    <value>Инструкции по доступу содержат от 1 до {0} символов.</value>
+  </data>
+  <data name="TrainingSession.InvalidPrice" xml:space="preserve">
+    <value>Цена — это сумма от 0 до {0} евро без НДС, с точностью до цента.</value>
+  </data>
+  <data name="TrainingSession.InvalidRemoteAccessUrl" xml:space="preserve">
+    <value>Ссылка на виртуальную комнату — это полный адрес HTTPS длиной не более {0} символов.</value>
+  </data>
+  <data name="TrainingSession.InvalidRescheduleNote" xml:space="preserve">
+    <value>Примечание к переносу содержит от 1 до {0} символов.</value>
+  </data>
+  <data name="TrainingSession.InvalidVenueName" xml:space="preserve">
+    <value>Название места проведения содержит от 1 до {0} символов.</value>
+  </data>
+  <data name="TrainingSession.LocalTimeDoesNotExist.Skipped" xml:space="preserve">
+    <value>Времени {0:HH\:mm} в Брюсселе {1:dd.MM.yyyy} не существует: в эту ночь часы переводят вперёд.</value>
+  </data>
+  <data name="TrainingSession.LocalTimeDoesNotExist.OutsideCalendar" xml:space="preserve">
+    <value>Это местное время нельзя перевести в UTC.</value>
+  </data>
+  <data name="TrainingSession.LocalTimeIsAmbiguous" xml:space="preserve">
+    <value>Время {0:HH\:mm} в Брюсселе {1:dd.MM.yyyy} наступает дважды: в эту ночь часы переводят назад.</value>
+  </data>
+  <data name="TrainingSession.MinimumAboveCapacity.AnyRoom" xml:space="preserve">
+    <value>Минимальное число участников не может превышать число мест ни в одной из аудиторий сессии.</value>
+  </data>
+  <data name="TrainingSession.MinimumAboveCapacity.RoomTooSmall" xml:space="preserve">
+    <value>В сессии было бы меньше мест, чем минимальное число участников.</value>
+  </data>
+  <data name="TrainingSession.NoOccurrence.Kept" xml:space="preserve">
+    <value>В опубликованной сессии остаётся хотя бы одно занятие.</value>
+  </data>
+  <data name="TrainingSession.NoOccurrence.ToPublish" xml:space="preserve">
+    <value>Чтобы опубликовать сессию, нужно хотя бы одно занятие.</value>
+  </data>
+  <data name="TrainingSession.NoSeatToRelease.Guest" xml:space="preserve">
+    <value>Ни один гость не занимает место такого типа на этом занятии.</value>
+  </data>
+  <data name="TrainingSession.NoSeatToRelease.Occurrence" xml:space="preserve">
+    <value>На этом занятии нет занятых мест такого типа.</value>
+  </data>
+  <data name="TrainingSession.NoSeatToRelease.Session" xml:space="preserve">
+    <value>В этой сессии нет занятых мест такого типа.</value>
+  </data>
+  <data name="TrainingSession.NotDraft.Discard" xml:space="preserve">
+    <value>Удалить можно только черновик: опубликованную сессию отменяют, а отменённая сохраняется.</value>
+  </data>
+  <data name="TrainingSession.NotDraft.Published" xml:space="preserve">
+    <value>Эта сессия уже опубликована.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceInThePast.Publish" xml:space="preserve">
+    <value>Сессию нельзя опубликовать, если одно из её занятий уже началось.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceInThePast.Schedule" xml:space="preserve">
+    <value>Занятие должно начинаться в будущем.</value>
+  </data>
+  <data name="TrainingSession.UnknownCancellationCause.Occurrence" xml:space="preserve">
+    <value>«{0}» — причина, которую система указывает для всей сессии, а не для одного занятия.</value>
+  </data>
+  <data name="TrainingSession.UnknownCancellationCause.System" xml:space="preserve">
+    <value>«{0}» — причина, которую указывает система, а не тренер при отмене.</value>
+  </data>
+  <data name="TrainingSession.UnknownCancellationCause.Trainer" xml:space="preserve">
+    <value>«{0}» не является причиной отмены для тренера: TrainerUnavailable, VenueUnavailable, InsufficientDemand или Other.</value>
+  </data>
+  <data name="TrainingSession.UnknownDeliveryMode" xml:space="preserve">
+    <value>«{0}» не является форматом проведения: сессия проходит в формате Onsite, Remote или Hybrid.</value>
+  </data>
+  <data name="TrainingSession.UnknownRescheduleReason" xml:space="preserve">
+    <value>«{0}» не является причиной переноса: перенос бывает Planned или Unforeseen.</value>
+  </data>
+  <data name="TrainingSession.UnknownSeat" xml:space="preserve">
+    <value>«{0}» не является типом места: участник занимает место Onsite или Remote.</value>
+  </data>
+  <data name="TrainingSession.UnknownVatRate" xml:space="preserve">
+    <value>«{0}» не является ставкой НДС: для цены допустимы 0, 6, 12 или 21 процент.</value>
+  </data>
 </root>

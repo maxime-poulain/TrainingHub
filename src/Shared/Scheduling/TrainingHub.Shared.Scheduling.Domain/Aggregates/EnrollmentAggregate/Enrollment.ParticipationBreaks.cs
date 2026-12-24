@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
@@ -140,5 +141,5 @@ public sealed partial class Enrollment
         return closedResult;
     }
 
-    private static Result BreakChanged(string reason) => Result.Failure(EnrollmentErrorCodes.BreakChanged, reason);
+    private static Result BreakChanged(ErrorSentence reason) => Result.Failure(EnrollmentErrorCodes.BreakChanged, reason);
 }
