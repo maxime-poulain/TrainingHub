@@ -286,7 +286,7 @@ public sealed class EnrollmentsTests : ComponentTest
     /// <param name="word">The word beside the title.</param>
     [Theory]
     [InlineData("en", "Withheld")]
-    [InlineData("fr", "Retenue")]
+    [InlineData("fr", "Bloquée")]
     [InlineData("ru", "Изъят")]
     public void ATrainingWithheld_KeepsItsTitleAsItWas_AndSaysSoBesideIt(string culture, string word)
     {
@@ -379,7 +379,7 @@ public sealed class EnrollmentsTests : ComponentTest
     [Theory]
     [InlineData("en", "A training no longer offered")]
     [InlineData("fr", "Une formation qui n'est plus proposée")]
-    [InlineData("ru", "Курс больше не предлагается")]
+    [InlineData("ru", "Тренинг больше не предлагается")]
     public void AnEnrollmentThatKeptNoTitle_OfADeletedTraining_FallsBackOnANeutralLabel(string culture, string label)
     {
         var previous = CultureInfo.CurrentUICulture;
@@ -462,7 +462,7 @@ public sealed class EnrollmentsTests : ComponentTest
     [Theory]
     [InlineData("Published", "en", "Session over")]
     [InlineData("Published", "fr", "Session passée")]
-    [InlineData("Published", "ru", "Время сессии истекло")]
+    [InlineData("Published", "ru", "Сессия завершилась")]
     [InlineData("Completed", "en", "Session over")]
     public void AnInactiveConfirmation_ShowsTheEndWithoutOfferingAccess(string status, string culture, string label)
     {
@@ -573,7 +573,7 @@ public sealed class EnrollmentsTests : ComponentTest
     /// <summary>A later cancellation cannot overwrite an exclusion or turn pending into zero.</summary>
     [Theory]
     [InlineData("en", "Excluded", "Your refund amount is pending confirmation.", "775.00 €")]
-    [InlineData("fr", "Exclusion", "Le montant de votre remboursement reste à confirmer.", "775,00 €")]
+    [InlineData("fr", "Exclue", "Le montant de votre remboursement reste à confirmer.", "775,00 €")]
     [InlineData("ru", "Исключение", "Сумма возврата ожидает подтверждения.", "775,00 €")]
     public void Exclusion_ShowsTheProratedRefundOrPending(string language, string label, string pending, string due)
     {
@@ -782,7 +782,7 @@ public sealed class EnrollmentsTests : ComponentTest
     /// <summary>The participant withdraws from a session in every language.</summary>
     [Theory]
     [InlineData("en", "Withdraw from this session?", "Withdraw")]
-    [InlineData("fr", "Vous retirer de cette session ?", "Me retirer")]
+    [InlineData("fr", "Vous désinscrire de cette session ?", "Me désinscrire")]
     [InlineData("ru", "Отказаться от участия в сессии?", "Отказаться")]
     public async Task Withdrawing_NamesTheSessionAndTheAction(string culture, string question, string action)
     {
@@ -992,7 +992,7 @@ public sealed class EnrollmentsTests : ComponentTest
     /// <param name="action">The name of the withdrawal.</param>
     [Theory]
     [InlineData("en", "Postponed, new date pending", "Withdraw")]
-    [InlineData("fr", "Reporté, nouvelle date à convenir", "Me retirer")]
+    [InlineData("fr", "Reporté, nouvelle date à convenir", "Me désinscrire")]
     [InlineData("ru", "Перенесено, дата уточняется", "Отказаться")]
     public void APostponedDay_PastItsFormerStart_LeavesWithdrawalOpen(string culture, string notice, string action)
     {
@@ -1087,7 +1087,7 @@ public sealed class EnrollmentsTests : ComponentTest
     /// <param name="action">The name of the withdrawal.</param>
     [Theory]
     [InlineData("en", "New dates pending", "Was planned for {0}, {1} – {2}", "Postponed, new date pending", "Withdraw")]
-    [InlineData("fr", "Nouvelles dates à convenir", "Était prévu le {0}, {1} – {2}", "Reporté, nouvelle date à convenir", "Me retirer")]
+    [InlineData("fr", "Nouvelles dates à convenir", "Était prévue le {0}, {1} – {2}", "Reporté, nouvelle date à convenir", "Me désinscrire")]
     [InlineData("ru", "Новые даты уточняются", "Было запланировано: {0}, {1} – {2}", "Перенесено, дата уточняется", "Отказаться")]
     public void EveryDayPostponed_SaysNewDatesArePending_AndLeavesWithdrawalOpen(
         string culture, string status, string former, string notice, string action)
@@ -1690,7 +1690,7 @@ public sealed class EnrollmentsTests : ComponentTest
     /// <summary>The participant's notice and contact link use their language even without a date.</summary>
     [Theory]
     [InlineData("fr", "Refusée", "Le formateur a refusé", "remboursement intégral", "Écrire au formateur")]
-    [InlineData("ru", "Отказано", "Тренер отказал", "полный возврат", "Написать тренеру")]
+    [InlineData("ru", "Отказано", "Преподаватель отказал", "полный возврат", "Написать преподавателю")]
     public void TheRefusalUsesTheMembersLanguage(string culture, string status, string notice, string refund, string contact)
     {
         var previous = CultureInfo.CurrentUICulture;

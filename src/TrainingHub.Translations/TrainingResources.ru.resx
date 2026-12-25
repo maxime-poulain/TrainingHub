@@ -16,7 +16,7 @@
     <value>Приобретаемые навыки</value>
   </data>
   <data name="AcquiredSkillsRequired" xml:space="preserve">
-    <value>Требуются приобретаемые навыки</value>
+    <value>Укажите приобретаемые навыки</value>
   </data>
   <data name="AcquiredSkillsTooLong" xml:space="preserve">
     <value>Приобретаемые навыки не могут превышать {0} символов</value>
@@ -43,7 +43,7 @@
     <value>Описание не может превышать {0} символов</value>
   </data>
   <data name="EditConflict" xml:space="preserve">
-    <value>Кто-то изменил этот тренинг с момента, как вы его открыли. Ваши изменения не сохранены — скопируйте их, затем перезагрузите страницу, чтобы увидеть текущую версию.</value>
+    <value>Кто-то изменил этот тренинг с тех пор, как вы его открыли. Ваши изменения не сохранены — скопируйте их, затем перезагрузите страницу, чтобы увидеть текущую версию.</value>
   </data>
   <data name="EditTraining" xml:space="preserve">
     <value>Редактировать тренинг</value>
@@ -52,7 +52,7 @@
     <value>Ориентировочная цена</value>
   </data>
   <data name="IndicativePriceHelp" xml:space="preserve">
-    <value>Необязательно. Обычная стоимость сессии этого обучения: каталог показывает её, и каждая новая сессия начинается с этой цены.</value>
+    <value>Необязательно. Обычная стоимость сессии этого тренинга: каталог показывает её, и каждая новая сессия начинается с этой цены.</value>
   </data>
   <data name="IndicativePriceOutOfBounds" xml:space="preserve">
     <value>Сумма должна быть от 0 до {0} евро</value>
@@ -91,7 +91,7 @@
     <value>Сессии</value>
   </data>
   <data name="TakenOutOfYourHands" xml:space="preserve">
-    <value>Изъят из ваших рук администрацией.</value>
+    <value>Изъят администрацией.</value>
   </data>
   <data name="TitleLabel" xml:space="preserve">
     <value>Название</value>
@@ -109,7 +109,7 @@
     <value>Темы</value>
   </data>
   <data name="TrainingBelongsToAnother" xml:space="preserve">
-    <value>Этот тренинг принадлежит другому тренеру.</value>
+    <value>Этот тренинг принадлежит другому преподавателю.</value>
   </data>
   <data name="TrainingCreated" xml:space="preserve">
     <value>Тренинг создан!</value>
@@ -148,10 +148,10 @@
     <value>Что-то пошло не так при сохранении тренинга.</value>
   </data>
   <data name="TrainingUnpublished" xml:space="preserve">
-    <value>Тренинг снят с публикации. Он остается в вашем списке и может быть опубликован снова.</value>
+    <value>Тренинг снят с публикации. Он остаётся в вашем списке и может быть опубликован снова.</value>
   </data>
   <data name="TrainingUpdated" xml:space="preserve">
-    <value>Тренинг обновлен!</value>
+    <value>Тренинг обновлён!</value>
   </data>
   <data name="Trainings" xml:space="preserve">
     <value>Тренинги</value>
@@ -178,7 +178,7 @@
     <value>{0} %</value>
   </data>
   <data name="UnpublishExplanation" xml:space="preserve">
-    <value>Он остается в вашем собственном списке, сохраняет название, и вы можете опубликовать его снова в любой момент.</value>
+    <value>Он остаётся в вашем собственном списке, сохраняет название, и вы можете опубликовать его снова в любой момент.</value>
   </data>
   <data name="UnpublishTitleEnd" xml:space="preserve">
     <value>» с публикации?</value>
@@ -214,12 +214,12 @@
     <value>Его черновики сессий будут удалены, а опубликованные сессии без участников отменены. Сессия с участниками состоится, но новых участников не принимает.</value>
   </data>
   <data name="TrainingDeleted" xml:space="preserve">
-    <value>Тренинг удален.</value>
+    <value>Тренинг удалён.</value>
   </data>
   <data name="TrainingNotDeletedRetry" xml:space="preserve">
     <value>Не удалось удалить тренинг. Повторите попытку чуть позже.</value>
   </data>
   <data name="TrainingNotDeletedWrong" xml:space="preserve">
-    <value>Что-то пошло не так; тренинг не был удален.</value>
+    <value>Что-то пошло не так; тренинг не был удалён.</value>
   </data>
 </root>

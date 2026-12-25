@@ -91,7 +91,7 @@
     <value>Sessions</value>
   </data>
   <data name="TakenOutOfYourHands" xml:space="preserve">
-    <value>Retirée de vos mains par l'administration.</value>
+    <value>L'administration vous en a retiré la gestion.</value>
   </data>
   <data name="TitleLabel" xml:space="preserve">
     <value>Titre</value>
@@ -187,7 +187,7 @@
     <value>Dépublier « </value>
   </data>
   <data name="WithheldBadge" xml:space="preserve">
-    <value>Retenue</value>
+    <value>Bloquée</value>
   </data>
   <data name="WithheldExplanation" xml:space="preserve">
     <value>Vous ne pouvez pas proposer cette formation à nouveau vous-même. Répondez à l'e-mail que nous vous avons envoyé si vous pensez qu'il s'agit d'une erreur.</value>

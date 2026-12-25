@@ -79,7 +79,7 @@
     <value>Оставьте не менее 60 минут на дорогу между разными адресами. Время онлайн-занятий в эти 60 минут не входит.</value>
   </data>
   <data name="Unavailability" xml:space="preserve">
-    <value>Когда я недоступен</value>
+    <value>Периоды моей недоступности</value>
   </data>
   <data name="Until" xml:space="preserve">
     <value>До {0} в {1}</value>
@@ -102,7 +102,7 @@
   <data name="ReportAbsence" xml:space="preserve"><value>Сообщить об отсутствии без предложения замены</value></data>
   <data name="AcceptInvitation" xml:space="preserve"><value>Принять все</value></data>
   <data name="DeclineInvitation" xml:space="preserve"><value>Отклонить все</value></data>
-  <data name="TakeBackAbsence" xml:space="preserve"><value>Отозвать отсутствие</value></data>
+  <data name="TakeBackAbsence" xml:space="preserve"><value>Отозвать сообщение об отсутствии</value></data>
   <data name="RequestReturn" xml:space="preserve"><value>Попросить вернуть занятие</value></data>
   <data name="ReturnRequested" xml:space="preserve"><value>Запрос отправлен вашему коллеге. Занятие остаётся за ним, если он не согласится до начала.</value></data>
   <data name="ReturnQuestion" xml:space="preserve"><value>Ответственный преподаватель хотел бы снова провести это занятие. Без ответа до {0} в {1} оно остаётся за вами.</value></data>

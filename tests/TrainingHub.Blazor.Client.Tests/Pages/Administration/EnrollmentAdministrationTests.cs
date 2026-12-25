@@ -126,6 +126,8 @@ public sealed class EnrollmentAdministrationTests : ComponentTest
         page.Find(".th-correction-reason textarea").Input("Wrong participant");
         page.WaitForAssertion(() => page.Find(".th-exclusion-review").HasAttribute("disabled").Should().BeFalse());
         await page.InvokeAsync(() => page.Find(".th-exclusion-review").Click());
-        dialog.WaitForAssertion(() => dialog.Markup.Should().Contain("Web APIs").And.Contain("new dates are pending").And.NotContain("0001"));
+        // The visible text alone: the markup also carries random element references, and one may hold "0001".
+        dialog.WaitForAssertion(() => dialog.Find(".mud-dialog").TextContent.Should()
+            .Contain("Web APIs").And.Contain("new dates are pending").And.NotContain("0001"));
     }
 }

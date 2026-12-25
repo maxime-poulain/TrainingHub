@@ -19,13 +19,13 @@
     <value>Описание</value>
   </data>
   <data name="AntiRobotFailed" xml:space="preserve">
-    <value>Проверка на робота не пройдена. Пожалуйста, попробуйте отправить еще раз.</value>
+    <value>Проверка на робота не пройдена. Пожалуйста, попробуйте отправить ещё раз.</value>
   </data>
   <data name="BackToTheCatalog" xml:space="preserve">
     <value>Назад в каталог</value>
   </data>
   <data name="CatalogIntro" xml:space="preserve">
-    <value>Все тренинги, которые тренеры публикуют сейчас. Аккаунт для просмотра не нужен.</value>
+    <value>Все тренинги, которые преподаватели публикуют сейчас. Аккаунт для просмотра не нужен.</value>
   </data>
   <data name="CatalogLoadFailed" xml:space="preserve">
     <value>Не удалось загрузить каталог.</value>
@@ -34,7 +34,7 @@
     <value>Не удалось загрузить каталог. Повторите попытку чуть позже.</value>
   </data>
   <data name="CatalogMetaDescription" xml:space="preserve">
-    <value>Все тренинги, которые тренеры публикуют сейчас на TrainingHub. Просматривайте по темам, ищите по названию — аккаунт для просмотра не нужен.</value>
+    <value>Все тренинги, которые преподаватели публикуют сейчас на TrainingHub. Просматривайте по темам, ищите по названию — аккаунт для просмотра не нужен.</value>
   </data>
   <data name="CatalogPageTitle" xml:space="preserve">
     <value>Каталог — TrainingHub</value>
@@ -49,10 +49,10 @@
     <value>Пройдите проверку выше, чтобы отправить сообщение.</value>
   </data>
   <data name="ContactName" xml:space="preserve">
-    <value>Написать {0}</value>
+    <value>Написать: {0}</value>
   </data>
   <data name="EmailHelper" xml:space="preserve">
-    <value>{0} ответит вам сюда; адрес больше никому не передается.</value>
+    <value>{0} ответит вам на этот адрес; адрес больше никому не передаётся.</value>
   </data>
   <data name="EmailRequired" xml:space="preserve">
     <value>Требуется адрес электронной почты</value>
@@ -118,7 +118,7 @@
     <value>Этот профиль недоступен</value>
   </data>
   <data name="ProfileNotAvailableBody" xml:space="preserve">
-    <value>Возможно, тренера не существует или ему нечего предложить.</value>
+    <value>Возможно, преподавателя не существует или ему нечего предложить.</value>
   </data>
   <data name="SearchHelper" xml:space="preserve">
     <value>Каждое слово названия, по началу слова</value>
@@ -133,16 +133,16 @@
     <value>Ответить вам смогут на адрес, который вы оставите здесь.</value>
   </data>
   <data name="TrainerBusy" xml:space="preserve">
-    <value>{0} только что получил очень много сообщений. Попробуйте через минуту.</value>
+    <value>{0}: за последнее время пришло очень много сообщений. Попробуйте через минуту.</value>
   </data>
   <data name="TrainerFallbackTitle" xml:space="preserve">
-    <value>Тренер</value>
+    <value>Преподаватель</value>
   </data>
   <data name="TrainerMetaFallback" xml:space="preserve">
-    <value>Тренер с тренингами в каталоге TrainingHub.</value>
+    <value>Преподаватель с тренингами в каталоге TrainingHub.</value>
   </data>
   <data name="TrainerNoLongerContactable" xml:space="preserve">
-    <value>С этим тренером больше нельзя связаться.</value>
+    <value>С этим преподавателем больше нельзя связаться.</value>
   </data>
   <data name="TrainingFallbackTitle" xml:space="preserve">
     <value>Тренинг</value>
@@ -172,6 +172,6 @@
     <value>Предлагаемые тренинги</value>
   </data>
   <data name="WhatYouLeaveWith" xml:space="preserve">
-    <value>С чем вы уйдете</value>
+    <value>С чем вы уйдёте</value>
   </data>
 </root>

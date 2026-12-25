@@ -112,7 +112,7 @@
     <value>Нет отметки</value>
   </data>
   <data name="ObservationFor" xml:space="preserve">
-    <value>Конфиденциальное наблюдение о {0}</value>
+    <value>Конфиденциальное наблюдение об участнике {0}</value>
   </data>
   <data name="ObservationHint" xml:space="preserve">
     <value>Участники не видят это наблюдение. Оно сохраняется в истории и не влияет на оценки.</value>
@@ -133,7 +133,7 @@
     <value>Посещаемость отмечена у {0} из {1}</value>
   </data>
   <data name="ReadOnly" xml:space="preserve">
-    <value>Ваша учётная запись преподавателя приостановлена. Лист доступен только для чтения.</value>
+    <value>Ваш аккаунт преподавателя приостановлен. Лист доступен только для чтения.</value>
   </data>
   <data name="Recorded" xml:space="preserve">
     <value>Записано {0} в {1} по брюссельскому времени.</value>

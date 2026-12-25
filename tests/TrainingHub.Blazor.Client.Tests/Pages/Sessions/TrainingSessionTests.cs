@@ -231,7 +231,7 @@ public sealed class TrainingSessionTests : ComponentTest
     [Theory]
     [InlineData("en", "change the number of seats on site and update the remote room")]
     [InlineData("fr", "modifier le nombre de places en présentiel et mettre à jour la salle à distance")]
-    [InlineData("ru", "менять число очных мест и обновлять онлайн-комнату")]
+    [InlineData("ru", "менять число очных мест и обновлять виртуальную комнату")]
     public void TheFrozenNotice_NamesWhatStillChanges(string culture, string words)
     {
         var previous = CultureInfo.CurrentUICulture;

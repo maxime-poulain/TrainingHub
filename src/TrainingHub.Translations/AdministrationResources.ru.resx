@@ -16,7 +16,7 @@
     <value>Активен</value>
   </data>
   <data name="AdministrationIntro" xml:space="preserve">
-    <value>Что содержит этот каталог, и что ждет вашего решения.</value>
+    <value>Что содержит этот каталог, и что ждёт вашего решения.</value>
   </data>
   <data name="AlreadyDeliveredHeader" xml:space="preserve">
     <value>Уже доставлено</value>
@@ -55,10 +55,10 @@
     <value>Имя</value>
   </data>
   <data name="NoLongerATrainer" xml:space="preserve">
-    <value>Больше не тренер</value>
+    <value>Больше не преподаватель</value>
   </data>
   <data name="NoTrainerMatches" xml:space="preserve">
-    <value>Ни один тренер не подходит</value>
+    <value>Ни один преподаватель не подходит</value>
   </data>
   <data name="NoTrainingMatches" xml:space="preserve">
     <value>Ни один тренинг не подходит</value>
@@ -67,13 +67,13 @@
     <value>Никому</value>
   </data>
   <data name="NothingGivenUpOn" xml:space="preserve">
-    <value>Ничего не брошено</value>
+    <value>Нет фактов, исчерпавших лимит попыток</value>
   </data>
   <data name="OpenTheOutbox" xml:space="preserve">
     <value>Открыть исходящие</value>
   </data>
   <data name="OutboxIntro" xml:space="preserve">
-    <value>Факты, которые эта система записала, но не смогла объявить. Каждый исчерпал свой лимит попыток и не будет повторен, пока кто-нибудь не попросит. Возврат в очередь запускает только тех потребителей, которым он еще должен.</value>
+    <value>Факты, которые эта система записала, но не смогла объявить. Каждый исчерпал свой лимит попыток и не будет повторён, пока кто-нибудь не попросит. При возврате в очередь запускаются только те потребители, которые ещё не обработали этот факт.</value>
   </data>
   <data name="OutboxReadFailed" xml:space="preserve">
     <value>Не удалось прочитать исходящие.</value>
@@ -91,7 +91,7 @@
     <value>Причина</value>
   </data>
   <data name="ReasonHelper" xml:space="preserve">
-    <value>Тренеру сообщается это слово в слово.</value>
+    <value>Преподавателю сообщается это слово в слово.</value>
   </data>
   <data name="ReasonLabel" xml:space="preserve">
     <value>Причина</value>
@@ -142,7 +142,7 @@
     <value>Он сохраняет аккаунт и тренинги, а его каталог скрывается из публичного доступа до снятия приостановки. Он узнает об этом по электронной почте, вместе с этой причиной.</value>
   </data>
   <data name="SuspendTrainerTitle" xml:space="preserve">
-    <value>Приостановить тренера</value>
+    <value>Приостановить преподавателя</value>
   </data>
   <data name="SuspendedBadge" xml:space="preserve">
     <value>Приостановлен</value>
@@ -154,34 +154,34 @@
     <value>Название</value>
   </data>
   <data name="TrainerGone" xml:space="preserve">
-    <value>Этого тренера больше не существует.</value>
+    <value>Этого преподавателя больше не существует.</value>
   </data>
   <data name="TrainerNotReinstatedRetry" xml:space="preserve">
-    <value>Не удалось восстановить тренера. Повторите попытку чуть позже.</value>
+    <value>Не удалось восстановить преподавателя. Повторите попытку чуть позже.</value>
   </data>
   <data name="TrainerNotReinstatedWrong" xml:space="preserve">
-    <value>Что-то пошло не так; тренер не был восстановлен.</value>
+    <value>Что-то пошло не так; преподаватель не был восстановлен.</value>
   </data>
   <data name="TrainerNotSuspendedRetry" xml:space="preserve">
-    <value>Не удалось приостановить тренера. Повторите попытку чуть позже.</value>
+    <value>Не удалось приостановить преподавателя. Повторите попытку чуть позже.</value>
   </data>
   <data name="TrainerNotSuspendedWrong" xml:space="preserve">
-    <value>Что-то пошло не так; тренер не был приостановлен.</value>
+    <value>Что-то пошло не так; преподаватель не был приостановлен.</value>
   </data>
   <data name="TrainerReinstated" xml:space="preserve">
-    <value>Тренер восстановлен. Его каталог снова предлагается.</value>
+    <value>Преподаватель восстановлен. Его каталог снова предлагается.</value>
   </data>
   <data name="TrainerSuspended" xml:space="preserve">
-    <value>Тренер приостановлен. Ему сообщили, вместе с причиной.</value>
+    <value>Преподаватель приостановлен. Ему сообщили, вместе с причиной.</value>
   </data>
   <data name="Trainers" xml:space="preserve">
-    <value>Тренеры</value>
+    <value>Преподаватели</value>
   </data>
   <data name="TrainersLoadFailed" xml:space="preserve">
-    <value>Не удалось загрузить тренеров.</value>
+    <value>Не удалось загрузить преподавателей.</value>
   </data>
   <data name="TrainersLoadFailedRetry" xml:space="preserve">
-    <value>Не удалось загрузить тренеров. Повторите попытку чуть позже.</value>
+    <value>Не удалось загрузить преподавателей. Повторите попытку чуть позже.</value>
   </data>
   <data name="TrainingGone" xml:space="preserve">
     <value>Этого тренинга больше не существует.</value>
@@ -235,7 +235,7 @@
     <value>Изъять</value>
   </data>
   <data name="WithholdConsequence" xml:space="preserve">
-    <value>Он перестает предлагаться публично, и владелец не может опубликовать его снова самостоятельно. Он узнает об этом по электронной почте, вместе с этой причиной.</value>
+    <value>Он перестаёт предлагаться публично, и владелец не может опубликовать его снова самостоятельно. Он узнает об этом по электронной почте, вместе с этой причиной.</value>
   </data>
   <data name="WithholdTrainingTitle" xml:space="preserve">
     <value>Изъять тренинг</value>
@@ -280,13 +280,13 @@
     <value>Посещаемость участника {0}</value>
   </data>
   <data name="UnknownTraining" xml:space="preserve">
-    <value>Название курса недоступно</value>
+    <value>Название тренинга недоступно</value>
   </data>
   <data name="CorrectMarkFor" xml:space="preserve">
     <value>Исправить отметку о посещении занятия «{0}» {1} в {2}</value>
   </data>
   <data name="FindForExclusion" xml:space="preserve">
-    <value>Введите имя и фамилию. Перед принятием решения проверьте курс и начало сессии.</value>
+    <value>Введите имя и фамилию. Перед принятием решения проверьте тренинг и начало сессии.</value>
   </data>
   <data name="ReviewSessions" xml:space="preserve">
     <value>Посмотреть сессии</value>
@@ -322,6 +322,6 @@
     <value>Не удалось проверить запись. Обновите страницу и повторите попытку.</value>
   </data>
   <data name="ReconcileExclusion" xml:space="preserve">
-    <value>Подпись разрешала выплату. При отмене отчисления проверьте ранее выполненные выплаты и вручную проведите перерасчёт.</value>
+    <value>Подпись разрешала выплату. При отмене исключения проверьте ранее выполненные выплаты и вручную проведите перерасчёт.</value>
   </data>
 </root>

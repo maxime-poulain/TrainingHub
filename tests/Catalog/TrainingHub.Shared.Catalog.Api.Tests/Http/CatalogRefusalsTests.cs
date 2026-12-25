@@ -18,7 +18,7 @@ public sealed class CatalogRefusalsTests
     [Theory]
     [InlineData("en", "A trainer cannot publish more than 10 trainings.")]
     [InlineData("fr", "Un formateur ne peut pas publier plus de 10 formations.")]
-    [InlineData("ru", "Тренер не может опубликовать больше 10 тренингов.")]
+    [InlineData("ru", "Преподаватель не может опубликовать больше 10 тренингов.")]
     public void AFullCatalog_SaysHowManyTrainingsItHolds_InEachLanguage(string language, string sentence)
         => LocalizedProblem.For(language, new Error(
                 TrainingErrorCodes.CatalogFull,
@@ -29,9 +29,9 @@ public sealed class CatalogRefusalsTests
     /// A withheld training, says which action it refuses.
     /// </summary>
     [Theory]
-    [InlineData("This training has been withheld and its owner cannot publish it.", "Cette formation a été retenue et son propriétaire ne peut pas la publier.")]
-    [InlineData("This training has been withheld and its owner cannot delete it.", "Cette formation a été retenue et son propriétaire ne peut pas la supprimer.")]
-    [InlineData("This training has been withheld and cannot be transferred.", "Cette formation a été retenue et ne peut pas être transférée.")]
+    [InlineData("This training has been withheld and its owner cannot publish it.", "Cette formation a été bloquée et son propriétaire ne peut pas la publier.")]
+    [InlineData("This training has been withheld and its owner cannot delete it.", "Cette formation a été bloquée et son propriétaire ne peut pas la supprimer.")]
+    [InlineData("This training has been withheld and cannot be transferred.", "Cette formation a été bloquée et ne peut pas être transférée.")]
     public void AWithheldTraining_SaysWhichActionItRefuses(string authored, string sentence)
         => LocalizedProblem.For("fr", new Error(TrainingErrorCodes.Withheld, authored)).Detail.Should().Be(sentence);
 

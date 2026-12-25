@@ -67,7 +67,7 @@
     <value>Этой записи о закрытии больше нет.</value>
   </data>
   <data name="LiftNotAllowed" xml:space="preserve">
-    <value>Ваша учётная запись больше не позволяет открывать аудитории.</value>
+    <value>Ваш аккаунт больше не позволяет открывать аудитории.</value>
   </data>
   <data name="LiftRefused" xml:space="preserve">
     <value>Аудитории не открыты.</value>
@@ -112,6 +112,6 @@
     <value>бывший администратор</value>
   </data>
   <data name="UnknownTraining" xml:space="preserve">
-    <value>Курс удалён из каталога</value>
+    <value>Тренинг удалён из каталога</value>
   </data>
 </root>

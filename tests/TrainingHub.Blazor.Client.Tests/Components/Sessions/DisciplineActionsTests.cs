@@ -143,7 +143,7 @@ public sealed class DisciplineActionsTests : ComponentTest
     [InlineData("fr", "Début de la session : {0} à {1} (heure de Bruxelles)",
         "Exclusion décidée le {0} à {1} (heure de Bruxelles), avec effet immédiat.")]
     [InlineData("ru", "Начало сессии: {0} в {1} (брюссельское время)",
-        "Решение об отчислении принято {0} в {1} (брюссельское время) и вступает в силу немедленно.")]
+        "Решение об исключении принято {0} в {1} (брюссельское время) и вступает в силу немедленно.")]
     public void TheDocument_NamesTheStartAndTheDecision_AndNoEnd(string language, string start, string decision)
     {
         var monday = new DateTimeOffset(2027, 3, 15, 8, 0, 0, TimeSpan.Zero);

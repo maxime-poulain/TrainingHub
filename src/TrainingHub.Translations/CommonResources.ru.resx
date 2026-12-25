@@ -22,7 +22,7 @@
     <value>Ваш аккаунт приостановлен</value>
   </data>
   <data name="AccountSuspendedBody" xml:space="preserve">
-    <value>Вы по-прежнему можете читать все свое; изменять что-либо нельзя, пока это действует. Формы обжалования нет — ответьте на письмо, которое мы вам отправили, если считаете, что это ошибка.</value>
+    <value>Вы по-прежнему можете читать всё своё; изменять что-либо нельзя, пока это действует. Формы обжалования нет — ответьте на письмо, которое мы вам отправили, если считаете, что это ошибка.</value>
   </data>
   <data name="Administration" xml:space="preserve">
     <value>Администрирование</value>
@@ -64,7 +64,7 @@
     <value>Фамилия</value>
   </data>
   <data name="ManageTrainers" xml:space="preserve">
-    <value>Управление тренерами</value>
+    <value>Управление преподавателями</value>
   </data>
   <data name="ModerateTrainings" xml:space="preserve">
     <value>Модерация тренингов</value>
@@ -82,7 +82,7 @@
     <value>Мои тренинги</value>
   </data>
   <data name="NoLongerAllowed" xml:space="preserve">
-    <value>Вам больше не разрешено это делать. Войдите снова, чтобы увидеть свое положение.</value>
+    <value>Вам больше не разрешено это делать. Войдите снова, чтобы увидеть свой статус.</value>
   </data>
   <data name="NotYoursToOpen" xml:space="preserve">
     <value>Эта страница вам недоступна</value>
@@ -100,7 +100,7 @@
     <value>Здесь ничего нет — TrainingHub</value>
   </data>
   <data name="OfferYourTrainings" xml:space="preserve">
-    <value>Предложить свои обучения</value>
+    <value>Предложить свои тренинги</value>
   </data>
   <data name="Outbox" xml:space="preserve">
     <value>Исходящие</value>
@@ -112,10 +112,10 @@
     <value>Идентификатор запроса</value>
   </data>
   <data name="RequestRejected" xml:space="preserve">
-    <value>Запрос был отклонен.</value>
+    <value>Запрос был отклонён.</value>
   </data>
   <data name="ResendVerificationEmail" xml:space="preserve">
-    <value>Отправить письмо еще раз</value>
+    <value>Отправить письмо ещё раз</value>
   </data>
   <data name="SessionFeedback" xml:space="preserve">
     <value>Отзывы о сессиях</value>
@@ -130,7 +130,7 @@
     <value>Не удалось выйти. Повторите попытку чуть позже.</value>
   </data>
   <data name="SiteDescription" xml:space="preserve">
-    <value>TrainingHub — здесь преподаватели публикуют курсы, а любой может их просматривать.</value>
+    <value>TrainingHub — здесь преподаватели публикуют тренинги, а любой может их просматривать.</value>
   </data>
   <data name="SomethingWentWrong" xml:space="preserve">
     <value>Что-то пошло не так</value>
@@ -154,7 +154,7 @@
     <value>Подтвердите свой адрес электронной почты</value>
   </data>
   <data name="VerifyYourEmailBody" xml:space="preserve">
-    <value>Мы отправили ссылку для подтверждения на адрес вашей учетной записи. Публикация тренинга закрыта, пока вы ее не откроете.</value>
+    <value>Мы отправили ссылку для подтверждения на адрес вашего аккаунта. Публикация тренинга закрыта, пока вы её не откроете.</value>
   </data>
   <data name="ChangeMyPassword" xml:space="preserve">
     <value>Сменить пароль</value>

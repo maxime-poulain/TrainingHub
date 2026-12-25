@@ -91,7 +91,7 @@ public sealed class NotificationComposerTests
     [InlineData("fr", "Votre collègue ne peut plus assurer ce cours. Il faut à nouveau un remplaçant.",
         "Demandez à un autre collègue, ou retirez l’absence si vous pouvez assurer le cours. Si personne ne l’assure avant son début, il sera reporté.")]
     [InlineData("ru", "Ваш коллега больше не может провести это занятие. Снова требуется замена.",
-        "Пригласите другого коллегу или отзовите отсутствие, если можете провести занятие сами. Если до начала замены не будет, занятие перенесут.")]
+        "Пригласите другого коллегу или отзовите сообщение об отсутствии, если можете провести занятие сами. Если до начала замены не будет, занятие перенесут.")]
     public void AClassGivenUp_TellsItsTrainerWhatToDo(string language, string subject, string next)
     {
         var notice = _sut.TrainerReplacement(language, Recipient, "Introduction to .NET", "GivenUp", SessionStart);
@@ -294,7 +294,7 @@ public sealed class NotificationComposerTests
     [InlineData("fr", "Votre session TrainingHub est maintenue",
         "ne figure plus au", "reste valable. Vous n’avez aucune démarche à faire.")]
     [InlineData("ru", "Расписание вашей сессии TrainingHub не изменилось",
-        "больше не отображается в открытом каталоге", "остается в силе. Вам ничего не нужно делать.")]
+        "больше не отображается в открытом каталоге", "остаётся в силе. Вам ничего не нужно делать.")]
     public void SessionMaintained_ReassuresParticipantsWithoutLinkingToTheCatalog(
         string language, string subject, string catalogChange, string enrollment)
     {
@@ -330,7 +330,7 @@ public sealed class NotificationComposerTests
     [InlineData("fr", "Votre session TrainingHub est terminée", "Bonjour Grace Hopper,",
         "Merci d’avoir choisi TrainingHub pour votre formation.", "Découvrez nos autres formations sur")]
     [InlineData("ru", "Ваша сессия TrainingHub завершена", "Здравствуйте, Grace Hopper!",
-        "Спасибо, что выбрали TrainingHub для обучения.", "Другие курсы доступны по ссылке")]
+        "Спасибо, что выбрали TrainingHub для обучения.", "Другие тренинги доступны по ссылке")]
     public void Completion_ThanksWithoutCertifyingAttendance(
         string language, string subject, string greeting, string thanks, string next)
     {
@@ -455,7 +455,7 @@ public sealed class NotificationComposerTests
     [Theory]
     [InlineData("en", "Welcome aboard!", "Your trainer account has been suspended")]
     [InlineData("fr", "Bienvenue à bord !", "Votre compte de formateur a été suspendu")]
-    [InlineData("ru", "Добро пожаловать!", "Ваша учетная запись преподавателя приостановлена")]
+    [InlineData("ru", "Добро пожаловать!", "Ваш аккаунт преподавателя приостановлен")]
     public void EveryNotice_TheThreeSupportedLanguages_AnswersWordsOfThatLanguage(
         string language,
         string welcome,
@@ -892,9 +892,9 @@ public sealed class NotificationComposerTests
     [InlineData(
         "ru",
         "Новый участник сессии «Advanced C#»",
-        "Ada Lovelace записывается на вашу сессию курса «Advanced C#», новые даты которой пока не назначены.",
+        "Ada Lovelace записывается на вашу сессию тренинга «Advanced C#», новые даты которой пока не назначены.",
         "Участник отказался от сессии «Advanced C#»",
-        "Ada Lovelace отказывается от участия в вашей сессии курса «Advanced C#», новые даты которой пока не назначены.")]
+        "Ada Lovelace отказывается от участия в вашей сессии тренинга «Advanced C#», новые даты которой пока не назначены.")]
     public void SeatNoticesForTheTrainer_WhileEveryOccurrenceAwaitsANewDate_NameNoDay(
         string language, string enrolledSubject, string enrolled, string withdrewSubject, string withdrew)
     {
@@ -935,9 +935,9 @@ public sealed class NotificationComposerTests
     [InlineData(
         "ru",
         "Ваша запись на сессию «Advanced C#» подтверждена",
-        "Ваша запись на сессию курса «Advanced C#» подтверждена. Её даты перенесены, новые пока не назначены: мы напишем вам, как только они будут определены.",
+        "Ваша запись на сессию тренинга «Advanced C#» подтверждена. Её даты перенесены, новые пока не назначены: мы напишем вам, как только они будут определены.",
         "Ваш отказ от сессии «Advanced C#»",
-        "Ваш отказ от сессии курса «Advanced C#», новые даты которой ещё не были назначены, принят, и ваше место освобождено.")]
+        "Ваш отказ от сессии тренинга «Advanced C#», новые даты которой ещё не были назначены, принят, и ваше место освобождено.")]
     public void SeatNoticesForTheMember_WhileEveryOccurrenceAwaitsANewDate_NameNoDay_AndTellNoWayIn(
         string language, string confirmedSubject, string confirmed, string withdrawalSubject, string withdrawal)
     {
@@ -1010,7 +1010,7 @@ public sealed class NotificationComposerTests
     /// <param name="pending">What the offer says of the dates.</param>
     [Theory]
     [InlineData("en", "C# basics awaits new dates: the ones first announced were postponed.")]
-    [InlineData("fr", "Les nouvelles dates de la session C# basics restent à convenir : celles annoncées d'abord ont été reportées.")]
+    [InlineData("fr", "Les nouvelles dates de la session « C# basics » restent à convenir : celles annoncées d'abord ont été reportées.")]
     [InlineData("ru", "Новые даты сессии C# basics пока не назначены: объявленные ранее перенесены.")]
     public void SeatOffered_WhileEveryOccurrenceAwaitsANewDate_NamesNoStart(string language, string pending)
     {
@@ -1109,7 +1109,7 @@ public sealed class NotificationComposerTests
     /// <param name="seat">The sentence that says the seat in that language.</param>
     [Theory]
     [InlineData("fr", "Votre place pour la session le {0} a changé", "Pour cette séance, votre place est en salle.")]
-    [InlineData("ru", "Ваше место на сессии {0} изменено", "На этом занятии ваше место — в зале.")]
+    [InlineData("ru", "Ваше место на сессии {0} изменено", "На этом занятии ваше место — в аудитории.")]
     public void SeatChangeConfirmed_ToTheRoomWithoutATitle_SpeaksTheReadersLanguage(string language, string subject, string seat)
     {
         var change = new SeatChangeNotice(null, new NoticeSchedule(SessionStart, SessionStart.AddHours(3)), "Onsite", 7, 12);
@@ -1445,7 +1445,7 @@ public sealed class NotificationComposerTests
     [Theory]
     [InlineData("en", "The place held for you is in the room.", "The place held for you is in the remote room.")]
     [InlineData("fr", "La place réservée pour vous est en salle.", "La place réservée pour vous est à distance.")]
-    [InlineData("ru", "Место, закреплённое за вами, — в зале.", "Место, закреплённое за вами, — дистанционное.")]
+    [InlineData("ru", "Место, закреплённое за вами, — в аудитории.", "Место, закреплённое за вами, — дистанционное.")]
     public void AMakeUp_SaysWhichSeatIsHeld_WhileItWaitsForAnAnswer(string language, string onsite, string remote)
     {
         foreach (var step in new[] { "Proposed", "Moved" })
@@ -1577,8 +1577,8 @@ public sealed class NotificationComposerTests
     [InlineData("en", false, "The trainer refused your enrollment in “C# basics”.", "You are entitled to a full refund of the agreed price.", "write to the trainer")]
     [InlineData("fr", true, "Le formateur a refusé votre inscription à « C# basics ».", "Vous avez droit au remboursement intégral du prix convenu.", "écrire au formateur")]
     [InlineData("fr", false, "Le formateur a refusé votre inscription à « C# basics ».", "Vous avez droit au remboursement intégral du prix convenu.", "écrire au formateur")]
-    [InlineData("ru", true, "Преподаватель отклонил вашу запись на обучение «C# basics».", "Вам полагается полный возврат согласованной стоимости обучения.", "Написать преподавателю")]
-    [InlineData("ru", false, "Преподаватель отклонил вашу запись на обучение «C# basics».", "Вам полагается полный возврат согласованной стоимости обучения.", "Написать преподавателю")]
+    [InlineData("ru", true, "Преподаватель отклонил вашу запись на тренинг «C# basics».", "Вам полагается полный возврат согласованной стоимости тренинга.", "Написать преподавателю")]
+    [InlineData("ru", false, "Преподаватель отклонил вашу запись на тренинг «C# basics».", "Вам полагается полный возврат согласованной стоимости тренинга.", "Написать преподавателю")]
     public void ARefusalWithoutATrainerToWriteTo_LeavesOutTheLinkAndItsSentence(
         string language, bool seatHasAPrice, string refusal, string refund, string contact)
     {
@@ -1597,7 +1597,7 @@ public sealed class NotificationComposerTests
     [InlineData("ru", "Для вас зарезервировано очное место", "брюссельское время")]
     [InlineData("en", "An invitation to attend remotely", "Brussels time", true)]
     [InlineData("fr", "Une invitation à participer à distance", "heure de Bruxelles", true)]
-    [InlineData("ru", "Приглашение на дистанционное обучение", "брюссельское время", true)]
+    [InlineData("ru", "Приглашение участвовать дистанционно", "брюссельское время", true)]
     public void SeatOfferedNamesTheDeadlineAndLinksOnlyTheRequest(string language, string subject, string zone, bool remote = false)
     {
         var session = Guid.CreateVersion7();
@@ -1672,7 +1672,7 @@ public sealed class NotificationComposerTests
         "The seat is held for you until Friday, May 7, 2027 at 10:00 AM (Brussels time). You are not enrolled yet: read the dates and enroll on the page below.",
         "Enrollment opens to everybody on Monday, May 10, 2027 at 10:00 AM. If you decline or do not answer in time, all your waiting list requests end, for every session of this training. To wait again, you must join a new waiting list.")]
     [InlineData("fr", "Une place vous est réservée avant l’ouverture des inscriptions à tout le monde",
-        "Vous avez demandé une place en présentiel pour C# basics. Une nouvelle session commence le vendredi 4 juin 2027 à 09:00. Le tarif pour toute la session est de 1 210,00 € TVAC.",
+        "Vous avez demandé une place en présentiel pour « C# basics ». Une nouvelle session commence le vendredi 4 juin 2027 à 09:00. Le tarif pour toute la session est de 1 210,00 € TVAC.",
         "La place vous est réservée jusqu’au vendredi 7 mai 2027 à 10:00 (heure de Bruxelles). Votre inscription n’est pas encore faite : consultez les dates et inscrivez-vous sur la page ci-dessous.",
         "Les inscriptions ouvrent à tout le monde le lundi 10 mai 2027 à 10:00. Si vous déclinez ou ne répondez pas à temps, toutes vos demandes en liste d’attente prennent fin, pour toutes les sessions de cette formation. Pour attendre à nouveau une place, vous devrez rejoindre une nouvelle liste d’attente.")]
     [InlineData("ru", "Для вас зарезервировано место до открытия записи для всех",

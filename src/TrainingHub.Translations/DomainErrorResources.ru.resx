@@ -16,7 +16,7 @@
     <value>Итог этого занятия уже зафиксирован и не может быть изменён.</value>
   </data>
   <data name="AttendanceSheet.DayNotHeld" xml:space="preserve">
-    <value>Это занятие не состоялось. Его сессия не опубликована или была отменена до начала занятия, либо занятие ожидает тренера или новой даты.</value>
+    <value>Это занятие не состоялось. Его сессия не опубликована или была отменена до начала занятия, либо занятие ожидает преподавателя или новой даты.</value>
   </data>
   <data name="AttendanceSheet.NotOver" xml:space="preserve">
     <value>Это занятие ещё не закончилось: его лист посещаемости нельзя закрыть раньше.</value>
@@ -124,7 +124,7 @@
     <value>Выберите занятие, у которого есть дата.</value>
   </data>
   <data name="MakeUp.InvalidHost.OtherSession" xml:space="preserve">
-    <value>Выберите занятие того же курса в сессии, на которую участник не записан.</value>
+    <value>Выберите занятие того же тренинга в сессии, на которую участник не записан.</value>
   </data>
   <data name="MakeUp.PlaceAlreadyHeld" xml:space="preserve">
     <value>У участника уже есть место для отработки на этом занятии. Выберите другое.</value>
@@ -178,7 +178,7 @@
     <value>Эта запись больше не занимает место.</value>
   </data>
   <data name="Enrollment.OwnSession" xml:space="preserve">
-    <value>Тренер не может записаться на собственную сессию.</value>
+    <value>Преподаватель не может записаться на собственную сессию.</value>
   </data>
   <data name="Enrollment.SessionStarted" xml:space="preserve">
     <value>Сессия уже началась. Отменить или отклонить запись больше нельзя.</value>
@@ -199,7 +199,7 @@
     <value>Ответить может только участник, посетивший хотя бы одно занятие.</value>
   </data>
   <data name="Trainer.AlreadySuspended" xml:space="preserve">
-    <value>Этот тренер уже приостановлен.</value>
+    <value>Этот преподаватель уже приостановлен.</value>
   </data>
   <data name="Trainer.BioEmpty" xml:space="preserve">
     <value>Биография не может быть пустой.</value>
@@ -214,19 +214,19 @@
     <value>Фамилия должна содержать от 2 до 50 символов.</value>
   </data>
   <data name="Trainer.NotSuspended" xml:space="preserve">
-    <value>Этот тренер не приостановлен.</value>
+    <value>Этот преподаватель не приостановлен.</value>
   </data>
   <data name="Trainer.PhotoEmpty" xml:space="preserve">
     <value>Фотография не может быть пустой.</value>
   </data>
   <data name="Trainer.SuspensionReasonEmpty" xml:space="preserve">
-    <value>Приостановка должна указывать причину.</value>
+    <value>Для приостановки нужно указать причину.</value>
   </data>
   <data name="TrainerCalendar.InsufficientTravelTime" xml:space="preserve">
     <value>Оставьте не менее 60 минут свободного времени для переезда между местами проведения занятий.</value>
   </data>
   <data name="TrainerCalendar.Unavailable" xml:space="preserve">
-    <value>Тренер недоступен во время этого занятия.</value>
+    <value>Преподаватель недоступен во время этого занятия.</value>
   </data>
   <data name="TrainerCalendar.InvalidUnavailability.Past" xml:space="preserve">
     <value>Период недоступности должен заканчиваться в будущем.</value>
@@ -244,7 +244,7 @@
     <value>У вас уже есть занятие в это время (UTC) — {0}.</value>
   </data>
   <data name="TrainerCalendar.Overlap" xml:space="preserve">
-    <value>Тренер в это время уже занят на другом занятии.</value>
+    <value>Преподаватель в это время уже занят на другом занятии.</value>
   </data>
   <data name="Training.AlreadyPublished" xml:space="preserve">
     <value>Этот тренинг уже опубликован.</value>
@@ -256,25 +256,25 @@
     <value>Этот тренинг уже изъят.</value>
   </data>
   <data name="Training.NotWithheld" xml:space="preserve">
-    <value>Этот тренинг не изъят, поэтому освобождать нечего.</value>
+    <value>Этот тренинг не изъят, поэтому снимать запрет не нужно.</value>
   </data>
   <data name="Training.RecipientSuspended" xml:space="preserve">
     <value>Получатель приостановлен и не может получить тренинг.</value>
   </data>
   <data name="Training.RecipientUnverified" xml:space="preserve">
-    <value>Получатель не подтвержден и не может получить тренинг.</value>
+    <value>Получатель не подтверждён и не может получить тренинг.</value>
   </data>
   <data name="Training.StillPublished" xml:space="preserve">
     <value>Снимите этот тренинг с публикации, прежде чем удалить его.</value>
   </data>
   <data name="Training.TrainerUnverified" xml:space="preserve">
-    <value>Неподтвержденный тренер не может опубликовать новый тренинг.</value>
+    <value>Неподтверждённый преподаватель не может опубликовать новый тренинг.</value>
   </data>
   <data name="Training.TransferToSelf" xml:space="preserve">
-    <value>Тренинг нельзя передать тренеру, которому он уже принадлежит.</value>
+    <value>Тренинг нельзя передать преподавателю, которому он уже принадлежит.</value>
   </data>
   <data name="Training.WithholdingReasonEmpty" xml:space="preserve">
-    <value>Изъятие тренинга должно указывать причину.</value>
+    <value>Для изъятия тренинга нужно указать причину.</value>
   </data>
   <data name="TrainingSession.AlreadyOver.Ended" xml:space="preserve">
     <value>Сессия уже завершилась.</value>
@@ -283,7 +283,7 @@
     <value>Все занятия этой сессии уже прошли: её больше нельзя отменить или вернуть в черновик.</value>
   </data>
   <data name="TrainingSession.AlreadyStarted" xml:space="preserve">
-    <value>Начавшуюся сессию нельзя вернуть в черновики.</value>
+    <value>Начавшуюся сессию нельзя вернуть в черновик.</value>
   </data>
   <data name="TrainingSession.Canceled.Session" xml:space="preserve">
     <value>Эта сессия отменена и больше не меняется.</value>
@@ -292,7 +292,7 @@
     <value>Преподаватель не может открыть новый лист посещаемости после отмены сессии.</value>
   </data>
   <data name="TrainingSession.CapacityBelowOccupancy" xml:space="preserve">
-    <value>Вместимость зала не может быть меньше числа уже занятых и зарезервированных в нём мест.</value>
+    <value>Вместимость аудитории не может быть меньше числа уже занятых и зарезервированных в ней мест.</value>
   </data>
   <data name="TrainingSession.SeatsHeldForPriority" xml:space="preserve">
     <value>Место зарезервировано для участника из более раннего списка ожидания до его ответа или до открытия записи.</value>
@@ -322,7 +322,7 @@
     <value>Период записи нельзя изменить после первой записи или проверки минимального числа участников.</value>
   </data>
   <data name="TrainingSession.EnrollmentHasBegun" xml:space="preserve">
-    <value>На эту сессию уже записывались. Её нельзя вернуть в черновики или удалить.</value>
+    <value>На эту сессию уже записывались. Её нельзя вернуть в черновик или удалить.</value>
   </data>
   <data name="TrainingSession.GuestsLeaveTooFewSeats" xml:space="preserve">
     <value>Из-за мест, закреплённых для отработок, осталось бы меньше мест, чем минимальное число участников.</value>
@@ -382,7 +382,7 @@
     <value>Перенесённое занятие длится столько же, сколько раньше.</value>
   </data>
   <data name="TrainingSession.RescheduleMovesNothing" xml:space="preserve">
-    <value>Перенос переносит занятие на другое время.</value>
+    <value>При переносе занятие должно получить другое время.</value>
   </data>
   <data name="TrainingSession.RescheduleNoticeTooShort" xml:space="preserve">
     <value>Плановый перенос оформляется не позднее чем за 48 часов до начала занятия.</value>
@@ -403,16 +403,16 @@
     <value>Не осталось мест, которые можно предложить до открытия записи.</value>
   </data>
   <data name="TrainingSession.SeatsExhausted.Room" xml:space="preserve">
-    <value>Как минимум на одном занятии все места в зале заняты.</value>
+    <value>Как минимум на одном занятии все места в аудитории заняты.</value>
   </data>
   <data name="TrainingSession.SeatsExhausted.Occurrence" xml:space="preserve">
-    <value>Все места в зале на это занятие заняты.</value>
+    <value>Все места в аудитории на это занятие заняты.</value>
   </data>
   <data name="TrainingSession.SeatsExhausted.NoneLeft" xml:space="preserve">
     <value>Свободных мест не осталось.</value>
   </data>
   <data name="TrainingSession.TrainingNotOnOffer" xml:space="preserve">
-    <value>Курс этой сессии не предлагается, поэтому сессию нельзя опубликовать.</value>
+    <value>Тренинг этой сессии не предлагается, поэтому сессию нельзя опубликовать.</value>
   </data>
   <data name="TrainingSession.TrainingWithdrawn" xml:space="preserve">
     <value>Эта сессия доступна только тем, кто уже записался. Новые записи не принимаются.</value>
@@ -445,7 +445,7 @@
     <value>Выберите из списка причину исключения.</value>
   </data>
   <data name="Enrollment.InvalidExplanation.Conduct" xml:space="preserve">
-    <value>Пояснение даётся только к причине Other. Оно должно содержать от 1 до {0} символов.</value>
+    <value>Пояснение даётся только для варианта «Другое». Оно должно содержать от 1 до {0} символов.</value>
   </data>
   <data name="Enrollment.InvalidExplanation.Correction" xml:space="preserve">
     <value>Исправление вносится после выговора, с указанием автора, времени и причины.</value>
@@ -544,7 +544,7 @@
     <value>Как минимум для одного из этих занятий уже сообщено об отсутствии преподавателя.</value>
   </data>
   <data name="TrainingSession.InvalidReplacement.NoAccount" xml:space="preserve">
-    <value>У преподавателя этой сессии больше нет активной учётной записи, поэтому вернуть ему это занятие нельзя.</value>
+    <value>У преподавателя этой сессии больше нет активного аккаунта, поэтому вернуть ему это занятие нельзя.</value>
   </data>
   <data name="TrainingSession.InvalidReplacement.Calendar" xml:space="preserve">
     <value>В этом календаре не было отложенного занятия.</value>
@@ -564,19 +564,19 @@
   <data name="TrainingSession.TrainerSettled" xml:space="preserve"><value>Занятие уже началось. Сменить преподавателя больше нельзя.</value></data>
   <data name="TrainingSession.HeldByAColleague" xml:space="preserve"><value>Коллега уже согласился провести как минимум одно из выбранных занятий. Уберите это занятие из выбора. Пригласить другого можно будет, если коллега сообщит, что больше не может его провести.</value></data>
   <data name="Enrollment.InvalidTransfer.OtherSession" xml:space="preserve">
-    <value>Выберите другую группу того же курса по согласованной цене, пока занятия не начались ни в одной из двух групп.</value>
+    <value>Выберите другую сессию того же тренинга по согласованной цене, пока занятия не начались ни в одной из двух сессий.</value>
   </data>
   <data name="Enrollment.InvalidTransfer.Source" xml:space="preserve">
     <value>Выберите запись, которую нужно заменить.</value>
   </data>
   <data name="Enrollment.OfferChanged.Transfer" xml:space="preserve">
-    <value>Условия изменились. Проверьте актуальные даты, формат и стоимость, прежде чем переходить в другую группу.</value>
+    <value>Условия изменились. Проверьте актуальные даты, формат и стоимость, прежде чем переходить в другую сессию.</value>
   </data>
   <data name="Enrollment.OfferChanged.Invitation" xml:space="preserve">
     <value>Приглашение изменилось. Проверьте актуальные даты, формат и стоимость, прежде чем принять его.</value>
   </data>
   <data name="Enrollment.PrerequisitesNotConfirmed" xml:space="preserve">
-    <value>Прочитайте предварительные требования курса и подтвердите их, прежде чем занять место.</value>
+    <value>Прочитайте предварительные требования тренинга и подтвердите их, прежде чем занять место.</value>
   </data>
   <data name="Enrollment.PrerequisitesChanged" xml:space="preserve">
     <value>Предварительные требования изменились с тех пор, как вы их читали. Прочитайте текущий текст и подтвердите его.</value>
@@ -651,7 +651,7 @@
     <value>Занятие уже проходит в этом месте с таким количеством мест.</value>
   </data>
   <data name="TrainingSession.NoVenueToChange" xml:space="preserve">
-    <value>Эта сессия проходит дистанционно: менять место не нужно.</value>
+    <value>Эта сессия проходит дистанционно: у неё нет места проведения, которое можно изменить.</value>
   </data>
   <data name="TrainingSession.VenueChangeTooLate" xml:space="preserve">
     <value>Это занятие уже началось, и его место больше нельзя изменить.</value>
@@ -798,7 +798,7 @@
     <value>Сессию изменил другой запрос после того, как вы её открыли. Просмотрите её снова, прежде чем вносить изменения.</value>
   </data>
   <data name="ConcurrencyConflict.Trainer" xml:space="preserve">
-    <value>Профиль тренера изменил кто-то другой после того, как вы его открыли. Обновите его и повторите попытку.</value>
+    <value>Профиль преподавателя изменил кто-то другой после того, как вы его открыли. Обновите его и повторите попытку.</value>
   </data>
   <data name="ConcurrencyConflict.Training" xml:space="preserve">
     <value>Тренинг изменил кто-то другой после того, как вы его открыли. Обновите его и повторите попытку.</value>
@@ -807,7 +807,7 @@
     <value>Этот период недоступности уже указан.</value>
   </data>
   <data name="ConcurrencyConflict.WaitingList" xml:space="preserve">
-    <value>Лист ожидания изменился, пока сохранялся ваш выбор. Просмотрите его снова и повторите попытку.</value>
+    <value>Список ожидания изменился, пока сохранялся ваш выбор. Просмотрите его снова и повторите попытку.</value>
   </data>
   <data name="ConcurrencyConflict.Withdrawing" xml:space="preserve">
     <value>Сессия или запись изменились, пока вы отказывались от участия. Повторите попытку.</value>
@@ -873,10 +873,10 @@
     <value>Для этого занятия нет листа посещаемости.</value>
   </data>
   <data name="NotFound.OfferedTrainer" xml:space="preserve">
-    <value>Среди предлагаемых тренеров нет тренера с идентификатором `{0}`.</value>
+    <value>Среди предлагаемых преподавателей нет преподавателя с идентификатором `{0}`.</value>
   </data>
   <data name="NotFound.OfferedTraining" xml:space="preserve">
-    <value>Тренер `{0}` не предлагает тренинг с идентификатором `{1}`.</value>
+    <value>Преподаватель `{0}` не предлагает тренинг с идентификатором `{1}`.</value>
   </data>
   <data name="NotFound.OutboxMessage" xml:space="preserve">
     <value>В исходящих нет сообщения с идентификатором '{0}'.</value>
@@ -900,10 +900,10 @@
     <value>У этой сессии нет опроса.</value>
   </data>
   <data name="NotFound.Trainer" xml:space="preserve">
-    <value>Тренер с идентификатором `{0}` не найден.</value>
+    <value>Преподаватель с идентификатором `{0}` не найден.</value>
   </data>
   <data name="NotFound.TrainerPhoto" xml:space="preserve">
-    <value>У этого тренера нет фотографии.</value>
+    <value>У этого преподавателя нет фотографии.</value>
   </data>
   <data name="NotFound.Training" xml:space="preserve">
     <value>Тренинг с идентификатором `{0}` не найден.</value>
@@ -915,7 +915,7 @@
     <value>Этот период недоступности не найден.</value>
   </data>
   <data name="NotFound.WaitingEntry" xml:space="preserve">
-    <value>Место в листе ожидания не найдено.</value>
+    <value>Место в списке ожидания не найдено.</value>
   </data>
   <data name="Outbox.NotPoison.Delivered" xml:space="preserve">
     <value>Сообщение доставлено, его нельзя вернуть в очередь.</value>
@@ -948,10 +948,10 @@
     <value>Причина приостановки не может превышать {0} символов.</value>
   </data>
   <data name="Training.CatalogFull" xml:space="preserve">
-    <value>Тренер не может опубликовать больше {0} тренингов.</value>
+    <value>Преподаватель не может опубликовать больше {0} тренингов.</value>
   </data>
   <data name="Training.DuplicateTitle.OwnCatalog" xml:space="preserve">
-    <value>У этого тренера уже есть тренинг с таким названием.</value>
+    <value>У этого преподавателя уже есть тренинг с таким названием.</value>
   </data>
   <data name="Training.DuplicateTitle.RecipientCatalog" xml:space="preserve">
     <value>У получателя уже есть тренинг с таким названием.</value>
@@ -990,16 +990,16 @@
     <value>Получатель уже публикует {0} тренингов и не может получить ещё один.</value>
   </data>
   <data name="Training.TrainerSuspended.PublishNew" xml:space="preserve">
-    <value>Приостановленный тренер не может опубликовать новый тренинг.</value>
+    <value>Приостановленный преподаватель не может опубликовать новый тренинг.</value>
   </data>
   <data name="Training.TrainerSuspended.Publish" xml:space="preserve">
-    <value>Приостановленный тренер не может опубликовать тренинг.</value>
+    <value>Приостановленный преподаватель не может опубликовать тренинг.</value>
   </data>
   <data name="Training.TrainerSuspended.Transfer" xml:space="preserve">
-    <value>Приостановленный тренер не может передать тренинг.</value>
+    <value>Приостановленный преподаватель не может передать тренинг.</value>
   </data>
   <data name="Training.UnknownRecipient" xml:space="preserve">
-    <value>Нет тренера с идентификатором `{0}`, которому можно передать тренинг.</value>
+    <value>Нет преподавателя с идентификатором `{0}`, которому можно передать тренинг.</value>
   </data>
   <data name="Training.UnknownVatRate" xml:space="preserve">
     <value>«{0}» не является бельгийской ставкой НДС: для ориентировочной цены допустимы 0, 6, 12 или 21 процент.</value>
@@ -1110,10 +1110,10 @@
     <value>«{0}» — причина, которую система указывает для всей сессии, а не для одного занятия.</value>
   </data>
   <data name="TrainingSession.UnknownCancellationCause.System" xml:space="preserve">
-    <value>«{0}» — причина, которую указывает система, а не тренер при отмене.</value>
+    <value>«{0}» — причина, которую указывает система, а не преподаватель при отмене.</value>
   </data>
   <data name="TrainingSession.UnknownCancellationCause.Trainer" xml:space="preserve">
-    <value>«{0}» не является причиной отмены для тренера: TrainerUnavailable, VenueUnavailable, InsufficientDemand или Other.</value>
+    <value>«{0}» не является причиной отмены для преподавателя: TrainerUnavailable, VenueUnavailable, InsufficientDemand или Other.</value>
   </data>
   <data name="TrainingSession.UnknownDeliveryMode" xml:space="preserve">
     <value>«{0}» не является форматом проведения: сессия проходит в формате Onsite, Remote или Hybrid.</value>

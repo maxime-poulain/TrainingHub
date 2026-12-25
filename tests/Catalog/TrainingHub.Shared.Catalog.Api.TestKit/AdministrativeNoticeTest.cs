@@ -264,7 +264,7 @@ public abstract class AdministrativeNoticeTest<TFactory>(TFactory factory) : Int
         var text = await Mailbox.WaitForEmailAsync(
             Factory,
             trainer.AccountAddress,
-            "Ваша учетная запись преподавателя приостановлена");
+            "Ваш аккаунт преподавателя приостановлен");
 
         text.Should().Contain(
             "Repeated breaches of the content policy.",

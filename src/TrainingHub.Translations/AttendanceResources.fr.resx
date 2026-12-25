@@ -172,7 +172,7 @@
     <value>Minutes enseignées hors pauses</value>
   </data>
   <data name="TeachingHelp" xml:space="preserve">
-    <value>Indiquez le total pour cette occurrence, y compris les minutes enseignées avant un report. Saisissez 0 si aucun cours n’a été donné.</value>
+    <value>Indiquez le total pour cette séance, y compris les minutes enseignées avant une reprogrammation. Saisissez 0 si aucun cours n’a été donné.</value>
   </data>
   <data name="TeachingDeclared" xml:space="preserve">
     <value>Durée d’enseignement enregistrée : {0} min</value>
@@ -184,7 +184,7 @@
     <value>Vérifier la durée d’enseignement</value>
   </data>
   <data name="TeachingDate" xml:space="preserve">
-    <value>Date de l’occurrence</value>
+    <value>Date de la séance</value>
   </data>
   <data name="TeachingNoMatches" xml:space="preserve">
     <value>Aucune durée à rectifier à cette date.</value>
@@ -248,7 +248,7 @@
     <value>Aucune correction de présence en attente.</value>
   </data>
   <data name="ReviewEvidence" xml:space="preserve">
-    <value>À la demande, « {0} ». Présence actuelle, « {1} ».</value>
+    <value>Au moment de la demande : « {0} ». Présence actuelle : « {1} ».</value>
   </data>
   <data name="ReviewEntry" xml:space="preserve">
     <value>Inscription {0}</value>
