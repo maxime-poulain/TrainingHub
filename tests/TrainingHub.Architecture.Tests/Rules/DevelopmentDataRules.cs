@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Mvc;
+using TrainingHub.Shared.Api.Development;
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -74,6 +76,58 @@ public sealed class DevelopmentDataRules
                 "was only supposed to start — and a missing one fails open (ADR 0079)")
             .ShouldHold();
     }
+
+    /// <summary>
+    /// The development endpoints, exist in Development alone.
+    /// </summary>
+    /// <remarks>
+    /// The controllers are anonymous, so the attribute and the registration that reads it are all
+    /// that stands between a deployment and a write anybody may send.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0219",
+        "`POST /DevelopmentCatalog` adds the number of made-up trainers it is asked for, each with one to " +
+        "four trainings, on both hosts, and exists in Development alone")]
+    public void TheDevelopmentEndpoints_ExistInDevelopmentAlone() =>
+        Solution.Hosts
+            .SelectMany(host => host.DeclaredTypes())
+            .Where(type => typeof(ControllerBase).IsAssignableFrom(type)
+                && type.Name.StartsWith("Development", StringComparison.Ordinal))
+            .Selected("development controller")
+            .Where(type => !type.IsDefined(typeof(DevelopmentOnlyAttribute), inherit: false))
+            .Select(type => $"{type.FullName} is not marked DevelopmentOnly, so every host maps it (ADR 0219)")
+            .Concat(ApiHostPrograms
+                .Where(program => !SourceTree.ReadText(Path.Combine(SourceTree.RepositoryRoot, program))
+                    .Contains("AddDevelopmentOnlyControllers()", StringComparison.Ordinal))
+                .Select(program => $"{program} does not call AddDevelopmentOnlyControllers, so nothing removes them"))
+            .ShouldHold();
+
+    /// <summary>
+    /// Everything the development seeder writes, stays on offer.
+    /// </summary>
+    /// <remarks>
+    /// A training is born published, so what would hide one is a call made after its creation.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0220",
+        "Every training a development database is filled with is on offer: the seeder unpublishes and " +
+        "withholds nothing and suspends nobody")]
+    public void TheDevelopmentSeeder_HidesNothingItCreates()
+    {
+        const string seeder = "src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/Extensions/DevelopmentSeedExtensions.cs";
+        var source = SourceTree.ReadText(Path.Combine(SourceTree.RepositoryRoot, seeder));
+
+        new[] { ".Unpublish(", ".Withhold(", ".Suspend(" }
+            .Where(call => source.Contains(call, StringComparison.Ordinal))
+            .Select(call => $"{seeder} calls {call.TrimEnd('(')}, which takes a seeded training out of the catalog")
+            .ShouldHold();
+    }
+
+    private static readonly string[] ApiHostPrograms =
+    [
+        "src/DDD/TrainingHub.DDD.Host/Program.cs",
+        "src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host/Program.cs"
+    ];
 
     /// <summary>
     /// The seeded catalog, stays under the domain's own quota.

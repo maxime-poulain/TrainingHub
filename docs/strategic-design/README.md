@@ -99,7 +99,7 @@ or dependencies.
 
 ## An honest note on scale
 
-The catalog is a small domain: two aggregates, fourteen domain events, thirty use cases.
+The catalog is a small domain: two aggregates, fourteen domain events, thirty-one use cases.
 Scheduling adds seven aggregates of its own and twenty-three domain events. One offers a reserved place,
 one ends the other requests of whoever refuses it, one follows a replacement, seven concern the session itself and eight concern a member's seat or a break from it. Four concern a class made up elsewhere, or what ends it, and one the closing of rooms (ADR 0132, ADR 0136, ADR 0139, ADR 0143, ADR 0145, ADR 0194, ADR 0195, ADR 0196, ADR 0199, ADR 0200, ADR 0205). A
 strategic-design document for a system this size risks being longer

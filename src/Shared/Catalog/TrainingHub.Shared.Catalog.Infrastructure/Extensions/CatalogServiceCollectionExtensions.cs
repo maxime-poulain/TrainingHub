@@ -6,6 +6,8 @@ using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Infrastructure.Extensions;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
 using TrainingHub.Shared.Catalog.Application.Catalog;
+using TrainingHub.Shared.Catalog.Application.Development;
+using TrainingHub.Shared.Catalog.Infrastructure.Development;
 using TrainingHub.Shared.Catalog.Application.IntegrationEventHandlers;
 using TrainingHub.Shared.Catalog.Application.Photos;
 using TrainingHub.Shared.Catalog.Application.Queries;
@@ -172,6 +174,9 @@ public static class CatalogServiceCollectionExtensions
             // Whether a trainer has a public page, asked by Scheduling before it links a refused
             // participant to one. The adapter that serves the page answers, so the two agree
             // (ADR 0208).
-            .AddScoped<ITrainerPublicPageQuery, CatalogDetailQuery>();
+            .AddScoped<ITrainerPublicPageQuery, CatalogDetailQuery>()
+            // What the development endpoint is made of; no other host route reaches it (ADR 0219).
+            .AddSingleton<IGeneratedTrainerSource, GeneratedTrainerSource>()
+            .AddScoped<IDevelopmentAccounts, DevelopmentAccounts>();
     }
 }

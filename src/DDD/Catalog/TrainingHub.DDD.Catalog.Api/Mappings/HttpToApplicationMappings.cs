@@ -1,3 +1,5 @@
+using TrainingHub.DDD.Catalog.Application.Services.DevelopmentServices;
+using TrainingHub.Shared.Catalog.Api.Contracts.Development;
 using TrainingHub.Shared.Api.Contracts.Auth;
 using TrainingHub.Shared.Catalog.Api.Contracts.Catalog;
 using TrainingHub.Shared.Catalog.Api.Contracts.Mappings;
@@ -119,5 +121,16 @@ public static class HttpToApplicationMappings
             Message = request.Message,
             LooksAutomated = request.LooksAutomated()
         };
+    }
+
+    /// <summary>
+    /// Builds what the development catalog is asked with.
+    /// </summary>
+    /// <param name="request">How many trainers to add.</param>
+    public static DevelopmentCatalogGenerationRequest ToRequest(this GenerateDevelopmentCatalogHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new DevelopmentCatalogGenerationRequest { Trainers = request.Trainers };
     }
 }

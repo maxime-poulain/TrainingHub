@@ -1814,7 +1814,7 @@ why a known credential is a fixture rather than a hole.
 user in by calling the API itself, keeps the JWT inside an encrypted `HttpOnly` cookie, and forwards
 `/api` to the API with the token attached server-side — demanding a session for all
 of it but `/api/Catalog/**` and `/api/OfferedSession/**`, which anybody may read (ADR 0062,
-ADR 0128). Under `/api/Auth` it forwards only reading the account, its language, changing the
+ADR 0128), and `/api/DevelopmentCatalog/**`, which the API serves in Development alone (ADR 0219). Under `/api/Auth` it forwards only reading the account, its language, changing the
 password and resending the verification email, and answers `404` to the rest
 ([BFF-05](docs/functional/identity-and-access-rules.md#10-the-browser-session-bff)).
 The contact form's write is answered by the BFF's own endpoint at the same address, which
@@ -2039,6 +2039,7 @@ A missing duration stays null, distinct from a verified zero (ATT-32).
 | `GET` | `/Catalog/trainers/{trainerId:guid}` | **Anonymous.** One offering trainer's public page: first name, last name, bio, the sanitized portrait's identity, and the offered trainings as catalog rows, alphabetically. Answers if and only if the search index holds at least one entry for this trainer — offered or invisible, so a person nobody registered, a suspended one and one with nothing published are the same `404`. `200`, `400`, `404` ([ADR 0070](docs/adr/0070-open-a-trainers-public-page.md)) |
 | `GET` | `/Catalog/trainers/{trainerId:guid}/photo/{photoId:guid}` | **Anonymous.** The same sanitized portrait as the per-training address, at the profile's own: the trainer and the photo, which is what that page has in hand. The same four refusals in one `404` and the same forever-cache — the identity in the path is what makes `immutable` true (ADR 0063, ADR 0070). `200`, `304`, `400`, `404` |
 | `POST` | `/Catalog/trainers/{trainerId:guid}/contact` | **Anonymous.** Carries a visitor's message to an offering trainer through the platform, never telling the visitor where it went: the body names the sender — `senderFirstname`, `senderLastname`, `senderEmailAddress` — the `message` and, from a training's page, the `trainingId` that prompted it. The trainer's address is read only at delivery, and the trainer answers by pressing reply. A filled honeypot is accepted and dropped; through the BFF, a configured Turnstile challenge is judged first ([ADR 0083](docs/adr/0083-ask-the-visitor-for-proof-where-their-address-is-real.md)). `202`, `400` when the message is malformed or its address is not one the domain accepts (`Trainer.InvalidEmail`), `404` for a trainer the catalog does not show or a training they do not offer ([ADR 0153](docs/adr/0153-open-the-catalogs-doors-only-to-what-the-catalog-shows.md)), `429` once this trainer has been written to twenty times in a minute ([ADR 0082](docs/adr/0082-let-a-visitor-reach-a-trainer-without-learning-their-address.md)) |
+| `POST` | `/DevelopmentCatalog` | **Anonymous, Development only.** Adds `trainers` made-up trainers (1 to 200), each with one to four trainings ([ADR 0219](docs/adr/0219-fill-a-development-catalog-on-request.md)). `204`, `400`. Outside Development the route does not exist |
 
 For onsite enrollment, invitation acceptance and seat changes, a short trip can return
 `400` with `TrainingSession.TravelWarning`. Show the participant the private
@@ -2047,7 +2048,7 @@ as the body's `travelAcknowledgment` or the `X-Travel-Acknowledgment` header for
 invitation acceptance. The server checks again. A changed session version or trip requires a new
 confirmation and an overlap always prevents the change (ENR-60).
 
-153 endpoints, and not one of them lets a trainer open another trainer's private
+154 endpoints, and not one of them lets a trainer open another trainer's private
 attendance sheet. The two participant history reads expose eligible evaluations and refusals across
 trainers without granting access to the underlying session (ADR 0171). The
 thirty-six under `/Administration` act on something that is not the caller's by authority, and are the
@@ -2503,24 +2504,30 @@ Development being the quickest way in.
 An empty database proves nothing. Every screen in this product is correct over one row and exercised
 by none of it: the pagination fits on one page, the search matches whatever was just typed into it,
 the facets offer a single subject and nothing to combine it with, a trainer's profile holds one
-training, and the newest-first order sorts a set of one. So there is a written catalog, and it is not on by default:
+training, and the newest-first order sorts a set of one. So there is a written catalog, and the
+committed Development configuration switches it on:
 
 ```bash
 # in appsettings.Local.json, or as an environment variable for the compose service
-DevelopmentData__Enabled=true       # absent means off
+DevelopmentData__Enabled=false      # to start on an empty catalog
 DevelopmentData__Trainings=500      # the default
-DevelopmentData__Password=traininghub-dev   # what the committed Development file already names
+DevelopmentData__Password=totototototo      # what the committed Development file already names
 ```
 
 It creates **exactly that many trainings**, across as many trainers as it takes to give each of them
 between one and five — about a hundred and sixty people, with names, biographies written for their
 area of expertise, generated portraits, and courses whose prerequisites match what their titles
-promise. Around eight percent of the trainings are unpublished by their owner, four percent withheld
-by the administration with a reason, and five percent of the trainers are under sanction, so every
-administrative filter has something to show. The creation dates are spread over eighteen months.
+promise. Every one of them is on offer, so the catalog shows the whole set
+([ADR 0220](docs/adr/0220-fill-a-development-database-with-trainings-that-are-all-on-offer.md)). The creation
+dates are spread over eighteen months.
+
+**To add people while a host runs**, send `POST /DevelopmentCatalog` with `{"trainers": 20}`, from
+Scalar or any HTTP client. Each call adds that many new trainers with one to four trainings each,
+under the same password. The route exists in Development alone
+([ADR 0219](docs/adr/0219-fill-a-development-catalog-on-request.md)).
 
 **Every seeded account signs in with the password `DevelopmentData:Password` names**, which the
-committed Development configuration sets to `traininghub-dev` beside the administrator's own key — so there is
+committed Development configuration sets to `totototototo` beside the administrator's own key — so there is
 nothing to set up first, and a host asked to seed without one reports the missing key rather than
 inventing a credential. The usernames are `firstname.lastname` — the log names the first one it creates. Nothing about Identity is relaxed to allow that word: the
 configured policy asks for twelve characters and neither a digit nor a letter of either case nor a
@@ -2535,8 +2542,8 @@ Three things are worth knowing before running it
   through `Training.CreateAsync` with the same four ports the application layer resolves, every
   portrait through the sanitizer and the object store. Nothing is inserted behind the aggregates'
   backs except the audit stamp, which the interceptor makes unreachable any other way.
-- **About a hundred and sixty welcome emails are really sent**, and some twenty sanction notices
-  beside them, one SMTP connection each, once the outbox worker starts. Every one goes to an address
+- **About a hundred and sixty welcome emails are really sent**, one SMTP connection each, once the
+  outbox worker starts. Every one goes to an address
   under `@traininghub.local`, where nobody receives mail, so **do not run it against a real relay**:
   a relay holds undeliverable mail against its sender. Without a relay the messages are retried,
   then become poison and wait at `/administration/outbox`, which is the system working rather than

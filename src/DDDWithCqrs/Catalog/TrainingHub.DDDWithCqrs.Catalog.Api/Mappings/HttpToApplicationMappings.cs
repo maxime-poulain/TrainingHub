@@ -1,3 +1,5 @@
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Development.GenerateCatalog;
+using TrainingHub.Shared.Catalog.Api.Contracts.Development;
 using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Catalog.Contact;
 using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Catalog.GetOffered;
 using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Catalog.GetOfferedPortrait;
@@ -307,4 +309,15 @@ public static class HttpToApplicationMappings
     /// </remarks>
     public static GetTrainingsByCurrentTrainerQuery ToGetTrainingsByCurrentTrainerQuery(this PaginationHttpRequest pagination)
         => new() { Paging = pagination.ToPageRequest() };
+
+    /// <summary>
+    /// Builds what the development catalog is asked with.
+    /// </summary>
+    /// <param name="request">How many trainers to add.</param>
+    public static GenerateDevelopmentCatalogCommand ToCommand(this GenerateDevelopmentCatalogHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new GenerateDevelopmentCatalogCommand { Trainers = request.Trainers };
+    }
 }

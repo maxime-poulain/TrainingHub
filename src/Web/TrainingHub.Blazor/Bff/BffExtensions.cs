@@ -67,6 +67,14 @@ public static class BffExtensions
     private const string OfferedSessionRouteId = "offered-sessions";
 
     /// <summary>
+    /// The development tools, open like the API's controller that serves them; outside Development
+    /// the API maps nothing there (ADR 0219).
+    /// </summary>
+    public const string DevelopmentCatalogSegment = "DevelopmentCatalog";
+
+    private const string DevelopmentCatalogRouteId = "development-catalog";
+
+    /// <summary>
     /// The segment of the account's own conversations, forwarded action by action (BFF-05).
     /// </summary>
     internal const string AccountSegment = "Auth";
@@ -426,6 +434,16 @@ public static class BffExtensions
         }
         .WithTransformPathRemovePrefix(ApiPrefix),
 
+        new RouteConfig
+        {
+            RouteId = DevelopmentCatalogRouteId,
+            ClusterId = RouteAndClusterId,
+            Order = 1,
+            AuthorizationPolicy = AnonymousPolicy,
+            Match = new RouteMatch { Path = $"{ApiPrefix}/{DevelopmentCatalogSegment}/{{**catch-all}}" }
+        }
+        .WithTransformPathRemovePrefix(ApiPrefix),
+
         // The account actions the front end calls through the proxy, each named with its method.
         // Whatever else sits under the segment stops at the closed door BffEndpoints maps, so a new
         // account action waits here until somebody decides it (BFF-05). The names are the API's: a
@@ -441,7 +459,7 @@ public static class BffExtensions
             ClusterId = RouteAndClusterId,
             Order = 3,
             // Authorization is required here rather than left to the API: for everything but the
-            // two open families above, an anonymous call would be forwarded without a token and answered 401
+            // open families above, an anonymous call would be forwarded without a token and answered 401
             // anyway, one network hop later.
             AuthorizationPolicy = DefaultPolicy,
             Match = new RouteMatch { Path = $"{ApiPrefix}/{{**catch-all}}" }

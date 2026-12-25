@@ -1,6 +1,6 @@
 # 0156 — Hold the account's doors by length, lockout and a window per visitor
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0220](0220-fill-a-development-database-with-trainings-that-are-all-on-offer.md): the development password of trainers is `totototototo`
 - **Amends:** [0079](0079-build-the-development-catalog-with-the-domain.md), [0085](0085-let-the-account-erase-itself-trainings-and-all.md), [0090](0090-prove-the-address-before-the-catalog-grows.md)
 - **Date:** 2026-12-18
 

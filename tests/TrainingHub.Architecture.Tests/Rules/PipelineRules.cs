@@ -224,7 +224,7 @@ public sealed partial class PipelineRules
     private static readonly (string Path, string Why)[] WrittenCorpora =
     [
         ("src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/Development/DevelopmentCatalog.cs",
-         "ninety-six training blueprints across twelve areas of expertise, each a record of the " +
+         "hundreds of training blueprints across two dozen areas of expertise, each a record of the " +
          "same shape carrying different prose (ADR 0079)")
     ];
 

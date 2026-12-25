@@ -169,10 +169,6 @@ public sealed class DevelopmentDatasetTests
 
         trainers.Where(trainer => Refused(Bio.Create(trainer.Bio))).Should().BeEmpty();
         trainers.Where(trainer => Refused(Name.Create(trainer.Firstname, trainer.Lastname))).Should().BeEmpty();
-        trainers
-            .Where(trainer => trainer.SuspensionReason is not null
-                              && Refused(SuspensionReason.Create(trainer.SuspensionReason)))
-            .Should().BeEmpty();
     }
 
     /// <summary>
@@ -184,10 +180,6 @@ public sealed class DevelopmentDatasetTests
         var trainings = Trainings();
 
         trainings.Where(training => Refused(TrainingTitle.Create(training.Title))).Should().BeEmpty();
-        trainings
-            .Where(training => training.WithholdingReason is not null
-                               && Refused(WithholdingReason.Create(training.WithholdingReason)))
-            .Should().BeEmpty();
         trainings
             .SelectMany(training => training.Topics)
             .Where(topic => !Topic.TryFromName(topic, out _))
@@ -232,40 +224,19 @@ public sealed class DevelopmentDatasetTests
     }
 
     /// <summary>
-    /// Build, the minority states, are present and mutually exclusive.
-    /// </summary>
-    /// <remarks>
-    /// Both directions matter. A dataset where everything is published never shows a reader what a
-    /// withheld training looks like in the administration; a training that is both withdrawn and
-    /// withheld is a state the domain has no way to represent, and the seeder would either drop one
-    /// of the two silently or fail on the second transition.
-    /// </remarks>
-    [Fact]
-    public void Build_TheMinorityStates_ArePresentAndMutuallyExclusive()
-    {
-        var trainings = Trainings();
-
-        trainings.Where(training => training.IsWithdrawnByOwner).Should().NotBeEmpty();
-        trainings.Where(training => training.WithholdingReason is not null).Should().NotBeEmpty();
-        trainings.Where(training => training.IsPublished).Should().HaveCountGreaterThan(trainings.Length / 2);
-
-        trainings
-            .Where(training => training.IsWithdrawnByOwner && training.WithholdingReason is not null)
-            .Should().BeEmpty();
-    }
-
-    /// <summary>
-    /// Build, the sanctioned trainers, are a minority rather than nobody.
+    /// Every trainer's trainings, come from the written corpus whole, so none is held back.
     /// </summary>
     [Fact]
-    public void Build_TheSanctionedTrainers_AreAMinorityRatherThanNobody()
+    public void Build_EveryTraining_IsOneOfTheCorpus()
     {
-        var trainers = DevelopmentDataset.Build(Wanted, Anchor);
+        var titles = DevelopmentCatalog.Areas
+            .SelectMany(area => area.Blueprints)
+            .Select(blueprint => blueprint.Title)
+            .ToHashSet(StringComparer.Ordinal);
 
-        var suspended = trainers.Count(trainer => trainer.SuspensionReason is not null);
-
-        suspended.Should().BeGreaterThan(0);
-        suspended.Should().BeLessThan(trainers.Count / 4);
+        DevelopmentDataset.Build(500, Anchor)
+            .SelectMany(trainer => trainer.Trainings)
+            .Should().OnlyContain(training => titles.Contains(training.Title));
     }
 
     /// <summary>

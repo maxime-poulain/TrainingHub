@@ -63,11 +63,11 @@ public sealed class DevelopmentSeedExtensionsTests
     /// </summary>
     /// <remarks>
     /// The same one <c>appsettings.Development.json</c> carries, rather than an invented fixture:
-    /// this is what would notice the day <c>traininghub-dev</c> stopped satisfying the configured policy and
+    /// this is what would notice the day <c>totototototo</c> stopped satisfying the configured policy and
     /// the seeder started creating nobody. <c>TheSeededPassword_SatisfiesTheProductionPolicy</c>
     /// asks the same question of the shipped file itself.
     /// </remarks>
-    private const string ConfiguredPassword = "traininghub-dev";
+    private const string ConfiguredPassword = "totototototo";
 
     /// <summary>The instant this world's clock answers, and the anchor the dataset is placed around.</summary>
     private static readonly DateTime Anchor = new(2026, 8, 14, 9, 0, 0, DateTimeKind.Utc);
@@ -220,7 +220,7 @@ public sealed class DevelopmentSeedExtensionsTests
     /// The promise this seeder makes in its own log line, and the first one a developer acts on.
     /// Asserted through <see cref="UserManager{TUser}.CheckPasswordAsync"/> against the production
     /// hasher, so it is the credential that is proven rather than a string being passed along: the
-    /// day <c>traininghub-dev</c> stops satisfying the configured policy (ADR 0156), Identity refuses it, the
+    /// day <c>totototototo</c> stops satisfying the configured policy (ADR 0156), Identity refuses it, the
     /// seeder logs a warning and creates nobody, and this is what notices.
     /// </remarks>
     [Fact]
@@ -284,32 +284,17 @@ public sealed class DevelopmentSeedExtensionsTests
     }
 
     /// <summary>
-    /// The minority states, are all present.
+    /// Everything seeded, is on offer and nobody is sanctioned (ADR 0220).
     /// </summary>
-    /// <remarks>
-    /// A catalog where everything is published exercises one branch of every screen. Each of these
-    /// three is a different path through the seeder: an aggregate method before the save, another one
-    /// before it, and a second <c>SaveChangesAsync</c> for the suspension alone — which happens last
-    /// on purpose, because a suspended trainer may publish nothing (ADR 0050).
-    /// </remarks>
     [Fact]
-    public async Task TheMinorityStates_AreAllPresent()
+    public async Task EverythingSeeded_IsOnOffer()
     {
         await using var world = await World.CreateAsync();
 
         await world.Host.EnsureDevelopmentCatalogAsync();
 
-        var trainings = await world.TrainingsAsync();
-
-        trainings.Should().Contain(
-            training => training.Status == TrainingStatus.Unpublished,
-            "a training its owner took down");
-        trainings.Should().Contain(
-            training => training.Status == TrainingStatus.Withheld && training.WithholdingReason != null,
-            "a training the administration withheld, with the reason beside it");
-        (await world.TrainersAsync()).Should().Contain(
-            trainer => trainer.SuspensionReason != null,
-            "a suspended trainer, suspended after their catalog existed");
+        (await world.TrainingsAsync()).Should().OnlyContain(training => training.Status == TrainingStatus.Published);
+        (await world.TrainersAsync()).Should().OnlyContain(trainer => trainer.SuspensionReason == null);
     }
 
     /// <summary>
@@ -496,7 +481,7 @@ public sealed class DevelopmentSeedExtensionsTests
 
             services
                 // The product's own password rules, mirrored from AddApiIdentity (ADR 0156). Left at
-                // Identity's defaults this world would refuse `traininghub-dev`, the seeder would
+                // Identity's defaults this world would refuse `totototototo`, the seeder would
                 // create nobody, and every count here would be zero for a reason having nothing to
                 // do with the seeder.
                 .AddIdentityCore<IdentityUser<Guid>>(options =>

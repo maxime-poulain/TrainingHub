@@ -241,6 +241,10 @@ public abstract class ApiFactory<TEntryPoint>
             }
         });
 
+        // The Development file seeds the written catalog (ADR 0220), and every scenario here starts
+        // from an empty one.
+        builder.UseSetting("DevelopmentData:Enabled", "false");
+
         // Pointed at the container rather than the address in appsettings, and left otherwise
         // untouched: the S3 adapter, the bucket bootstrapper and the key layout are all the
         // production ones, which is the only way this suite proves anything about them.

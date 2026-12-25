@@ -5,8 +5,8 @@ using System.Text;
 namespace TrainingHub.Shared.Catalog.Infrastructure.Development;
 
 /// <summary>
-/// Turns the written corpus into a placed one: who owns what, when it appeared, and which of it
-/// is not on offer.
+/// Turns the written corpus into a placed one: who owns what and when it appeared. Every training
+/// is on offer (ADR 0220).
 /// </summary>
 /// <remarks>
 /// Pure and total. It reads <see cref="DevelopmentCatalog"/>, it takes a count and an instant, and
@@ -17,7 +17,7 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.Development;
 /// <para>
 /// <b>Deterministic by construction.</b> Everything derives from one <see cref="Random"/> built on
 /// <see cref="Seed"/> and from the anchor the caller passes, so two runs with the same arguments
-/// produce the same people, the same trainings and the same states. The anchor is a parameter
+/// produce the same people and the same trainings. The anchor is a parameter
 /// rather than a call to a clock for exactly that reason — and because the data should look recent
 /// whenever it is seeded, rather than frozen at whatever date this file was written.
 /// </para>
@@ -66,21 +66,6 @@ public static class DevelopmentDataset
     public static readonly TimeSpan Window = TimeSpan.FromDays(548);
 
     /// <summary>
-    /// How often a training is taken off the catalog by its owner.
-    /// </summary>
-    private const double UnpublishedShare = 0.08;
-
-    /// <summary>
-    /// How often a training is kept back by the administration.
-    /// </summary>
-    private const double WithheldShare = 0.04;
-
-    /// <summary>
-    /// How often a trainer is under sanction.
-    /// </summary>
-    private const double SuspendedShare = 0.05;
-
-    /// <summary>
     /// How often a trainer publishes no portrait.
     /// </summary>
     /// <remarks>
@@ -98,29 +83,6 @@ public static class DevelopmentDataset
     /// anything.
     /// </remarks>
     private static readonly int[] SizeWeights = [2, 5, 6, 4, 3];
-
-    /// <summary>
-    /// Why the administration withheld a training, in its own words.
-    /// </summary>
-    private static readonly string[] WithholdingReasons =
-    [
-        "The description promises a certification this platform does not award. Reword it and ask for a review.",
-        "Reported by three participants as materially different from what was delivered.",
-        "The prerequisites contradict the level the title claims, and participants arrived unable to follow.",
-        "Contains third-party course material published without a license we could verify.",
-        "Held pending clarification of the pricing stated in the description."
-    ];
-
-    /// <summary>
-    /// Why the administration suspended a trainer, in its own words.
-    /// </summary>
-    private static readonly string[] SuspensionReasons =
-    [
-        "Repeated breaches of the content policy after two written warnings.",
-        "Participant complaints about sessions that were booked and never delivered.",
-        "Suspended pending the outcome of a dispute over course material ownership.",
-        "The contact address on this profile has bounced for six weeks and no reply was received."
-    ];
 
     /// <summary>
     /// Places the corpus: draws as many trainers as it takes to own exactly <paramref name="trainings"/>
@@ -164,7 +126,7 @@ public static class DevelopmentDataset
 
             foreach (var blueprint in Choose(area.Blueprints, sizes[index], random))
             {
-                owned.Add(Place(blueprint, schedule[placed++], random));
+                owned.Add(Place(blueprint, schedule[placed++]));
             }
 
             trainers.Add(new SeededTrainer(
@@ -175,7 +137,6 @@ public static class DevelopmentDataset
                 $"{Pick(area.Biographies, random)} {Pick(DevelopmentCatalog.TeachingNotes, random)}",
                 area.Name,
                 random.NextDouble() < NoPortraitShare ? null : random.Next(360),
-                random.NextDouble() < SuspendedShare ? Pick(SuspensionReasons, random) : null,
                 owned));
         }
 
@@ -259,25 +220,16 @@ public static class DevelopmentDataset
     }
 
     /// <summary>
-    /// Gives a blueprint its instant and its state.
+    /// Gives a blueprint its instant.
     /// </summary>
-    private static SeededTraining Place(TrainingBlueprint blueprint, DateTime createdOnUtc, Random random)
-    {
-        var draw = random.NextDouble();
-
-        var withdrawn = draw < UnpublishedShare;
-        var withheld = !withdrawn && draw < UnpublishedShare + WithheldShare;
-
-        return new SeededTraining(
+    private static SeededTraining Place(TrainingBlueprint blueprint, DateTime createdOnUtc) =>
+        new(
             blueprint.Title,
             blueprint.Description,
             blueprint.Prerequisites,
             blueprint.AcquiredSkills,
             blueprint.Topics,
-            createdOnUtc,
-            withdrawn,
-            withheld ? Pick(WithholdingReasons, random) : null);
-    }
+            createdOnUtc);
 
     /// <summary>
     /// As many distinct blueprints as the trainer owns, in the order they will be created.

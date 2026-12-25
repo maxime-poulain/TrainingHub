@@ -17,7 +17,6 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.Development;
 /// <param name="Bio">What the trainer says about themselves.</param>
 /// <param name="ExpertiseArea">The area they were drawn from. Never shown to a visitor.</param>
 /// <param name="PortraitHue">The hue their generated portrait is drawn in, or <see langword="null"/> when they publish none.</param>
-/// <param name="SuspensionReason">Why the administration suspended them, or <see langword="null"/>.</param>
 /// <param name="Trainings">Everything they own, between one and five of them.</param>
 public sealed record SeededTrainer(
     string Username,
@@ -27,5 +26,4 @@ public sealed record SeededTrainer(
     string Bio,
     string ExpertiseArea,
     int? PortraitHue,
-    string? SuspensionReason,
     IReadOnlyList<SeededTraining> Trainings);

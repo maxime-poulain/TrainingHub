@@ -1,6 +1,6 @@
 # 0163 — Serialize catalog growth per trainer
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0219](0219-fill-a-development-catalog-on-request.md): a trainer created with their trainings by the development endpoint needs no lock
 - **Date:** 2026-12-19
 
 ## Context

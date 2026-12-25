@@ -1076,6 +1076,20 @@ public sealed class BffTests : IDisposable
     }
 
     /// <summary>
+    /// The development tools are forwarded without a session, like the controller that serves them
+    /// (ADR 0219).
+    /// </summary>
+    [Fact]
+    public async Task The_development_catalog_is_forwarded_without_a_session()
+    {
+        var response = await SendAsync(HttpMethod.Post, "api/DevelopmentCatalog");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        _factory.ProxiedApi.Requests.Should().ContainSingle()
+            .Which.Uri!.AbsolutePath.Should().Be("/DevelopmentCatalog");
+    }
+
+    /// <summary>
     /// The catalog carries the token of a visitor who has one.
     /// </summary>
     /// <remarks>

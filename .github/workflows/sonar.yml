@@ -183,7 +183,7 @@ jobs:
           # same reason the Catalog's are.
           #
           # The last entry is a written corpus rather than a host, and ADR 0079 is what admits it.
-          # DevelopmentCatalog.cs is ninety-six training blueprints across twelve areas of
+          # DevelopmentCatalog.cs is hundreds of training blueprints across two dozen areas of
           # expertise: each is a record of the same shape carrying different prose, so a detector
           # that anonymizes literals sees one block repeated a hundred times and reads it as
           # duplication. It is a table that happens to be written in C#, and no arrangement of it

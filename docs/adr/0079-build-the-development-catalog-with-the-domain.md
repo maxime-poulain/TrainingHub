@@ -1,6 +1,6 @@
 # 0079 — Build the development catalog with the domain
 
-- **Status:** Accepted — amended by [0156](0156-hold-the-accounts-doors-by-length-lockout-and-a-window-per-visitor.md) — Development accounts use `traininghub-dev` to meet the password length requirement
+- **Status:** Accepted — amended by [0156](0156-hold-the-accounts-doors-by-length-lockout-and-a-window-per-visitor.md) — Development accounts use `traininghub-dev` to meet the password length requirement; amended by [0219](0219-fill-a-development-catalog-on-request.md): the written catalog is also drawn from on request, in Development; amended by [0220](0220-fill-a-development-database-with-trainings-that-are-all-on-offer.md): every seeded training is on offer, the corpus is larger and the Development file switches the seeder on
 - **Amends:** [0049](0049-measure-duplication-where-repetition-is-a-defect.md), [0065](0065-ship-every-host-as-an-image-and-build-them-in-the-pipeline.md)
 - **Date:** 2026-08-14
 

@@ -27,6 +27,9 @@ builder.Services.AddControllers().AddApiValidationLocalization();
 // protects that host. See CorsExtensions for why the origins come from configuration.
 builder.Services.AddApiCors(builder.Configuration);
 
+// The development tools exist in Development alone (ADR 0219).
+builder.Services.AddDevelopmentOnlyControllers();
+
 // One error format for both hosts: RFC 7807 ProblemDetails, whatever failed.
 builder.Services.AddApiProblemDetails();
 

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.DDD.Catalog.Application.Services.CatalogServices;
+using TrainingHub.DDD.Catalog.Application.Services.DevelopmentServices;
 using TrainingHub.DDD.Catalog.Application.Services.OutboxServices;
 using TrainingHub.DDD.Catalog.Application.Services.TrainerServices;
 using TrainingHub.DDD.Catalog.Application.Services.TrainingServices;
@@ -32,6 +33,7 @@ public static class CatalogApplicationServiceCollectionExtensions
         // the query half of that context's published language (ADR 0059), the other reads and
         // requeues the platform's own delivery table (ADR 0061).
         services.AddTransient<ICatalogApplicationService, CatalogApplicationService>();
+        services.AddTransient<IDevelopmentCatalogApplicationService, DevelopmentCatalogApplicationService>();
         services.AddTransient<IOutboxApplicationService, OutboxApplicationService>();
 
         return services;

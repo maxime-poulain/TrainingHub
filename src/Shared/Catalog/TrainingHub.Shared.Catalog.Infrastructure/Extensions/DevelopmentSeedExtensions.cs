@@ -35,8 +35,7 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.Extensions;
 /// <para>
 /// <b>Built by the domain, not around it.</b> Every trainer goes through <c>Trainer.Create</c>,
 /// every training through <c>Training.CreateAsync</c> with the same four ports the application
-/// layer resolves, every portrait through the sanitizer and the object store, and every state
-/// change through the aggregate's own method. A seeder writing rows directly would produce data
+/// layer resolves, every portrait through the sanitizer and the object store. A seeder writing rows directly would produce data
 /// the product could not have produced, which is the one thing a development dataset must never be
 /// — it would pass every screen and hide exactly the defects it exists to reveal.
 /// </para>
@@ -280,22 +279,13 @@ public static class DevelopmentSeedExtensions
 
         await BackdateAsync(services, scheduled, cancellationToken);
 
-        // Last, and the order is not a preference: a suspended trainer may publish nothing, so
-        // suspending before the catalog exists would leave the person with an empty one (ADR 0050).
-        if (seed.SuspensionReason is not null)
-        {
-            Applied(trainer.Suspend(Value(SuspensionReason.Create(seed.SuspensionReason))));
-            services.GetRequiredService<ITrainerRepository>().Update(trainer);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-
         transaction.Complete();
 
         return true;
     }
 
     /// <summary>
-    /// Creates one training and puts it in the state the dataset placed it in.
+    /// Creates one training, which is born on offer.
     /// </summary>
     /// <remarks>
     /// The four ports are resolved from the container rather than stubbed, so the seeded data is
@@ -331,15 +321,6 @@ public static class DevelopmentSeedExtensions
         return creationResult.Match<Training?>(
             training =>
             {
-                if (planned.IsWithdrawnByOwner)
-                {
-                    Applied(training.Unpublish());
-                }
-                else if (planned.WithholdingReason is not null)
-                {
-                    Applied(training.Withhold(Value(WithholdingReason.Create(planned.WithholdingReason))));
-                }
-
                 services.GetRequiredService<ITrainingRepository>().Add(training);
 
                 return training;

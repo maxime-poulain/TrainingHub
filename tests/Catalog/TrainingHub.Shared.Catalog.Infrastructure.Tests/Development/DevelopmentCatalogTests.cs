@@ -18,7 +18,7 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.Tests.Development;
 /// no database anywhere.
 /// <para>
 /// It is also the only place the corpus is checked for the property that makes it worth writing —
-/// that between them the twelve areas file something under all sixteen subjects. A facet nobody
+/// that between them the areas file something under all sixteen subjects. A facet nobody
 /// ever populates is indistinguishable from a facet that is broken.
 /// </para>
 /// </remarks>
@@ -168,6 +168,18 @@ public sealed class DevelopmentCatalogTests
                 .Count() != area.Blueprints.Count)
             .Select(area => area.Name)
             .Should().BeEmpty();
+
+    /// <summary>
+    /// Every title, is written once in the whole corpus, and there are hundreds of them.
+    /// </summary>
+    [Fact]
+    public void TheCorpus_HoldsHundredsOfDistinctTitles()
+    {
+        var titles = Blueprints().Select(blueprint => blueprint.Title).ToList();
+
+        titles.Should().OnlyHaveUniqueItems();
+        titles.Should().HaveCountGreaterThan(300);
+    }
 
     private static IEnumerable<TrainingBlueprint> Blueprints() =>
         DevelopmentCatalog.Areas.SelectMany(area => area.Blueprints);
