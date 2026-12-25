@@ -7,6 +7,9 @@ give each rule's identifier, implementation status, decision records and tests.
 
 ## The domain, in one page
 
+TrainingHub is an open platform, not a training center: anyone can register, become a trainer and
+give their own trainings (ACC-01, TRN-01).
+
 A **member** signs up and, by choice, becomes a **trainer**
 ([ADR 0126](../adr/0126-register-a-member-and-make-a-trainer-by-choice.md)): they keep a
 professional profile — a name, a contact address, a bio, a portrait — and publish the **trainings**

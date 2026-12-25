@@ -35,6 +35,9 @@ problems.
 
 ## What this project is
 
+TrainingHub is an open platform, not a training center: anyone can become a trainer and give their
+own trainings.
+
 The domain is deliberately small — trainers publish trainings and plan sessions of them, members
 enroll in those sessions, trainers attest each occurrence they give — so that the architecture stays the subject. What the repository actually
 demonstrates:
