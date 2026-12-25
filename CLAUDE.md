@@ -55,6 +55,7 @@ editing. A question or an analysis is a task too. Do not wait for the user to na
 | Write, review or prove a test catches a change | traininghub-verification, then dotnet-test's test-authoring, test-review or test-evidence |
 | Refactor C# without changing behavior | csharp-refactoring |
 | Review a pull request | pr-review-toolkit:review-pr, then the project skills of the code it touches |
+| Write, rewrite, split or review a backlog issue | traininghub-issue, then traininghub-invariants when several operations can break its rule |
 | Write, improve or evaluate a skill | skill-creator |
 
 Most tasks match several rows: a new use case that stores a new value loads traininghub-domain,
