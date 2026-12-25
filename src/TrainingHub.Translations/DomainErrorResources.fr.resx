@@ -253,10 +253,10 @@
     <value>Cette formation est déjà dépubliée.</value>
   </data>
   <data name="Training.AlreadyWithheld" xml:space="preserve">
-    <value>Cette formation est déjà retenue.</value>
+    <value>Cette formation est déjà bloquée.</value>
   </data>
   <data name="Training.NotWithheld" xml:space="preserve">
-    <value>Cette formation n'est pas retenue, il n'y a donc rien à libérer.</value>
+    <value>Cette formation n'est pas bloquée, il n'y a donc rien à débloquer.</value>
   </data>
   <data name="Training.RecipientSuspended" xml:space="preserve">
     <value>Le destinataire est suspendu et ne peut pas recevoir de formation.</value>
@@ -274,7 +274,7 @@
     <value>Une formation ne peut pas être transférée au formateur qui la possède déjà.</value>
   </data>
   <data name="Training.WithholdingReasonEmpty" xml:space="preserve">
-    <value>Retenir une formation doit dire pourquoi.</value>
+    <value>Bloquer une formation exige d'en indiquer le motif.</value>
   </data>
   <data name="TrainingSession.AlreadyOver.Ended" xml:space="preserve">
     <value>La session est déjà terminée.</value>
@@ -355,7 +355,7 @@
     <value>Cette session n'est pas publiée.</value>
   </data>
   <data name="TrainingSession.OccurrenceAlreadyOver" xml:space="preserve">
-    <value>Une séance passée ne peut plus être replanifiée.</value>
+    <value>Une séance passée ne peut plus être reprogrammée.</value>
   </data>
   <data name="TrainingSession.OccurrenceEndsBeforeItStarts.Order" xml:space="preserve">
     <value>Une séance se termine après son début.</value>
@@ -379,16 +379,16 @@
     <value>Quelqu'un s'est inscrit : le prix ne peut plus changer.</value>
   </data>
   <data name="TrainingSession.RescheduleChangesDuration" xml:space="preserve">
-    <value>Une séance replanifiée dure aussi longtemps qu'avant.</value>
+    <value>Une séance reprogrammée dure aussi longtemps qu'avant.</value>
   </data>
   <data name="TrainingSession.RescheduleMovesNothing" xml:space="preserve">
-    <value>Une replanification déplace la séance vers un autre horaire.</value>
+    <value>Une reprogrammation déplace la séance vers un autre horaire.</value>
   </data>
   <data name="TrainingSession.RescheduleNoticeTooShort" xml:space="preserve">
-    <value>Une replanification prévue est enregistrée au moins 48 heures avant le début de la séance.</value>
+    <value>Une reprogrammation prévue est enregistrée au moins 48 heures avant le début de la séance.</value>
   </data>
   <data name="TrainingSession.ScheduleFrozen" xml:space="preserve">
-    <value>Quelqu'un s'est inscrit : une séance change désormais par une replanification, et la session se termine par une annulation.</value>
+    <value>Quelqu'un s'est inscrit : une séance change désormais par une reprogrammation, et la session se termine par une annulation.</value>
   </data>
   <data name="TrainingSession.SeatChangeTooLate" xml:space="preserve">
     <value>Vous pouvez changer de place jusqu’à quarante-huit heures avant le début de la séance.</value>
@@ -564,7 +564,7 @@
   <data name="TrainingSession.TrainerSettled" xml:space="preserve"><value>Ce cours a commencé. Son formateur ne peut plus changer.</value></data>
   <data name="TrainingSession.HeldByAColleague" xml:space="preserve"><value>Un collègue a déjà accepté d’assurer au moins un des cours sélectionnés. Retirez ce cours de votre sélection. Vous pourrez demander à quelqu’un d’autre si ce collègue indique qu’il ne peut plus l’assurer.</value></data>
   <data name="Enrollment.InvalidTransfer.OtherSession" xml:space="preserve">
-    <value>Choisissez une autre session de la même formation, au tarif convenu, avant que l’une des deux ne commence.</value>
+    <value>Choisissez une autre session de la même formation, au prix convenu, avant que l’une des deux ne commence.</value>
   </data>
   <data name="Enrollment.InvalidTransfer.Source" xml:space="preserve">
     <value>Choisissez l’inscription à remplacer.</value>
@@ -879,7 +879,7 @@
     <value>Le formateur `{0}` ne propose aucune formation avec l’identifiant `{1}`.</value>
   </data>
   <data name="NotFound.OutboxMessage" xml:space="preserve">
-    <value>Aucun message avec l’identifiant '{0}' n’existe dans la boîte d’envoi.</value>
+    <value>Aucun message avec l’identifiant « {0} » n’existe dans la boîte d’envoi.</value>
   </data>
   <data name="NotFound.PublishedSession" xml:space="preserve">
     <value>Aucune session publiée n’a l’identifiant `{0}`.</value>
@@ -1005,19 +1005,19 @@
     <value>« {0} » n’est pas un taux de TVA belge : un prix indicatif porte un taux de 0, 6, 12 ou 21 pour cent.</value>
   </data>
   <data name="Training.Withheld.Change" xml:space="preserve">
-    <value>Cette formation a été retenue et son propriétaire ne peut pas changer cela.</value>
+    <value>Cette formation a été bloquée et son propriétaire ne peut pas changer cela.</value>
   </data>
   <data name="Training.Withheld.Delete" xml:space="preserve">
-    <value>Cette formation a été retenue et son propriétaire ne peut pas la supprimer.</value>
+    <value>Cette formation a été bloquée et son propriétaire ne peut pas la supprimer.</value>
   </data>
   <data name="Training.Withheld.Publish" xml:space="preserve">
-    <value>Cette formation a été retenue et son propriétaire ne peut pas la publier.</value>
+    <value>Cette formation a été bloquée et son propriétaire ne peut pas la publier.</value>
   </data>
   <data name="Training.Withheld.Transfer" xml:space="preserve">
-    <value>Cette formation a été retenue et ne peut pas être transférée.</value>
+    <value>Cette formation a été bloquée et ne peut pas être transférée.</value>
   </data>
   <data name="Training.WithholdingReasonTooLong" xml:space="preserve">
-    <value>Le motif de retenue ne peut pas dépasser {0} caractères.</value>
+    <value>Le motif de blocage ne peut pas dépasser {0} caractères.</value>
   </data>
   <data name="TrainingSession.InvalidAddress.City" xml:space="preserve">
     <value>La ville d’une adresse contient entre 1 et {0} caractères.</value>
@@ -1044,10 +1044,10 @@
     <value>Une session à distance n’a pas besoin d’un lieu.</value>
   </data>
   <data name="TrainingSession.InvalidDelivery.RemoteRoomMissing" xml:space="preserve">
-    <value>Une session avec des places à distance doit indiquer une salle virtuelle.</value>
+    <value>Une session avec des places à distance doit indiquer une salle à distance.</value>
   </data>
   <data name="TrainingSession.InvalidDelivery.RemoteRoomUnexpected" xml:space="preserve">
-    <value>Une session sur place n’a pas besoin d’une salle virtuelle.</value>
+    <value>Une session en présentiel n’a pas besoin d’une salle à distance.</value>
   </data>
   <data name="TrainingSession.InvalidInstructions" xml:space="preserve">
     <value>Les instructions d’accès contiennent entre 1 et {0} caractères.</value>
@@ -1056,10 +1056,10 @@
     <value>Un prix est un montant de 0 à {0} euros HTVA, au centime près.</value>
   </data>
   <data name="TrainingSession.InvalidRemoteAccessUrl" xml:space="preserve">
-    <value>Le lien d’une salle virtuelle est une adresse HTTPS complète de {0} caractères au maximum.</value>
+    <value>Le lien d’une salle à distance est une adresse HTTPS complète de {0} caractères au maximum.</value>
   </data>
   <data name="TrainingSession.InvalidRescheduleNote" xml:space="preserve">
-    <value>Une note de report contient entre 1 et {0} caractères.</value>
+    <value>Une note de reprogrammation contient entre 1 et {0} caractères.</value>
   </data>
   <data name="TrainingSession.InvalidVenueName" xml:space="preserve">
     <value>Le nom d’un lieu contient entre 1 et {0} caractères.</value>
@@ -1116,10 +1116,10 @@
     <value>« {0} » n’est pas un motif d’annulation pour un formateur : TrainerUnavailable, VenueUnavailable, InsufficientDemand ou Other.</value>
   </data>
   <data name="TrainingSession.UnknownDeliveryMode" xml:space="preserve">
-    <value>« {0} » n’est pas un mode d’organisation : une session a lieu en mode Onsite, Remote ou Hybrid.</value>
+    <value>« {0} » n’est pas un mode de déroulement : une session a lieu en mode Onsite, Remote ou Hybrid.</value>
   </data>
   <data name="TrainingSession.UnknownRescheduleReason" xml:space="preserve">
-    <value>« {0} » n’est pas un motif de report : un report est Planned ou Unforeseen.</value>
+    <value>« {0} » n’est pas un motif de reprogrammation : une reprogrammation est Planned ou Unforeseen.</value>
   </data>
   <data name="TrainingSession.UnknownSeat" xml:space="preserve">
     <value>« {0} » n’est pas un type de place : un participant prend une place Onsite ou Remote.</value>

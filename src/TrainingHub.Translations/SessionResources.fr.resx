@@ -13,7 +13,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="AccessInstructionsLabel" xml:space="preserve">
-    <value>Comment accéder</value>
+    <value>Comment y accéder</value>
   </data>
   <data name="PlanOccurrence" xml:space="preserve">
     <value>Planifier une séance</value>
@@ -208,7 +208,7 @@
     <value>Inscrit le</value>
   </data>
   <data name="FirstEnrollmentNotice" xml:space="preserve">
-    <value>Après la première inscription, vous pouvez encore reprogrammer les séances existantes, modifier le nombre de places en présentiel et mettre à jour la salle à distance. Les places ne peuvent pas descendre sous celles déjà prises. Le mode, le lieu, la période d’inscription, le minimum et le prix restent fixes, même si tous les participants se retirent.</value>
+    <value>Après la première inscription, vous pouvez encore reprogrammer les séances existantes, modifier le nombre de places en présentiel et mettre à jour la salle à distance. Les places ne peuvent pas descendre sous celles déjà prises. Le mode, le lieu, la période d’inscription, le minimum et le prix restent fixes, même si tous les participants se désinscrivent.</value>
   </data>
   <data name="GuestNotice" xml:space="preserve">
     <value>Un invité venu d’une autre session a une place à l’une des séances : le mode et le lieu restent donc fixes. Vous pouvez reprogrammer une séance, mais pas en ajouter ni en retirer.</value>
@@ -400,7 +400,7 @@
     <value>Place</value>
   </data>
   <data name="SeatOnsite" xml:space="preserve">
-    <value>Sur place</value>
+    <value>En présentiel</value>
   </data>
   <data name="SeatRemote" xml:space="preserve">
     <value>À distance</value>
@@ -481,7 +481,7 @@
     <value>Votre note : {0}</value>
   </data>
   <data name="SeatOnsiteOn" xml:space="preserve">
-    <value>Sur place le {0} à {1}</value>
+    <value>En présentiel le {0} à {1}</value>
   </data>
   <data name="SeatRemoteOn" xml:space="preserve">
     <value>À distance le {0} à {1}</value>
@@ -688,7 +688,7 @@
     <value>La fenêtre d’impression n’a pas pu s’ouvrir.</value>
   </data>
   <data name="RefundCalculation" xml:space="preserve">
-    <value>Remboursement TTC = prix convenu TTC × temps d’enseignement restant ÷ temps d’enseignement total, arrondi au centime supérieur.</value>
+    <value>Remboursement TVAC = prix convenu TVAC × temps d’enseignement restant ÷ temps d’enseignement total, arrondi au centime supérieur.</value>
   </data>
   <data name="AcceptanceStatement" xml:space="preserve">
     <value>Je reconnais avoir reçu cette décision et j’accepte mon exclusion de la session.</value>

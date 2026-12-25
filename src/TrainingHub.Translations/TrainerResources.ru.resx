@@ -13,7 +13,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="AccountErased" xml:space="preserve">
-    <value>Ваш аккаунт был удален.</value>
+    <value>Ваш аккаунт был удалён.</value>
   </data>
   <data name="AddAPhoto" xml:space="preserve">
     <value>Добавить фото</value>
@@ -130,7 +130,7 @@
     <value>Что-то пошло не так при сохранении профиля.</value>
   </data>
   <data name="ProfileSaved" xml:space="preserve">
-    <value>Профиль сохранен.</value>
+    <value>Профиль сохранён.</value>
   </data>
   <data name="RemovePhoto" xml:space="preserve">
     <value>Удалить фото</value>

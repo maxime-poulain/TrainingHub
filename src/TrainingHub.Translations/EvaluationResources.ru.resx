@@ -28,7 +28,7 @@
     <value>Замечания по поведению (необязательно)</value>
   </data>
   <data name="Deadline" xml:space="preserve">
-    <value>Оцените каждого участника до {1} по брюссельскому времени ({0}).</value>
+    <value>Оцените каждого участника до {0}, {1} по брюссельскому времени.</value>
   </data>
   <data name="DisrespectfulBehavior" xml:space="preserve">
     <value>Проявляет неуважение</value>
@@ -109,10 +109,10 @@
     <value>Отказ в записи</value>
   </data>
   <data name="FindByName" xml:space="preserve">
-    <value>Введите фамилию и имя участника полностью, как они указаны в его учётной записи.</value>
+    <value>Введите фамилию и имя участника полностью, как они указаны в его аккаунте.</value>
   </data>
   <data name="HistoryDenied" xml:space="preserve">
-    <value>У вашей учётной записи нет доступа к истории участников.</value>
+    <value>У вашего аккаунта нет доступа к истории участников.</value>
   </data>
   <data name="HistoryLoadFailed" xml:space="preserve">
     <value>Не удалось загрузить данные участников. Повторите попытку.</value>
@@ -142,7 +142,7 @@
     <value>Имя преподавателя недоступно</value>
   </data>
   <data name="UnavailableTraining" xml:space="preserve">
-    <value>Курс недоступен</value>
+    <value>Тренинг недоступен</value>
   </data>
   <data name="LoadingHistory" xml:space="preserve">
     <value>Загружаем историю участника…</value>

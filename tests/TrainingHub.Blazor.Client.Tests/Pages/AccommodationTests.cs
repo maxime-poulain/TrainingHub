@@ -47,7 +47,7 @@ public sealed class AccommodationTests : ComponentTest
     [Theory]
     [InlineData("en", "Step-free access", "a replacement trainer for the classes they teach", "I agree to share these needs")]
     [InlineData("fr", "Accès sans marche", "un formateur remplaçant pour les séances qu’il donne", "J’accepte de partager ces besoins")]
-    [InlineData("ru", "Вход и зал без ступенек", "заменяющий преподаватель (только для своих занятий)", "сообщить им об этом")]
+    [InlineData("ru", "Вход и аудитория без ступенек", "заменяющий преподаватель (только для своих занятий)", "сообщить им об этом")]
     public async Task AFirstRequest_NeedsAChoiceAndAnAgreement(string culture, string first, string readers, string consent)
     {
         var previous = CultureInfo.CurrentUICulture;

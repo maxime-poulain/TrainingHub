@@ -73,7 +73,7 @@
     <value>Ouvrir la boîte d'envoi</value>
   </data>
   <data name="OutboxIntro" xml:space="preserve">
-    <value>Des faits que ce système a enregistrés puis n'a pas réussi à annoncer. Chacun a épuisé son budget de tentatives et ne sera pas réessayé tant que personne ne le demande. La remise en file n'exécute que les consommateurs encore dus.</value>
+    <value>Des faits que ce système a enregistrés puis n'a pas réussi à annoncer. Chacun a épuisé son budget de tentatives et ne sera pas réessayé tant que personne ne le demande. La remise en file ne relance que les traitements qui restent à effectuer.</value>
   </data>
   <data name="OutboxReadFailed" xml:space="preserve">
     <value>La boîte d'envoi n'a pas pu être lue.</value>
@@ -109,7 +109,7 @@
     <value>Rétablir</value>
   </data>
   <data name="Release" xml:space="preserve">
-    <value>Libérer</value>
+    <value>Débloquer</value>
   </data>
   <data name="Requeue" xml:space="preserve">
     <value>Remettre en file</value>
@@ -118,7 +118,7 @@
     <value>Remis en file {0}</value>
   </data>
   <data name="RequeuedSuccess" xml:space="preserve">
-    <value>Remis en file. Le worker le retentera à son prochain passage.</value>
+    <value>Remis en file. Le traitement en arrière-plan le retentera à son prochain passage.</value>
   </data>
   <data name="SearchLabel" xml:space="preserve">
     <value>Recherche</value>
@@ -187,19 +187,19 @@
     <value>Cette formation n'existe plus.</value>
   </data>
   <data name="TrainingNotReleasedRetry" xml:space="preserve">
-    <value>La formation n'a pas pu être libérée. Réessayez dans un instant.</value>
+    <value>La formation n'a pas pu être débloquée. Réessayez dans un instant.</value>
   </data>
   <data name="TrainingNotReleasedWrong" xml:space="preserve">
-    <value>Un problème est survenu ; la formation n'a pas été libérée.</value>
+    <value>Un problème est survenu ; la formation n'a pas été débloquée.</value>
   </data>
   <data name="TrainingNotWithheldRetry" xml:space="preserve">
-    <value>La formation n'a pas pu être retenue. Réessayez dans un instant.</value>
+    <value>La formation n'a pas pu être bloquée. Réessayez dans un instant.</value>
   </data>
   <data name="TrainingNotWithheldWrong" xml:space="preserve">
-    <value>Un problème est survenu ; la formation n'a pas été retenue.</value>
+    <value>Un problème est survenu ; la formation n'a pas été bloquée.</value>
   </data>
   <data name="TrainingWithheld" xml:space="preserve">
-    <value>Formation retenue. Son propriétaire en a été informé, avec le motif.</value>
+    <value>Formation bloquée. Son propriétaire en a été informé, avec le motif.</value>
   </data>
   <data name="Trainings" xml:space="preserve">
     <value>Formations</value>
@@ -211,34 +211,34 @@
     <value>Les formations n'ont pas pu être chargées. Réessayez dans un instant.</value>
   </data>
   <data name="UnderSuspension" xml:space="preserve">
-    <value>en suspension</value>
+    <value>sous le coup d’une suspension</value>
   </data>
   <data name="UnpublishedBadge" xml:space="preserve">
-    <value>Retirée</value>
+    <value>Dépubliée</value>
   </data>
   <data name="UnpublishedFilter" xml:space="preserve">
-    <value>Retirée</value>
+    <value>Dépubliée</value>
   </data>
   <data name="WaitingToBeRequeued" xml:space="preserve">
     <value>en attente de remise en file</value>
   </data>
   <data name="WithheldBadge" xml:space="preserve">
-    <value>Retenue</value>
+    <value>Bloquée</value>
   </data>
   <data name="WithheldFilter" xml:space="preserve">
-    <value>Retenue</value>
+    <value>Bloquée</value>
   </data>
   <data name="WithheldFromTheCatalog" xml:space="preserve">
-    <value>retenues hors du catalogue</value>
+    <value>bloquées hors du catalogue</value>
   </data>
   <data name="Withhold" xml:space="preserve">
-    <value>Retenir</value>
+    <value>Bloquer</value>
   </data>
   <data name="WithholdConsequence" xml:space="preserve">
     <value>Elle cesse d'être proposée publiquement et son propriétaire ne peut pas la publier à nouveau lui-même. Il en est informé par e-mail, avec ce motif.</value>
   </data>
   <data name="WithholdTrainingTitle" xml:space="preserve">
-    <value>Retenir la formation</value>
+    <value>Bloquer la formation</value>
   </data>
   <data name="AttendanceRequestFailed" xml:space="preserve">
     <value>La demande a échoué. Veuillez réessayer.</value>

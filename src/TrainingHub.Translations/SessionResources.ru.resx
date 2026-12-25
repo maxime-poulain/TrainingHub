@@ -46,7 +46,7 @@
     <value>Включая первое занятие. Укажите число от 1 до {0}.</value>
   </data>
   <data name="RepeatSkipped" xml:space="preserve">
-    <value>Воскресенья и праздничные дни Бельгии пропускаются. Если еженедельное занятие выпадает на праздник, оно переносится на следующую неделю.</value>
+    <value>Воскресенья и праздничные дни Бельгии пропускаются. При еженедельном повторении, если выбранный день выпадает на праздник, вся неделя пропускается.</value>
   </data>
   <data name="RepeatSunday" xml:space="preserve">
     <value>Выберите другой день недели. Еженедельные занятия не могут начинаться в воскресенье.</value>
@@ -88,7 +88,7 @@
     <value>Сумма без НДС (€)</value>
   </data>
   <data name="BackToMyTrainings" xml:space="preserve">
-    <value>Назад к моим курсам</value>
+    <value>Назад к моим тренингам</value>
   </data>
   <data name="BackToTheSessions" xml:space="preserve">
     <value>Назад к сессиям</value>
@@ -136,13 +136,13 @@
     <value>Другая причина</value>
   </data>
   <data name="CauseTrainerUnavailable" xml:space="preserve">
-    <value>Тренер недоступен</value>
+    <value>Преподаватель недоступен</value>
   </data>
   <data name="CauseTrainerWithdrawn" xml:space="preserve">
-    <value>Тренер отстранён от своих сессий</value>
+    <value>Преподаватель отстранён от своих сессий</value>
   </data>
   <data name="CauseTrainingWithdrawn" xml:space="preserve">
-    <value>Курс снят</value>
+    <value>Тренинг снят</value>
   </data>
   <data name="CauseVenueUnavailable" xml:space="preserve">
     <value>Место проведения недоступно</value>
@@ -208,7 +208,7 @@
     <value>Дата записи</value>
   </data>
   <data name="FirstEnrollmentNotice" xml:space="preserve">
-    <value>После первой записи по-прежнему можно переносить существующие занятия, менять число очных мест и обновлять онлайн-комнату. Мест не может быть меньше, чем уже занято. Формат, место, период записи, минимум участников и цена не меняются, даже если все откажутся от участия.</value>
+    <value>После первой записи по-прежнему можно переносить существующие занятия, менять число очных мест и обновлять виртуальную комнату. Мест не может быть меньше, чем уже занято. Формат, место, период записи, минимум участников и цена не меняются, даже если все откажутся от участия.</value>
   </data>
   <data name="GuestNotice" xml:space="preserve">
     <value>За гостем из другой сессии закреплено место на одном из занятий, поэтому формат и место проведения не меняются. Занятие можно перенести, но нельзя добавить новое или удалить существующее.</value>
@@ -346,7 +346,7 @@
     <value>Дистанционных участников: {0}</value>
   </data>
   <data name="RemoteUrlLabel" xml:space="preserve">
-    <value>Адрес онлайн-комнаты</value>
+    <value>Адрес виртуальной комнаты</value>
   </data>
   <data name="RemoveOccurrence" xml:space="preserve">
     <value>Удалить</value>
@@ -406,7 +406,7 @@
     <value>Дистанционно</value>
   </data>
   <data name="SeatsTaken" xml:space="preserve">
-    <value>Занято мест в зале: {0} из {1}</value>
+    <value>Занято мест в аудитории: {0} из {1}</value>
   </data>
   <data name="SessionCreateFailed" xml:space="preserve">
     <value>Не удалось создать сессию. Повторите попытку чуть позже.</value>
@@ -418,13 +418,13 @@
     <value>Эта сессия не существует или принадлежит не вам.</value>
   </data>
   <data name="SessionOf" xml:space="preserve">
-    <value>Сессия курса «{0}»</value>
+    <value>Сессия тренинга «{0}»</value>
   </data>
   <data name="SessionsLoadFailed" xml:space="preserve">
     <value>Не удалось загрузить сессии. Повторите попытку чуть позже.</value>
   </data>
   <data name="SessionsOf" xml:space="preserve">
-    <value>Сессии курса «{0}»</value>
+    <value>Сессии тренинга «{0}»</value>
   </data>
   <data name="StartsAtLabel" xml:space="preserve">
     <value>Начало</value>
@@ -517,7 +517,7 @@
     <value>Выберите причину отказа.</value>
   </data>
   <data name="RefusalPrivacy" xml:space="preserve">
-    <value>Тренеры увидят причину и пояснение в истории участника. Участник получит письмо без этих подробностей.</value>
+    <value>Преподаватели увидят причину и пояснение в истории участника. Участник получит письмо без этих подробностей.</value>
   </data>
   <data name="RefuseEnrollment" xml:space="preserve">
     <value>Отказать в записи</value>
@@ -562,7 +562,7 @@
     <value>Выговор за незначительное нарушение {0} в {1}</value>
   </data>
   <data name="SeriousReprimandOn" xml:space="preserve">
-    <value>Выговор за серьёзное нарушение от {0} в {1}</value>
+    <value>Выговор за серьёзное нарушение {0} в {1}</value>
   </data>
   <data name="ImmediateGroundsOnly" xml:space="preserve">
     <value>С учётом имеющихся выговоров немедленное исключение возможно только за физическое нападение, угрозу убийством, травлю или кражу.</value>
@@ -589,16 +589,16 @@
     <value>Подписать до {0} включительно (брюссельское время).</value>
   </data>
   <data name="ParticipantFileCount" xml:space="preserve">
-    <value>Записи об участниках, включая отчисленных ({0})</value>
+    <value>Записи об участниках, включая исключённых ({0})</value>
   </data>
   <data name="ExclusionFor" xml:space="preserve">
-    <value>Решение об отчислении — {0}</value>
+    <value>Решение об исключении — {0}</value>
   </data>
   <data name="ExplanationRequired" xml:space="preserve">
     <value>Укажите обоснование.</value>
   </data>
   <data name="ExclusionDocument" xml:space="preserve">
-    <value>Беседа и документ об отчислении</value>
+    <value>Беседа и документ об исключении</value>
   </data>
   <data name="ReprimandCorrected" xml:space="preserve">
     <value>Исправлено {0} — {1}</value>
@@ -607,13 +607,13 @@
     <value>Отозвать выговор</value>
   </data>
   <data name="ThresholdMet" xml:space="preserve">
-    <value>Можно рассмотреть и подтвердить отчисление. Запись пока действует.</value>
+    <value>Можно рассмотреть и подтвердить исключение. Запись пока действует.</value>
   </data>
   <data name="ReprimandPolicy" xml:space="preserve">
-    <value>Отчисление можно подтвердить после трёх выговоров за незначительные нарушения, двух за серьёзные или одного каждого вида за этот курс.</value>
+    <value>Исключение можно подтвердить после трёх выговоров за незначительные нарушения, двух за серьёзные или одного каждого вида в этой сессии.</value>
   </data>
   <data name="ReprimandLevel" xml:space="preserve">
-    <value>Степень нарушения</value>
+    <value>Нарушение</value>
   </data>
   <data name="MinorLevel" xml:space="preserve">
     <value>Незначительное</value>
@@ -634,7 +634,7 @@
     <value>Записать выговор</value>
   </data>
   <data name="DecisionAt" xml:space="preserve">
-    <value>Решение об отчислении принято {0} в {1} (брюссельское время) и вступает в силу немедленно.</value>
+    <value>Решение об исключении принято {0} в {1} (брюссельское время) и вступает в силу немедленно.</value>
   </data>
   <data name="SignaturePolicy" xml:space="preserve">
     <value>На подписание даётся 31 календарный день со дня, следующего за вручением. После отказа можно подписать документ. Без своевременной подписи право на возврат сохраняется, но выплата блокируется.</value>
@@ -691,7 +691,7 @@
     <value>Возврат с НДС = согласованная цена с НДС × оставшееся учебное время ÷ общее учебное время, с округлением вверх до цента.</value>
   </data>
   <data name="AcceptanceStatement" xml:space="preserve">
-    <value>Я подтверждаю получение этого решения и соглашаюсь с отчислением.</value>
+    <value>Я подтверждаю получение этого решения и соглашаюсь с исключением.</value>
   </data>
   <data name="ManagerLine" xml:space="preserve">
     <value>Имя и подпись ответственного лица ________________________</value>
@@ -700,7 +700,7 @@
     <value>Пригласить после закрытия записи</value>
   </data>
   <data name="LateInvitationHelp" xml:space="preserve">
-    <value>На очные места приоритет у участников из списка ожидания. Для личного приглашения попросите код со страницы учётной записи участника. Принять приглашение можно в течение 24 часов до начала первого занятия.</value>
+    <value>На очные места приоритет у участников из списка ожидания. Для личного приглашения попросите код со страницы аккаунта участника. Принять приглашение можно в течение 24 часов до начала первого занятия.</value>
   </data>
   <data name="InviteNext" xml:space="preserve">
     <value>Пригласить следующего из списка ожидания</value>
@@ -754,13 +754,13 @@
     <value>Провести занятие в другом месте</value>
   </data>
   <data name="ChangeVenueExplanation" xml:space="preserve">
-    <value>Место изменится только для занятия {0} в {1}. Остальные занятия, цена и записи не изменятся. Участники, которых ждут в зале, получат письмо сразу после подтверждения.</value>
+    <value>Место изменится только для занятия {0} в {1}. Остальные занятия, цена и записи не изменятся. Участники, которых ждут в аудитории, получат письмо сразу после подтверждения.</value>
   </data>
   <data name="CurrentVenue" xml:space="preserve">
     <value>Текущее место: {0}. Мест: {1}.</value>
   </data>
   <data name="VenueSeatsTaken" xml:space="preserve">
-    <value>Занято мест в зале на этом занятии: {0}. В новом зале должно быть не меньше.</value>
+    <value>Занято мест в аудитории на этом занятии: {0}. В новой аудитории должно быть не меньше.</value>
   </data>
   <data name="VenueChangeReasonLabel" xml:space="preserve">
     <value>Причина изменения</value>
@@ -790,7 +790,7 @@
     <value>{0}, {1} {2}</value>
   </data>
   <data name="PlaceLineWithRoom" xml:space="preserve">
-    <value>{0} (зал {1})</value>
+    <value>{0} (аудитория {1})</value>
   </data>
   <data name="DeclinedOn" xml:space="preserve">
     <value>Отказ от занятия {0} в {1}</value>

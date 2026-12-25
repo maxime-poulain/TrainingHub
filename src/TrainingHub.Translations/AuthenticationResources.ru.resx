@@ -19,10 +19,10 @@
     <value>Не удалось загрузить ваш аккаунт. Повторите попытку чуть позже.</value>
   </data>
   <data name="AddressNotVerified" xml:space="preserve">
-    <value>Ваш адрес электронной почты еще не подтвержден. Баннер выше отправит ссылку повторно.</value>
+    <value>Ваш адрес электронной почты ещё не подтверждён. Баннер выше отправит ссылку повторно.</value>
   </data>
   <data name="AddressVerified" xml:space="preserve">
-    <value>Ваш адрес электронной почты подтвержден.</value>
+    <value>Ваш адрес электронной почты подтверждён.</value>
   </data>
   <data name="AlreadyHaveAccount" xml:space="preserve">
     <value>Уже есть аккаунт?</value>
@@ -31,25 +31,25 @@
     <value>Назад ко входу</value>
   </data>
   <data name="BecameTrainer" xml:space="preserve">
-    <value>Теперь вы тренер. Заполните профиль, затем опубликуйте свое первое обучение.</value>
+    <value>Теперь вы преподаватель. Заполните профиль, затем опубликуйте свой первый тренинг.</value>
   </data>
   <data name="BecomeTrainer" xml:space="preserve">
-    <value>Стать тренером</value>
+    <value>Стать преподавателем</value>
   </data>
   <data name="BecomeTrainerFailedRetry" xml:space="preserve">
-    <value>Не удалось создать ваш профиль тренера. Повторите попытку чуть позже.</value>
+    <value>Не удалось создать ваш профиль преподавателя. Повторите попытку чуть позже.</value>
   </data>
   <data name="BecomeTrainerIntro" xml:space="preserve">
-    <value>Как тренер, вы публикуете обучения в каталоге и создаёте для них сессии. Ваш аккаунт остается прежним: имя и адрес ниже видят посетители, и вы сможете изменить их в своем профиле.</value>
+    <value>Как преподаватель, вы публикуете тренинги в каталоге и создаёте для них сессии. Ваш аккаунт остаётся прежним: имя и адрес ниже видят посетители, и вы сможете изменить их в своём профиле.</value>
   </data>
   <data name="BecomeTrainerInvitation" xml:space="preserve">
-    <value>Есть чему научить? Предложите свои обучения.</value>
+    <value>Есть чему научить? Предложите свои тренинги.</value>
   </data>
   <data name="BecomeTrainerRefused" xml:space="preserve">
-    <value>Не удалось создать ваш профиль тренера.</value>
+    <value>Не удалось создать ваш профиль преподавателя.</value>
   </data>
   <data name="BecomingTrainer" xml:space="preserve">
-    <value>Создаем ваш профиль тренера...</value>
+    <value>Создаём ваш профиль преподавателя...</value>
   </data>
   <data name="ChangeThePassword" xml:space="preserve">
     <value>Изменить пароль</value>
@@ -100,7 +100,7 @@
     <value>Требуется адрес электронной почты</value>
   </data>
   <data name="EmailVerified" xml:space="preserve">
-    <value>Ваш адрес электронной почты подтвержден. Вы можете войти и опубликовать свой первый тренинг.</value>
+    <value>Ваш адрес электронной почты подтверждён. Вы можете войти и опубликовать свой первый тренинг.</value>
   </data>
   <data name="EraseMemberExplanation" xml:space="preserve">
     <value>Удаляет ваш аккаунт немедленно и навсегда. Пути назад нет.</value>
@@ -118,7 +118,7 @@
     <value>Удалить ваш аккаунт?</value>
   </data>
   <data name="EraseTrainerExplanation" xml:space="preserve">
-    <value>Удаляет ваш аккаунт, профиль тренера, ваши тренинги и ваш портрет немедленно и навсегда. Пути назад нет.</value>
+    <value>Удаляет ваш аккаунт, профиль преподавателя, ваши тренинги и ваш портрет немедленно и навсегда. Пути назад нет.</value>
   </data>
   <data name="FirstNameLabel" xml:space="preserve">
     <value>Имя</value>
@@ -157,7 +157,7 @@
     <value>Мой аккаунт</value>
   </data>
   <data name="MyAccountErased" xml:space="preserve">
-    <value>Ваш аккаунт был удален.</value>
+    <value>Ваш аккаунт был удалён.</value>
   </data>
   <data name="NewPasswordLabel" xml:space="preserve">
     <value>Новый пароль</value>
@@ -166,10 +166,10 @@
     <value>Не сейчас</value>
   </data>
   <data name="OpenTrainerProfile" xml:space="preserve">
-    <value>Открыть мой профиль тренера</value>
+    <value>Открыть мой профиль преподавателя</value>
   </data>
   <data name="PasswordChanged" xml:space="preserve">
-    <value>Ваш пароль изменен. Войдите с ним прямо сейчас.</value>
+    <value>Ваш пароль изменён. Войдите с ним прямо сейчас.</value>
   </data>
   <data name="PasswordLabel" xml:space="preserve">
     <value>Пароль</value>
@@ -199,7 +199,7 @@
     <value>Что-то пошло не так при создании аккаунта.</value>
   </data>
   <data name="RememberedAfterAll" xml:space="preserve">
-    <value>Все-таки вспомнили?</value>
+    <value>Всё-таки вспомнили?</value>
   </data>
   <data name="RequestANewOne" xml:space="preserve">
     <value>Запросите новую</value>
@@ -217,7 +217,7 @@
     <value>Сброс пароля — TrainingHub</value>
   </data>
   <data name="ResetRejected" xml:space="preserve">
-    <value>Сброс пароля был отклонен.</value>
+    <value>Сброс пароля был отклонён.</value>
   </data>
   <data name="SendTheResetLink" xml:space="preserve">
     <value>Отправить ссылку для сброса</value>
@@ -250,10 +250,10 @@
     <value>Требуется имя пользователя</value>
   </data>
   <data name="VerifyEmailIntro" xml:space="preserve">
-    <value>Один клик подтвердит, что этот адрес принадлежит вам. Ничего не произойдет, пока вы не нажмете кнопку.</value>
+    <value>Один клик подтвердит, что этот адрес принадлежит вам. Ничего не произойдёт, пока вы не нажмёте кнопку.</value>
   </data>
   <data name="VerifyEmailMissingToken" xml:space="preserve">
-    <value>В этом адресе нет токена подтверждения, поэтому подтверждать нечего. Откройте ссылку из письма точно так, как она была отправлена, — или запросите новую из своей учетной записи.</value>
+    <value>В этом адресе нет токена подтверждения, поэтому подтверждать нечего. Откройте ссылку из письма точно так, как она была отправлена, — или запросите новую из своего аккаунта.</value>
   </data>
   <data name="VerifyEmailPageTitle" xml:space="preserve">
     <value>Подтвердите свой адрес электронной почты</value>
@@ -262,7 +262,7 @@
     <value>Сменить пароль</value>
   </data>
   <data name="ChangePasswordIntro" xml:space="preserve">
-    <value>Введите текущий пароль, затем дважды новый. На ваш адрес придет уведомление.</value>
+    <value>Введите текущий пароль, затем дважды новый. На ваш адрес придёт уведомление.</value>
   </data>
   <data name="ChangePasswordExplanation" xml:space="preserve">
     <value>Пароль должен содержать не менее двенадцати символов. Чтобы сменить его здесь, нужен текущий.</value>
@@ -274,13 +274,13 @@
     <value>Смена…</value>
   </data>
   <data name="PasswordChangedHere" xml:space="preserve">
-    <value>Ваш пароль изменен.</value>
+    <value>Ваш пароль изменён.</value>
   </data>
   <data name="ChangePasswordRefused" xml:space="preserve">
     <value>Не удалось сменить пароль.</value>
   </data>
   <data name="ChangePasswordFailedRetry" xml:space="preserve">
-    <value>Не удалось сменить пароль. Попробуйте еще раз.</value>
+    <value>Не удалось сменить пароль. Попробуйте ещё раз.</value>
   </data>
   <data name="InvitationReference" xml:space="preserve">
     <value>Ваш код участника для приглашения. Передайте его преподавателю в личном сообщении.</value>

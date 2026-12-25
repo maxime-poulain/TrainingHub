@@ -22,7 +22,7 @@
     <value>Bonjour {0},</value>
   </data>
   <data name="AccountErasedIntrusion" xml:space="preserve">
-    <value>Si ce n'était pas vous, quelqu'un ayant accès à votre session a effacé le compte. Les données sont irrécupérables, mais le nom et l'adresse vous appartiennent de nouveau : vous pouvez vous réinscrire, et cela fermera la porte à l'auteur de cet acte dès que vous le ferez.</value>
+    <value>Si ce n'était pas vous, quelqu'un ayant accès à votre session a effacé le compte. Les données sont irrécupérables, mais le nom et l'adresse vous appartiennent de nouveau : vous pouvez vous réinscrire, et dès que ce sera fait, l'auteur de cet acte ne pourra plus les utiliser.</value>
   </data>
   <data name="AccountErasedMemberBody" xml:space="preserve">
     <value>Votre compte TrainingHub vient d'être effacé, et vos places dans les sessions à venir ont été rendues. Votre nom et votre adresse n'apparaissent plus nulle part sur la plateforme.</value>
@@ -262,13 +262,13 @@
     <value>Bonjour {0},</value>
   </data>
   <data name="WithholdingReason" xml:space="preserve">
-    <value>Votre formation « {0} » a été retirée pour le motif suivant : {1}.</value>
+    <value>Votre formation « {0} » a été bloquée pour le motif suivant : {1}.</value>
   </data>
   <data name="WithholdingRecourse" xml:space="preserve">
     <value>Si vous pensez qu'il s'agit d'une erreur, répondez à ce message.</value>
   </data>
   <data name="WithholdingSubject" xml:space="preserve">
-    <value>Une de vos formations a été retirée</value>
+    <value>Une de vos formations a été bloquée</value>
   </data>
   <data name="EnrollmentNoticeGreeting" xml:space="preserve">
     <value>Bonjour {0},</value>
@@ -550,10 +550,10 @@
     <value>Une place en présentiel vous est réservée</value>
   </data>
   <data name="SeatOfferedBody" xml:space="preserve">
-    <value>La session {0} commence le {1} à {2}. Le tarif pour toute la session est de {3} € TVAC. Acceptez avant le {4} à {5} (heure de Bruxelles) pour vous inscrire en présentiel.</value>
+    <value>La session « {0} » commence le {1} à {2}. Le tarif pour toute la session est de {3} € TVAC. Acceptez avant le {4} à {5} (heure de Bruxelles) pour vous inscrire en présentiel.</value>
   </data>
   <data name="SeatOfferedBodyPending" xml:space="preserve">
-    <value>Les nouvelles dates de la session {0} restent à convenir : celles annoncées d'abord ont été reportées. Le tarif pour toute la session est de {1} € TVAC. Acceptez avant le {2} à {3} (heure de Bruxelles) pour vous inscrire en présentiel.</value>
+    <value>Les nouvelles dates de la session « {0} » restent à convenir : celles annoncées d'abord ont été reportées. Le tarif pour toute la session est de {1} € TVAC. Acceptez avant le {2} à {3} (heure de Bruxelles) pour vous inscrire en présentiel.</value>
   </data>
   <data name="SeatOfferedConsequence" xml:space="preserve">
     <value>Si vous déclinez, toutes vos demandes en liste d’attente prennent fin, pour toutes les sessions de cette formation. Pour attendre à nouveau une place, vous devrez rejoindre une nouvelle liste d’attente. Trois jours sans réponse ont le même effet, sauf si les inscriptions ferment avant.</value>
@@ -565,10 +565,10 @@
     <value>Une place vous est réservée avant l’ouverture des inscriptions à tout le monde</value>
   </data>
   <data name="PrioritySeatOfferedBody" xml:space="preserve">
-    <value>Vous avez demandé une place en présentiel pour {0}. Une nouvelle session commence le {1} à {2}. Le tarif pour toute la session est de {3} € TVAC.</value>
+    <value>Vous avez demandé une place en présentiel pour « {0} ». Une nouvelle session commence le {1} à {2}. Le tarif pour toute la session est de {3} € TVAC.</value>
   </data>
   <data name="PrioritySeatOfferedBodyPending" xml:space="preserve">
-    <value>Vous avez demandé une place en présentiel pour {0}. Une nouvelle session est proposée, mais ses dates restent à convenir : celles annoncées d’abord ont été reportées. Le tarif pour toute la session est de {1} € TVAC.</value>
+    <value>Vous avez demandé une place en présentiel pour « {0} ». Une nouvelle session est proposée, mais ses dates restent à convenir : celles annoncées d’abord ont été reportées. Le tarif pour toute la session est de {1} € TVAC.</value>
   </data>
   <data name="PrioritySeatOfferedDeadline" xml:space="preserve">
     <value>La place vous est réservée jusqu’au {0} à {1} (heure de Bruxelles). Votre inscription n’est pas encore faite : consultez les dates et inscrivez-vous sur la page ci-dessous.</value>
@@ -612,8 +612,8 @@
   <data name="SessionCanceledPartialRefundDue" xml:space="preserve">
     <value>Un remboursement partiel de {0} € TVAC vous est dû.</value>
   </data>
-  <data name="ReplacementPending" xml:space="preserve"><value>Pouvez-vous assurer ces cours ? Répondez avant le début de la première séance.</value></data>
-  <data name="ReplacementAccepted" xml:space="preserve"><value>Remplacement confirmé à partir de la séance indiquée</value></data>
+  <data name="ReplacementPending" xml:space="preserve"><value>Pouvez-vous assurer ces cours ? Répondez avant le début du premier cours.</value></data>
+  <data name="ReplacementAccepted" xml:space="preserve"><value>Remplacement confirmé à partir de la première séance indiquée ci-dessous</value></data>
   <data name="ReplacementPostponed" xml:space="preserve"><value>Cours reporté. Une nouvelle date vous sera communiquée.</value></data>
   <data name="ReplacementDeclined" xml:space="preserve"><value>Remplacement refusé</value></data>
   <data name="ReplacementExpired" xml:space="preserve"><value>Proposition de remplacement expirée</value></data>
@@ -644,7 +644,7 @@
     <value>Une invitation à participer à distance</value>
   </data>
   <data name="RemoteSeatOfferedBody" xml:space="preserve">
-    <value>La session {0} commence le {1} à {2}. Le tarif pour toute la session est de {3} € TVAC. Acceptez avant le {4} à {5} (heure de Bruxelles) pour vous inscrire à distance.</value>
+    <value>La session « {0} » commence le {1} à {2}. Le tarif pour toute la session est de {3} € TVAC. Acceptez avant le {4} à {5} (heure de Bruxelles) pour vous inscrire à distance.</value>
   </data>
   <data name="ReconfirmationSubject" xml:space="preserve">
     <value>Serez-vous présent à votre prochaine session ?</value>
@@ -851,7 +851,7 @@
     <value>La place réservée pour vous est à distance.</value>
   </data>
   <data name="MakeUpConfirmBy" xml:space="preserve">
-    <value>Confirmez avant {0} à {1}, heure de Bruxelles. Ensuite, la place est libérée.</value>
+    <value>Confirmez avant le {0} à {1}, heure de Bruxelles. Ensuite, la place est libérée.</value>
   </data>
   <data name="MakeUpEnrollmentLink" xml:space="preserve">
     <value>Votre inscription : {0}</value>

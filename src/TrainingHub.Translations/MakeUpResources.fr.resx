@@ -106,7 +106,7 @@
     <value>Le délai pour confirmer la dernière proposition est dépassé et la place a été libérée.</value>
   </data>
   <data name="ConfirmBefore" xml:space="preserve">
-    <value>Confirmez avant {0} à {1}, heure de Bruxelles.</value>
+    <value>Confirmez avant le {0} à {1}, heure de Bruxelles.</value>
   </data>
   <data name="ConfirmFailed" xml:space="preserve">
     <value>Votre confirmation ne nous est peut-être pas parvenue. Fermez cette fenêtre et vérifiez le rattrapage avant de réessayer.</value>

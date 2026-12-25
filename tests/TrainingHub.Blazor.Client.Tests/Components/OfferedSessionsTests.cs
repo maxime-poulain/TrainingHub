@@ -409,7 +409,7 @@ public sealed class OfferedSessionsTests : ComponentTest
     /// <param name="former">How a former slot is worded.</param>
     [Theory]
     [InlineData("en", "Was planned for {0}, {1} – {2}. New date pending.")]
-    [InlineData("fr", "Était prévu le {0}, {1} – {2}. Nouvelle date à convenir.")]
+    [InlineData("fr", "Était prévue le {0}, {1} – {2}. Nouvelle date à convenir.")]
     [InlineData("ru", "Было запланировано: {0}, {1} – {2}. Новая дата уточняется.")]
     public void ADayAwaitingANewDate_IsOfferedAsAFormerSlot_InEveryLanguage(string culture, string former)
     {

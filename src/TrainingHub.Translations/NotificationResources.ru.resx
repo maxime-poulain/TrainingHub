@@ -13,7 +13,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="AccountErasedBody" xml:space="preserve">
-    <value>Ваша учетная запись TrainingHub только что удалена вместе с профилем, курсами и портретом. На платформе от нее ничего не осталось.</value>
+    <value>Ваш аккаунт TrainingHub только что удалён вместе с профилем, тренингами и портретом. На платформе от него ничего не осталось.</value>
   </data>
   <data name="AccountErasedFarewell" xml:space="preserve">
     <value>Если это были вы — спасибо, что преподавали вместе с нами, и до свидания.</value>
@@ -22,22 +22,22 @@
     <value>Здравствуйте, {0}!</value>
   </data>
   <data name="AccountErasedIntrusion" xml:space="preserve">
-    <value>Если это были не вы, значит учетную запись удалил кто-то, имеющий доступ к вашему сеансу. Данные восстановить нельзя, но имя и адрес снова свободны: вы можете зарегистрироваться заново, и тем самым закрыть их для того, кто это сделал.</value>
+    <value>Если это были не вы, значит аккаунт удалил кто-то, имеющий доступ к вашему сеансу. Данные восстановить нельзя, но имя и адрес снова свободны: вы можете зарегистрироваться заново, и тем самым закрыть их для того, кто это сделал.</value>
   </data>
   <data name="AccountErasedMemberBody" xml:space="preserve">
-    <value>Ваша учетная запись TrainingHub только что удалена, а ваши места на предстоящих занятиях освобождены. Ваше имя и адрес больше нигде не отображаются на платформе.</value>
+    <value>Ваш аккаунт TrainingHub только что удалён, а ваши места на предстоящих занятиях освобождены. Ваше имя и адрес больше нигде не отображаются на платформе.</value>
   </data>
   <data name="AccountErasedMemberFarewell" xml:space="preserve">
     <value>Если это были вы — спасибо, что учились вместе с нами, и до свидания.</value>
   </data>
   <data name="AccountErasedSubject" xml:space="preserve">
-    <value>Ваша учетная запись TrainingHub удалена</value>
+    <value>Ваш аккаунт TrainingHub удалён</value>
   </data>
   <data name="ContactEmailChangedBody" xml:space="preserve">
-    <value>Контактный адрес в вашем профиле преподавателя изменен на {0}.</value>
+    <value>Контактный адрес в вашем профиле преподавателя изменён на {0}.</value>
   </data>
   <data name="ContactEmailChangedSubject" xml:space="preserve">
-    <value>Ваш контактный адрес электронной почты изменен</value>
+    <value>Ваш контактный адрес электронной почты изменён</value>
   </data>
   <data name="ContactEmailChangedWarning" xml:space="preserve">
     <value>Если вы не запрашивали это изменение, немедленно свяжитесь со службой поддержки.</value>
@@ -49,10 +49,10 @@
     <value>{0} &lt;{1}&gt; написал(а) вам:</value>
   </data>
   <data name="ContactMessageIntroAbout" xml:space="preserve">
-    <value>{0} &lt;{1}&gt; написал(а) вам по поводу вашего курса «{2}»:</value>
+    <value>{0} &lt;{1}&gt; написал(а) вам по поводу вашего тренинга «{2}»:</value>
   </data>
   <data name="ContactMessageReply" xml:space="preserve">
-    <value>Ответ на это письмо придет им напрямую. Ваш адрес им никогда не показывался.</value>
+    <value>Ответ на это письмо придёт им напрямую. Ваш адрес им никогда не показывался.</value>
   </data>
   <data name="ContactMessageSubject" xml:space="preserve">
     <value>{0} связался(-ась) с вами через TrainingHub</value>
@@ -61,7 +61,7 @@
     <value>{0} связался(-ась) с вами по поводу «{1}»</value>
   </data>
   <data name="OccurrencePostponedBody" xml:space="preserve">
-    <value>Занятие по курсу «{0}» ({1} по брюссельскому времени) переносится.</value>
+    <value>Занятие по тренингу «{0}» ({1} по брюссельскому времени) переносится.</value>
   </data>
   <data name="OccurrencePostponedBodyUntitled" xml:space="preserve">
     <value>Ваше занятие ({0} по брюссельскому времени) переносится.</value>
@@ -76,7 +76,7 @@
     <value>TrainingHub — {0} Не приезжайте и не подключайтесь. Новая дата пока не назначена.</value>
   </data>
   <data name="OccurrenceRescheduledBody" xml:space="preserve">
-    <value>Занятие курса «{0}» перенесено. Оно должно было пройти {1} с {2} до {3}. Теперь оно пройдёт {4} с {5} до {6} по брюссельскому времени.</value>
+    <value>Занятие тренинга «{0}» перенесено. Оно должно было пройти {1} с {2} до {3}. Теперь оно пройдёт {4} с {5} до {6} по брюссельскому времени.</value>
   </data>
   <data name="OccurrenceRescheduledBodyUntitled" xml:space="preserve">
     <value>Занятие сессии, на которую вы записались, перенесено. Оно должно было пройти {0} с {1} до {2}. Теперь оно пройдёт {3} с {4} до {5} по брюссельскому времени.</value>
@@ -100,7 +100,7 @@
     <value>Это изменение вызвано непредвиденными обстоятельствами.</value>
   </data>
   <data name="PasswordChangedBody" xml:space="preserve">
-    <value>Пароль вашей учетной записи TrainingHub только что изменен.</value>
+    <value>Пароль вашего аккаунта TrainingHub только что изменён.</value>
   </data>
   <data name="PasswordChangedGreeting" xml:space="preserve">
     <value>Здравствуйте, {0}!</value>
@@ -112,31 +112,31 @@
     <value>Если это были вы, делать ничего не нужно.</value>
   </data>
   <data name="PasswordChangedSubject" xml:space="preserve">
-    <value>Пароль TrainingHub изменен</value>
+    <value>Пароль TrainingHub изменён</value>
   </data>
   <data name="PasswordResetGreeting" xml:space="preserve">
     <value>Здравствуйте, {0}!</value>
   </data>
   <data name="PasswordResetIgnore" xml:space="preserve">
-    <value>Если вы этого не запрашивали, просто проигнорируйте письмо — пароль не изменен, а ссылка выше остается единственным способом его изменить.</value>
+    <value>Если вы этого не запрашивали, просто проигнорируйте письмо — пароль не изменён, а ссылка выше остаётся единственным способом его изменить.</value>
   </data>
   <data name="PasswordResetIntro" xml:space="preserve">
-    <value>Кто-то запросил сброс пароля учетной записи TrainingHub, привязанной к этому адресу — надеемся, что вы. Выберите новый пароль здесь:</value>
+    <value>Кто-то запросил сброс пароля аккаунта TrainingHub, привязанного к этому адресу — надеемся, что вы. Выберите новый пароль здесь:</value>
   </data>
   <data name="PasswordResetLifetime" xml:space="preserve">
-    <value>Ссылка действует {0} минут и только один раз; повторный запрос заменит ее.</value>
+    <value>Ссылка действует {0} минут и только один раз; повторный запрос заменит её.</value>
   </data>
   <data name="PasswordResetSubject" xml:space="preserve">
     <value>Сброс пароля TrainingHub</value>
   </data>
   <data name="ReinstatementBody" xml:space="preserve">
-    <value>Приостановка вашей учетной записи преподавателя снята. Все, что вы публиковали, снова доступно — ровно в том виде, в каком вы это оставили.</value>
+    <value>Приостановка вашего аккаунта преподавателя снята. Всё, что вы публиковали, снова доступно — ровно в том виде, в каком вы это оставили.</value>
   </data>
   <data name="ReinstatementGreeting" xml:space="preserve">
     <value>Здравствуйте, {0}!</value>
   </data>
   <data name="ReinstatementSubject" xml:space="preserve">
-    <value>Ваша учетная запись преподавателя восстановлена</value>
+    <value>Ваш аккаунт преподавателя восстановлен</value>
   </data>
   <data name="SessionCanceledApology" xml:space="preserve">
     <value>Приносим извинения за доставленные неудобства.</value>
@@ -154,7 +154,7 @@
     <value>Преподаватель больше не может провести эту сессию.</value>
   </data>
   <data name="SessionCanceledBecauseTrainingWithdrawn" xml:space="preserve">
-    <value>Этот курс больше не предлагается.</value>
+    <value>Этот тренинг больше не предлагается.</value>
   </data>
   <data name="SessionCanceledBecauseVenueUnavailable" xml:space="preserve">
     <value>Место проведения или инструмент видеоконференции для этой сессии больше недоступны.</value>
@@ -163,13 +163,13 @@
     <value>онлайн</value>
   </data>
   <data name="SessionCanceledBody" xml:space="preserve">
-    <value>С сожалением сообщаем, что сессия курса «{0}»{3}, которая должна была начаться {1} в {2} по брюссельскому времени, отменена.</value>
+    <value>С сожалением сообщаем, что сессия тренинга «{0}»{3}, которая должна была начаться {1} в {2} по брюссельскому времени, отменена.</value>
   </data>
   <data name="SessionCanceledBodyUntitled" xml:space="preserve">
     <value>С сожалением сообщаем, что ваша сессия{2}, которая должна была начаться {0} в {1} по брюссельскому времени, отменена.</value>
   </data>
   <data name="SessionCanceledForItsTrainerBody" xml:space="preserve">
-    <value>Ваша сессия курса «{0}», которая должна была начаться {1} в {2} по брюссельскому времени, отменена платформой.</value>
+    <value>Ваша сессия тренинга «{0}», которая должна была начаться {1} в {2} по брюссельскому времени, отменена платформой.</value>
   </data>
   <data name="SessionCanceledForItsTrainerBodyUntitled" xml:space="preserve">
     <value>Одна из ваших сессий, которая должна была начаться {0} в {1} по брюссельскому времени, отменена платформой.</value>
@@ -202,40 +202,40 @@
     <value>Вам полагается полный возврат в размере {0} € с НДС.</value>
   </data>
   <data name="SessionCanceledNextCatalog" xml:space="preserve">
-    <value>Возможно, в каталоге вас ждут другие курсы: {0}</value>
+    <value>Возможно, в каталоге вас ждут другие тренинги: {0}</value>
   </data>
   <data name="SessionCanceledNext" xml:space="preserve">
-    <value>Возможно, доступны другие сессии этого курса: {0}</value>
+    <value>Возможно, доступны другие сессии этого тренинга: {0}</value>
   </data>
   <data name="SessionCanceledSignature" xml:space="preserve">
     <value>Команда TrainingHub</value>
   </data>
   <data name="SessionCanceledSubject" xml:space="preserve">
-    <value>Сессия курса «{0}» {1} отменена</value>
+    <value>Сессия тренинга «{0}» {1} отменена</value>
   </data>
   <data name="SessionCanceledSubjectUntitled" xml:space="preserve">
     <value>Ваша сессия {0} отменена</value>
   </data>
   <data name="SuspensionConsequence" xml:space="preserve">
-    <value>Пока действует приостановка, ваши курсы не предлагаются публично.</value>
+    <value>Пока действует приостановка, ваши тренинги не предлагаются публично.</value>
   </data>
   <data name="SuspensionGreeting" xml:space="preserve">
     <value>Здравствуйте, {0}!</value>
   </data>
   <data name="SuspensionReason" xml:space="preserve">
-    <value>Ваша учетная запись преподавателя приостановлена по следующей причине: {0}.</value>
+    <value>Ваш аккаунт преподавателя приостановлен по следующей причине: {0}.</value>
   </data>
   <data name="SuspensionRecourse" xml:space="preserve">
     <value>Если вы считаете это ошибкой, ответьте на это письмо.</value>
   </data>
   <data name="SuspensionSubject" xml:space="preserve">
-    <value>Ваша учетная запись преподавателя приостановлена</value>
+    <value>Ваш аккаунт преподавателя приостановлен</value>
   </data>
   <data name="VerifyEmailGreeting" xml:space="preserve">
     <value>Здравствуйте, {0}!</value>
   </data>
   <data name="VerifyEmailIgnore" xml:space="preserve">
-    <value>Если вы не создавали учетную запись TrainingHub, просто проигнорируйте это письмо — без этой ссылки ничего не произойдет.</value>
+    <value>Если вы не создавали аккаунт TrainingHub, просто проигнорируйте это письмо — без этой ссылки ничего не произойдёт.</value>
   </data>
   <data name="VerifyEmailIntro" xml:space="preserve">
     <value>Подтвердите, что этот адрес принадлежит вам, открыв ссылку ниже:</value>
@@ -247,7 +247,7 @@
     <value>Подтвердите свой адрес электронной почты TrainingHub</value>
   </data>
   <data name="WelcomeBody" xml:space="preserve">
-    <value>Ваша учетная запись преподавателя создана. Добро пожаловать в TrainingHub!</value>
+    <value>Ваш аккаунт преподавателя создан. Добро пожаловать в TrainingHub!</value>
   </data>
   <data name="WelcomeGreeting" xml:space="preserve">
     <value>Здравствуйте, {0}!</value>
@@ -262,13 +262,13 @@
     <value>Здравствуйте, {0}!</value>
   </data>
   <data name="WithholdingReason" xml:space="preserve">
-    <value>Ваш курс «{0}» снят с публикации по следующей причине: {1}.</value>
+    <value>Ваш тренинг «{0}» изъят из каталога по следующей причине: {1}.</value>
   </data>
   <data name="WithholdingRecourse" xml:space="preserve">
     <value>Если вы считаете это ошибкой, ответьте на это письмо.</value>
   </data>
   <data name="WithholdingSubject" xml:space="preserve">
-    <value>Один из ваших курсов снят с публикации</value>
+    <value>Один из ваших тренингов изъят из каталога</value>
   </data>
   <data name="EnrollmentNoticeGreeting" xml:space="preserve">
     <value>Здравствуйте, {0}!</value>
@@ -277,7 +277,7 @@
     <value>Команда TrainingHub</value>
   </data>
   <data name="EnrollmentNoticeSeatsOnsite" xml:space="preserve">
-    <value>Занято мест в зале: {0} из {1}.</value>
+    <value>Занято мест в аудитории: {0} из {1}.</value>
   </data>
   <data name="EnrollmentNoticeSeatsRemote" xml:space="preserve">
     <value>Участников дистанционно: {0}.</value>
@@ -289,7 +289,7 @@
     <value>Новый участник вашей сессии {0}</value>
   </data>
   <data name="EnrolledForTheTrainerBody" xml:space="preserve">
-    <value>{0} записывается на вашу сессию курса «{1}», которая начинается {2} в {3} по брюссельскому времени.</value>
+    <value>{0} записывается на вашу сессию тренинга «{1}», которая начинается {2} в {3} по брюссельскому времени.</value>
   </data>
   <data name="EnrolledForTheTrainerBodyUntitled" xml:space="preserve">
     <value>{0} записывается на вашу сессию, которая начинается {1} в {2} по брюссельскому времени.</value>
@@ -301,7 +301,7 @@
     <value>Новый участник вашей сессии</value>
   </data>
   <data name="EnrolledForTheTrainerBodyPending" xml:space="preserve">
-    <value>{0} записывается на вашу сессию курса «{1}», новые даты которой пока не назначены.</value>
+    <value>{0} записывается на вашу сессию тренинга «{1}», новые даты которой пока не назначены.</value>
   </data>
   <data name="EnrolledForTheTrainerBodyPendingUntitled" xml:space="preserve">
     <value>{0} записывается на вашу сессию, новые даты которой пока не назначены.</value>
@@ -334,7 +334,7 @@
     <value>Участник отказался от вашей сессии {0}</value>
   </data>
   <data name="WithdrewForTheTrainerBody" xml:space="preserve">
-    <value>{0} отказывается от участия в вашей сессии курса «{1}», которая начинается {2} в {3} по брюссельскому времени.</value>
+    <value>{0} отказывается от участия в вашей сессии тренинга «{1}», которая начинается {2} в {3} по брюссельскому времени.</value>
   </data>
   <data name="WithdrewForTheTrainerBodyUntitled" xml:space="preserve">
     <value>{0} отказывается от участия в вашей сессии, которая начинается {1} в {2} по брюссельскому времени.</value>
@@ -346,7 +346,7 @@
     <value>Участник отказался от вашей сессии</value>
   </data>
   <data name="WithdrewForTheTrainerBodyPending" xml:space="preserve">
-    <value>{0} отказывается от участия в вашей сессии курса «{1}», новые даты которой пока не назначены.</value>
+    <value>{0} отказывается от участия в вашей сессии тренинга «{1}», новые даты которой пока не назначены.</value>
   </data>
   <data name="WithdrewForTheTrainerBodyPendingUntitled" xml:space="preserve">
     <value>{0} отказывается от участия в вашей сессии, новые даты которой пока не назначены.</value>
@@ -358,7 +358,7 @@
     <value>Ваша запись на сессию {0} подтверждена</value>
   </data>
   <data name="EnrollmentConfirmedBody" xml:space="preserve">
-    <value>Ваша запись на сессию курса «{0}», которая начинается {1} в {2} по брюссельскому времени, подтверждена.</value>
+    <value>Ваша запись на сессию тренинга «{0}», которая начинается {1} в {2} по брюссельскому времени, подтверждена.</value>
   </data>
   <data name="EnrollmentConfirmedBodyUntitled" xml:space="preserve">
     <value>Ваша запись на сессию, которая начинается {0} в {1} по брюссельскому времени, подтверждена.</value>
@@ -370,13 +370,13 @@
     <value>Ваша запись на сессию подтверждена</value>
   </data>
   <data name="EnrollmentConfirmedBodyPending" xml:space="preserve">
-    <value>Ваша запись на сессию курса «{0}» подтверждена. Её даты перенесены, новые пока не назначены: мы напишем вам, как только они будут определены.</value>
+    <value>Ваша запись на сессию тренинга «{0}» подтверждена. Её даты перенесены, новые пока не назначены: мы напишем вам, как только они будут определены.</value>
   </data>
   <data name="EnrollmentConfirmedBodyPendingUntitled" xml:space="preserve">
     <value>Ваша запись на сессию подтверждена. Её даты перенесены, новые пока не назначены: мы напишем вам, как только они будут определены.</value>
   </data>
   <data name="EnrollmentConfirmedSeatOnsite" xml:space="preserve">
-    <value>Ваше место — в зале.</value>
+    <value>Ваше место — в аудитории.</value>
   </data>
   <data name="EnrollmentConfirmedSeatRemote" xml:space="preserve">
     <value>Ваше место — дистанционное.</value>
@@ -391,7 +391,7 @@
     <value>Ваш отказ от сессии {0}</value>
   </data>
   <data name="WithdrawalConfirmedBody" xml:space="preserve">
-    <value>Ваш отказ от сессии курса «{0}», которая должна была начаться {1} в {2} по брюссельскому времени, принят, и ваше место освобождено.</value>
+    <value>Ваш отказ от сессии тренинга «{0}», которая должна была начаться {1} в {2} по брюссельскому времени, принят, и ваше место освобождено.</value>
   </data>
   <data name="WithdrawalConfirmedBodyUntitled" xml:space="preserve">
     <value>Ваш отказ от сессии, которая должна была начаться {0} в {1} по брюссельскому времени, принят, и ваше место освобождено.</value>
@@ -403,7 +403,7 @@
     <value>Ваш отказ от сессии</value>
   </data>
   <data name="WithdrawalConfirmedBodyPending" xml:space="preserve">
-    <value>Ваш отказ от сессии курса «{0}», новые даты которой ещё не были назначены, принят, и ваше место освобождено.</value>
+    <value>Ваш отказ от сессии тренинга «{0}», новые даты которой ещё не были назначены, принят, и ваше место освобождено.</value>
   </data>
   <data name="WithdrawalConfirmedBodyPendingUntitled" xml:space="preserve">
     <value>Ваш отказ от сессии, новые даты которой ещё не были назначены, принят, и ваше место освобождено.</value>
@@ -421,19 +421,19 @@
     <value>Как пройти: {0}</value>
   </data>
   <data name="EnrollmentConfirmedRemoteRoom" xml:space="preserve">
-    <value>Подключайтесь к удалённому залу по адресу: {0}</value>
+    <value>Подключайтесь к виртуальной комнате по адресу: {0}</value>
   </data>
   <data name="EnrollmentConfirmedBeforeJoining" xml:space="preserve">
     <value>Перед подключением: {0}</value>
   </data>
   <data name="RemoteRoomChangedSubject" xml:space="preserve">
-    <value>Удалённый зал сессии «{0}» изменился</value>
+    <value>Виртуальная комната сессии «{0}» изменилась</value>
   </data>
   <data name="RemoteRoomChangedSubjectUntitled" xml:space="preserve">
-    <value>Удалённый зал вашей сессии изменился</value>
+    <value>Виртуальная комната вашей сессии изменилась</value>
   </data>
   <data name="RemoteRoomChangedBody" xml:space="preserve">
-    <value>Преподаватель изменил способ удалённого подключения к сессии курса «{0}». Теперь используйте этот адрес.</value>
+    <value>Преподаватель изменил способ удалённого подключения к сессии тренинга «{0}». Теперь используйте этот адрес.</value>
   </data>
   <data name="RemoteRoomChangedBodyUntitled" xml:space="preserve">
     <value>Преподаватель изменил способ удалённого подключения к вашей сессии. Теперь используйте этот адрес.</value>
@@ -445,7 +445,7 @@
     <value>Напоминание: ваше занятие {0} в {1}</value>
   </data>
   <data name="OccurrenceReminderBody" xml:space="preserve">
-    <value>Напоминаем, что занятие курса «{0}» состоится {1}, с {2} до {3} по брюссельскому времени.</value>
+    <value>Напоминаем, что занятие тренинга «{0}» состоится {1}, с {2} до {3} по брюссельскому времени.</value>
   </data>
   <data name="OccurrenceReminderBodyUntitled" xml:space="preserve">
     <value>Напоминаем, что ваше занятие состоится {0}, с {1} до {2} по брюссельскому времени.</value>
@@ -466,19 +466,19 @@
     <value>Участник сменил место на вашей сессии {0}</value>
   </data>
   <data name="SeatChangedForTheTrainerBody" xml:space="preserve">
-    <value>{0} меняет место на занятии курса «{1}», которое состоится {2}, с {3} до {4} по брюссельскому времени.</value>
+    <value>{0} меняет место на занятии тренинга «{1}», которое состоится {2}, с {3} до {4} по брюссельскому времени.</value>
   </data>
   <data name="SeatChangedForTheTrainerBodyUntitled" xml:space="preserve">
     <value>{0} меняет место на занятии, которое состоится {1}, с {2} до {3} по брюссельскому времени.</value>
   </data>
   <data name="SeatChangedForTheTrainerNowOnsite" xml:space="preserve">
-    <value>Теперь участник будет присутствовать на этом занятии в зале.</value>
+    <value>Теперь участник будет присутствовать на этом занятии в аудитории.</value>
   </data>
   <data name="SeatChangedForTheTrainerNowRemote" xml:space="preserve">
     <value>Теперь участник будет присутствовать на этом занятии дистанционно.</value>
   </data>
   <data name="SeatChangedForTheTrainerRoom" xml:space="preserve">
-    <value>На это занятие занято мест в зале: {0} из {1}.</value>
+    <value>На это занятие занято мест в аудитории: {0} из {1}.</value>
   </data>
   <data name="SeatChangeConfirmedSubject" xml:space="preserve">
     <value>Ваше место на сессии «{0}» {1} изменено</value>
@@ -487,13 +487,13 @@
     <value>Ваше место на сессии {0} изменено</value>
   </data>
   <data name="SeatChangeConfirmedBody" xml:space="preserve">
-    <value>Ваше место на занятии курса «{0}» {1} с {2} до {3} по брюссельскому времени изменено. На остальных занятиях место остаётся прежним.</value>
+    <value>Ваше место на занятии тренинга «{0}» {1} с {2} до {3} по брюссельскому времени изменено. На остальных занятиях место остаётся прежним.</value>
   </data>
   <data name="SeatChangeConfirmedBodyUntitled" xml:space="preserve">
     <value>Ваше место на занятии {0} с {1} до {2} по брюссельскому времени изменено. На остальных занятиях место остаётся прежним.</value>
   </data>
   <data name="SeatChangeConfirmedSeatOnsite" xml:space="preserve">
-    <value>На этом занятии ваше место — в зале.</value>
+    <value>На этом занятии ваше место — в аудитории.</value>
   </data>
   <data name="SeatChangeConfirmedSeatRemote" xml:space="preserve">
     <value>На этом занятии ваше место — дистанционное.</value>
@@ -526,7 +526,7 @@
     <value>Вы можете изменять, публиковать или снимать его с публикации, как любой свой тренинг.</value>
   </data>
   <data name="HandedOverBodyUnnamed" xml:space="preserve">
-    <value>Ваш тренинг «{0}» теперь принадлежит другому тренеру. Он исчез из списка ваших тренингов, и вы больше не можете его изменять.</value>
+    <value>Ваш тренинг «{0}» теперь принадлежит другому преподавателю. Он исчез из списка ваших тренингов, и вы больше не можете его изменять.</value>
   </data>
   <data name="ReceivedBodyUnnamed" xml:space="preserve">
     <value>Коллега передал(а) вам свой тренинг «{0}». Теперь он среди ваших тренингов, в том состоянии, в котором был.</value>
@@ -535,13 +535,13 @@
     <value>Ваша запись отклонена</value>
   </data>
   <data name="EnrollmentRefusedBody" xml:space="preserve">
-    <value>Преподаватель отклонил вашу запись на обучение «{0}».</value>
+    <value>Преподаватель отклонил вашу запись на тренинг «{0}».</value>
   </data>
   <data name="EnrollmentRefusedUntitled" xml:space="preserve">
     <value>Преподаватель отклонил вашу запись.</value>
   </data>
   <data name="EnrollmentRefusedRefund" xml:space="preserve">
-    <value>Вам полагается полный возврат согласованной стоимости обучения.</value>
+    <value>Вам полагается полный возврат согласованной стоимости тренинга.</value>
   </data>
   <data name="EnrollmentRefusedContact" xml:space="preserve">
     <value>Написать преподавателю можно здесь: {0}</value>
@@ -580,13 +580,13 @@
     <value>Ваша сессия TrainingHub завершена</value>
   </data>
   <data name="SessionMaintainedBody" xml:space="preserve">
-    <value>Курс «{0}» больше не отображается в открытом каталоге. Расписание вашей сессии не изменилось.</value>
+    <value>Тренинг «{0}» больше не отображается в открытом каталоге. Расписание вашей сессии не изменилось.</value>
   </data>
   <data name="SessionMaintainedBodyUntitled" xml:space="preserve">
-    <value>Ваш курс больше не отображается в открытом каталоге. Расписание вашей сессии не изменилось.</value>
+    <value>Ваш тренинг больше не отображается в открытом каталоге. Расписание вашей сессии не изменилось.</value>
   </data>
   <data name="SessionMaintainedDetails" xml:space="preserve">
-    <value>Ваша запись на сессию с началом {0} в {1} (по брюссельскому времени) остается в силе. Вам ничего не нужно делать.</value>
+    <value>Ваша запись на сессию с началом {0} в {1} (по брюссельскому времени) остаётся в силе. Вам ничего не нужно делать.</value>
   </data>
   <data name="SessionMaintainedSubject" xml:space="preserve">
     <value>Расписание вашей сессии TrainingHub не изменилось</value>
@@ -604,7 +604,7 @@
     <value>Поделиться мнением можно здесь: {0}</value>
   </data>
   <data name="SessionCompletedNext" xml:space="preserve">
-    <value>Другие курсы доступны по ссылке {0}</value>
+    <value>Другие тренинги доступны по ссылке {0}</value>
   </data>
   <data name="RescheduleText" xml:space="preserve">
     <value>TrainingHub: не приезжайте и не подключайтесь {0}. Новое время начала: {1} (Брюссель). Проверьте почту.</value>
@@ -613,13 +613,13 @@
     <value>Вам полагается частичный возврат в размере {0} € с НДС.</value>
   </data>
   <data name="ReplacementPending" xml:space="preserve"><value>Сможете провести эти занятия? Ответьте до начала первого занятия.</value></data>
-  <data name="ReplacementAccepted" xml:space="preserve"><value>Замена подтверждена с указанной даты</value></data>
+  <data name="ReplacementAccepted" xml:space="preserve"><value>Замена подтверждена начиная с первого занятия, указанного ниже</value></data>
   <data name="ReplacementPostponed" xml:space="preserve"><value>Занятие перенесено. Новую дату сообщим позже.</value></data>
   <data name="ReplacementDeclined" xml:space="preserve"><value>Замена отклонена</value></data>
   <data name="ReplacementExpired" xml:space="preserve"><value>Срок предложения о замене истёк</value></data>
   <data name="ReplacementUnavailable" xml:space="preserve"><value>Замена невозможна</value></data>
   <data name="ReplacementWithdrawn" xml:space="preserve"><value>Замена больше не нужна. Отвечать не требуется.</value></data>
-  <data name="ReplacementTakenBack" xml:space="preserve"><value>Отсутствие отозвано. Это занятие проводите вы.</value></data>
+  <data name="ReplacementTakenBack" xml:space="preserve"><value>Сообщение об отсутствии отозвано. Это занятие проводите вы.</value></data>
   <data name="ReplacementReturnRequested" xml:space="preserve"><value>Можете вернуть это занятие его преподавателю? Без ответа оно остаётся за вами.</value></data>
   <data name="ReplacementReturnAccepted" xml:space="preserve"><value>Занятие возвращается к своему преподавателю</value></data>
   <data name="ReplacementReturnDeclined" xml:space="preserve"><value>Занятие остаётся за вашим коллегой</value></data>
@@ -627,12 +627,12 @@
   <data name="ReplacementReturnUnavailable" xml:space="preserve"><value>Вы больше не можете провести это занятие. Оно остаётся за вашим коллегой.</value></data>
   <data name="ReplacementReturnWithdrawn" xml:space="preserve"><value>Отвечать на запрос о возврате занятия больше не нужно</value></data>
   <data name="ReplacementGivenUp" xml:space="preserve"><value>Ваш коллега больше не может провести это занятие. Снова требуется замена.</value></data>
-  <data name="ReplacementGivenUpNext" xml:space="preserve"><value>Пригласите другого коллегу или отзовите отсутствие, если можете провести занятие сами. Если до начала замены не будет, занятие перенесут.</value></data>
+  <data name="ReplacementGivenUpNext" xml:space="preserve"><value>Пригласите другого коллегу или отзовите сообщение об отсутствии, если можете провести занятие сами. Если до начала замены не будет, занятие перенесут.</value></data>
   <data name="HeldClassPostponed" xml:space="preserve"><value>Занятие, которое вы согласились провести, перенесено</value></data>
   <data name="HeldClassPostponedBody" xml:space="preserve"><value>Новая дата пока не назначена. Это время у вас снова свободно: приезжать и подключаться не нужно.</value></data>
   <data name="HeldClassPostponedAnswer" xml:space="preserve"><value>Отвечать на запрос о возврате занятия больше не нужно.</value></data>
   <data name="HeldClassesCanceledSubject" xml:space="preserve"><value>Сессия, в которой вы согласились вести занятия, отменена</value></data>
-  <data name="HeldClassesCanceledBody" xml:space="preserve"><value>Сессия курса «{0}» отменена целиком. Вам больше не нужно вести занятия:</value></data>
+  <data name="HeldClassesCanceledBody" xml:space="preserve"><value>Сессия тренинга «{0}» отменена целиком. Вам больше не нужно вести занятия:</value></data>
   <data name="HeldClassesCanceledBodyUntitled" xml:space="preserve"><value>Сессия отменена целиком. Вам больше не нужно вести занятия:</value></data>
   <data name="HeldClassesCanceledClass" xml:space="preserve"><value>{0}, {1} по брюссельскому времени</value></data>
   <data name="HeldClassesCanceledFree" xml:space="preserve"><value>Это время у вас снова свободно: приезжать и подключаться не нужно.</value></data>
@@ -641,7 +641,7 @@
     <value>Проверьте время на дорогу между занятиями. Доступное / рекомендуемое время в минутах, время Брюсселя — {0}. Оба занятия остаются в вашем расписании.</value>
   </data>
   <data name="RemoteSeatOfferedSubject" xml:space="preserve">
-    <value>Приглашение на дистанционное обучение</value>
+    <value>Приглашение участвовать дистанционно</value>
   </data>
   <data name="RemoteSeatOfferedBody" xml:space="preserve">
     <value>Начало сессии {0}: {1} в {2}. Стоимость всей сессии — {3} € с НДС. Чтобы записаться дистанционно, примите предложение. Крайний срок ответа: {4} в {5} (брюссельское время).</value>
@@ -662,7 +662,7 @@
     <value>Одно занятие вашей учебной сессии отменено</value>
   </data>
   <data name="OccurrenceCanceledBody" xml:space="preserve">
-    <value>Занятие курса «{0}», запланированное на {1} в {2} по брюссельскому времени, отменено. Замены не будет.</value>
+    <value>Занятие тренинга «{0}», запланированное на {1} в {2} по брюссельскому времени, отменено. Замены не будет.</value>
   </data>
   <data name="OccurrenceCanceledBodyUntitled" xml:space="preserve">
     <value>Ваше занятие, запланированное на {0} в {1} по брюссельскому времени, отменено. Замены не будет.</value>
@@ -728,7 +728,7 @@
     <value>Участник отказался от вашего занятия {0}</value>
   </data>
   <data name="OccurrenceDeclinedForTheTrainerBody" xml:space="preserve">
-    <value>{0} отказывается от вашего занятия курса «{1}», перенесённого на {2}, с {3} до {4} по брюссельскому времени.</value>
+    <value>{0} отказывается от вашего занятия тренинга «{1}», перенесённого на {2}, с {3} до {4} по брюссельскому времени.</value>
   </data>
   <data name="OccurrenceDeclinedForTheTrainerBodyUntitled" xml:space="preserve">
     <value>{0} отказывается от вашего занятия, перенесённого на {1}, с {2} до {3} по брюссельскому времени.</value>
@@ -740,7 +740,7 @@
     <value>Вы отказались от занятия {0}</value>
   </data>
   <data name="OccurrenceDeclineConfirmedBody" xml:space="preserve">
-    <value>Вы отказались от занятия курса «{0}», перенесённого на {1}, с {2} до {3} по брюссельскому времени.</value>
+    <value>Вы отказались от занятия тренинга «{0}», перенесённого на {1}, с {2} до {3} по брюссельскому времени.</value>
   </data>
   <data name="OccurrenceDeclineConfirmedBodyUntitled" xml:space="preserve">
     <value>Вы отказались от занятия, перенесённого на {0}, с {1} до {2} по брюссельскому времени.</value>
@@ -755,7 +755,7 @@
     <value>Участник просит о перерыве в обучении</value>
   </data>
   <data name="BreakRequestedBody" xml:space="preserve">
-    <value>{0} просит пропустить часть занятий курса «{1}» и сохранить место.</value>
+    <value>{0} просит пропустить часть занятий тренинга «{1}» и сохранить место.</value>
   </data>
   <data name="BreakRequestedBodyUntitled" xml:space="preserve">
     <value>{0} просит пропустить часть занятий вашей сессии и сохранить место.</value>
@@ -770,10 +770,10 @@
     <value>Ваш перерыв одобрен</value>
   </data>
   <data name="BreakApprovedBody" xml:space="preserve">
-    <value>Тренер одобрил ваш перерыв в курсе «{0}».</value>
+    <value>Преподаватель одобрил ваш перерыв в тренинге «{0}».</value>
   </data>
   <data name="BreakApprovedBodyUntitled" xml:space="preserve">
-    <value>Тренер одобрил ваш перерыв.</value>
+    <value>Преподаватель одобрил ваш перерыв.</value>
   </data>
   <data name="BreakApprovedNext" xml:space="preserve">
     <value>Место остаётся за вами. Вы не будете отмечены ни присутствующим, ни отсутствующим, посещение не подтверждается, отработка не предусмотрена. Стоимость не меняется. Вернуться раньше можно со страницы вашей записи.</value>
@@ -782,10 +782,10 @@
     <value>Ваш перерыв отклонён</value>
   </data>
   <data name="BreakRefusedBody" xml:space="preserve">
-    <value>Тренер отклонил ваш перерыв в курсе «{0}».</value>
+    <value>Преподаватель отклонил ваш перерыв в тренинге «{0}».</value>
   </data>
   <data name="BreakRefusedBodyUntitled" xml:space="preserve">
-    <value>Тренер отклонил ваш перерыв.</value>
+    <value>Преподаватель отклонил ваш перерыв.</value>
   </data>
   <data name="BreakRefusedNext" xml:space="preserve">
     <value>Ничего не меняется: вас ждут на этих занятиях. Вы по-прежнему можете сообщить об отсутствии.</value>
@@ -794,7 +794,7 @@
     <value>Участник возвращается из перерыва раньше</value>
   </data>
   <data name="ReturnedFromBreakBody" xml:space="preserve">
-    <value>{0} досрочно завершает перерыв в курсе «{1}».</value>
+    <value>{0} досрочно завершает перерыв в тренинге «{1}».</value>
   </data>
   <data name="ReturnedFromBreakBodyUntitled" xml:space="preserve">
     <value>{0} досрочно завершает перерыв в вашей сессии.</value>
@@ -836,7 +836,7 @@
     <value>Назначенное занятие больше не может заменить пропущенное. Ваш запрос вернулся к преподавателю, от вас ничего не требуется.</value>
   </data>
   <data name="MakeUpTraining" xml:space="preserve">
-    <value>Курс: «{0}»</value>
+    <value>Тренинг: «{0}»</value>
   </data>
   <data name="MakeUpMissedClass" xml:space="preserve">
     <value>Пропущенное занятие: {0} в {1}, брюссельское время</value>
@@ -845,7 +845,7 @@
     <value>Другое занятие: {0} в {1}, брюссельское время</value>
   </data>
   <data name="MakeUpHeldSeatOnsite" xml:space="preserve">
-    <value>Место, закреплённое за вами, — в зале.</value>
+    <value>Место, закреплённое за вами, — в аудитории.</value>
   </data>
   <data name="MakeUpHeldSeatRemote" xml:space="preserve">
     <value>Место, закреплённое за вами, — дистанционное.</value>
@@ -911,7 +911,7 @@
     <value>Забронированная вами аудитория закрыта</value>
   </data>
   <data name="RoomClosedBody" xml:space="preserve">
-    <value>Аудитории, забронированные для вашего курса «{0}», закрыты с {1} по {2} включительно. Это касается следующих занятий:</value>
+    <value>Аудитории, забронированные для вашего тренинга «{0}», закрыты с {1} по {2} включительно. Это касается следующих занятий:</value>
   </data>
   <data name="RoomClosedBodyUntitled" xml:space="preserve">
     <value>Аудитории, забронированные для одной из ваших сессий, закрыты с {0} по {1} включительно. Это касается следующих занятий:</value>

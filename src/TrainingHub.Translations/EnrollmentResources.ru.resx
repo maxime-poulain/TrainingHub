@@ -82,13 +82,13 @@
     <value>другая причина</value>
   </data>
   <data name="CauseTrainerUnavailable" xml:space="preserve">
-    <value>тренер недоступен</value>
+    <value>преподаватель недоступен</value>
   </data>
   <data name="CauseTrainerWithdrawn" xml:space="preserve">
-    <value>тренер больше его не проводит</value>
+    <value>преподаватель больше его не проводит</value>
   </data>
   <data name="CauseTrainingWithdrawn" xml:space="preserve">
-    <value>курс снят</value>
+    <value>тренинг снят</value>
   </data>
   <data name="CauseVenueUnavailable" xml:space="preserve">
     <value>место проведения недоступно</value>
@@ -142,7 +142,7 @@
     <value>Вы ещё не записаны ни на одну сессию. Найти её можно в каталоге.</value>
   </data>
   <data name="NoUpcomingSession" xml:space="preserve">
-    <value>Пока нет сессий этого курса, открытых для записи.</value>
+    <value>Пока нет сессий этого тренинга, открытых для записи.</value>
   </data>
   <data name="OccurrenceLine" xml:space="preserve">
     <value>{0}, {1} – {2}</value>
@@ -178,7 +178,7 @@
     <value>Войдите, чтобы записаться</value>
   </data>
   <data name="StatusSessionOver" xml:space="preserve">
-    <value>Время сессии истекло</value>
+    <value>Сессия завершилась</value>
   </data>
   <data name="StatusAwaitsNewDates" xml:space="preserve">
     <value>Новые даты уточняются</value>
@@ -196,10 +196,10 @@
     <value>Отменена</value>
   </data>
   <data name="TrainingHeader" xml:space="preserve">
-    <value>Курс</value>
+    <value>Тренинг</value>
   </data>
   <data name="TrainingNoLongerOffered" xml:space="preserve">
-    <value>Курс больше не предлагается</value>
+    <value>Тренинг больше не предлагается</value>
   </data>
   <data name="TrainingNowCalled" xml:space="preserve">
     <value>Теперь называется «{0}».</value>
@@ -262,7 +262,7 @@
     <value>Отказаться от участия в сессии?</value>
   </data>
   <data name="JoinRemoteRoom" xml:space="preserve">
-    <value>Войти в удалённый зал</value>
+    <value>Войти в виртуальную комнату</value>
   </data>
   <data name="PlaceLine" xml:space="preserve">
     <value>{0} — {1}, {2} {3}</value>
@@ -271,19 +271,19 @@
     <value>{0}, {1} {2}</value>
   </data>
   <data name="ComeToTheRoom" xml:space="preserve">
-    <value>Прийти в зал</value>
+    <value>Прийти в аудиторию</value>
   </data>
   <data name="ComeToTheRoomExplanation" xml:space="preserve">
-    <value>На занятие {0} в {1} за вами будет закреплено место в зале, если оно ещё свободно. Изменить выбор можно до {2}, {3}.</value>
+    <value>На занятие {0} в {1} за вами будет закреплено место в аудитории, если оно ещё свободно. Изменить выбор можно до {2}, {3}.</value>
   </data>
   <data name="ComeToTheRoomTitle" xml:space="preserve">
-    <value>Прийти в зал на это занятие?</value>
+    <value>Прийти в аудиторию на это занятие?</value>
   </data>
   <data name="FollowRemotely" xml:space="preserve">
     <value>Участвовать дистанционно</value>
   </data>
   <data name="FollowRemotelyExplanation" xml:space="preserve">
-    <value>Ваше место в зале на занятии {0} в {1} освободится. Снова занять место можно до {2}, {3}, пока есть свободные.</value>
+    <value>Ваше место в аудитории на занятии {0} в {1} освободится. Снова занять место можно до {2}, {3}, пока есть свободные.</value>
   </data>
   <data name="FollowRemotelyTitle" xml:space="preserve">
     <value>Участвовать в этом занятии дистанционно?</value>
@@ -316,13 +316,13 @@
     <value>Действия</value>
   </data>
   <data name="ContactTrainer" xml:space="preserve">
-    <value>Написать тренеру</value>
+    <value>Написать преподавателю</value>
   </data>
   <data name="RefusedByTrainer" xml:space="preserve">
-    <value>Тренер отказал вам в записи.</value>
+    <value>Преподаватель отказал вам в записи.</value>
   </data>
   <data name="RefusedOn" xml:space="preserve">
-    <value>Тренер отказал вам в записи {0}.</value>
+    <value>Преподаватель отказал вам в записи {0}.</value>
   </data>
   <data name="FreeSession" xml:space="preserve">
     <value>Сессия была бесплатной, поэтому возврат средств не требуется.</value>
@@ -484,7 +484,7 @@
     <value>Не удалось открыть сводку посещаемости или справку. Вернитесь к своим записям и повторите попытку.</value>
   </data>
   <data name="StatementEmpty" xml:space="preserve">
-    <value>Справка недоступна. Для неё нужны ваше имя, название курса и хотя бы одно проведённое занятие с отметкой о присутствии или опоздании.</value>
+    <value>Справка недоступна. Для неё нужны ваше имя, название тренинга и хотя бы одно проведённое занятие с отметкой о присутствии или опоздании.</value>
   </data>
   <data name="StatementDates" xml:space="preserve">
     <value>Посещённые занятия по времени начала (брюссельское время)</value>
@@ -505,22 +505,22 @@
     <value>Распечатать справку</value>
   </data>
   <data name="ChangeSession" xml:space="preserve">
-    <value>Сменить группу</value>
+    <value>Сменить сессию</value>
   </data>
   <data name="ReviewTransfer" xml:space="preserve">
     <value>Проверить условия перевода</value>
   </data>
   <data name="NoTransfer" xml:space="preserve">
-    <value>В других группах с открытой записью нет мест по вашей цене.</value>
+    <value>В других сессиях с открытой записью нет мест по вашей цене.</value>
   </data>
   <data name="TransferredIn" xml:space="preserve">
-    <value>Перевод из другой группы</value>
+    <value>Перевод из другой сессии</value>
   </data>
   <data name="TransferredOut" xml:space="preserve">
-    <value>Перевод в другую группу</value>
+    <value>Перевод в другую сессию</value>
   </data>
   <data name="TransferComplete" xml:space="preserve">
-    <value>Вы перешли в другую группу. Новые даты появились в календаре.</value>
+    <value>Вы перешли в другую сессию. Новые даты появились в календаре.</value>
   </data>
   <data name="FullExceptHeldPlace" xml:space="preserve">
     <value>Очно: мест нет, кроме закреплённого за вами для отработки</value>
@@ -529,7 +529,7 @@
     <value>При записи место, закреплённое за вами для отработки, освободится, и ни одно из трёх предложений не будет использовано.</value>
   </data>
   <data name="TransferNotice" xml:space="preserve">
-    <value>Вы перейдёте в другую группу по той же цене. Доступ и напоминания будут действовать для новых дат. Посещаемость и оценки останутся в прежней группе. В случае отказа вы сохраните своё место.</value>
+    <value>Вы перейдёте в другую сессию по той же цене. Доступ и напоминания будут действовать для новых дат. Посещаемость и оценки останутся в прежней сессии. В случае отказа вы сохраните своё место.</value>
   </data>
   <data name="PreviousDates" xml:space="preserve">
     <value>Прежние даты</value>
@@ -584,7 +584,7 @@
     <value>Это занятие пройдёт в другом месте: {0}</value>
   </data>
   <data name="FollowRemotelyMovedExplanation" xml:space="preserve">
-    <value>Ваше место в зале на занятии {0} в {1} освободится. Отказаться от него можно до начала занятия, а снова занять место в зале — не позднее чем за 48 часов, пока есть свободные.</value>
+    <value>Ваше место в аудитории на занятии {0} в {1} освободится. Отказаться от него можно до начала занятия, а снова занять место в аудитории — не позднее чем за 48 часов, пока есть свободные.</value>
   </data>
   <data name="OccurrenceMovedFrom" xml:space="preserve">
     <value>Перенесено после вашей записи. Ранее:</value>
@@ -767,7 +767,7 @@
     <value>Перерыв в обучении: {0}</value>
   </data>
   <data name="NeedStepFreeAccess" xml:space="preserve">
-    <value>Вход и зал без ступенек</value>
+    <value>Вход и аудитория без ступенек</value>
   </data>
   <data name="NeedAdaptedSeating" xml:space="preserve">
     <value>Подходящее место для сидения</value>

@@ -88,7 +88,7 @@
     <value>Cette page ne vous est pas ouverte</value>
   </data>
   <data name="NotYoursToOpenBody" xml:space="preserve">
-    <value>Vous êtes connecté, mais cette page requiert une autorité que votre compte ne possède pas. Vous reconnecter n'y changera rien.</value>
+    <value>Vous êtes connecté, mais cette page demande un droit d'accès que votre compte n'a pas. Vous reconnecter n'y changera rien.</value>
   </data>
   <data name="NothingAtThisAddress" xml:space="preserve">
     <value>Il n'y a rien à cette adresse</value>
@@ -154,7 +154,7 @@
     <value>Vérifiez votre adresse e-mail</value>
   </data>
   <data name="VerifyYourEmailBody" xml:space="preserve">
-    <value>Nous avons envoyé un lien de vérification à l&apos;adresse de votre compte. Publier une formation reste fermé tant que vous ne l&apos;avez pas ouvert.</value>
+    <value>Nous avons envoyé un lien de vérification à l'adresse de votre compte. Vous ne pourrez publier de formation qu'après avoir ouvert ce lien.</value>
   </data>
   <data name="ChangeMyPassword" xml:space="preserve">
     <value>Changer mon mot de passe</value>

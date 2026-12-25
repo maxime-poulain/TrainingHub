@@ -232,7 +232,7 @@
     <value>Не удалось загрузить ваши сессии.</value>
   </data>
   <data name="ProposeNone" xml:space="preserve">
-    <value>Ни в одной из ваших опубликованных сессий этого курса нет предстоящих занятий в этот срок. Сессия появляется здесь, когда запись на неё открыта.</value>
+    <value>Ни в одной из ваших опубликованных сессий этого тренинга нет предстоящих занятий в этот срок. Сессия появляется здесь, когда запись на неё открыта.</value>
   </data>
   <data name="ProposeTitle" xml:space="preserve">
     <value>Предложить занятие: {0}</value>
@@ -307,7 +307,7 @@
     <value>Не удалось загрузить запросы на отработку.</value>
   </data>
   <data name="RequestsReadOnly" xml:space="preserve">
-    <value>Ваша учётная запись преподавателя приостановлена. Запросы можно читать, но не отвечать на них.</value>
+    <value>Ваш аккаунт преподавателя приостановлен. Запросы можно читать, но не отвечать на них.</value>
   </data>
   <data name="RequestsTitle" xml:space="preserve">
     <value>Запросы на отработку</value>
@@ -370,7 +370,7 @@
     <value>Пусть выберет преподаватель</value>
   </data>
   <data name="TrainingGone" xml:space="preserve">
-    <value>Курс больше недоступен</value>
+    <value>Тренинг больше недоступен</value>
   </data>
   <data name="UnnamedParticipant" xml:space="preserve">
     <value>Участник без имени</value>

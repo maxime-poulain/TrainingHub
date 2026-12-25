@@ -148,10 +148,10 @@
     <value>{0}, {1} – {2}</value>
   </data>
   <data name="OccurrenceFormerSlot" xml:space="preserve">
-    <value>Était prévu le {0}, {1} – {2}</value>
+    <value>Était prévue le {0}, {1} – {2}</value>
   </data>
   <data name="OccurrenceFormerSlotPending" xml:space="preserve">
-    <value>Était prévu le {0}, {1} – {2}. Nouvelle date à convenir.</value>
+    <value>Était prévue le {0}, {1} – {2}. Nouvelle date à convenir.</value>
   </data>
   <data name="PriceHeader" xml:space="preserve">
     <value>Prix</value>
@@ -208,7 +208,7 @@
     <value>Annulée</value>
   </data>
   <data name="TrainingWithheld" xml:space="preserve">
-    <value>Retenue</value>
+    <value>Bloquée</value>
   </data>
   <data name="UpcomingSessions" xml:space="preserve">
     <value>Prochaines sessions</value>
@@ -244,22 +244,22 @@
     <value>Vous avez quitté la session le {0} à {1}.</value>
   </data>
   <data name="Withdraw" xml:space="preserve">
-    <value>Me retirer</value>
+    <value>Me désinscrire</value>
   </data>
   <data name="WithdrawalNotAccepted" xml:space="preserve">
-    <value>Votre retrait n'a pas été accepté.</value>
+    <value>Votre désinscription n'a pas été acceptée.</value>
   </data>
   <data name="WithdrawExplanation" xml:space="preserve">
     <value>Votre place sera rendue à la session. Vous pourrez vous réinscrire tant que les inscriptions sont ouvertes.</value>
   </data>
   <data name="WithdrawFailed" xml:space="preserve">
-    <value>Votre retrait n'a pas pu être envoyé. Réessayez dans un instant.</value>
+    <value>Votre désinscription n'a pas pu être envoyée. Réessayez dans un instant.</value>
   </data>
   <data name="WithdrawnMessage" xml:space="preserve">
-    <value>Vous vous êtes retiré de la session.</value>
+    <value>Vous vous êtes désinscrit de la session.</value>
   </data>
   <data name="WithdrawTitle" xml:space="preserve">
-    <value>Vous retirer de cette session ?</value>
+    <value>Vous désinscrire de cette session ?</value>
   </data>
   <data name="JoinRemoteRoom" xml:space="preserve">
     <value>Rejoindre la salle à distance</value>
@@ -418,7 +418,7 @@
     <value>Le montant du remboursement reste en attente de confirmation des heures de cours données.</value>
   </data>
   <data name="StatusExcluded" xml:space="preserve">
-    <value>Exclusion</value>
+    <value>Exclue</value>
   </data>
   <data name="ExcludedOn" xml:space="preserve">
     <value>Votre participation a pris fin le {0} à {1}.</value>
@@ -511,7 +511,7 @@
     <value>Vérifier le transfert</value>
   </data>
   <data name="NoTransfer" xml:space="preserve">
-    <value>Aucune autre session ouverte ne propose de place au tarif convenu.</value>
+    <value>Aucune autre session ouverte ne propose de place au prix convenu.</value>
   </data>
   <data name="TransferredIn" xml:space="preserve">
     <value>Inscription transférée depuis une autre session</value>
@@ -529,7 +529,7 @@
     <value>Votre inscription libère la place réservée pour votre séance de rattrapage et ne vous coûte aucune de vos trois propositions.</value>
   </data>
   <data name="TransferNotice" xml:space="preserve">
-    <value>Votre nouvelle place remplace la place actuelle au même tarif. Les accès et les rappels suivent les nouvelles dates. Les présences et les évaluations restent liées à la session initiale. En cas de refus, vous gardez votre place actuelle.</value>
+    <value>Votre nouvelle place remplace la place actuelle au même prix. Les accès et les rappels suivent les nouvelles dates. Les présences et les évaluations restent liées à la session initiale. En cas de refus, vous gardez votre place actuelle.</value>
   </data>
   <data name="PreviousDates" xml:space="preserve">
     <value>Dates que vous quittez</value>

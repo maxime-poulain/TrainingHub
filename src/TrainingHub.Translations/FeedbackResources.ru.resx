@@ -43,7 +43,7 @@
     <value>Организация</value>
   </data>
   <data name="Recommendation" xml:space="preserve">
-    <value>Вы бы порекомендовали этот курс?</value>
+    <value>Вы бы порекомендовали этот тренинг?</value>
   </data>
   <data name="ResultsIntro" xml:space="preserve">
     <value>Оценки от 1 до 5. Средние значения показываются после закрытия опроса и только при 5 и более ответах, чтобы ответ отдельного участника было труднее определить.</value>
@@ -76,6 +76,6 @@
     <value>Преподаватель</value>
   </data>
   <data name="UnknownTraining" xml:space="preserve">
-    <value>Курса больше нет в каталоге</value>
+    <value>Тренинга больше нет в каталоге</value>
   </data>
 </root>

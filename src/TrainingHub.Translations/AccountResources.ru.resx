@@ -13,10 +13,10 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="AlreadyATrainer" xml:space="preserve">
-    <value>Эта учетная запись уже предлагает курсы.</value>
+    <value>Этот аккаунт уже предлагает тренинги.</value>
   </data>
   <data name="ConcurrencyFailure" xml:space="preserve">
-    <value>Учетная запись была изменена за это время. Попробуйте еще раз.</value>
+    <value>Аккаунт был изменён за это время. Попробуйте ещё раз.</value>
   </data>
   <data name="DeadResetLink" xml:space="preserve">
     <value>Эта ссылка для сброса пароля недействительна или устарела. Запросите новую и воспользуйтесь самым последним письмом.</value>
@@ -25,7 +25,7 @@
     <value>Эта ссылка для подтверждения недействительна или уже использована. Если вы уже подтвердили адрес, просто войдите.</value>
   </data>
   <data name="DefaultError" xml:space="preserve">
-    <value>С учетной записью что-то пошло не так. Попробуйте еще раз.</value>
+    <value>С аккаунтом что-то пошло не так. Попробуйте ещё раз.</value>
   </data>
   <data name="DuplicateEmail" xml:space="preserve">
     <value>Адрес электронной почты «{0}» уже занят.</value>
