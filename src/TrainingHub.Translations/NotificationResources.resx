@@ -598,7 +598,7 @@
     <value>Thank you for choosing TrainingHub for your training.</value>
   </data>
   <data name="SessionCompletedFeedback" xml:space="preserve">
-    <value>Tell us what you think of this session: four ratings, without any text. Your ratings are added to totals without your name, and only averages are read. Your answer is accepted before {0} at {1}, Brussels time.</value>
+    <value>Tell us what you think of the trainer and of the training: from 1 to 5 stars for each, and a comment if you wish. Your answer counts and is visible as soon as you send it. Your stars and comments may appear on the public pages of the trainer and of the training, without your name. Your answer is accepted before {0} at {1}, Brussels time.</value>
   </data>
   <data name="SessionCompletedFeedbackLink" xml:space="preserve">
     <value>Give your opinion here: {0}</value>

@@ -9,13 +9,13 @@ using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Api.Controller;
 
-/// <summary>What the participants of a trainer's completed session think of it, as averages (ADR 0204).</summary>
+/// <summary>What the participants of a trainer's completed session think of it, as averages (ADR 0220).</summary>
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class FeedbackController(IQueryDispatcher queries) : ApiControllerBase
 {
     /// <summary>
-    /// Reads the survey of one of the caller's sessions: its averages once it has closed with 5 answers or more, and
-    /// otherwise only why there is nothing to read.
+    /// Reads the survey of one of the caller's sessions: when it closes, and its averages from the
+    /// first answer.
     /// </summary>
     /// <param name="trainingSessionId">The session the route names.</param>
     /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>

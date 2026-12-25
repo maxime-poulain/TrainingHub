@@ -4,72 +4,43 @@ using TrainingHub.Shared.Common.Results;
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate.ValueObjects;
 
 /// <summary>
-/// The four averages the trainer and the administration may read of a survey.
+/// The average rating of the trainer and of the training in one survey.
 /// </summary>
 /// <remarks>
-/// They exist only once the survey has closed, because the difference between two readings would give away
-/// the answer that came in between, and only from <see cref="FewestAnswers"/> answers. They never say how many
-/// answers they come from (ADR 0204).
+/// They exist from the first answer, while the survey is still open too: the owner wants an answer to count as
+/// soon as it is written, and refused a minimum because few participants rate a session (ADR 0220).
 /// </remarks>
 public sealed class FeedbackAverages : ValueObject
 {
-    /// <summary>How many answers an average needs before anybody reads it.</summary>
-    public const int FewestAnswers = 5;
-
-    /// <summary>The average given to the content, to one decimal.</summary>
-    public decimal Content { get; }
-
-    /// <summary>The average given to the trainer, to one decimal.</summary>
+    /// <summary>The average rating of the trainer, to one decimal.</summary>
     public decimal Trainer { get; }
 
-    /// <summary>The average given to the organization, to one decimal.</summary>
-    public decimal Organization { get; }
+    /// <summary>The average rating of the training, to one decimal.</summary>
+    public decimal Training { get; }
 
-    /// <summary>The average given to the recommendation, to one decimal.</summary>
-    public decimal Recommendation { get; }
-
-    private FeedbackAverages(decimal content, decimal trainer, decimal organization, decimal recommendation)
+    private FeedbackAverages(decimal trainer, decimal training)
     {
-        Content = content;
         Trainer = trainer;
-        Organization = organization;
-        Recommendation = recommendation;
+        Training = training;
     }
 
-    /// <summary>Reads the averages of a tally, provided they can be shown.</summary>
-    /// <param name="tally">The ratings received.</param>
-    /// <param name="closesAt">The instant the survey stops accepting answers.</param>
-    /// <param name="now">The present instant.</param>
-    /// <returns>The averages, or a refusal while the survey is open and when it closed with too few answers.</returns>
-    public static Result<FeedbackAverages> Create(FeedbackTally tally, DateTimeOffset closesAt, DateTimeOffset now)
-    {
-        ArgumentNullException.ThrowIfNull(tally);
+    /// <summary>Reads the averages of a survey, provided somebody answered.</summary>
+    /// <param name="answers">How many answers were given.</param>
+    /// <param name="trainerStars">The stars they gave the trainer, added up.</param>
+    /// <param name="trainingStars">The stars they gave the training, added up.</param>
+    /// <returns>The averages, or a refusal when nobody answered.</returns>
+    public static Result<FeedbackAverages> Create(int answers, int trainerStars, int trainingStars) => answers == 0
+        ? Result<FeedbackAverages>.Failure(FeedbackSurveyErrorCodes.NoAnswers, "Nobody has answered this survey.")
+        : Result<FeedbackAverages>.Success(
+            new FeedbackAverages(Average(trainerStars, answers), Average(trainingStars, answers)));
 
-        if (now < closesAt)
-        {
-            return Result<FeedbackAverages>.Failure(FeedbackSurveyErrorCodes.StillOpen,
-                "The averages can be read once the survey has closed.");
-        }
-
-        return tally.AnswerCount < FewestAnswers
-            ? Result<FeedbackAverages>.Failure(FeedbackSurveyErrorCodes.TooFewAnswers,
-                "Too few answers were received to show averages.")
-            : Result<FeedbackAverages>.Success(new FeedbackAverages(
-                Average(tally.ContentPoints, tally.AnswerCount),
-                Average(tally.TrainerPoints, tally.AnswerCount),
-                Average(tally.OrganizationPoints, tally.AnswerCount),
-                Average(tally.RecommendationPoints, tally.AnswerCount)));
-    }
-
-    private static decimal Average(int points, int answers)
-        => Math.Round((decimal)points / answers, 1, MidpointRounding.AwayFromZero);
+    private static decimal Average(int stars, int answers)
+        => Math.Round((decimal)stars / answers, 1, MidpointRounding.AwayFromZero);
 
     /// <inheritdoc />
     protected override IEnumerable<object?> GetEqualityComponents()
     {
-        yield return Content;
         yield return Trainer;
-        yield return Organization;
-        yield return Recommendation;
+        yield return Training;
     }
 }

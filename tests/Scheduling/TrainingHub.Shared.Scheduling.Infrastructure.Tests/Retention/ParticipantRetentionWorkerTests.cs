@@ -9,6 +9,7 @@ using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -394,6 +395,36 @@ public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// AC-ENR-96. The pass that unlinks an enrollment makes its answer to a survey forget its author too, and keeps the
+    /// stars and the comments. In report-only mode, or for a session on hold, both keep naming the participant.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task Unlinking_ForgetsWhoAnsweredTheSurvey_InTheSamePass(bool reportOnly, bool held, bool unlinked)
+    {
+        var completedAt = Moments.Now.AddDays(31);
+        var surveyed = await PublishedSessions.SurveyedAsync(_store, TrainerId.Generate(), 1, completedAt);
+        var enrollment = surveyed.Present[0];
+        var answer = await PublishedSessions.AnswerAsync(_store, surveyed, enrollment, completedAt, "Attentive.");
+
+        await RunOnePassAsync(new ParticipantRetentionOptions
+        {
+            ReportOnly = reportOnly,
+            HeldSessionIds = held ? [surveyed.Session.Id.Value] : []
+        });
+
+        (await ReadEnrollmentAsync(enrollment.Id)).Participant.Value
+            .Should().Be(unlinked ? enrollment.Id.Value : enrollment.Participant.Value);
+        await using var read = _store.OpenSession();
+        var stored = (await new FeedbackAnswerRepository(read).GetByEnrollmentsAsync([enrollment.Id])).Single();
+        stored.Author.Value.Should().Be(unlinked ? answer.Id.Value : enrollment.Participant.Value);
+        stored.TrainerReview.Should().Be(answer.TrainerReview);
+        stored.TrainingReview.Should().Be(answer.TrainingReview);
+    }
+
+    /// <summary>
     /// The enrollment leaves every list as its 24 months close, but keeps its participant through the
     /// 31 days that follow. The first pass at or after their end unlinks it (RET-01, RET-04).
     /// </summary>
@@ -503,6 +534,7 @@ public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
         services.AddScoped(_ => _store.OpenSession(interceptors));
         services.AddScoped<IAttendanceSheetRepository, AttendanceSheetRepository>();
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
+        services.AddScoped<IFeedbackAnswerRepository, FeedbackAnswerRepository>();
         services.AddScoped<ISchedulingUnitOfWork, SchedulingUnitOfWork>();
         services.AddScoped<ParticipantRetentionBatch>();
         return services.BuildServiceProvider(validateScopes: true);

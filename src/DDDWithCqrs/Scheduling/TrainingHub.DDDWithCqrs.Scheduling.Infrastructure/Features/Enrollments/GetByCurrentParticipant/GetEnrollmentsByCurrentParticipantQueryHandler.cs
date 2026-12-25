@@ -26,7 +26,7 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments
 /// <param name="trainerPages">Which refusing trainers still have a public page (ADR 0208).</param>
 /// <param name="exclusions">Exclusion refunds for the participant.</param>
 /// <param name="refunds">Refunds after cancellation or completion.</param>
-/// <param name="feedback">The open surveys that invite the participant (ADR 0204).</param>
+/// <param name="feedback">The surveys that invite the participant or have their answer (ADR 0220).</param>
 /// <param name="timeProvider">The clock for enrollment activity and access.</param>
 public sealed class GetEnrollmentsByCurrentParticipantQueryHandler(
     SchedulingDbContext schedulingDbContext,

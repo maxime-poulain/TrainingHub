@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
@@ -15,7 +17,8 @@ using Xunit;
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Repositories;
 
 /// <summary>
-/// What is stored of a survey, when it opens and whom it invites, judged on what a second session reads (ADR 0204).
+/// What is stored of a survey and of its answers, when it opens and whom it invites, judged on what a second session
+/// reads (ADR 0220).
 /// </summary>
 public sealed class FeedbackSurveyStorageTests : IAsyncLifetime
 {
@@ -51,50 +54,76 @@ public sealed class FeedbackSurveyStorageTests : IAsyncLifetime
 
         var survey = (await ReadAsync(session.Id.Value))!;
         survey.ClosesAt.Should().Be(presumable.AddDays(14));
-        survey.Tally.Should().Be(FeedbackTally.Empty);
-        survey.Receipts.Enrollments.Should().BeEmpty();
     }
 
     /// <summary>
-    /// AC-ENR-77. After two answers the row holds totals and two sorted identifiers. No other table changed, so no
-    /// row, key or instant belongs to one answer.
+    /// ENR-109. An answer comes back as it was written, a comment left out included. Its author alone finds it, and a
+    /// change replaces it whole.
     /// </summary>
     [Fact]
-    public async Task Answers_ChangeOneRowOfTotals_AndNothingElse()
+    public async Task AnAnswer_ComesBackAsItWasWritten_ToItsAuthorAlone()
     {
         var surveyed = await PublishedSessions.SurveyedAsync(_store, TrainerId.Generate(), 2, CompletedAt);
+        var enrollment = surveyed.Present[0];
+        var answer = await AnswerAsync(surveyed, enrollment, "Attentive, answers every question.");
+
         await using (var context = _store.OpenSession())
         {
-            var repository = new FeedbackSurveyRepository(context);
-            var survey = (await repository.GetBySessionAsync(surveyed.Session.Id))!;
-            var sheets = await new AttendanceSheetRepository(context).GetBySessionAsync(surveyed.Session.Id);
-            foreach (var enrollment in surveyed.Present.OrderByDescending(enrollment => enrollment.Id.Value))
-            {
-                survey.Answer(enrollment, sheets, Surveys.Answer(5, 4, 3, 2), CompletedAt.AddDays(1)).ShouldBeSuccess();
-            }
+            var repository = new FeedbackAnswerRepository(context);
+            (await repository.GetOwnAsync(enrollment.Id, surveyed.Present[1].Participant)).Should().BeNull();
+            var stored = (await repository.GetOwnAsync(enrollment.Id, enrollment.Participant))!;
+            stored.Id.Should().Be(answer.Id);
+            stored.TrainingSessionId.Should().Be(surveyed.Session.Id);
+            stored.TrainerReview.Should().Be(Surveys.Review(5, "Attentive, answers every question."));
+            stored.TrainingReview.Should().Be(Surveys.Review(3));
 
-            repository.Update(survey);
-            context.ChangeTracker.DetectChanges();
-            context.ChangeTracker.Entries().Where(entry => entry.State != EntityState.Unchanged)
-                .Select(entry => entry.Entity).Should().Equal(survey);
+            var survey = (await new FeedbackSurveyRepository(context).GetBySessionAsync(surveyed.Session.Id))!;
+            stored.Change(survey, Surveys.Review(4), Surveys.Review(2, "Too short."), CompletedAt).ShouldBeSuccess();
+            repository.Update(stored);
             await new SchedulingUnitOfWork(context).SaveChangesAsync();
         }
 
         await using var read = _store.OpenSession();
-        var document = await read.Database
-            .SqlQuery<string>($"SELECT Receipts AS Value FROM FeedbackSurvey").SingleAsync();
-        var sorted = surveyed.Present.Select(enrollment => enrollment.Id.Value).Order().ToArray();
-        System.Text.Json.JsonSerializer.Deserialize<Guid[]>(document).Should().Equal(sorted);
-        var stored = (await ReadAsync(surveyed.Session.Id.Value))!;
-        stored.Tally.Should().BeEquivalentTo(new
+        var changed = (await new FeedbackAnswerRepository(read).GetBySessionsAsync([surveyed.Session.Id])).Single();
+        changed.TrainerReview.Should().Be(Surveys.Review(4));
+        changed.TrainingReview.Should().Be(Surveys.Review(2, "Too short."));
+    }
+
+    /// <summary>A deleted answer leaves no row, so its stars leave the averages and its comments are gone (ENR-112).</summary>
+    [Fact]
+    public async Task ADeletedAnswer_LeavesNoRow()
+    {
+        var surveyed = await PublishedSessions.SurveyedAsync(_store, TrainerId.Generate(), 2, CompletedAt);
+        await AnswerAsync(surveyed, surveyed.Present[0]);
+        await AnswerAsync(surveyed, surveyed.Present[1]);
+
+        await using (var context = _store.OpenSession())
         {
-            AnswerCount = 2,
-            ContentPoints = 10,
-            TrainerPoints = 8,
-            OrganizationPoints = 6,
-            RecommendationPoints = 4
-        });
-        stored.Receipts.Enrollments.Select(id => id.Value).Should().Equal(sorted);
+            var repository = new FeedbackAnswerRepository(context);
+            repository.Delete((await repository.GetByEnrollmentsAsync([surveyed.Present[0].Id])).Single());
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        await using var read = _store.OpenSession();
+        (await read.FeedbackAnswers.AsNoTracking().ToListAsync())
+            .Should().ContainSingle().Which.EnrollmentId.Should().Be(surveyed.Present[1].Id);
+    }
+
+    /// <summary>Stars no participant can give fail the read rather than enter an average.</summary>
+    [Theory]
+    [InlineData(0, 3)]
+    [InlineData(5, 6)]
+    public async Task AStoredReviewTheDomainRefuses_FailsTheRead(int trainerStars, int trainingStars)
+    {
+        var surveyed = await PublishedSessions.SurveyedAsync(_store, TrainerId.Generate(), 1, CompletedAt);
+        await AnswerAsync(surveyed, surveyed.Present[0]);
+        await using var context = _store.OpenSession();
+        await context.Database.ExecuteSqlAsync(
+            $"UPDATE FeedbackAnswer SET TrainerStars = {trainerStars}, TrainingStars = {trainingStars}");
+
+        var read = () => new FeedbackAnswerRepository(context).GetBySessionsAsync([surveyed.Session.Id]);
+
+        await read.Should().ThrowAsync<InvalidOperationException>().WithMessage("The stars of a review*");
     }
 
     /// <summary>A second survey for one session is refused by the index.</summary>
@@ -108,22 +137,6 @@ public sealed class FeedbackSurveyStorageTests : IAsyncLifetime
         var save = () => context.SaveChangesAsync();
 
         await save.Should().ThrowAsync<DbUpdateException>();
-    }
-
-    /// <summary>A row that repeats a receipt fails the read and names its column.</summary>
-    [Fact]
-    public async Task AReceiptStoredTwice_FailsTheRead()
-    {
-        const string twice = "[\"0197f6a0-0000-7000-8000-000000000001\",\"0197f6a0-0000-7000-8000-000000000001\"]";
-        var surveyed = await PublishedSessions.SurveyedAsync(_store, TrainerId.Generate(), 1, CompletedAt);
-        await using (var context = _store.OpenSession())
-        {
-            await context.Database.ExecuteSqlAsync($"UPDATE FeedbackSurvey SET Receipts = {twice}");
-        }
-
-        var read = () => ReadAsync(surveyed.Session.Id.Value);
-
-        await read.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Receipts*");
     }
 
     /// <summary>
@@ -149,6 +162,43 @@ public sealed class FeedbackSurveyStorageTests : IAsyncLifetime
         (await query.GetByTrainingSessionIdAsync(Guid.NewGuid(), CompletedAt)).Should().BeEmpty();
         (await query.GetByEnrollmentIdsAsync([], CompletedAt)).Should().BeEmpty();
     }
+
+    /// <summary>
+    /// NOT-50. Whoever answered is told so while the survey is open and after it has closed, when the others are told
+    /// nothing. A mark corrected to absent afterward changes nothing for them.
+    /// </summary>
+    [Fact]
+    public async Task AnAnsweredSurvey_IsShownToItsAuthor_EvenOnceItHasClosed()
+    {
+        var surveyed = await PublishedSessions.SurveyedAsync(_store, TrainerId.Generate(), 2, CompletedAt);
+        var author = surveyed.Present[0];
+        await AnswerAsync(surveyed, author);
+        await using (var context = _store.OpenSession())
+        {
+            var sheets = new AttendanceSheetRepository(context);
+            var sheet = (await sheets.GetBySessionAsync(surveyed.Session.Id)).Single();
+            sheet.CorrectMarkByAdministrator(author.Id, AttendanceMark.Present, AttendanceMark.Absent,
+                AttendanceCorrectionReason.Create("Signed register").ShouldBeSuccess(), UserId.Generate(), CompletedAt).ShouldBeSuccess();
+            sheets.Update(sheet);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        await using var read = _store.OpenSession();
+        var query = new FeedbackInvitationQuery(read);
+        var everybody = surveyed.Present.Append(surveyed.Absent).Select(enrollment => enrollment.Id.Value).ToArray();
+
+        (await query.GetByEnrollmentIdsAsync(everybody, CompletedAt)).ToDictionary(pair => pair.Key, pair => pair.Value.Answered)
+            .Should().BeEquivalentTo(new Dictionary<Guid, bool>
+            {
+                [author.Id.Value] = true,
+                [surveyed.Present[1].Id.Value] = false
+            });
+        (await query.GetByEnrollmentIdsAsync(everybody, CompletedAt.AddDays(15)))
+            .Should().ContainSingle().Which.Value.Answered.Should().BeTrue();
+    }
+
+    private Task<FeedbackAnswer> AnswerAsync(SurveyedSession surveyed, Enrollment enrollment, string? comment = null)
+        => PublishedSessions.AnswerAsync(_store, surveyed, enrollment, CompletedAt, comment);
 
     private async Task<FeedbackSurvey?> ReadAsync(Guid sessionId)
     {

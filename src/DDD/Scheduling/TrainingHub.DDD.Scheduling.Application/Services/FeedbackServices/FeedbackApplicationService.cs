@@ -9,6 +9,7 @@ using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
@@ -17,6 +18,7 @@ namespace TrainingHub.DDD.Scheduling.Application.Services.FeedbackServices;
 /// <inheritdoc />
 public sealed class FeedbackApplicationService(
     IFeedbackSurveyRepository surveys,
+    IFeedbackAnswerRepository answers,
     IEnrollmentRepository enrollments,
     IAttendanceSheetRepository sheets,
     ITrainingSessionRepository sessions,
@@ -27,9 +29,27 @@ public sealed class FeedbackApplicationService(
     : IFeedbackApplicationService
 {
     /// <inheritdoc />
-    public Task<Result> AnswerAsync(Guid enrollmentId, FeedbackRequest request, CancellationToken cancellationToken = default)
-        => FeedbackChange.AnswerAsync(enrollments, sheets, surveys, unitOfWork, enrollmentId,
+    public Task<Result> GiveAsync(Guid enrollmentId, FeedbackRequest request, CancellationToken cancellationToken = default)
+        => FeedbackChange.GiveAsync(enrollments, sheets, surveys, answers, unitOfWork, enrollmentId,
             UserId.Create(currentUserService.UserId), request, timeProvider.GetUtcNow(), cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<Result<FeedbackAnswerDto>> GetOwnByEnrollmentIdAsync(
+        Guid enrollmentId, CancellationToken cancellationToken = default)
+    {
+        var answer = await answers.GetOwnAsync(
+            EnrollmentId.Create(enrollmentId), UserId.Create(currentUserService.UserId), cancellationToken);
+        var survey = answer is null ? null : await surveys.GetBySessionAsync(answer.TrainingSessionId, cancellationToken);
+
+        return answer is null || survey is null
+            ? Result<FeedbackAnswerDto>.Failure(ErrorCodes.NotFound, "There is no answer for this enrollment.")
+            : Result<FeedbackAnswerDto>.Success(FeedbackProjections.ToAnswerDto(answer, survey, timeProvider.GetUtcNow()));
+    }
+
+    /// <inheritdoc />
+    public Task<Result> DeleteAsync(Guid enrollmentId, CancellationToken cancellationToken = default)
+        => FeedbackChange.DeleteAsync(
+            answers, unitOfWork, enrollmentId, UserId.Create(currentUserService.UserId), cancellationToken);
 
     /// <inheritdoc />
     public async Task<Result<SessionFeedbackDto>> GetByTrainingSessionIdAsync(
@@ -41,8 +61,8 @@ public sealed class FeedbackApplicationService(
 
         return survey is null
             ? Result<SessionFeedbackDto>.Failure(ErrorCodes.NotFound, "This session has no survey.")
-            : Result<SessionFeedbackDto>.Success(
-                FeedbackProjections.ToFeedbackDto(survey.ClosesAt, survey.Tally, timeProvider.GetUtcNow()));
+            : Result<SessionFeedbackDto>.Success(ToFeedbackDto(
+                survey, await answers.GetBySessionsAsync([survey.TrainingSessionId], cancellationToken)));
     }
 
     /// <inheritdoc />
@@ -50,10 +70,10 @@ public sealed class FeedbackApplicationService(
     {
         ArgumentNullException.ThrowIfNull(paging);
 
-        var now = timeProvider.GetUtcNow();
         var page = await surveys.GetPageAsync(paging, cancellationToken);
-        var surveyed = (await sessions.GetForEnrollmentsAsync(
-            [.. page.Items.Select(survey => survey.TrainingSessionId)], cancellationToken)).ToDictionary(session => session.Id);
+        List<TrainingSessionId> sessionIds = [.. page.Items.Select(survey => survey.TrainingSessionId)];
+        var surveyed = (await sessions.GetForEnrollmentsAsync(sessionIds, cancellationToken)).ToDictionary(session => session.Id);
+        var given = (await answers.GetBySessionsAsync(sessionIds, cancellationToken)).ToLookup(answer => answer.TrainingSessionId);
 
         return await page.Map(survey =>
         {
@@ -64,8 +84,15 @@ public sealed class FeedbackApplicationService(
                 TrainingId = session.TrainingId.Value,
                 StartsAt = session.Occurrences.Min(occurrence => occurrence.Schedule.StartsAt),
                 EndsAt = session.Occurrences.Max(occurrence => occurrence.Schedule.EndsAt),
-                Feedback = FeedbackProjections.ToFeedbackDto(survey.ClosesAt, survey.Tally, now)
+                Feedback = ToFeedbackDto(survey, [.. given[session.Id]])
             };
         }).WithTitlesAsync(titles, cancellationToken);
     }
+
+    private static SessionFeedbackDto ToFeedbackDto(FeedbackSurvey survey, IReadOnlyCollection<FeedbackAnswer> given)
+        => FeedbackProjections.ToFeedbackDto(
+            survey.ClosesAt,
+            given.Count,
+            given.Sum(answer => answer.TrainerReview.Stars),
+            given.Sum(answer => answer.TrainingReview.Stars));
 }

@@ -186,14 +186,14 @@
   <data name="Enrollment.UnverifiedParticipant" xml:space="preserve">
     <value>Confirmez votre adresse e-mail avant de vous inscrire : chaque avis concernant la session y est envoyé.</value>
   </data>
-  <data name="FeedbackSurvey.AlreadyAnswered" xml:space="preserve">
-    <value>Vous avez déjà répondu, et une réponse ne peut pas être modifiée.</value>
+  <data name="FeedbackAnswer.CommentTooLong" xml:space="preserve">
+    <value>Un commentaire contient au maximum {0} caractères.</value>
+  </data>
+  <data name="FeedbackAnswer.InvalidRating" xml:space="preserve">
+    <value>Donnez de 1 à 5 étoiles au formateur et à la formation.</value>
   </data>
   <data name="FeedbackSurvey.Closed" xml:space="preserve">
     <value>Cette enquête est fermée. Les réponses étaient acceptées pendant 14 jours une fois la session marquée comme terminée.</value>
-  </data>
-  <data name="FeedbackSurvey.InvalidRating" xml:space="preserve">
-    <value>Donnez à chaque thème une note de 1 à 5.</value>
   </data>
   <data name="FeedbackSurvey.NotInvited" xml:space="preserve">
     <value>Seul un participant présent à au moins un cours peut répondre.</value>
@@ -698,17 +698,11 @@
   <data name="Enrollment.SessionNotCanceled" xml:space="preserve">
     <value>La session n’est pas annulée : ses inscriptions ne prennent pas fin avec elle.</value>
   </data>
-  <data name="FeedbackSurvey.InvalidTally" xml:space="preserve">
-    <value>Les totaux doivent provenir de notes de 1 à 5.</value>
+  <data name="FeedbackSurvey.NoAnswers" xml:space="preserve">
+    <value>Personne n’a répondu à cette enquête.</value>
   </data>
   <data name="FeedbackSurvey.SessionNotCompleted" xml:space="preserve">
     <value>Les participants donnent leur avis sur une session une fois qu’elle est terminée.</value>
-  </data>
-  <data name="FeedbackSurvey.StillOpen" xml:space="preserve">
-    <value>Les moyennes peuvent être consultées une fois l’enquête fermée.</value>
-  </data>
-  <data name="FeedbackSurvey.TooFewAnswers" xml:space="preserve">
-    <value>Trop peu de réponses ont été reçues pour afficher des moyennes.</value>
   </data>
   <data name="TrainerCalendar.AlreadyReserved" xml:space="preserve">
     <value>Le calendrier contient déjà un engagement pour cette séance.</value>
@@ -717,7 +711,7 @@
     <value>Cette session a déjà une séance avec cet identifiant.</value>
   </data>
   <data name="ConcurrencyConflict.AnswerToSurvey" xml:space="preserve">
-    <value>Une autre réponse à cette enquête est arrivée au même moment et la vôtre n’a pas été enregistrée. Envoyez-la à nouveau.</value>
+    <value>Votre réponse a changé au même moment et cette demande n’a pas été enregistrée. Relisez votre réponse, puis réessayez.</value>
   </data>
   <data name="ConcurrencyConflict.Resource" xml:space="preserve">
     <value>Une autre demande a modifié ces données. Rechargez-les avant de réessayer.</value>
@@ -862,6 +856,9 @@
   </data>
   <data name="NotFound.EnrollmentSession" xml:space="preserve">
     <value>La session de l’inscription `{0}` n’existe plus.</value>
+  </data>
+  <data name="NotFound.EnrollmentAnswer" xml:space="preserve">
+    <value>Il n’y a pas de réponse pour cette inscription.</value>
   </data>
   <data name="NotFound.EnrollmentSurvey" xml:space="preserve">
     <value>Il n’y a pas d’enquête pour cette inscription.</value>

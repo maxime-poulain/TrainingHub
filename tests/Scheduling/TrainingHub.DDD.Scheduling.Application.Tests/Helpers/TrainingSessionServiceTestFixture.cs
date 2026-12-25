@@ -17,7 +17,7 @@ using TrainingHub.Shared.Scheduling.Application.Factories;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -387,6 +387,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
 
         return await useCase(new FeedbackApplicationService(
             new FeedbackSurveyRepository(context),
+            new FeedbackAnswerRepository(context),
             new EnrollmentRepository(context),
             new AttendanceSheetRepository(context),
             new TrainingSessionRepository(context),
@@ -415,11 +416,11 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
         Member = enrollment.Participant;
     }
 
-    /// <summary>Reads a survey back through a session of its own.</summary>
-    public async Task<FeedbackSurvey?> ReadSurveyAsync(TrainingSessionId trainingSessionId)
+    /// <summary>Reads the answers about a session back through a session of its own, whoever gave them.</summary>
+    public async Task<IReadOnlyList<FeedbackAnswer>> ReadAnswersAsync(TrainingSessionId trainingSessionId)
     {
         await using var context = _store.OpenSession();
-        return await new FeedbackSurveyRepository(context).GetBySessionAsync(trainingSessionId);
+        return await new FeedbackAnswerRepository(context).GetBySessionsAsync([trainingSessionId]);
     }
 
     /// <summary>Use the administrator account for the next enrollment decision or review.</summary>

@@ -18,7 +18,7 @@ public sealed class EnrollmentHttpResponse
     /// <summary>On the owner's detail only, the current evidence that can be printed.</summary>
     public AttendanceStatementHttpResponse? Statement { get; init; }
 
-    /// <summary>The open survey that asks for this participant's opinion, or <see langword="null"/>.</summary>
+    /// <summary>The survey that asks for this participant's opinion or has it, or <see langword="null"/>.</summary>
     public FeedbackInvitationHttpResponse? Feedback { get; init; }
 
     /// <summary>The enrollment.</summary>

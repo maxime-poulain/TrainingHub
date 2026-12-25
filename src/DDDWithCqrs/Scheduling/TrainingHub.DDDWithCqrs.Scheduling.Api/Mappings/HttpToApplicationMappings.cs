@@ -1,4 +1,6 @@
-using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.Answer;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.Delete;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.GetByEnrollmentId;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.Give;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.GetByTrainingSessionId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.GetPage;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Feedback;
@@ -1086,16 +1088,25 @@ public static class HttpToApplicationMappings
         this PaginationHttpRequest? pagination, Guid trainingSessionId, bool administration)
         => new(trainingSessionId, administration, pagination.ToPageRequest());
 
-    /// <summary>Send the caller's anonymous answer to the survey of their session.</summary>
+    /// <summary>Send the caller's answer to the survey of their session.</summary>
     public static GiveFeedbackCommand ToCommand(this GiveFeedbackHttpRequest request, Guid enrollmentId)
     {
         ArgumentNullException.ThrowIfNull(request);
         return new GiveFeedbackCommand
         {
             EnrollmentId = enrollmentId,
-            Ratings = new FeedbackRequest(request.Content, request.Trainer, request.Organization, request.Recommendation)
+            Reviews = new FeedbackRequest(
+                new SubjectReviewRequest(request.Trainer.Stars, request.Trainer.Comment),
+                new SubjectReviewRequest(request.Training.Stars, request.Training.Comment))
         };
     }
+
+    /// <summary>Read back the answer an enrollment of the caller gave.</summary>
+    public static GetFeedbackAnswerByEnrollmentIdQuery ToGetFeedbackAnswerByEnrollmentIdQuery(Guid enrollmentId)
+        => new(enrollmentId);
+
+    /// <summary>Delete the answer an enrollment of the caller gave.</summary>
+    public static DeleteFeedbackCommand ToDeleteFeedbackCommand(Guid enrollmentId) => new(enrollmentId);
 
     /// <summary>Read the survey of one of the caller's sessions.</summary>
     public static GetFeedbackByTrainingSessionIdQuery ToGetFeedbackByTrainingSessionIdQuery(Guid trainingSessionId)

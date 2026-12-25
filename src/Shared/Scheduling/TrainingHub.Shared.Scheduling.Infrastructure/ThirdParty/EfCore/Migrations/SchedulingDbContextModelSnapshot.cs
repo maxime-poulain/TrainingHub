@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223230646_KeepWaitingPriority";
+    public override string LastMigrationId => "20261226045856_KeepEachFeedbackAnswer";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -395,6 +395,76 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Enrollment", "scheduling");
             });
 
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.FeedbackAnswer", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("Author")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime>("CreatedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<Guid>("EnrollmentId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<Guid>("TrainingSessionId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "TrainerReview", "TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.FeedbackAnswer.TrainerReview#SubjectReview", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Comment")
+                            .HasMaxLength(1000)
+                            .HasColumnType("nvarchar(1000)")
+                            .HasColumnName("TrainerComment");
+
+                        b1.Property<int>("Stars")
+                            .HasColumnType("int")
+                            .HasColumnName("TrainerStars");
+                    });
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "TrainingReview", "TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.FeedbackAnswer.TrainingReview#SubjectReview", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Comment")
+                            .HasMaxLength(1000)
+                            .HasColumnType("nvarchar(1000)")
+                            .HasColumnName("TrainingComment");
+
+                        b1.Property<int>("Stars")
+                            .HasColumnType("int")
+                            .HasColumnName("TrainingStars");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("Author");
+
+                b.HasIndex("EnrollmentId")
+                    .IsUnique()
+                    .HasDatabaseName("IX_FeedbackAnswer_OnePerEnrollment");
+
+                b.HasIndex("TrainingSessionId");
+
+                b.ToTable("FeedbackAnswer", "scheduling");
+            });
+
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate.FeedbackSurvey", b =>
             {
                 b.Property<Guid>("Id")
@@ -413,10 +483,6 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(7)
                     .HasColumnType("datetime2(7)");
 
-                b.Property<string>("Receipts")
-                    .IsRequired()
-                    .HasColumnType("nvarchar(max)");
-
                 b.Property<byte[]>("RowVersion")
                     .IsConcurrencyToken()
                     .IsRequired()
@@ -425,31 +491,6 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<Guid>("TrainingSessionId")
                     .HasColumnType("uniqueidentifier");
-
-                b.ComplexProperty(typeof(Dictionary<string, object>), "Tally", "TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate.FeedbackSurvey.Tally#FeedbackTally", b1 =>
-                    {
-                        b1.IsRequired();
-
-                        b1.Property<int>("AnswerCount")
-                            .HasColumnType("int")
-                            .HasColumnName("AnswerCount");
-
-                        b1.Property<int>("ContentPoints")
-                            .HasColumnType("int")
-                            .HasColumnName("ContentPoints");
-
-                        b1.Property<int>("OrganizationPoints")
-                            .HasColumnType("int")
-                            .HasColumnName("OrganizationPoints");
-
-                        b1.Property<int>("RecommendationPoints")
-                            .HasColumnType("int")
-                            .HasColumnName("RecommendationPoints");
-
-                        b1.Property<int>("TrainerPoints")
-                            .HasColumnType("int")
-                            .HasColumnName("TrainerPoints");
-                    });
 
                 b.HasKey("Id");
 

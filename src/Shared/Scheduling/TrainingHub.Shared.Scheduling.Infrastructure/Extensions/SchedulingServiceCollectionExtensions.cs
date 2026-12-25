@@ -14,6 +14,7 @@ using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RoomClosureAggregate;
@@ -120,8 +121,9 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<ITrainerCalendarRepository, TrainerCalendarRepository>()
             .AddScoped<IEnrollmentRepository, EnrollmentRepository>()
             .AddScoped<IAttendanceSheetRepository, AttendanceSheetRepository>()
-            // The survey of a completed session, and who it invites (ADR 0204).
+            // The survey of a completed session, its answers, and who it invites (ADR 0220).
             .AddScoped<IFeedbackSurveyRepository, FeedbackSurveyRepository>()
+            .AddScoped<IFeedbackAnswerRepository, FeedbackAnswerRepository>()
             .AddScoped<IFeedbackInvitationQuery, FeedbackInvitationQuery>()
             .AddScoped<IParticipantHistoryRepository, ParticipantHistoryRepository>()
             .AddScoped<IAttendanceLookupRepository, AttendanceLookupRepository>()
@@ -188,6 +190,9 @@ public static class SchedulingServiceCollectionExtensions
             // An erased account's seats in sessions not yet begun are given back (ADR 0127).
             .AddScoped<IIntegrationEventHandler<AccountErasedIntegrationEvent>,
                 WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler>()
+            // What it said of trainers and trainings goes with it (ADR 0220).
+            .AddScoped<IIntegrationEventHandler<AccountErasedIntegrationEvent>,
+                DeleteFeedbackAnswersWhenAccountErasedIntegrationEventHandler>()
             // The notices Scheduling's own facts produce: the participants of a canceled session
             // or of a moved occurrence, the trainer of a session the system called off, and the
             // colleagues who were still to teach one of its classes (NOT-55). Who to tell

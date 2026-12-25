@@ -1,14 +1,18 @@
 @page "/account/enrollments/{EnrollmentId:guid}/feedback"
 @attribute [Authorize(Policy = SessionPolicies.Member)]
+@using TrainingHub.Blazor.Client.Components.Sessions
 @using TrainingHub.Blazor.Client.Infrastructure
 @using TrainingHub.GeneratedClients
 @inject IEnrollmentClient Enrollments
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
 @inject IStringLocalizer<FeedbackResources> L
 @inject IStringLocalizer<EnrollmentResources> Words
 @inject IStringLocalizer<CommonResources> Common
 
-@* The page the thank-you email opens. Four ratings, no text, and before the button what cannot be
-   undone: the answer is stored without its author, so nobody can find it again to correct it (ADR 0204). *@
+@* The page the thank-you email opens: stars and a comment for the trainer, and the same for the training.
+   What becomes of an answer is said before the form, because it counts as soon as it is sent. Whoever answered
+   finds their answer here, changes it until the survey closes, and deletes it whenever they like (ADR 0220). *@
 <PageTitle>@L["Title"] — TrainingHub</PageTitle>
 <MudContainer MaxWidth="MaxWidth.Small" Class="my-4">
     <MudButton Href="/account/enrollments" StartIcon="@Icons.Material.Filled.ArrowBack"
@@ -17,148 +21,275 @@
     {
         <MudProgressLinear Class="th-feedback-loading" Indeterminate="true" aria-label="@L["Title"]" />
     }
+    else if (_notFound)
+    {
+        <MudAlert Severity="Severity.Warning" Class="th-feedback-not-found">@L["NotFound"]</MudAlert>
+    }
     else if (_enrollment is null)
     {
+        @Refusals
         <MudAlert Severity="Severity.Error" Class="th-feedback-failed mb-2">@L["LoadFailed"]</MudAlert>
-        <MudButton Color="Color.Primary" Class="th-feedback-retry" OnClick="LoadAsync">@Common["Retry"]</MudButton>
+        <MudButton Color="Color.Primary" Class="th-feedback-retry" OnClick="OpenAsync">@Common["Retry"]</MudButton>
     }
     else
     {
         <MudPaper Outlined="true" Class="pa-5">
             <MudText Typo="Typo.h5" HtmlTag="h1">@L["Title"]</MudText>
             <MudText Typo="Typo.body1" Class="mb-4 th-feedback-training">@(_enrollment.AgreedTitle ?? _enrollment.Session?.TrainingTitle)</MudText>
-            @foreach (var error in _errors)
+            @if (_answer is { CanChange: false })
             {
-                <MudAlert Severity="Severity.Error" Class="th-feedback-refused mb-4">@error</MudAlert>
+                @Refusals
+                <MudAlert Severity="Severity.Info" Class="th-feedback-closed mb-4">@L["ClosedAnswer"]</MudAlert>
+                <SubjectReview ReadOnly="true" Title="@L["Trainer"]" TitleId="feedback-trainer"
+                               Stars="_answer.Trainer.Stars" Comment="@(_answer.Trainer.Comment ?? string.Empty)" />
+                <SubjectReview ReadOnly="true" Title="@L["Training"]" TitleId="feedback-training"
+                               Stars="_answer.Training.Stars" Comment="@(_answer.Training.Comment ?? string.Empty)" />
+                @Deletion
             }
-            @if (_enrollment.Feedback is not { } invitation)
+            else if ((_answer?.ClosesAt ?? _enrollment.Feedback?.ClosesAt) is { } closesAt)
             {
-                <MudText Class="th-feedback-none">@L["NoSurvey"]</MudText>
-            }
-            else if (invitation.Answered)
-            {
-                <MudAlert Severity="Severity.Success" Class="th-feedback-answered">@L["Answered"]</MudAlert>
+                @if (_answer is not null)
+                {
+                    <MudAlert Severity="Severity.Success" Class="th-feedback-answered mb-4">@L["Answered"]</MudAlert>
+                }
+                <section class="th-feedback-notice mb-6" aria-labelledby="feedback-notice">
+                    <MudText Typo="Typo.subtitle1" HtmlTag="h2" id="feedback-notice">@L["NoticeTitle"]</MudText>
+                    <ul>
+                        <li>@L["NoticeVisible"]</li>
+                        <li>@L["NoticePublic"]</li>
+                        <li>@L["NoticeTrainer"]</li>
+                        <li>@L["NoticeAdministrator"]</li>
+                        <li class="th-feedback-deadline">@L["NoticeChange", SessionTimes.Day(closesAt), SessionTimes.DeadlineTime(closesAt)]</li>
+                    </ul>
+                </section>
+                <MudText Typo="Typo.body2" Class="mb-4" id="feedback-scale">@L["Scale"]</MudText>
+                <SubjectReview Title="@L["Trainer"]" TitleId="feedback-trainer" ScaleId="feedback-scale"
+                               @bind-Stars="_trainerStars" @bind-Comment="_trainerComment" Disabled="_busy" />
+                <SubjectReview Title="@L["Training"]" TitleId="feedback-training" ScaleId="feedback-scale" Guide="@L["TrainingGuide"]"
+                               @bind-Stars="_trainingStars" @bind-Comment="_trainingComment" Disabled="_busy" />
+                @Refusals
+                @if (!Complete)
+                {
+                    <MudText Typo="Typo.body2" Class="mb-2 mud-text-secondary th-feedback-incomplete">@L["StarsNeeded"]</MudText>
+                }
+                <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="th-feedback-send"
+                               Disabled="@(_busy || !Complete)" OnClick="SendAsync">@(_answer is null ? L["Send"] : L["Save"])</MudButton>
+                    @if (_answer is not null)
+                    {
+                        @Deletion
+                    }
+                </MudStack>
             }
             else
             {
-                <MudText Typo="Typo.body2" Class="mb-4 th-feedback-deadline">@L["Deadline", SessionTimes.Day(invitation.ClosesAt), SessionTimes.Time(invitation.ClosesAt)]</MudText>
-                <MudText Typo="Typo.body2" Class="mb-2" id="feedback-scale">@L["Scale"]</MudText>
-                @foreach (var theme in Themes)
-                {
-                    <div role="group" aria-labelledby="@($"feedback-{theme}")" class="mb-3 th-feedback-theme">
-                        <MudText Typo="Typo.subtitle1" id="@($"feedback-{theme}")">@L[theme]</MudText>
-                        <MudRadioGroup T="int?" Value="@Rating(theme)" ValueChanged="@(rating => _ratings[theme] = rating)"
-                                       Disabled="_sending" aria-describedby="feedback-scale">
-                            @foreach (var rating in Enumerable.Range(1, 5))
-                            {
-                                <MudRadio T="int?" Value="@((int?)rating)" Color="Color.Primary">@rating</MudRadio>
-                            }
-                        </MudRadioGroup>
-                    </div>
-                }
-                <MudAlert Severity="Severity.Info" Class="mb-4 th-feedback-anonymity">@L["Anonymity"]</MudAlert>
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="th-feedback-send"
-                           Disabled="@(_sending || !Complete)" OnClick="SendAsync">@L["Send"]</MudButton>
+                @Refusals
+                <MudText Class="th-feedback-none">@L["NoSurvey"]</MudText>
             }
         </MudPaper>
     }
 </MudContainer>
 
 @code {
-    private const string Content = "Content";
-    private const string Trainer = "Trainer";
-    private const string Organization = "Organization";
-    private const string Recommendation = "Recommendation";
-    private static readonly string[] Themes = [Content, Trainer, Organization, Recommendation];
-
-    private readonly Dictionary<string, int?> _ratings = [];
     private EnrollmentHttpResponse? _enrollment;
+    private FeedbackAnswerHttpResponse? _answer;
+    private int? _trainerStars;
+    private int? _trainingStars;
+    private string _trainerComment = string.Empty;
+    private string _trainingComment = string.Empty;
     private IReadOnlyList<string> _errors = [];
     private bool _loading;
-    private bool _sending;
+    private bool _notFound;
+    private bool _busy;
     private int _request;
 
     /// <summary>The participant's own enrollment, as the email names it.</summary>
     [Parameter]
     public Guid EnrollmentId { get; set; }
 
-    private bool Complete => Themes.All(theme => Rating(theme) is not null);
+    private bool Complete => _trainerStars is not null && _trainingStars is not null;
 
-    private int? Rating(string theme) => _ratings.GetValueOrDefault(theme);
+    // Beside the button while there is a form, where the choice can be corrected, and on top of the page otherwise.
+    private RenderFragment Refusals => __builder =>
+    {
+        @foreach (var error in _errors)
+        {
+            <MudAlert Severity="Severity.Error" Class="th-feedback-refused mb-4" role="alert">@error</MudAlert>
+        }
+    };
+
+    private RenderFragment Deletion => __builder =>
+    {
+        <MudButton Color="Color.Error" Class="th-feedback-delete" Disabled="_busy" OnClick="DeleteAsync">@L["Delete"]</MudButton>
+    };
 
     /// <inheritdoc />
     protected override Task OnParametersSetAsync()
     {
-        _ratings.Clear();
+        Clear();
         _errors = [];
-        return LoadAsync();
+        return OpenAsync();
     }
 
-    private async Task LoadAsync()
+    private void Clear()
+    {
+        (_trainerStars, _trainingStars) = (null, null);
+        (_trainerComment, _trainingComment) = (string.Empty, string.Empty);
+    }
+
+    private async Task OpenAsync()
+    {
+        _loading = true;
+        await ReadAsync(keepDraft: false);
+    }
+
+    // With keepDraft, what the participant typed stays on the page, even when the server cannot be read again.
+    private async Task ReadAsync(bool keepDraft)
     {
         var request = ++_request;
-        _loading = true;
-        _enrollment = null;
+        EnrollmentHttpResponse? enrollment = null;
+        FeedbackAnswerHttpResponse? answer = null;
+        var notFound = false;
         try
         {
-            var enrollment = await Enrollments.GetEnrollmentByIdAsync(EnrollmentId);
-            if (request == _request)
+            enrollment = await Enrollments.GetEnrollmentByIdAsync(EnrollmentId);
+            if (enrollment.Feedback is { Answered: true })
             {
-                _enrollment = enrollment;
+                answer = await FindAnswerAsync();
+                enrollment = answer is null ? await Enrollments.GetEnrollmentByIdAsync(EnrollmentId) : enrollment;
             }
+        }
+        catch (ApiException exception) when (exception.StatusCode == 404)
+        {
+            (enrollment, notFound) = (null, true);
         }
         catch (Exception exception)
         {
             Console.Error.WriteLine(exception.GetType().Name);
+            enrollment = null;
         }
-        finally
+
+        // An earlier read that arrives last says nothing about the enrollment now on the page.
+        if (request != _request)
         {
-            if (request == _request)
-            {
-                _loading = false;
-            }
+            return;
+        }
+
+        _loading = false;
+        if (enrollment is null && !notFound && keepDraft)
+        {
+            return;
+        }
+
+        (_enrollment, _answer, _notFound) = (enrollment, answer, notFound);
+        if (answer is not null && !keepDraft)
+        {
+            (_trainerStars, _trainerComment) = (answer.Trainer.Stars, answer.Trainer.Comment ?? string.Empty);
+            (_trainingStars, _trainingComment) = (answer.Training.Stars, answer.Training.Comment ?? string.Empty);
+        }
+    }
+
+    // Another tab may have deleted the answer since the enrollment said that there was one.
+    private async Task<FeedbackAnswerHttpResponse?> FindAnswerAsync()
+    {
+        try
+        {
+            return await Enrollments.GetFeedbackAsync(EnrollmentId);
+        }
+        catch (ApiException exception) when (exception.StatusCode == 404)
+        {
+            return null;
         }
     }
 
     private async Task SendAsync()
     {
-        if (_sending || !Complete)
+        if (_busy || _trainerStars is not { } trainer || _trainingStars is not { } training)
         {
             return;
         }
 
-        _sending = true;
-        _errors = [];
-        IReadOnlyList<string> errors = [];
+        var done = _answer is null ? L["Sent"] : L["Saved"];
+        await RunAsync(
+            () => Enrollments.GiveFeedbackAsync(EnrollmentId, new GiveFeedbackHttpRequest
+            {
+                Trainer = new SubjectReviewHttpRequest { Stars = trainer, Comment = Written(_trainerComment) },
+                Training = new SubjectReviewHttpRequest { Stars = training, Comment = Written(_trainingComment) }
+            }),
+            done, L["SurveyGone"], L["SendFailed"]);
+    }
+
+    private static string? Written(string comment) => string.IsNullOrWhiteSpace(comment) ? null : comment;
+
+    private async Task DeleteAsync()
+    {
+        if (_busy || _answer is not { } answer)
+        {
+            return;
+        }
+
+        var confirmed = await ConfirmationDialogs.AskAsync(
+            DialogService,
+            L["Delete"],
+            answer.CanChange
+                ? L["DeleteWhileOpen", SessionTimes.Day(answer.ClosesAt), SessionTimes.DeadlineTime(answer.ClosesAt)]
+                : L["DeleteAfterClosing"],
+            yesText: L["Delete"],
+            cancelText: Common["Cancel"]);
+        if (confirmed == true)
+        {
+            await RunAsync(DeleteAnswerAsync, L["Deleted"], L["SurveyGone"], L["DeleteFailed"]);
+        }
+    }
+
+    private async Task DeleteAnswerAsync()
+    {
         try
         {
-            await Enrollments.GiveFeedbackAsync(EnrollmentId, new GiveFeedbackHttpRequest
-            {
-                Content = _ratings[Content]!.Value,
-                Trainer = _ratings[Trainer]!.Value,
-                Organization = _ratings[Organization]!.Value,
-                Recommendation = _ratings[Recommendation]!.Value
-            });
-
-            // The browser forgets the answer too.
-            _ratings.Clear();
+            await Enrollments.DeleteFeedbackAsync(EnrollmentId);
         }
-        catch (ApiException<ProblemDetails> refusal)
+        catch (ApiException exception) when (exception.StatusCode == 404)
         {
-            errors = refusal.StatusCode == 409 ? [L["SendAgain"]] : [.. ProblemDetailsMessages.Read(refusal.Result, L["SendFailed"])];
+            // Another tab deleted it first, which is what the participant asked for here.
+        }
+
+        Clear();
+    }
+
+    // The page is read again whatever happened: the survey may have closed, or another tab may have changed the answer.
+    private async Task RunAsync(Func<Task> action, string done, string gone, string failed)
+    {
+        _busy = true;
+        _errors = [];
+        IReadOnlyList<string> errors = [];
+        var keepDraft = true;
+        try
+        {
+            await action();
+            keepDraft = false;
+        }
+        catch (ApiException<ProblemDetails> refusal) when (refusal.StatusCode == 400)
+        {
+            errors = [.. ProblemDetailsMessages.Read(refusal.Result, failed)];
+        }
+        catch (ApiException refusal) when (refusal.StatusCode is 404 or 409)
+        {
+            errors = [refusal.StatusCode == 404 ? gone : L["ChangedMeanwhile"]];
+            keepDraft = false;
         }
         catch (Exception exception)
         {
             Console.Error.WriteLine(exception.GetType().Name);
-            errors = [L["SendFailed"]];
-        }
-        finally
-        {
-            _sending = false;
+            errors = [failed];
         }
 
-        // Reread whatever happened: the survey may have closed since the page opened, or another tab may have answered.
-        await LoadAsync();
-        _errors = _enrollment?.Feedback is { Answered: true } ? [] : errors;
+        if (errors.Count == 0)
+        {
+            Snackbar.Add(done, Severity.Success);
+        }
+
+        await ReadAsync(keepDraft);
+        _errors = errors;
+        _busy = false;
     }
 }

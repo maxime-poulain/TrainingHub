@@ -11,6 +11,7 @@ using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
@@ -523,13 +524,15 @@ public static class PublishedSessions
     /// <param name="trainer">The trainer who delivered it.</param>
     /// <param name="present">How many participants were present.</param>
     /// <param name="completedAt">When the session became completed.</param>
+    /// <param name="first">The account of the first participant, or anybody's.</param>
     /// <returns>What was stored.</returns>
     public static async Task<SurveyedSession> SurveyedAsync(
-        SchedulingStore store, TrainerId trainer, int present, DateTimeOffset completedAt)
+        SchedulingStore store, TrainerId trainer, int present, DateTimeOffset completedAt, UserId? first = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         var session = Planned(TrainerCalendar.OpenFor(trainer), days: 30);
-        var enrollments = Enumerable.Range(0, present + 1).Select(_ => Enroll(session, UserId.Generate())).ToArray();
+        var enrollments = Enumerable.Range(0, present + 1)
+            .Select(rank => Enroll(session, rank == 0 && first is not null ? first : UserId.Generate())).ToArray();
         var sheet = Surveys.GivenClass(session, 0, AttendanceMark.Present, enrollments);
         MarkAbsent(sheet, enrollments[^1], completedAt);
         return await StoreSurveyedAsync(store, session, [sheet], enrollments, completedAt);
@@ -561,6 +564,31 @@ public static class PublishedSessions
             Surveys.GivenClass(session, 2, AttendanceMark.Absent, enrollments)
         ];
         return await StoreSurveyedAsync(store, session, sheets, enrollments, completedAt);
+    }
+
+    /// <summary>
+    /// Stores the answer of a participant to a survey, 5 stars for the trainer and 3 for the training unless told otherwise.
+    /// </summary>
+    /// <param name="store">The store that holds the survey.</param>
+    /// <param name="surveyed">The surveyed session.</param>
+    /// <param name="enrollment">The enrollment that answers.</param>
+    /// <param name="now">When it answers.</param>
+    /// <param name="comment">The comment on the trainer.</param>
+    /// <param name="trainerStars">The stars for the trainer.</param>
+    /// <param name="trainingStars">The stars for the training.</param>
+    /// <returns>The answer stored.</returns>
+    public static async Task<FeedbackAnswer> AnswerAsync(SchedulingStore store, SurveyedSession surveyed, Enrollment enrollment,
+        DateTimeOffset now, string? comment = null, int trainerStars = 5, int trainingStars = 3)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(surveyed);
+        await using var context = store.OpenSession();
+        var survey = (await new FeedbackSurveyRepository(context).GetBySessionAsync(surveyed.Session.Id))!;
+        var sheets = await new AttendanceSheetRepository(context).GetBySessionAsync(surveyed.Session.Id);
+        var answer = Surveys.Answered(survey, enrollment, sheets, now, trainerStars, trainingStars, comment);
+        new FeedbackAnswerRepository(context).Add(answer);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        return answer;
     }
 
     private static void MarkAbsent(AttendanceSheet sheet, Enrollment enrollment, DateTimeOffset now)

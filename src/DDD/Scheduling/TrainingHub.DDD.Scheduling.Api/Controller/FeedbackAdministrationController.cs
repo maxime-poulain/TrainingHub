@@ -9,7 +9,7 @@ using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 
 namespace TrainingHub.DDD.Scheduling.Api.Controller;
 
-/// <summary>What participants think of every completed session, as averages (ADR 0204).</summary>
+/// <summary>What participants think of every completed session, as averages (ADR 0220).</summary>
 [Route("Administration/feedback")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class FeedbackAdministrationController(IFeedbackApplicationService service) : AdministrationControllerBase

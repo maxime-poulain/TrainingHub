@@ -1011,7 +1011,7 @@ public sealed class TrainingSessionTests : ComponentTest
         page.FindAll(".th-participant-refuse").Should().HaveCount(actions);
     }
 
-    /// <summary>The survey of a session has its own tab once the session is completed, and none before (ADR 0204).</summary>
+    /// <summary>The survey of a session has its own tab once the session is completed, and none before (ADR 0220).</summary>
     [Theory]
     [InlineData("Completed", true)]
     [InlineData("Published", false)]
@@ -1022,7 +1022,7 @@ public sealed class TrainingSessionTests : ComponentTest
         Reading(session);
         var feedback = new Mock<IFeedbackClient>();
         feedback.Setup(client => client.GetSessionFeedbackAsync(session.Id))
-            .ReturnsAsync(new SessionFeedbackHttpResponse { Availability = "TooFewAnswers" });
+            .ReturnsAsync(new SessionFeedbackHttpResponse());
         Services.AddSingleton(feedback.Object);
         var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, session.Id));
         var tabs = page.FindComponent<MudTabs>().Instance;
@@ -1031,7 +1031,7 @@ public sealed class TrainingSessionTests : ComponentTest
         if (offered)
         {
             await page.InvokeAsync(() => tabs.ActivatePanelAsync(4, false));
-            page.WaitForAssertion(() => page.FindAll(".th-feedback-too-few").Should().ContainSingle());
+            page.WaitForAssertion(() => page.FindAll(".th-feedback-no-answers").Should().ContainSingle());
         }
     }
 

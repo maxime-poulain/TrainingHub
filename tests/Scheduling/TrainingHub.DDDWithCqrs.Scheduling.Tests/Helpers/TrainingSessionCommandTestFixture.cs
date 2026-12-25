@@ -4,13 +4,16 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.JoinWa
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.LeaveWaitingList;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetWaitingEntry;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetWaitingPriority;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.FeedbackSurveys.GetPage;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.FeedbackSurveys.GetByTrainingSessionId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.GetPage;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.GetByTrainingSessionId;
-using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.Answer;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.Delete;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.GetByEnrollmentId;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.Give;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.FeedbackAnswers.GetByEnrollmentId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.GetByCurrentTrainer;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.GetClasses;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.MakeUps.GetByCurrentTrainer;
@@ -443,9 +446,12 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(notGiven, CancellationToken.None),
             GiveFeedbackCommand feedback => await new GiveFeedbackCommandHandler(
-                new FeedbackSurveyRepository(context), new EnrollmentRepository(context), new AttendanceSheetRepository(context),
-                member, new FixedClock(Now), unitOfWork)
+                new FeedbackSurveyRepository(context), new FeedbackAnswerRepository(context), new EnrollmentRepository(context),
+                new AttendanceSheetRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(feedback, CancellationToken.None),
+            DeleteFeedbackCommand deletion => await new DeleteFeedbackCommandHandler(
+                new FeedbackAnswerRepository(context), member, unitOfWork)
+                .Handle(deletion, CancellationToken.None),
             ReconfirmEnrollmentCommand reconfirm => await new ReconfirmEnrollmentCommandHandler(
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(reconfirm, CancellationToken.None),
@@ -504,15 +510,24 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     {
         await using var context = _store.OpenSession();
         return await new GetFeedbackByTrainingSessionIdQueryHandler(
-                context, new SignedInUser(Caller, CallerAccount), new FixedClock(Now))
+                context, new SignedInUser(Caller, CallerAccount))
             .Handle(new GetFeedbackByTrainingSessionIdQuery(trainingSessionId), CancellationToken.None);
+    }
+
+    /// <summary>Reads the answer the member gave, as its query handler does.</summary>
+    public async Task<FeedbackAnswerDto?> GetFeedbackAnswerAsync(Guid enrollmentId)
+    {
+        await using var context = _store.OpenSession();
+        return await new GetFeedbackAnswerByEnrollmentIdQueryHandler(
+                context, new SignedInMember(Member, MemberAsTrainer), new FixedClock(Now))
+            .Handle(new GetFeedbackAnswerByEnrollmentIdQuery(enrollmentId), CancellationToken.None);
     }
 
     /// <summary>Reads one page of the surveyed sessions, as the administration does.</summary>
     public async Task<PagedResult<SurveyedSessionDto>> GetSurveyedSessionsAsync(PageRequest paging)
     {
         await using var context = _store.OpenSession();
-        return await new GetSurveyedSessionsQueryHandler(context, new TrainingTitles(_trainingTitles), new FixedClock(Now))
+        return await new GetSurveyedSessionsQueryHandler(context, new TrainingTitles(_trainingTitles))
             .Handle(new GetSurveyedSessionsQuery(paging), CancellationToken.None);
     }
 
@@ -535,11 +550,11 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         Member = enrollment.Participant;
     }
 
-    /// <summary>Reads a survey back through a session of its own.</summary>
-    public async Task<FeedbackSurvey?> ReadSurveyAsync(TrainingSessionId trainingSessionId)
+    /// <summary>Reads the answers about a session back through a session of its own, whoever gave them.</summary>
+    public async Task<IReadOnlyList<FeedbackAnswer>> ReadAnswersAsync(TrainingSessionId trainingSessionId)
     {
         await using var context = _store.OpenSession();
-        return await new FeedbackSurveyRepository(context).GetBySessionAsync(trainingSessionId);
+        return await new FeedbackAnswerRepository(context).GetBySessionsAsync([trainingSessionId]);
     }
 
     /// <summary>Reads one of the member's enrollments, as its query handler does.</summary>

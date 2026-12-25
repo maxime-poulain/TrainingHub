@@ -100,11 +100,14 @@ stacks are compared at equal business scope.
   ([ADR 0145](../../../../docs/adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md),
   [ADR 0149](../../../../docs/adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md),
   [ADR 0150](../../../../docs/adr/0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md)).
-- **`FeedbackSurvey`** collects what the participants of one completed session think of it. It
-  keeps the enrollments that answered (`AnswerReceipts`) apart from the totals of their ratings
-  (`FeedbackTally`). A `FeedbackAnswer` is added to the totals and never stored, so it cannot be
-  tied to its author. `FeedbackAverages` can be read once the survey has closed and from five answers
-  ([ADR 0204](../../../../docs/adr/0204-add-up-anonymous-answers-and-never-store-one.md)).
+- **`FeedbackSurvey`** opens when a session is completed and closes 14 days later. It says who is invited,
+  the confirmed participants present or late at one class or more, and whether an answer is still accepted.
+  It holds no answer.
+- **`FeedbackAnswer`** is what one participant thinks of the trainer and of the training, one `SubjectReview`
+  each: from 1 to 5 stars and an optional comment. It counts as soon as it is written. It names its `Author`,
+  whom only the aggregate and its repository read, and `UnlinkAuthor` forgets them with their enrollment.
+  `FeedbackAverages` adds up the answers of a session, from the first one
+  ([ADR 0220](../../../../docs/adr/0220-keep-the-author-of-every-answer-and-never-show-them.md)).
 - **`MakeUp`** holds the exchange about one class missed and the class of another session that
   replaces it. It names the enrollment marked absent, and only `EnrollmentDomainService` changes it,
   because the place of a guest is counted by the class that hosts them
@@ -118,12 +121,12 @@ stacks are compared at equal business scope.
   of the Catalog. The values are the same; the types are not shared, because one bounded context
   never references another. A trainer is named by the Catalog's trainer, never by the account
   behind it: the kernel's `UserId` appears only where an account acts — whoever
-  reschedules an occurrence or cancels a session, and the participant of an enrollment
+  reschedules an occurrence or cancels a session, the participant of an enrollment and the author of an answer
   ([ADR 0120](../../../../docs/adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)).
 
 - **The ports its persistence answers**: `ITrainingSessionRepository`, which also finds every
   session of a training or of a trainer, the session an enrollment is for whatever became of it
-  since, and those the attendance settlement owes a sheet or a completion, `ITrainerCalendarRepository`, `IEnrollmentRepository`, `IAttendanceSheetRepository`, `IFeedbackSurveyRepository`, `IMakeUpRepository` and `IRoomClosureRepository`,
+  since, and those the attendance settlement owes a sheet or a completion, `ITrainerCalendarRepository`, `IEnrollmentRepository`, `IAttendanceSheetRepository`, `IFeedbackSurveyRepository`, `IFeedbackAnswerRepository`, `IMakeUpRepository` and `IRoomClosureRepository`,
   each beside its aggregate, and `ISchedulingUnitOfWork`, the unit of
   work a Scheduling use case commits through
   ([ADR 0114](../../../../docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)).

@@ -2,7 +2,9 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -10,12 +12,13 @@ namespace TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 /// <summary>The answers and the attendance a survey is judged on.</summary>
 public static class Surveys
 {
-    /// <summary>Four ratings, in the order of the themes.</summary>
-    public static FeedbackAnswer Answer(int content, int trainer, int organization, int recommendation)
-        => FeedbackAnswer.Create(content, trainer, organization, recommendation).ShouldBeSuccess();
+    /// <summary>What a participant says of one subject.</summary>
+    public static SubjectReview Review(int stars, string? comment = null) => SubjectReview.Create(stars, comment).ShouldBeSuccess();
 
-    /// <summary>The same rating for the four themes.</summary>
-    public static FeedbackAnswer Answer(int rating) => Answer(rating, rating, rating, rating);
+    /// <summary>An answer the survey admits, with one rating for the trainer and one for the training.</summary>
+    public static FeedbackAnswer Answered(FeedbackSurvey survey, Enrollment enrollment, IReadOnlyCollection<AttendanceSheet> sheets,
+        DateTimeOffset now, int trainerStars = 5, int trainingStars = 3, string? comment = null)
+        => FeedbackAnswer.Give(survey, enrollment, sheets, Review(trainerStars, comment), Review(trainingStars), now).ShouldBeSuccess();
 
     /// <summary>The sheet of one class, attested as given, where every enrollment expected there has the same mark.</summary>
     public static AttendanceSheet GivenClass(TrainingSession session, int day, AttendanceMark mark, params Enrollment[] enrollments)

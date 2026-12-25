@@ -186,14 +186,14 @@
   <data name="Enrollment.UnverifiedParticipant" xml:space="preserve">
     <value>Prove your email address before enrolling: every notice about the session is sent to it.</value>
   </data>
-  <data name="FeedbackSurvey.AlreadyAnswered" xml:space="preserve">
-    <value>You have already answered, and an answer cannot be changed.</value>
+  <data name="FeedbackAnswer.CommentTooLong" xml:space="preserve">
+    <value>A comment has at most {0} characters.</value>
+  </data>
+  <data name="FeedbackAnswer.InvalidRating" xml:space="preserve">
+    <value>Give the trainer and the training from 1 to 5 stars each.</value>
   </data>
   <data name="FeedbackSurvey.Closed" xml:space="preserve">
     <value>This survey is closed. Answers were accepted for 14 days after the session was completed.</value>
-  </data>
-  <data name="FeedbackSurvey.InvalidRating" xml:space="preserve">
-    <value>Give each theme a rating from 1 to 5.</value>
   </data>
   <data name="FeedbackSurvey.NotInvited" xml:space="preserve">
     <value>Only a participant present at one class or more can answer.</value>
@@ -698,17 +698,11 @@
   <data name="Enrollment.SessionNotCanceled" xml:space="preserve">
     <value>The session is not canceled: its enrollments do not end with it.</value>
   </data>
-  <data name="FeedbackSurvey.InvalidTally" xml:space="preserve">
-    <value>The totals must come from ratings between 1 and 5.</value>
+  <data name="FeedbackSurvey.NoAnswers" xml:space="preserve">
+    <value>Nobody has answered this survey.</value>
   </data>
   <data name="FeedbackSurvey.SessionNotCompleted" xml:space="preserve">
     <value>Participants are asked about a session once it is completed.</value>
-  </data>
-  <data name="FeedbackSurvey.StillOpen" xml:space="preserve">
-    <value>The averages can be read once the survey has closed.</value>
-  </data>
-  <data name="FeedbackSurvey.TooFewAnswers" xml:space="preserve">
-    <value>Too few answers were received to show averages.</value>
   </data>
   <data name="TrainerCalendar.AlreadyReserved" xml:space="preserve">
     <value>The calendar already holds a commitment for this occurrence.</value>
@@ -717,7 +711,7 @@
     <value>This session already has an occurrence with that identifier.</value>
   </data>
   <data name="ConcurrencyConflict.AnswerToSurvey" xml:space="preserve">
-    <value>Another answer to this survey arrived at the same time, so yours was not recorded. Send it again.</value>
+    <value>Your answer changed at the same time, so this request was not recorded. Read your answer again, then try again.</value>
   </data>
   <data name="ConcurrencyConflict.Resource" xml:space="preserve">
     <value>Another request changed the resource. Reload it before trying again.</value>
@@ -862,6 +856,9 @@
   </data>
   <data name="NotFound.EnrollmentSession" xml:space="preserve">
     <value>The session of enrollment `{0}` no longer exists.</value>
+  </data>
+  <data name="NotFound.EnrollmentAnswer" xml:space="preserve">
+    <value>There is no answer for this enrollment.</value>
   </data>
   <data name="NotFound.EnrollmentSurvey" xml:space="preserve">
     <value>There is no survey for this enrollment.</value>

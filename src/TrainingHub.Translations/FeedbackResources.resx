@@ -12,23 +12,47 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Anonymity" xml:space="preserve">
-    <value>Your ratings are added to totals without your name. We record that you have answered, but keep no copy of your answer. Once sent, your answer cannot be read back, changed or withdrawn.</value>
-  </data>
   <data name="Answered" xml:space="preserve">
-    <value>Thank you, your answer has been counted. We keep no copy of it, so it cannot be shown or changed.</value>
+    <value>You have answered this survey. You can change your answer below.</value>
   </data>
   <data name="Average" xml:space="preserve">
     <value>{0:F1} out of 5</value>
   </data>
-  <data name="Content" xml:space="preserve">
-    <value>Content</value>
+  <data name="ChangedMeanwhile" xml:space="preserve">
+    <value>Your answer changed at the same moment, so your request was not applied. Check your current answer before you try again.</value>
   </data>
-  <data name="Deadline" xml:space="preserve">
-    <value>Answers are accepted before {0} at {1}.</value>
+  <data name="ClosedAnswer" xml:space="preserve">
+    <value>The survey is closed, so your answer can no longer be changed. You can still delete it.</value>
+  </data>
+  <data name="ClosedOn" xml:space="preserve">
+    <value>The survey closed on {0}.</value>
+  </data>
+  <data name="Comment" xml:space="preserve">
+    <value>Comment (optional)</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete my answer</value>
+  </data>
+  <data name="DeleteAfterClosing" xml:space="preserve">
+    <value>Your stars and comments will be deleted and will no longer count in the averages. The survey is closed, so you will not be able to answer again.</value>
+  </data>
+  <data name="Deleted" xml:space="preserve">
+    <value>Your answer has been deleted.</value>
+  </data>
+  <data name="DeleteFailed" xml:space="preserve">
+    <value>Your answer could not be deleted. Try again.</value>
+  </data>
+  <data name="DeleteWhileOpen" xml:space="preserve">
+    <value>Your stars and comments will be deleted and will no longer count in the averages. You can answer again before {0} at {1}.</value>
   </data>
   <data name="LoadFailed" xml:space="preserve">
     <value>The survey could not be loaded.</value>
+  </data>
+  <data name="NoAnswers" xml:space="preserve">
+    <value>Nobody has answered this survey.</value>
+  </data>
+  <data name="NoComment" xml:space="preserve">
+    <value>No comment written.</value>
   </data>
   <data name="NoSurvey" xml:space="preserve">
     <value>There is no survey to answer for this session. A survey is open for 14 days after the session is completed, to participants present at one class or more.</value>
@@ -39,29 +63,59 @@
   <data name="NoSurveys" xml:space="preserve">
     <value>No completed session has a survey yet.</value>
   </data>
-  <data name="Organization" xml:space="preserve">
-    <value>Organization</value>
+  <data name="NotFound" xml:space="preserve">
+    <value>This link does not match any of your enrollments. Sign in with the account that received the email.</value>
   </data>
-  <data name="Recommendation" xml:space="preserve">
-    <value>Would you recommend this training?</value>
+  <data name="NoticeAdministrator" xml:space="preserve">
+    <value>If a comment is offensive, an administrator can look up who wrote it.</value>
+  </data>
+  <data name="NoticeChange" xml:space="preserve">
+    <value>You can change your answer before {0} at {1}, and delete it at any time.</value>
+  </data>
+  <data name="NoticePublic" xml:space="preserve">
+    <value>Your stars and comments may appear on the public pages of the trainer and of the training, without your name.</value>
+  </data>
+  <data name="NoticeTitle" xml:space="preserve">
+    <value>What happens to your answer</value>
+  </data>
+  <data name="NoticeTrainer" xml:space="preserve">
+    <value>The trainer never sees your name. In a small group, they may still guess who wrote an answer.</value>
+  </data>
+  <data name="NoticeVisible" xml:space="preserve">
+    <value>Your answer counts and is visible as soon as you send it.</value>
+  </data>
+  <data name="OpenUntil" xml:space="preserve">
+    <value>The survey is open until {0} at {1}.</value>
   </data>
   <data name="ResultsIntro" xml:space="preserve">
-    <value>Ratings go from 1 to 5. Averages are shown once the survey has closed, and only from 5 answers, which makes one participant’s answer harder to work out.</value>
+    <value>These are the averages of the stars participants gave, from 1 to 5. Each answer counts as soon as it is sent. Participants can change theirs until the survey closes, and delete it at any time.</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save my changes</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Your changes have been saved.</value>
   </data>
   <data name="Scale" xml:space="preserve">
-    <value>Rate each point from 1, very poor, to 5, excellent.</value>
+    <value>From 1 star (very poor) to 5 stars (excellent).</value>
   </data>
   <data name="Send" xml:space="preserve">
     <value>Send my answer</value>
   </data>
-  <data name="SendAgain" xml:space="preserve">
-    <value>Another answer arrived at the same moment, so yours was not counted. Send it again.</value>
-  </data>
   <data name="SendFailed" xml:space="preserve">
     <value>Your answer could not be sent. Try again.</value>
   </data>
-  <data name="StillOpen" xml:space="preserve">
-    <value>The survey is open until {0} at {1}. Its averages are shown after that.</value>
+  <data name="Sent" xml:space="preserve">
+    <value>Thank you, your answer has been sent.</value>
+  </data>
+  <data name="Stars" xml:space="preserve">
+    <value>{0} out of 5</value>
+  </data>
+  <data name="StarsNeeded" xml:space="preserve">
+    <value>Give stars to both the trainer and the training to send your answer.</value>
+  </data>
+  <data name="SurveyGone" xml:space="preserve">
+    <value>This survey no longer exists, so your answer was not saved.</value>
   </data>
   <data name="Tab" xml:space="preserve">
     <value>Feedback</value>
@@ -69,11 +123,14 @@
   <data name="Title" xml:space="preserve">
     <value>Your opinion of the session</value>
   </data>
-  <data name="TooFewAnswers" xml:space="preserve">
-    <value>Too few answers were received to show averages.</value>
-  </data>
   <data name="Trainer" xml:space="preserve">
     <value>Trainer</value>
+  </data>
+  <data name="Training" xml:space="preserve">
+    <value>Training</value>
+  </data>
+  <data name="TrainingGuide" xml:space="preserve">
+    <value>Judge the training against its description, prerequisites and topics.</value>
   </data>
   <data name="UnknownTraining" xml:space="preserve">
     <value>Training no longer in the catalog</value>

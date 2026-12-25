@@ -186,14 +186,14 @@
   <data name="Enrollment.UnverifiedParticipant" xml:space="preserve">
     <value>Подтвердите адрес электронной почты перед записью: все уведомления о сессии приходят на него.</value>
   </data>
-  <data name="FeedbackSurvey.AlreadyAnswered" xml:space="preserve">
-    <value>Вы уже ответили, и ответ нельзя изменить.</value>
+  <data name="FeedbackAnswer.CommentTooLong" xml:space="preserve">
+    <value>Комментарий может содержать не более {0} символов.</value>
+  </data>
+  <data name="FeedbackAnswer.InvalidRating" xml:space="preserve">
+    <value>Поставьте преподавателю и тренингу от 1 до 5 звёзд.</value>
   </data>
   <data name="FeedbackSurvey.Closed" xml:space="preserve">
     <value>Опрос закрыт. Ответы принимались в течение 14 дней после завершения сессии.</value>
-  </data>
-  <data name="FeedbackSurvey.InvalidRating" xml:space="preserve">
-    <value>Поставьте каждой теме оценку от 1 до 5.</value>
   </data>
   <data name="FeedbackSurvey.NotInvited" xml:space="preserve">
     <value>Ответить может только участник, посетивший хотя бы одно занятие.</value>
@@ -698,17 +698,11 @@
   <data name="Enrollment.SessionNotCanceled" xml:space="preserve">
     <value>Сессия не отменена, поэтому записи на неё не прекращаются.</value>
   </data>
-  <data name="FeedbackSurvey.InvalidTally" xml:space="preserve">
-    <value>Суммы должны складываться из оценок от 1 до 5.</value>
+  <data name="FeedbackSurvey.NoAnswers" xml:space="preserve">
+    <value>На этот опрос никто не ответил.</value>
   </data>
   <data name="FeedbackSurvey.SessionNotCompleted" xml:space="preserve">
     <value>Участников спрашивают о сессии после её завершения.</value>
-  </data>
-  <data name="FeedbackSurvey.StillOpen" xml:space="preserve">
-    <value>Средние оценки доступны после закрытия опроса.</value>
-  </data>
-  <data name="FeedbackSurvey.TooFewAnswers" xml:space="preserve">
-    <value>Получено слишком мало ответов, чтобы показать средние оценки.</value>
   </data>
   <data name="TrainerCalendar.AlreadyReserved" xml:space="preserve">
     <value>В календаре уже зарезервировано время для этого занятия.</value>
@@ -717,7 +711,7 @@
     <value>В этой сессии уже есть занятие с таким идентификатором.</value>
   </data>
   <data name="ConcurrencyConflict.AnswerToSurvey" xml:space="preserve">
-    <value>Другой ответ на этот опрос пришёл одновременно, поэтому ваш не был сохранён. Отправьте его ещё раз.</value>
+    <value>Ваш ответ изменился в это же время, поэтому запрос не был сохранён. Откройте свой ответ снова и повторите попытку.</value>
   </data>
   <data name="ConcurrencyConflict.Resource" xml:space="preserve">
     <value>Эти данные изменил другой запрос. Обновите их и повторите попытку.</value>
@@ -862,6 +856,9 @@
   </data>
   <data name="NotFound.EnrollmentSession" xml:space="preserve">
     <value>Сессия записи `{0}` больше не существует.</value>
+  </data>
+  <data name="NotFound.EnrollmentAnswer" xml:space="preserve">
+    <value>Для этой записи нет ответа.</value>
   </data>
   <data name="NotFound.EnrollmentSurvey" xml:space="preserve">
     <value>Для этой записи нет опроса.</value>

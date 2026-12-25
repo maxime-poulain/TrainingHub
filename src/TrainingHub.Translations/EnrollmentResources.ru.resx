@@ -829,4 +829,7 @@
   <data name="AccommodationsFailed" xml:space="preserve">
     <value>Не удалось отправить просьбу. Повторите попытку чуть позже.</value>
   </data>
+  <data name="YourFeedback" xml:space="preserve">
+    <value>Ваше мнение</value>
+  </data>
 </root>

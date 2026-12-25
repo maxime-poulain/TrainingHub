@@ -5,20 +5,21 @@ using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 
-namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.Answer;
+namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.Give;
 
 /// <summary>
-/// Adds the caller's one anonymous answer to the survey of their session (ADR 0204).
+/// Records the caller's answer to the survey of their session, or replaces the one they gave (ADR 0220).
 /// </summary>
 public sealed class GiveFeedbackCommand : ICommand<Result>
 {
     /// <summary>The caller's enrollment.</summary>
     public required Guid EnrollmentId { get; init; }
 
-    /// <summary>The four ratings.</summary>
-    public required FeedbackRequest Ratings { get; init; }
+    /// <summary>The review of the trainer and the one of the training.</summary>
+    public required FeedbackRequest Reviews { get; init; }
 }
 
 /// <summary>
@@ -26,6 +27,7 @@ public sealed class GiveFeedbackCommand : ICommand<Result>
 /// </summary>
 public sealed class GiveFeedbackCommandHandler(
     IFeedbackSurveyRepository surveys,
+    IFeedbackAnswerRepository answers,
     IEnrollmentRepository enrollments,
     IAttendanceSheetRepository sheets,
     ICurrentUserService currentUserService,
@@ -43,7 +45,7 @@ public sealed class GiveFeedbackCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return await FeedbackChange.AnswerAsync(enrollments, sheets, surveys, unitOfWork, request.EnrollmentId,
-            UserId.Create(currentUserService.UserId), request.Ratings, timeProvider.GetUtcNow(), cancellationToken);
+        return await FeedbackChange.GiveAsync(enrollments, sheets, surveys, answers, unitOfWork, request.EnrollmentId,
+            UserId.Create(currentUserService.UserId), request.Reviews, timeProvider.GetUtcNow(), cancellationToken);
     }
 }

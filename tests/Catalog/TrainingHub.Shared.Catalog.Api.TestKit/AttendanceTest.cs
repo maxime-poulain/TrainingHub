@@ -2,6 +2,9 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 using static TrainingHub.Shared.Catalog.Api.TestKit.SessionJourneys;
 
@@ -319,11 +322,12 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     }
 
     /// <summary>
-    /// AC-ENR-75, AC-ENR-76 and AC-ENR-78. The participant of a completed session answers its survey once, before the
-    /// deadline. Its trainer and the administration read why there is no average, and never how many people answered.
+    /// AC-ENR-78, AC-ENR-91, AC-ENR-92, AC-ENR-94 and AC-ENR-95. The participant of a completed session answers its survey,
+    /// then reads, changes and deletes their answer, which nobody else finds. Its trainer and the administration read the
+    /// averages from the first answer, and nothing says whose it is. Erasing the account deletes the answer.
     /// </summary>
     [Fact]
-    public async Task TheSurveyOfACompletedSession_TakesOneAnswer_AndShowsNoAverageOfTooFew()
+    public async Task TheAnswerToASurvey_IsItsAuthorsAlone_AndMovesTheAveragesAtOnce()
     {
         using var trip = TravelToAMorningInBrussels();
         var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
@@ -331,59 +335,147 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         var sheet = Sheet(sessionId, dayId);
         var answer = $"/Enrollment/{enrollmentId}/feedback";
         var results = $"/Feedback/{sessionId}";
-        var ratings = new { content = 5, trainer = 4, organization = 3, recommendation = 5 };
-        (await member.PostAsJsonAsync(answer, ratings)).StatusCode.Should().Be(HttpStatusCode.NotFound, "the session is not completed");
+        const string comment = "Attentive, answers every question.";
+        var reviews = new { trainer = new { stars = 5, comment }, training = new { stars = 3 } };
+        (await member.PutAsJsonAsync(answer, reviews)).StatusCode.Should().Be(HttpStatusCode.NotFound, "the session is not completed");
         (await trainer.GetAsync(results)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "Absent" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await trainer.PostAsync($"{sheet}/close", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         await ShouldBecomeCompletedAsync(trainer, sessionId);
 
-        await ShouldBeRefusedWithAsync(await member.PostAsJsonAsync(answer, ratings), HttpStatusCode.BadRequest, "FeedbackSurvey.NotInvited");
+        await ShouldBeRefusedWithAsync(await member.PutAsJsonAsync(answer, reviews), HttpStatusCode.BadRequest, "FeedbackSurvey.NotInvited");
         (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "Late" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        var invitation = (await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}")).GetProperty("feedback");
-        invitation.GetProperty("answered").GetBoolean().Should().BeFalse();
+        await ShouldHaveAnsweredAsync(false);
 
         await ShouldBeRefusedWithAsync(
-            await member.PostAsJsonAsync(answer, new { content = 5, trainer = 6, organization = 3, recommendation = 5 }),
-            HttpStatusCode.BadRequest, "FeedbackSurvey.InvalidRating");
-        (await member.PostAsJsonAsync(answer, new { content = 5, trainer = 4, organization = 3 })).StatusCode
-            .Should().Be(HttpStatusCode.BadRequest, "every theme is rated");
-        (await member.PostAsJsonAsync(answer, new { content = 5, trainer = 4, organization = 3, recommendation = 5, comment = "Hello" }))
-            .StatusCode.Should().Be(HttpStatusCode.BadRequest, "no text travels with an answer");
-        (await trainer.PostAsJsonAsync(answer, ratings)).StatusCode.Should().Be(HttpStatusCode.NotFound, "the enrollment is not the trainer's");
-        (await member.PostAsJsonAsync($"/Enrollment/{Guid.Empty}/feedback", ratings)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await member.PostAsJsonAsync(answer, ratings)).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        await ShouldBeRefusedWithAsync(await member.PostAsJsonAsync(answer, ratings), HttpStatusCode.Conflict, "FeedbackSurvey.AlreadyAnswered");
-        (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine")).GetProperty("items")[0]
-            .GetProperty("feedback").GetProperty("answered").GetBoolean().Should().BeTrue();
+            await member.PutAsJsonAsync(answer, new { trainer = new { stars = 0 }, training = new { stars = 3 } }),
+            HttpStatusCode.BadRequest, "FeedbackAnswer.InvalidRating");
+        await ShouldBeRefusedWithAsync(
+            await member.PutAsJsonAsync(answer, new { trainer = new { stars = 5, comment = new string('a', 1001) }, training = new { stars = 3 } }),
+            HttpStatusCode.BadRequest, "FeedbackAnswer.CommentTooLong");
+        foreach (var malformed in new object[]
+        {
+            new { trainer = new { stars = 5 } },
+            new { trainer = new { comment }, training = new { stars = 3 } },
+            new { trainer = new { stars = 3.5 }, training = new { stars = 3 } }
+        })
+        {
+            (await member.PutAsJsonAsync(answer, malformed)).StatusCode.Should().Be(HttpStatusCode.BadRequest, "both subjects take whole stars");
+        }
+
+        (await member.GetAsync(answer)).StatusCode.Should().Be(HttpStatusCode.NotFound, "nothing refused was kept");
+        (await member.DeleteAsync(answer)).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         var admin = await AuthHelper.SignInAsAdministratorAsync(Factory);
         var intruder = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
         (await intruder.GetAsync(results)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await member.GetAsync(results)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await trainer.GetAsync("/Administration/feedback")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        await ShouldReadNoAverageAsync("Open");
-        Factory.Clock.Advance(TimeSpan.FromDays(14));
-        await ShouldReadNoAverageAsync("TooFewAnswers");
-        await ShouldBeRefusedWithAsync(await member.PostAsJsonAsync(answer, ratings), HttpStatusCode.BadRequest, "FeedbackSurvey.Closed");
+        var participant = await member.GetFromJsonAsync<JsonElement>("/Auth/me");
+        string[] whoAnswered = [participant.GetProperty("id").GetString()!, participant.GetProperty("lastname").GetString()!, enrollmentId.ToString()];
+        await ShouldReadAveragesAsync(null, null);
 
-        async Task ShouldReadNoAverageAsync(string availability)
+        (await member.PutAsJsonAsync(answer, reviews)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldReadBackAsync(5, comment, canChange: true);
+        await ShouldHaveAnsweredAsync(true);
+        await ShouldReadAveragesAsync(5m, 3m);
+        (await trainer.GetStringAsync($"/TrainingSession/{sessionId}/enrollments"))
+            .Should().NotContainAny("feedback", "answered").And.Contain(enrollmentId.ToString(), "the roster lists them without saying more");
+        foreach (var other in new[] { trainer, intruder })
+        {
+            (await other.PutAsJsonAsync(answer, reviews)).StatusCode.Should().Be(HttpStatusCode.NotFound, "the enrollment is somebody else's");
+            (await other.GetAsync(answer)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+            (await other.DeleteAsync(answer)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        }
+
+        (await member.PutAsJsonAsync(answer, new { trainer = new { stars = 4 }, training = new { stars = 3 } }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldReadBackAsync(4, null, canChange: true);
+        await ShouldReadAveragesAsync(4m, 3m);
+
+        (await member.DeleteAsync(answer)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await member.GetAsync(answer)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        await ShouldReadAveragesAsync(null, null);
+        (await member.PutAsJsonAsync(answer, reviews)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        Factory.Clock.Advance(TimeSpan.FromDays(14));
+        await ShouldBeRefusedWithAsync(await member.PutAsJsonAsync(answer, reviews), HttpStatusCode.BadRequest, "FeedbackSurvey.Closed");
+        await ShouldReadBackAsync(5, comment, canChange: false);
+        await ShouldReadAveragesAsync(5m, 3m);
+        var facts = await FactsAsync();
+        facts.Should().Contain(fact => fact.Contains(sessionId.ToString(), StringComparison.OrdinalIgnoreCase), "the completion left as a fact");
+        facts.Should().NotContain(fact => fact.Contains("feedback", StringComparison.OrdinalIgnoreCase)
+            || fact.Contains("survey", StringComparison.OrdinalIgnoreCase)
+            || fact.Contains(comment, StringComparison.Ordinal), "no fact says that somebody answered");
+
+        (await member.PostAsJsonAsync("/Auth/erase-account", new { password = AuthHelper.MemberPassword }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        for (var attempt = 0; attempt < 40 && await TrainersAverageAsync() is not null; attempt++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+        }
+
+        await ShouldReadAveragesAsync(null, null);
+
+        async Task ShouldHaveAnsweredAsync(bool answered)
+        {
+            foreach (var enrollment in await BothReadsOfAsync(member, enrollmentId))
+            {
+                enrollment.GetProperty("feedback").GetProperty("answered").GetBoolean().Should().Be(answered);
+            }
+        }
+
+        async Task ShouldReadBackAsync(int stars, string? written, bool canChange)
+        {
+            var own = await member.GetFromJsonAsync<JsonElement>(answer);
+            own.GetProperty("trainer").GetProperty("stars").GetInt32().Should().Be(stars);
+            own.GetProperty("trainer").GetProperty("comment").GetString().Should().Be(written);
+            own.GetProperty("training").GetProperty("stars").GetInt32().Should().Be(3);
+            own.GetProperty("canChange").GetBoolean().Should().Be(canChange);
+        }
+
+        async Task ShouldReadAveragesAsync(decimal? ofTheTrainer, decimal? ofTheTraining)
         {
             using var response = await trainer.GetAsync(results);
             response.Headers.CacheControl!.NoStore.Should().BeTrue();
             var own = await response.Content.ReadFromJsonAsync<JsonElement>();
-            var listed = (await admin.GetFromJsonAsync<JsonElement>("/Administration/feedback"))
-                .GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+            var administration = await admin.GetFromJsonAsync<JsonElement>("/Administration/feedback");
+            var listed = administration.GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
             listed.GetProperty("trainingSessionId").GetGuid().Should().Be(sessionId);
             listed.GetProperty("trainingTitle").GetString().Should().Be("A training held this morning");
             foreach (var read in new[] { own, listed.GetProperty("feedback") })
             {
-                read.GetProperty("availability").GetString().Should().Be(availability);
-                read.EnumerateObject().Where(field => field.Value.ValueKind != JsonValueKind.Null).Select(field => field.Name)
-                    .Should().BeEquivalentTo("availability", "closesAt");
+                AverageOf(read, "trainer").Should().Be(ofTheTrainer);
+                AverageOf(read, "training").Should().Be(ofTheTraining);
+                read.EnumerateObject().Select(field => field.Name).Except(["trainer", "training"]).Should().Equal("closesAt");
+            }
+
+            foreach (var hint in whoAnswered)
+            {
+                own.GetRawText().Should().NotContainEquivalentOf(hint);
+                administration.GetRawText().Should().NotContainEquivalentOf(hint);
             }
         }
+
+        async Task<decimal?> TrainersAverageAsync() => AverageOf(await trainer.GetFromJsonAsync<JsonElement>(results), "trainer");
+    }
+
+    private static decimal? AverageOf(JsonElement feedback, string subject)
+        => feedback.TryGetProperty(subject, out var average) && average.ValueKind != JsonValueKind.Null ? average.GetDecimal() : null;
+
+    // Every fact either context staged, delivered or not. Scheduling's own are read as rows, because this kit is the
+    // Catalog's and names no type of Scheduling.
+    private async Task<List<string>> FactsAsync()
+    {
+        using var scope = Factory.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<TrainingContext>().Database
+            .SqlQuery<string>($"""
+                SELECT CONCAT([Name], N' ', [Payload]) AS [Value] FROM [scheduling].[OutboxMessage]
+                UNION ALL
+                SELECT CONCAT([Name], N' ', [Payload]) FROM [OutboxMessage]
+                """)
+            .ToListAsync();
     }
 
     /// <summary>Another trainer can read an assessment without gaining access to the sheet or its private notes.</summary>

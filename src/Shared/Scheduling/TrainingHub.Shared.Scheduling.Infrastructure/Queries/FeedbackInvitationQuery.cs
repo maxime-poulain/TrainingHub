@@ -12,8 +12,9 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 
 /// <inheritdoc />
 /// <remarks>
-/// The open surveys come first, so that nothing else is read for the enrollments of older sessions. Who is invited
-/// is asked of <see cref="FeedbackSurvey.Invites"/>, the question the survey asks itself when an answer arrives.
+/// The surveys come first, those still open and those already answered, so that nothing else is read for the
+/// enrollments of older sessions. Who is invited is asked of <see cref="FeedbackSurvey.Invites"/>, the question
+/// the survey asks itself when an answer arrives. Who wrote an answer is never read here: the enrollment is enough.
 /// </remarks>
 public sealed class FeedbackInvitationQuery(SchedulingDbContext schedulingDbContext) : IFeedbackInvitationQuery
 {
@@ -49,9 +50,15 @@ public sealed class FeedbackInvitationQuery(SchedulingDbContext schedulingDbCont
         var enrollments = schedulingDbContext.Enrollments.AsNoTracking()
             .Where(enrollment => enrollment.Status == EnrollmentStatus.Confirmed)
             .Where(asked);
+        var answers = await schedulingDbContext.FeedbackAnswers.AsNoTracking()
+            .Where(answer => enrollments.Any(enrollment => enrollment.Id == answer.EnrollmentId))
+            .Select(answer => new { answer.EnrollmentId, answer.TrainingSessionId })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var answeredSessions = answers.Select(answer => answer.TrainingSessionId).Distinct().ToList();
         var surveys = await schedulingDbContext.FeedbackSurveys
             .AsNoTracking()
-            .Where(survey => survey.ClosesAt > now
+            .Where(survey => (survey.ClosesAt > now || answeredSessions.Contains(survey.TrainingSessionId))
                 && enrollments.Any(enrollment => enrollment.TrainingSessionId == survey.TrainingSessionId))
             .ToDictionaryAsync(survey => survey.TrainingSessionId, cancellationToken)
             .ConfigureAwait(false);
@@ -60,25 +67,28 @@ public sealed class FeedbackInvitationQuery(SchedulingDbContext schedulingDbCont
             return [];
         }
 
-        var sessions = surveys.Keys.ToList();
+        // Only an open survey asks who was present. An answer already given needs no sheet.
+        var open = surveys.Values.Where(survey => survey.ClosesAt > now).Select(survey => survey.TrainingSessionId).ToList();
         var sheets = await schedulingDbContext.AttendanceSheets
             .AsNoTracking()
-            .Where(sheet => sessions.Contains(sheet.TrainingSessionId))
+            .Where(sheet => open.Contains(sheet.TrainingSessionId))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+        var sessions = surveys.Keys.ToList();
         var candidates = await enrollments
             .Where(enrollment => sessions.Contains(enrollment.TrainingSessionId))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+        var answered = answers.Select(answer => answer.EnrollmentId).ToHashSet();
 
         return
         [
             .. from enrollment in candidates
                let survey = surveys[enrollment.TrainingSessionId]
-               let answered = survey.Receipts.Include(enrollment.Id)
-               where answered || FeedbackSurvey.Invites(enrollment, sheets)
+               let hasAnswered = answered.Contains(enrollment.Id)
+               where hasAnswered || (survey.ClosesAt > now && FeedbackSurvey.Invites(enrollment, sheets))
                select new FeedbackInvitationDto(
-                   enrollment.Id.Value, enrollment.Participant.Value, survey.ClosesAt, answered)
+                   enrollment.Id.Value, enrollment.Participant.Value, survey.ClosesAt, hasAnswered)
         ];
     }
 }

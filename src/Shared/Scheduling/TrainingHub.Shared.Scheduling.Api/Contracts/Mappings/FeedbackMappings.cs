@@ -19,14 +19,27 @@ public static class FeedbackMappings
         ArgumentNullException.ThrowIfNull(feedback);
         return new SessionFeedbackHttpResponse
         {
-            Availability = feedback.Availability,
             ClosesAt = feedback.ClosesAt,
-            Content = feedback.Content,
             Trainer = feedback.Trainer,
-            Organization = feedback.Organization,
-            Recommendation = feedback.Recommendation
+            Training = feedback.Training
         };
     }
+
+    /// <summary>Map a participant's own answer.</summary>
+    public static FeedbackAnswerHttpResponse ToHttp(this FeedbackAnswerDto answer)
+    {
+        ArgumentNullException.ThrowIfNull(answer);
+        return new FeedbackAnswerHttpResponse
+        {
+            Trainer = answer.Trainer.ToHttp(),
+            Training = answer.Training.ToHttp(),
+            ClosesAt = answer.ClosesAt,
+            CanChange = answer.CanChange
+        };
+    }
+
+    private static SubjectReviewHttpResponse ToHttp(this SubjectReviewDto review)
+        => new() { Stars = review.Stars, Comment = review.Comment };
 
     /// <summary>Map one page of surveyed sessions.</summary>
     public static List<SurveyedSessionHttpResponse> ToHttp(this IEnumerable<SurveyedSessionDto> sessions)

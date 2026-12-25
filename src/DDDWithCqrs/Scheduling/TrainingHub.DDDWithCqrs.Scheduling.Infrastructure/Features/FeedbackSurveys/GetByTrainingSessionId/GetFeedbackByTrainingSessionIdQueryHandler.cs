@@ -18,7 +18,7 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.FeedbackSur
 /// and refused (ADR 0122).
 /// </remarks>
 public sealed class GetFeedbackByTrainingSessionIdQueryHandler(
-    SchedulingDbContext schedulingDbContext, ICurrentUserService currentUserService, TimeProvider timeProvider)
+    SchedulingDbContext schedulingDbContext, ICurrentUserService currentUserService)
     : IQueryHandler<GetFeedbackByTrainingSessionIdQuery, SessionFeedbackDto?>
 {
     /// <summary>
@@ -32,15 +32,19 @@ public sealed class GetFeedbackByTrainingSessionIdQueryHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var now = timeProvider.GetUtcNow();
         var sessionId = TrainingSessionId.Create(request.TrainingSessionId);
         var trainer = TrainerId.Create(currentUserService.TrainerId);
+        var answers = schedulingDbContext.FeedbackAnswers.Where(answer => answer.TrainingSessionId == sessionId);
 
         return await schedulingDbContext.FeedbackSurveys
             .AsNoTracking()
             .Where(survey => survey.TrainingSessionId == sessionId
                 && schedulingDbContext.TrainingSessions.Any(session => session.Id == sessionId && session.TrainerId == trainer))
-            .Select(survey => FeedbackProjections.ToFeedbackDto(survey.ClosesAt, survey.Tally, now))
+            .Select(survey => FeedbackProjections.ToFeedbackDto(
+                survey.ClosesAt,
+                answers.Count(),
+                answers.Sum(answer => answer.TrainerReview.Stars),
+                answers.Sum(answer => answer.TrainingReview.Stars)))
             .FirstOrDefaultAsync(cancellationToken);
     }
 }
