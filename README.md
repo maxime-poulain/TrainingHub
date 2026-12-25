@@ -2923,6 +2923,8 @@ one the analysis of `master` produces.
   shell directory inside an existing session does not register new skills or roles.
 - **Claude Code.** [CLAUDE.md](CLAUDE.md) maps tasks to [project skills](.claude/skills/), and a
   `CLAUDE.md` in each main directory loads that directory's guide and skills when Claude works there.
+  Claude loads the skills tied to each task, a question included, reads each one with all its
+  references and lists what it read, with line counts, before its first conclusion.
   The [plugin guide](.claude/references/plugins.md) covers project settings, local tools and
   what leaves the machine. Building and testing TrainingHub requires none of these plugins.
 

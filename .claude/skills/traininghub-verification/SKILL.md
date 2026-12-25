@@ -15,7 +15,7 @@ Copy this checklist and tick it as you go:
 
 ```
 Verification:
-- [ ] 1. Diff and CI workflows read, behaviors at risk listed
+- [ ] 1. Diff, CI workflows and engineering reference read, behaviors at risk listed
 - [ ] 2. Evidence chosen per kind of change
 - [ ] 3. Regression test seen failing before the fix
 - [ ] 4. Focused loop green
@@ -23,8 +23,9 @@ Verification:
 - [ ] 6. Report written with what ran and what did not
 ```
 
-1. **Read the diff and `.github/workflows/`**, then the Tests, Documentation and "Traps that cost a CI
-   round-trip" sections of `.claude/references/engineering.md`. List the behaviors at risk.
+1. **Read the diff, `.github/workflows/` and `.claude/references/engineering.md` in full.** The
+   Tests, Documentation and "Traps that cost a CI round-trip" sections of the engineering
+   reference govern this work. List the behaviors at risk.
 2. **Choose the evidence** by what changed:
 
    | Change | Evidence |

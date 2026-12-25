@@ -66,7 +66,7 @@ Persistence change:
 - [ ] 6. Verification loop green
 ```
 
-1. **Name the owner.** The owner gives the context, the schema, the unit of work and the folder. Read
+1. **Name the owner.** The owner gives the context, the schema, the unit of work and the folder. Apply
    `references/contexts-and-migrations.md`. What another context owns is named by value and asked
    through a port.
 2. **Choose the shape.** Match the property to the table in `references/value-objects.md` and
@@ -75,7 +75,7 @@ Persistence change:
 3. **Use the right door.** A use case that changes something asks a repository a named question and
    commits through its unit of work. A CQRS read projects to its DTO with the application layer's
    projection expression, `AsNoTracking`, and the caller's scope inside the `Where`. A list pages over
-   `NewestFirst`, or over `OfferedFor` for public session offers (ADR 0128). Read
+   `NewestFirst`, or over `OfferedFor` for public session offers (ADR 0128). Apply
    `references/reads-and-writes.md`.
 4. **Generate the migration** for the changed context with the command below, then read it. When the
    scaffold drops a table or a column that holds data, rewrite `Up` and `Down` by hand to carry the data
@@ -128,11 +128,14 @@ migration. Without Docker, say plainly which integration suites did not run.
 
 ## References
 
-| Read | When |
+Read all three files in full when this skill loads, before the first step, for a question or a review as
+much as for a change. The table says where each one applies, not whether to read it.
+
+| File | Applies to |
 |---|---|
-| `references/value-objects.md` | Before mapping any value object, closed set, collection or entity inside an aggregate |
-| `references/contexts-and-migrations.md` | Before touching a DbContext, a unit of work, an outbox, a migration or a new bounded context |
-| `references/reads-and-writes.md` | Before writing a repository question, a query handler, a paged list, a uniqueness or concurrency guard, or a persistence test |
+| `references/value-objects.md` | Mapping any value object, closed set, collection or entity inside an aggregate |
+| `references/contexts-and-migrations.md` | A DbContext, a unit of work, an outbox, a migration or a new bounded context |
+| `references/reads-and-writes.md` | A repository question, a query handler, a paged list, a uniqueness or concurrency guard, or a persistence test |
 
 For query performance, apply this skill first, then `optimizing-ef-core-queries`. For a review, check
 the diff against the rules and the "Done when" list without editing, and report each finding with its

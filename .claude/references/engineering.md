@@ -278,7 +278,7 @@ The build enforces the style, so match what is there rather than normalizing it.
 **Everything written for Git or GitHub is in English, every word of it**: a commit's subject, body
 and trailers; a pull request's title, headings and description, its tables, quoted output and code
 comments included; every comment, review, reply and branch name. The conversation is the one
-exception: answer the user in the language they wrote in.
+exception: it follows the Language section of the root guide.
 
 ### Commits
 

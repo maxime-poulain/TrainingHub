@@ -2,7 +2,8 @@
 
 ## Skills for work here
 
-Load these before editing, in this order:
+Load each one that matches, with all its references, before you answer a question, review or edit
+here. Keep this order:
 
 - **traininghub-adr** for a record, an amendment, the index or a counted sentence.
 - **traininghub-architecture-rule** for the rule that defends a new decision.

@@ -2,7 +2,8 @@
 
 ## Skills for work here
 
-Load these before editing, in this order:
+Load each one that matches, with all its references, before you answer a question, review or edit
+here. Keep this order:
 
 - **traininghub-verification** to choose the evidence and the suites to run.
 - The skill of the code under test: traininghub-domain, traininghub-use-case,

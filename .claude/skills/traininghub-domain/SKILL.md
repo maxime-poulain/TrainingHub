@@ -70,15 +70,15 @@ Domain change:
    own identifier, and ask for it through a port. Open the closest existing behavior and copy its shape.
 2. **Type the inputs.** Swap two parameters of the same primitive type in your head. If the swap
    changes the rule, each one needs its own value object. Convert boundary data in the application
-   layer, never in the aggregate. Read `references/values-and-identifiers.md`.
+   layer, never in the aggregate. Apply `references/values-and-identifiers.md`.
 3. **Write the behavior** in this order: guard the arguments, check every rule, change the state, raise
    `{Aggregate}{WhatHappened}DomainEvent`, then answer. Keep the failure contract of the neighbor:
    collect independent refusals in an `ErrorCollection` where the operation reports them all, and
    stop at the first refusal for sequential transitions. Respect recorded access boundaries, such as
-   `internal` behaviors that only a domain service reaches. Read `references/aggregates.md`.
+   `internal` behaviors that only a domain service reaches. Apply `references/aggregates.md`.
 4. **Bring what the aggregate lacks.** A fact arrives through a port beside the aggregate and the
    behavior becomes `async`. A decision with no single owner goes through a recorded domain service.
-   Read `references/beyond-one-aggregate.md`.
+   Apply `references/beyond-one-aggregate.md`.
 5. **Trace every caller** in `src/DDD`, `src/DDDWithCqrs`, domain event handlers and the development
    seed. Each one must use the answer and save only on success. For the application side, apply the
    `traininghub-use-case` skill.
@@ -121,11 +121,14 @@ constructors, unsealed classes, clock reads, codes built at the call site and be
 
 ## References
 
-| Read | When |
+Read all three files in full when this skill loads, before the first step, for a question or a review as
+much as for a change. The table says where each one applies, not whether to read it.
+
+| File | Applies to |
 |---|---|
-| `references/aggregates.md` | Before writing or changing a behavior, a factory, a domain event, an entity inside an aggregate or the handling of a `Result` |
-| `references/values-and-identifiers.md` | Before adding a value object, a value of a closed set, a typed ID or an error code |
-| `references/beyond-one-aggregate.md` | When the rule needs a fact the aggregate lacks, a second aggregate, a specification or another context |
+| `references/aggregates.md` | A behavior, a factory, a domain event, an entity inside an aggregate or the handling of a `Result` |
+| `references/values-and-identifiers.md` | A value object, a value of a closed set, a typed ID or an error code |
+| `references/beyond-one-aggregate.md` | A rule that needs a fact the aggregate lacks, a second aggregate, a specification or another context |
 
 For a review, apply the same rules and the "Done when" list to the diff without editing. Report each
 finding with its file and line, the rule it breaks and the smallest example that shows it.

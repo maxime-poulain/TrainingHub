@@ -44,7 +44,7 @@ Decision record:
    of the old body (ADR 0039).
 2. **Take the next number** after the highest one on the target branch, and coordinate with any open
    pull request that also adds a record. Name the file
-   `docs/adr/NNNN-a-sentence-in-the-imperative.md`. Read `references/writing-a-record.md` for the
+   `docs/adr/NNNN-a-sentence-in-the-imperative.md`. Follow `references/writing-a-record.md` for the
    format the suite parses and the house voice, and open
    `docs/adr/0113-hand-the-domain-the-present-instant-never-a-clock.md` as a model.
 3. **Write the alternatives and why each lost.** The option the code had before is always one of them.
@@ -85,7 +85,10 @@ plainly and name the four rules that would have checked the record: `EveryRecord
 
 ## References
 
-| Read | When |
+Read both files in full when this skill loads, before the first step, for a question or a review as
+much as for a change. The table says where each one applies, not whether to read it.
+
+| File | Applies to |
 |---|---|
-| `references/writing-a-record.md` | Before writing the record: file name, heading, header fields, sections, voice and a skeleton |
-| `references/what-a-record-moves.md` | Before finishing: the index, amended records, the defending rule, the ledger, counted sentences and the order to work in |
+| `references/writing-a-record.md` | Writing the record: file name, heading, header fields, sections, voice and a skeleton |
+| `references/what-a-record-moves.md` | Finishing the change: the index, amended records, the defending rule, the ledger, counted sentences and the order to work in |
