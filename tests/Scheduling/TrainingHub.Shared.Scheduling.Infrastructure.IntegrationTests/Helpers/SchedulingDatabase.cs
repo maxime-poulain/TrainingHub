@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Testcontainers.MsSql;
+using TrainingHub.Shared.Catalog.Api.TestKit;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
 using TrainingHub.Shared.Scheduling.Infrastructure.Extensions;
@@ -24,8 +25,7 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests.Helpers;
 /// </remarks>
 public sealed class SchedulingDatabase : IAsyncLifetime
 {
-    private readonly MsSqlContainer _container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest")
-        .Build();
+    private MsSqlContainer _container = null!;
 
     private string _connectionString = null!;
     private IHost _host = null!;
@@ -34,7 +34,7 @@ public sealed class SchedulingDatabase : IAsyncLifetime
     /// <returns>A task that completes when the schema exists.</returns>
     public async Task InitializeAsync()
     {
-        await _container.StartAsync();
+        _container = await SqlServerContainer.StartAsync();
 
         // A database of the suite's own rather than the container's default: an application
         // schema does not belong in master, and the migration creates this one, exactly as a

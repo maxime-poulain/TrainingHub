@@ -26,4 +26,10 @@
     <ProjectReference Include="..\TrainingHub.Shared.Scheduling.Domain.Tests\TrainingHub.Shared.Scheduling.Domain.Tests.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The database image and how it is started, one file for every suite that needs a server. The
+         file alone, because a reference to the kit would bring the Catalog along with it. -->
+    <Compile Include="..\..\Catalog\TrainingHub.Shared.Catalog.Api.TestKit\SqlServerContainer.cs" Link="Helpers\SqlServerContainer.cs" />
+  </ItemGroup>
+
 </Project>

@@ -2288,7 +2288,7 @@ each dependency listens:
 
 | Dependency | Container | Ports on the host |
 |---|---|---|
-| SQL Server 2022 | `sqlserver` | `1433` (`sa` / `Password@`) |
+| SQL Server 2025 | `sqlserver` | `1433` (`sa` / `Password@`) |
 | SeaweedFS, the object store photos live in | `seaweedfs` | `8333` (S3), `9333` (the master's own UI) |
 | The Aspire Dashboard, the telemetry sink | `aspire-dashboard` | `4317` (OTLP), `18888` (web UI) |
 
@@ -2300,6 +2300,11 @@ own view is <http://localhost:9333>, and the telemetry lands at <http://localhos
 them is `docker compose down`; the SQL Server and SeaweedFS volumes survive it, so the data is still
 there on the next start. The dashboard forgets on restart, deliberately: telemetry history belongs
 to a production deployment's backend.
+
+SQL Server 2025 sometimes crashes while its process starts, a defect of the image whose fix is
+announced for CU12. The command then ends with `container sqlserver exited (1)`, and the crash
+leaves damaged files in the volume. Run `docker compose down -v`, which empties the local database
+and the photo store, then start again.
 
 None of the three is a mail server. The relay the emails leave through is each developer's to name
 ([Sending real email](#sending-real-email)).
