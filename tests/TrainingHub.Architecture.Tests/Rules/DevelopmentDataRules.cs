@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using TrainingHub.Shared.Catalog.Infrastructure.Development;
 using TrainingHub.Shared.Catalog.Infrastructure.Extensions;
 using Xunit;
@@ -100,6 +101,46 @@ public sealed class DevelopmentDataRules
                 $"the dataset gives a trainer up to {bounds.Seeded} trainings and the domain admits " +
                 $"{bounds.Admitted}. A seeded catalog on the quota refuses the first training created " +
                 "by hand, which is the rule working and looks like the product failing (ADR 0079)")
+            .ShouldHold();
+    }
+
+    /// <summary>
+    /// Every seeded training, suggests a price the domain accepts.
+    /// </summary>
+    /// <remarks>
+    /// Both ends are read: the placed dataset, which must draw a price the value object admits, and
+    /// the compiled seeder, which must build it. Without the second a seeder handing the aggregate
+    /// no price would satisfy the first.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0219",
+        "every training of the development catalog suggests a price, drawn at random from a constant seed of its own")]
+    public void EverySeededTraining_SuggestsAPriceTheDomainAccepts()
+    {
+        var refused = DevelopmentDataset
+            .Build(DevelopmentSeedExtensions.DefaultTrainings, new DateTime(2026, 8, 14, 0, 0, 0, DateTimeKind.Utc))
+            .SelectMany(trainer => trainer.Trainings)
+            .Selected("training the development catalog places")
+            .Where(training => IndicativePrice
+                .Create(training.IndicativeAmountExcludingVat, training.IndicativeVatRate)
+                .Match(_ => false, _ => true))
+            .Select(training =>
+                $"'{training.Title}' is placed with {training.IndicativeAmountExcludingVat} euros at " +
+                $"{training.IndicativeVatRate} percent, a price the domain refuses, so the seeder would stop " +
+                "on it (ADR 0219)");
+
+        var seederBuildsIt = CompiledCalls
+            .To(Solution.Backend, nameof(IndicativePrice), nameof(IndicativePrice.Create))
+            .Any(caller => caller.Owner == typeof(DevelopmentSeedExtensions).FullName);
+
+        refused
+            .Concat(seederBuildsIt
+                ? []
+                :
+                [
+                    $"'{TheSeeder}' no longer builds an {nameof(IndicativePrice)}, so the seeded trainings " +
+                    "suggest no price (ADR 0219)"
+                ])
             .ShouldHold();
     }
 

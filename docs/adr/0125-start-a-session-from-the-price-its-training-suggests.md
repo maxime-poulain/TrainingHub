@@ -1,6 +1,6 @@
 # 0125 — Start a session from the price its training suggests
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0219](0219-give-every-training-of-the-development-catalog-a-random-price.md): each training of the development catalog now suggests a price
 - **Date:** 2026-12-15
 
 ## Context
