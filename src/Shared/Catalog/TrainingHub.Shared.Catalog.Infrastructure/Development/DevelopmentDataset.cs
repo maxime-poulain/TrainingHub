@@ -1,12 +1,13 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Catalog.Infrastructure.Development;
 
 /// <summary>
-/// Turns the written corpus into a placed one: who owns what, when it appeared, and which of it
-/// is not on offer.
+/// Turns the written corpus into a placed one: who owns what, when it appeared, what price it
+/// suggests and which of it is not on offer.
 /// </summary>
 /// <remarks>
 /// Pure and total. It reads <see cref="DevelopmentCatalog"/>, it takes a count and an instant, and
@@ -15,9 +16,10 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.Development;
 /// address through <c>Email.Create</c>, the sizes, the uniqueness and the determinism, all without
 /// a container anywhere (ADR 0079).
 /// <para>
-/// <b>Deterministic by construction.</b> Everything derives from one <see cref="Random"/> built on
-/// <see cref="Seed"/> and from the anchor the caller passes, so two runs with the same arguments
-/// produce the same people, the same trainings and the same states. The anchor is a parameter
+/// <b>Deterministic by construction.</b> Everything derives from the anchor the caller passes and
+/// from two <see cref="Random"/> built on constants, <see cref="Seed"/> and <see cref="PriceSeed"/>,
+/// so two runs with the same arguments produce the same people, the same trainings, the same prices
+/// and the same states. The anchor is a parameter
 /// rather than a call to a clock for exactly that reason — and because the data should look recent
 /// whenever it is seeded, rather than frozen at whatever date this file was written.
 /// </para>
@@ -25,13 +27,39 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.Development;
 public static class DevelopmentDataset
 {
     /// <summary>
-    /// The seed every draw derives from.
+    /// The seed every draw derives from, the suggested prices excepted.
     /// </summary>
     /// <remarks>
     /// A date, so that it is obviously arbitrary rather than obviously meaningful. Changing it
     /// changes the whole dataset, which is a thing to do deliberately and never as a side effect.
     /// </remarks>
     public const int Seed = 20260814;
+
+    /// <summary>
+    /// The seed the suggested prices derive from.
+    /// </summary>
+    /// <remarks>
+    /// A generator of their own, because a price drawn from the first one would shift every draw
+    /// after it: the same count would answer other people, and a second run on a database already
+    /// seeded would create them all beside the first ones (ADR 0219).
+    /// </remarks>
+    public const int PriceSeed = 20261225;
+
+    /// <summary>
+    /// The lowest amount excluding VAT a seeded training suggests, in euros.
+    /// </summary>
+    public const int LowestPrice = 200;
+
+    /// <summary>
+    /// The highest amount excluding VAT a seeded training suggests, in euros.
+    /// </summary>
+    public const int HighestPrice = 3_000;
+
+    /// <summary>
+    /// The step between two suggested amounts, in euros, so that a price reads like one somebody
+    /// chose.
+    /// </summary>
+    public const int PriceStep = 50;
 
     /// <summary>
     /// The most trainings one seeded trainer owns.
@@ -137,12 +165,13 @@ public static class DevelopmentDataset
     /// trainer is added or trimmed afterwards to make the total come out right.
     /// </remarks>
     [SuppressMessage("Security", "S2245:Make sure that using this pseudorandom number generator is safe here",
-        Justification = "The constant seed is the decision, not an oversight: two runs of the seeder have to produce the same five hundred trainings, so that a screenshot keeps matching the database and a test can assert what was built (ADR 0079). A cryptographic generator would make that impossible by construction. Nothing drawn here protects anything — a catalog size, a hue, which sentence a biography closes with — and the one credential the seeder writes comes from configuration rather than from this. `.editorconfig` demotes CA5394 over this folder on the same argument; the attribute is what carries it to the analyzer that reads a quality profile instead.")]
+        Justification = "The constant seed is the decision, not an oversight: two runs of the seeder have to produce the same five hundred trainings, so that a screenshot keeps matching the database and a test can assert what was built (ADR 0079). A cryptographic generator would make that impossible by construction. Nothing drawn here protects anything — a catalog size, a hue, a price nobody pays, which sentence a biography closes with — and the one credential the seeder writes comes from configuration rather than from this. `.editorconfig` demotes CA5394 over this folder on the same argument; the attribute is what carries it to the analyzer that reads a quality profile instead.")]
     public static IReadOnlyList<SeededTrainer> Build(int trainings, DateTime anchorUtc)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(trainings, MinimumTrainingsPerTrainer);
 
         var random = new Random(Seed);
+        var prices = new Random(PriceSeed);
 
         var sizes = DrawSizes(trainings, random);
         var schedule = Schedule(trainings, anchorUtc, random);
@@ -164,7 +193,7 @@ public static class DevelopmentDataset
 
             foreach (var blueprint in Choose(area.Blueprints, sizes[index], random))
             {
-                owned.Add(Place(blueprint, schedule[placed++], random));
+                owned.Add(Place(blueprint, schedule[placed++], random, prices));
             }
 
             trainers.Add(new SeededTrainer(
@@ -259,9 +288,10 @@ public static class DevelopmentDataset
     }
 
     /// <summary>
-    /// Gives a blueprint its instant and its state.
+    /// Gives a blueprint its instant, its state and the price it suggests.
     /// </summary>
-    private static SeededTraining Place(TrainingBlueprint blueprint, DateTime createdOnUtc, Random random)
+    private static SeededTraining Place(
+        TrainingBlueprint blueprint, DateTime createdOnUtc, Random random, Random prices)
     {
         var draw = random.NextDouble();
 
@@ -274,6 +304,8 @@ public static class DevelopmentDataset
             blueprint.Prerequisites,
             blueprint.AcquiredSkills,
             blueprint.Topics,
+            prices.Next(LowestPrice / PriceStep, (HighestPrice / PriceStep) + 1) * PriceStep,
+            Pick(IndicativePrice.BelgianVatRates, prices),
             createdOnUtc,
             withdrawn,
             withheld ? Pick(WithholdingReasons, random) : null);

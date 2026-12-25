@@ -2518,6 +2518,9 @@ area of expertise, generated portraits, and courses whose prerequisites match wh
 promise. Around eight percent of the trainings are unpublished by their owner, four percent withheld
 by the administration with a reason, and five percent of the trainers are under sanction, so every
 administrative filter has something to show. The creation dates are spread over eighteen months.
+Every training suggests a price drawn at random, from 200 to 3,000 euros excluding VAT at one of the
+four Belgian rates, so the public page shows it and a new session starts from it
+([ADR 0219](docs/adr/0219-give-every-training-of-the-development-catalog-a-random-price.md)).
 
 **Every seeded account signs in with the password `DevelopmentData:Password` names**, which the
 committed Development configuration sets to `traininghub-dev` beside the administrator's own key — so there is
@@ -2530,7 +2533,9 @@ Three things are worth knowing before running it
 ([ADR 0079](docs/adr/0079-build-the-development-catalog-with-the-domain.md)):
 
 - **It is idempotent and deletes nothing.** The accounts are named deterministically, so a trainer
-  who already exists is skipped whole. A second run is a no-op; an interrupted one resumes.
+  who already exists is skipped whole. A second run is a no-op; an interrupted one resumes. A
+  database seeded before the prices therefore keeps its trainings without one: start from an empty
+  database to get them.
 - **It builds the data with the domain.** Every trainer goes through `Trainer.Create`, every training
   through `Training.CreateAsync` with the same four ports the application layer resolves, every
   portrait through the sanitizer and the object store. Nothing is inserted behind the aggregates'

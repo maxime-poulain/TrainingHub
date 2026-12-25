@@ -284,6 +284,36 @@ public sealed class DevelopmentSeedExtensionsTests
     }
 
     /// <summary>
+    /// Every training, suggests the price the dataset drew for it.
+    /// </summary>
+    /// <remarks>
+    /// Read back from the two columns, so that a price built and then dropped on the way to the
+    /// aggregate or to the database is seen (ADR 0219).
+    /// </remarks>
+    [Fact]
+    public async Task EveryTraining_SuggestsThePriceTheDatasetDrewForIt()
+    {
+        await using var world = await World.CreateAsync();
+
+        await world.Host.EnsureDevelopmentCatalogAsync();
+
+        var drawn = Dataset
+            .SelectMany(trainer => trainer.Trainings)
+            .Select(training => (
+                training.Title,
+                Amount: (decimal?)training.IndicativeAmountExcludingVat,
+                Rate: (int?)training.IndicativeVatRate));
+
+        var stored = (await world.TrainingsAsync())
+            .Select(training => (
+                Title: training.Title.Value,
+                Amount: training.IndicativePrice?.AmountExcludingVat,
+                Rate: training.IndicativePrice?.VatRate));
+
+        stored.Should().BeEquivalentTo(drawn);
+    }
+
+    /// <summary>
     /// The minority states, are all present.
     /// </summary>
     /// <remarks>

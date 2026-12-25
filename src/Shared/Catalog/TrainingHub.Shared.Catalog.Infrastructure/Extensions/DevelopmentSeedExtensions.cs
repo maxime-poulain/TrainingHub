@@ -319,9 +319,7 @@ public static class DevelopmentSeedExtensions
             Value(TrainingPrerequisites.Create(planned.Prerequisites)),
             Value(AcquiredSkills.Create(planned.AcquiredSkills)),
             [.. planned.Topics.Select(Filed)],
-            // No suggested price: the corpus describes trainings, and a price invented for five
-            // hundred of them would be a number nobody wrote. A trainer sets one from the form.
-            null,
+            Value(IndicativePrice.Create(planned.IndicativeAmountExcludingVat, planned.IndicativeVatRate)),
             services.GetRequiredService<IUniquenessTitleChecker>(),
             services.GetRequiredService<ITrainingCounter>(),
             services.GetRequiredService<ITrainerStanding>(),

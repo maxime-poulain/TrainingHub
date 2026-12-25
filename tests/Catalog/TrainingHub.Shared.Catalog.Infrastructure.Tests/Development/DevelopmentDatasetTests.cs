@@ -286,6 +286,30 @@ public sealed class DevelopmentDatasetTests
     }
 
     /// <summary>
+    /// Build, the suggested prices, are round amounts spread over the range and every Belgian rate.
+    /// </summary>
+    /// <remarks>
+    /// Whether the domain accepts them is asked by the architecture suite (ADR 0219). What is asked
+    /// here is that the draw varies: one amount repeated five hundred times would be accepted too.
+    /// </remarks>
+    [Fact]
+    public void Build_TheSuggestedPrices_AreRoundAmountsSpreadOverTheRangeAndEveryRate()
+    {
+        var trainings = Trainings();
+
+        var amounts = trainings.Select(training => training.IndicativeAmountExcludingVat).ToArray();
+
+        amounts.Should().OnlyContain(amount =>
+            amount >= DevelopmentDataset.LowestPrice
+            && amount <= DevelopmentDataset.HighestPrice
+            && amount % DevelopmentDataset.PriceStep == 0);
+        amounts.Distinct().Should().HaveCountGreaterThan(40);
+
+        trainings.Select(training => training.IndicativeVatRate).Distinct()
+            .Should().BeEquivalentTo(IndicativePrice.BelgianVatRates);
+    }
+
+    /// <summary>
     /// Build, a size below one, is refused.
     /// </summary>
     [Fact]
