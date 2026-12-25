@@ -1,7 +1,7 @@
 # Architecture suite
 
-Load **traininghub-architecture-rule** before adding, changing or diagnosing a rule here, and
-**traininghub-adr** when the rule defends a new decision.
+Load **traininghub-architecture-rule** before explaining, adding, changing or diagnosing a rule here,
+and **traininghub-adr**, with all its references, when the rule defends a new decision.
 
 Run one class while working, then the whole suite:
 

@@ -39,8 +39,10 @@ Use case:
 ```
 
 1. **Locate the rule.** Find its functional ID in `docs/functional/`, the actor, the context, the
-   ownership rule and the closest existing operation in each stack. Read ADRs 0048, 0129 and 0130 and
-   the "Use cases, in both stacks" and "HTTP boundary" sections of `.claude/references/engineering.md`.
+   ownership rule and the closest existing operation in each stack. Read ADRs 0048, 0129 and 0130,
+   `references/http-parity.md` and `.claude/references/engineering.md` in full, for a question or a
+   review as much as for a change. The "Use cases, in both stacks" and "HTTP boundary" sections of
+   the engineering reference govern this work.
    A new business rule goes to the shared domain first, through `traininghub-domain`.
 2. **Write the outcomes down** before editing: success, each refusal, a missing or foreign resource,
    a stale version and a competing write, with the status, body and effects of each. Keep only the
@@ -59,7 +61,7 @@ Use case:
    not found (ADR 0122, ADR 0152). Reuse Scheduling's shared workflows `OwnTrainingSessionChange`,
    `EnrollmentChange` and `AttendanceChange` before repeating load, ownership and save logic. Both
    hosts must expose the same route, statuses, problem codes, version semantics and response shape.
-   Read `references/http-parity.md`.
+   Check each point of `references/http-parity.md`.
 6. **Test both paths.** Test the Application Service and the CQRS handler separately, and put the HTTP
    scenario in `tests/Catalog/TrainingHub.Shared.Catalog.Api.TestKit` so both hosts run it. Assert
    Scheduling payloads there as JSON to preserve context boundaries. After an API change, run

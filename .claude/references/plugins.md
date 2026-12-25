@@ -5,13 +5,14 @@ and the [.NET team's marketplace](https://github.com/dotnet/skills), and enable 
 for TrainingHub. Open Claude Code at the repository root, review
 the project trust and plugin prompts, then check `/plugin`. Each developer controls local
 installation and tool permissions. The [project skills](../skills/) work independently.
+A plugin skill that matches the task is read in full, references included, like a project skill.
 
 | Plugin | When to use it | First check |
 |---|---|---|
 | `csharp-lsp` | Navigate C# types and references | Find the caller of `TrainingSession.MoveSeat`. |
 | `pr-review-toolkit` | Review a focused diff for silent failures, missing tests and type design | Compare advice against the applicable ADR. |
 | `playwright` | Exercise Blazor through the BFF in development | Browse a public training with the local services running. |
-| `skill-creator` | Compare a skill with a baseline | Start with the prompts and graders under a skill's `evals/` directory. |
+| `skill-creator` | Write, improve or evaluate a skill | Start with the prompts and graders under a skill's `evals/` directory. |
 | `context7` | Check framework APIs for the version the repository uses | Look up a public EF Core API by name. |
 | `dotnet-test` | Write, review or prove tests with the .NET team's skills, after `traininghub-verification` | Ask whether a test for `Trainer.MarkForDeletion` catches a removed event. |
 

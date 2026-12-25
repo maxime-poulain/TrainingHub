@@ -1,8 +1,7 @@
 # The TrainingHub charter
 
-What a new screen of this application has to agree with. Read it before designing anything under
-`src/Web/`; each line points at the file that holds the real value, which wins if this page ever
-disagrees with it.
+What a screen under `src/Web/` has to agree with. Each line points at the file that holds the real
+value, which wins if this page ever disagrees with it.
 
 ## Contents
 

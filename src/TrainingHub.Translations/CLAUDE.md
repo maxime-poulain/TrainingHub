@@ -1,6 +1,7 @@
 # Translations
 
-Load **traininghub-ui** before changing a resource family here.
+Load **traininghub-ui**, with all its references, before you answer a question about a resource
+family here, review one or change one.
 
 - Every family has a neutral English `.resx`, a `.fr.resx` and a `.ru.resx`. A key exists in all
   three, with the same name (`EveryCultureResource_CarriesExactlyTheDefaultsKeys`).
