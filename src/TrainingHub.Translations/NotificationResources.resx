@@ -624,6 +624,30 @@
   <data name="FeedbackReminderNext" xml:space="preserve">
     <value>You are free not to answer. This is the only reminder we send for this survey.</value>
   </data>
+  <data name="CommentRemovedSubject" xml:space="preserve">
+    <value>Your comment was removed</value>
+  </data>
+  <data name="CommentRemovedAboutTrainer" xml:space="preserve">
+    <value>An administrator removed your comment about the trainer of “{0}”, because it was reported as insulting or discriminatory.</value>
+  </data>
+  <data name="CommentRemovedAboutTrainerUntitled" xml:space="preserve">
+    <value>An administrator removed your comment about a trainer, because it was reported as insulting or discriminatory.</value>
+  </data>
+  <data name="CommentRemovedAboutTraining" xml:space="preserve">
+    <value>An administrator removed your comment about the training “{0}”, because it was reported as insulting or discriminatory.</value>
+  </data>
+  <data name="CommentRemovedAboutTrainingUntitled" xml:space="preserve">
+    <value>An administrator removed your comment about a training, because it was reported as insulting or discriminatory.</value>
+  </data>
+  <data name="CommentRemovedAnswer" xml:space="preserve">
+    <value>Your whole answer was removed with it: your stars for the trainer and for the training, and your comments. You can no longer answer for this session.</value>
+  </data>
+  <data name="CommentRemovedWarning" xml:space="preserve">
+    <value>This is warning {0} of {1}. After {1} warnings, you can no longer write comments on TrainingHub.</value>
+  </data>
+  <data name="CommentRemovedLastWarning" xml:space="preserve">
+    <value>This is warning number {0}, so you can no longer write comments on TrainingHub. Your account stays open, and you can still give stars after your other sessions.</value>
+  </data>
   <data name="RescheduleText" xml:space="preserve">
     <value>TrainingHub: Do not travel or connect at {0}. New start: {1} (Brussels time). Check your email.</value>
   </data>

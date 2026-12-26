@@ -23,7 +23,12 @@ public sealed class FeedbackAnswerConfiguration : AggregateRootTypeConfiguration
     internal const string OneAnswerPerEnrollment = "IX_FeedbackAnswer_OnePerEnrollment";
 
     /// <summary>
-    /// Maps the session, the enrollment, the author and the two reviews.
+    /// The name of the shadow property a report is tied to its answer by. The domain declares no such navigation.
+    /// </summary>
+    internal const string AnswerForeignKey = "FeedbackAnswerId";
+
+    /// <summary>
+    /// Maps the session, the enrollment, the author, the two reviews and the reports of their comments.
     /// </summary>
     protected override void ConfigureAggregate(EntityTypeBuilder<FeedbackAnswer> builder)
     {
@@ -43,9 +48,31 @@ public sealed class FeedbackAnswerConfiguration : AggregateRootTypeConfiguration
         MapReview(builder, answer => answer.TrainerReview, "Trainer");
         MapReview(builder, answer => answer.TrainingReview, "Training");
 
+        builder.Property(answer => answer.TrainerCommentId)
+            .HasConversion(id => id.Value, value => FeedbackCommentId.Create(value))
+            .IsRequired();
+        builder.Property(answer => answer.TrainingCommentId)
+            .HasConversion(id => id.Value, value => FeedbackCommentId.Create(value))
+            .IsRequired();
+
+        // Read off the author and the key, and stored nowhere.
+        builder.Ignore(answer => answer.AuthorIsForgotten);
+
+        // The answer decides about its reports, so it is never read without them, and they go with it.
+        builder.HasMany(answer => answer.Reports)
+            .WithOne()
+            .HasForeignKey(AnswerForeignKey)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(answer => answer.Reports).AutoInclude();
+
         builder.HasIndex(answer => answer.EnrollmentId)
             .HasDatabaseName(OneAnswerPerEnrollment)
             .IsUnique();
+
+        // A visitor who reports a comment names it alone.
+        builder.HasIndex(answer => answer.TrainerCommentId).IsUnique();
+        builder.HasIndex(answer => answer.TrainingCommentId).IsUnique();
 
         // The averages of a session, and the erasure of an account.
         builder.HasIndex(answer => answer.TrainingSessionId);

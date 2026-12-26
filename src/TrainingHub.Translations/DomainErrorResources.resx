@@ -195,6 +195,33 @@
   <data name="FeedbackAnswer.NotRated" xml:space="preserve">
     <value>Nobody has rated this yet.</value>
   </data>
+  <data name="FeedbackAnswer.CommentNotAllowed" xml:space="preserve">
+    <value>You can no longer write comments, because administrators removed your comments three times. You can still give stars.</value>
+  </data>
+  <data name="FeedbackAnswer.Removed" xml:space="preserve">
+    <value>An administrator removed your answer, so you can no longer answer for this session.</value>
+  </data>
+  <data name="FeedbackAnswer.UnknownGround" xml:space="preserve">
+    <value>Say whether the comment is insulting or discriminatory. A low rating is no reason to report it.</value>
+  </data>
+  <data name="FeedbackAnswer.CommentKept" xml:space="preserve">
+    <value>An administrator already read this comment and decided to keep it.</value>
+  </data>
+  <data name="FeedbackAnswer.UnknownDecision" xml:space="preserve">
+    <value>Decide to keep the comment or to remove it.</value>
+  </data>
+  <data name="FeedbackAnswer.ReportAlreadyDecided" xml:space="preserve">
+    <value>An administrator already decided about this comment.</value>
+  </data>
+  <data name="AuthorSearch.InvalidReason" xml:space="preserve">
+    <value>Say why you look for the author, in at most {0} characters.</value>
+  </data>
+  <data name="AuthorSearch.CommentNotRemoved" xml:space="preserve">
+    <value>Only the author of a removed comment can be found.</value>
+  </data>
+  <data name="AuthorSearch.AuthorForgotten" xml:space="preserve">
+    <value>TrainingHub no longer knows who wrote this comment.</value>
+  </data>
   <data name="FeedbackSurvey.Closed" xml:space="preserve">
     <value>This survey is closed. Answers were accepted for 14 days after the session was completed.</value>
   </data>
@@ -716,6 +743,9 @@
   <data name="ConcurrencyConflict.AnswerToSurvey" xml:space="preserve">
     <value>Your answer changed at the same time, so this request was not recorded. Read your answer again, then try again.</value>
   </data>
+  <data name="ConcurrencyConflict.Comment" xml:space="preserve">
+    <value>This comment changed at the same time, so this request was not recorded. Read the comment again, then try again.</value>
+  </data>
   <data name="ConcurrencyConflict.Resource" xml:space="preserve">
     <value>Another request changed the resource. Reload it before trying again.</value>
   </data>
@@ -847,6 +877,12 @@
   </data>
   <data name="NotFound.ClassOrMakeUp" xml:space="preserve">
     <value>Class or make-up not found.</value>
+  </data>
+  <data name="NotFound.Comment" xml:space="preserve">
+    <value>This comment no longer exists.</value>
+  </data>
+  <data name="NotFound.CommentReport" xml:space="preserve">
+    <value>This report no longer exists.</value>
   </data>
   <data name="NotFound.Enrollment" xml:space="preserve">
     <value>Enrollment with id `{0}` not found.</value>

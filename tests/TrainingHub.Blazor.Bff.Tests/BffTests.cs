@@ -1118,6 +1118,42 @@ public sealed class BffTests : IDisposable
     }
 
     /// <summary>
+    /// A visitor reports a comment without a session, the eleventh one in fifteen minutes is refused at this door, and the
+    /// catalog still answers them (ADR 0222).
+    /// </summary>
+    [Fact]
+    public async Task A_visitors_eleventh_report_of_a_comment_is_refused_at_this_door()
+    {
+        for (var report = 0; report < BffExtensions.CommentReportPermitsPerWindow; report++)
+        {
+            (await SendAsync(HttpMethod.Post, $"/api/CommentReport/{Guid.NewGuid()}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        _factory.ProxiedApi.Requests.Should().HaveCount(BffExtensions.CommentReportPermitsPerWindow).And
+            .OnlyContain(forwarded => forwarded.Uri!.AbsolutePath.StartsWith("/CommentReport/", StringComparison.Ordinal)
+                && forwarded.Authorization == null);
+
+        var refused = await SendAsync(HttpMethod.Post, $"/api/CommentReport/{Guid.NewGuid()}");
+
+        refused.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        (await SendAsync(HttpMethod.Get, AnonymousPath)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    /// <summary>
+    /// The reports themselves are the administration's: a visitor who asks for them is stopped here, and so is a page of
+    /// another site that posts a report in a visitor's name.
+    /// </summary>
+    [Fact]
+    public async Task Only_the_report_of_a_comment_is_open_to_a_visitor()
+    {
+        (await SendAsync(HttpMethod.Get, "/api/Administration/comment-reports")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        using var fromElsewhere = new HttpRequestMessage(HttpMethod.Post, $"/api/CommentReport/{Guid.NewGuid()}");
+        (await _browser.SendAsync(fromElsewhere)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        _factory.ProxiedApi.Requests.Should().BeEmpty();
+    }
+
+    /// <summary>
     /// The catalog carries the token of a visitor who has one.
     /// </summary>
     /// <remarks>

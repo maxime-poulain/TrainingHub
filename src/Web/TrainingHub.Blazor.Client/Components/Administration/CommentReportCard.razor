@@ -1,0 +1,91 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<CommentReportResources> L
+
+@* One reported comment: what it is about, its words, who decided what, and the searches made for its author. Nothing
+   here says who wrote it but the answer to the administrator's own search, which the page hands over (ADR 0222). *@
+<MudPaper Outlined="true" Class="pa-4 th-report">
+    <MudStack Spacing="2">
+        <MudText Typo="Typo.subtitle1" HtmlTag="h2" Class="th-report-subject">@About</MudText>
+        <blockquote class="th-report-comment">@Report.Comment</blockquote>
+        @if (Report.OtherComment is { } other)
+        {
+            <MudText Typo="Typo.body2" Class="th-report-other">@L["OtherComment", other]</MudText>
+        }
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="th-report-ground">
+            @L[Report.Ground == Discriminatory ? "Discriminatory" : "Insulting", SessionTimes.Day(Report.ReportedAt), SessionTimes.Time(Report.ReportedAt)]
+        </MudText>
+        @if (Report.DecidedAt is not { } decidedAt)
+        {
+            <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2">
+                <MudButton Variant="Variant.Outlined" Disabled="Busy" Class="th-report-keep"
+                           OnClick="@(() => OnKeep.InvokeAsync(Report))">@L["Keep"]</MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Error" Disabled="Busy" Class="th-report-remove"
+                           OnClick="@(() => OnRemove.InvokeAsync(Report))">@L["Remove"]</MudButton>
+            </MudStack>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="th-report-decision">
+                @L[IsRemoved ? "RemovedBy" : "KeptBy", Report.DecidedBy ?? L["UnknownPerson"].Value, SessionTimes.Day(decidedAt), SessionTimes.Time(decidedAt)]
+            </MudText>
+        }
+        @if (Report.Searches.Count > 0)
+        {
+            <div class="th-report-searches">
+                <MudText Typo="Typo.subtitle2" HtmlTag="h3">@L["Searches"]</MudText>
+                <ul class="ps-4 my-1">
+                    @foreach (var search in Report.Searches)
+                    {
+                        <li class="th-report-search-made">@L["SearchedBy", search.RequestedBy ?? L["UnknownPerson"].Value,
+                            SessionTimes.Day(search.RequestedAt), SessionTimes.Time(search.RequestedAt), search.Reason]</li>
+                    }
+                </ul>
+            </div>
+        }
+        @if (FoundMember is { } member)
+        {
+            <MudAlert Severity="Severity.Info" Class="th-report-found" role="status">@L["Found", member]</MudAlert>
+        }
+        @if (IsRemoved)
+        {
+            <MudButton Variant="Variant.Outlined" Disabled="Busy" Class="align-self-start th-report-search"
+                       OnClick="@(() => OnSearch.InvokeAsync(Report))">@L["Search"]</MudButton>
+        }
+    </MudStack>
+</MudPaper>
+
+@code {
+    // The words the domain publishes.
+    private const string Trainer = "Trainer";
+    private const string Discriminatory = "Discriminatory";
+    private const string Removed = "Removed";
+
+    /// <summary>The report to show.</summary>
+    [Parameter, EditorRequired]
+    public CommentReportHttpResponse Report { get; set; } = null!;
+
+    /// <summary>The member the administrator's own search found, once it was made.</summary>
+    [Parameter]
+    public Guid? FoundMember { get; set; }
+
+    /// <summary>Whether the page is busy with a decision or a search.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>Asks the page to keep the comment.</summary>
+    [Parameter]
+    public EventCallback<CommentReportHttpResponse> OnKeep { get; set; }
+
+    /// <summary>Asks the page to remove the comment.</summary>
+    [Parameter]
+    public EventCallback<CommentReportHttpResponse> OnRemove { get; set; }
+
+    /// <summary>Asks the page to look for whoever wrote the comment.</summary>
+    [Parameter]
+    public EventCallback<CommentReportHttpResponse> OnSearch { get; set; }
+
+    private bool IsRemoved => Report.Status == Removed;
+
+    private string About => L[Report.Subject == Trainer ? "AboutTrainer" : "AboutTraining", Report.TrainingTitle ?? L["UnknownTraining"].Value];
+}

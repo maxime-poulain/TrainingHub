@@ -71,6 +71,20 @@ public sealed class FeedbackAnswerRepository(SchedulingDbContext schedulingDbCon
             .ConfigureAwait(false);
 
     /// <inheritdoc />
+    public async Task<FeedbackAnswer?> GetByCommentAsync(
+        FeedbackCommentId commentId, CancellationToken cancellationToken = default)
+        => await schedulingDbContext.FeedbackAnswers
+            .FirstOrDefaultAsync(
+                answer => answer.TrainerCommentId == commentId || answer.TrainingCommentId == commentId, cancellationToken)
+            .ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<FeedbackAnswer?> GetByReportAsync(CommentReportId reportId, CancellationToken cancellationToken = default)
+        => await schedulingDbContext.FeedbackAnswers
+            .FirstOrDefaultAsync(answer => answer.Reports.Any(report => report.Id == reportId), cancellationToken)
+            .ConfigureAwait(false);
+
+    /// <inheritdoc />
     public void Add(FeedbackAnswer feedbackAnswer) => schedulingDbContext.FeedbackAnswers.Add(feedbackAnswer);
 
     /// <inheritdoc />

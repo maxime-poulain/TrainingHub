@@ -104,6 +104,15 @@ public interface INotificationComposer
     /// <param name="feedback">Where they answer, and until when.</param>
     Notification FeedbackReminder(string? language, string recipient, string? title, FeedbackNotice feedback);
 
+    /// <summary>
+    /// Warns a member that the administration removed their answer to a survey, and says what the last warning costs
+    /// (ADR 0222).
+    /// </summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The member's name, as the greeting should say it.</param>
+    /// <param name="warning">The comment that led to it, and the count of warnings.</param>
+    Notification CommentRemoved(string? language, string recipient, CommentWarningNotice warning);
+
     /// <summary>Welcomes a trainer whose account has just been created.</summary>
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="recipient">The trainer's name, as the greeting should say it.</param>
@@ -592,3 +601,12 @@ public sealed record MovedClassNotice(NoticeSchedule Schedule, AccessNotice Acce
 /// <param name="EnrollmentId">The enrollment whose page asks for the two reviews.</param>
 /// <param name="ClosesAt">The first instant at which an answer is refused.</param>
 public sealed record FeedbackNotice(Guid EnrollmentId, DateTimeOffset ClosesAt);
+
+/// <summary>
+/// A comment the administration removed with the answer it belonged to, as its author is warned about it (ADR 0222).
+/// </summary>
+/// <param name="Title">The training's title, when it is known.</param>
+/// <param name="AboutTheTrainer">Whether the comment was about the trainer rather than the training.</param>
+/// <param name="Number">Which warning this is, from 1.</param>
+/// <param name="Limit">How many warnings take the right to comment away.</param>
+public sealed record CommentWarningNotice(string? Title, bool AboutTheTrainer, int Number, int Limit);

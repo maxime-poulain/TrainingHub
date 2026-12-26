@@ -27,7 +27,7 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 /// </remarks>
 /// <typeparam name="TFactory">The suite's fixture.</typeparam>
 public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTest<TFactory>(factory)
-    where TFactory : IResettableDatabase, IServiceScopeSource, IHttpClientSource, IClockSource
+    where TFactory : IResettableDatabase, IServiceScopeSource, IHttpClientSource, IClockSource, IMailboxSource
 {
     private static readonly TimeZoneInfo Brussels = TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels");
 
@@ -509,6 +509,8 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         await AdministerAsync($"trainings/{trainingId}/release");
         (await trainer.PostAsync($"/Training/{trainingId}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         await ShouldReadAsync(ofTheTraining, 2m, ["Much too short."]);
+        // The trainer's page has to be back first. An update of the index still on its way would bring it back after the suspension.
+        await ShouldReadAsync(ofTheTrainer, 4m, []);
 
         await AdministerAsync($"trainers/{trainerId}/suspend");
         await ShouldNotBeFoundAsync(ofTheTraining);
@@ -575,6 +577,153 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
                 SELECT CONCAT([Name], N' ', [Payload]) FROM [OutboxMessage]
                 """)
             .ToListAsync();
+    }
+
+    /// <summary>
+    /// AC-ENR-97 to AC-ENR-99 and AC-ENR-101 to AC-ENR-104. A visitor reports a comment, an administrator removes it with
+    /// the whole answer, and its author is warned by email and answers no more. The administrator who gives a reason reads
+    /// the author's identifier, which no other response carries, and nothing is left to find once the account is erased.
+    /// </summary>
+    [Fact]
+    public async Task AReportedComment_IsDecidedOnce_AndItsAuthorIsFoundByARecordedSearchAlone()
+    {
+        const string insult = "What an idiot.";
+        const string reports = "/Administration/comment-reports";
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
+        (await trainer.PutAsync(Sheet(sessionId, dayId), content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PutAsJsonAsync($"{Sheet(sessionId, dayId)}/marks/{enrollmentId}", new { mark = "Present" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PostAsync($"{Sheet(sessionId, dayId)}/close", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBecomeCompletedAsync(trainer, sessionId);
+        var answer = $"/Enrollment/{enrollmentId}/feedback";
+        var starsAlone = new { trainer = new { stars = 1 }, training = new { stars = 3 } };
+        (await member.PutAsJsonAsync(answer, new { trainer = new { stars = 1, comment = insult }, training = new { stars = 3, comment = "Too short." } }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var (onTheTrainer, onTheTraining) = await CommentsAsync();
+        var visitor = Factory.CreateClient();
+        var admin = await AuthHelper.SignInAsAdministratorAsync(Factory);
+        var me = await member.GetFromJsonAsync<JsonElement>("/Auth/me");
+        var author = me.GetProperty("id").GetString()!;
+        string[] whoWroteIt = [author, me.GetProperty("lastname").GetString()!, enrollmentId.ToString()];
+
+        await ShouldBeRefusedWithAsync(await ReportAsync(onTheTrainer, "LowRating"), HttpStatusCode.BadRequest, "FeedbackAnswer.UnknownGround");
+        (await visitor.PostAsJsonAsync($"/CommentReport/{onTheTrainer}", new { })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await ReportAsync(Guid.NewGuid())).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await ReportAsync(onTheTrainer)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ReportAsync(onTheTrainer)).StatusCode.Should().Be(HttpStatusCode.NoContent, "a second report changes nothing");
+        (await visitor.GetAsync(reports)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await trainer.GetAsync(reports)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await admin.GetAsync($"{reports}?status=Lost")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var waiting = await OnlyReportAsync("Pending");
+        waiting.GetProperty("comment").GetString().Should().Be(insult);
+        waiting.GetProperty("otherComment").GetString().Should().Be("Too short.");
+        waiting.GetProperty("subject").GetString().Should().Be("Trainer");
+        waiting.GetProperty("trainingTitle").GetString().Should().Be("A training held this morning");
+        (await member.GetFromJsonAsync<JsonElement>(answer)).GetProperty("trainer").GetProperty("comment").GetString().Should().Be(insult);
+        var trainingId = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}")).GetProperty("trainingId").GetGuid();
+        var trainerId = (await trainer.GetFromJsonAsync<JsonElement>("/Trainer/me")).GetProperty("id").GetGuid();
+        string[] publicPages = [$"/Review/trainers/{trainerId}", $"/Review/trainings/{trainingId}"];
+        await ThePublicPagesShouldShowAsync([insult, "Too short."], rated: true);
+
+        var report = $"{reports}/{waiting.GetProperty("id").GetGuid()}";
+        var version = await admin.GetETagAsync(report);
+        (await admin.PostAsJsonAsync($"{report}/decision", new { decision = "Removed" })).StatusCode.Should().Be(HttpStatusCode.PreconditionRequired);
+        await ShouldBeRefusedWithAsync(await SearchAsync("Complaint 12."), HttpStatusCode.Conflict, "AuthorSearch.CommentNotRemoved");
+        (await ReportAsync(onTheTraining)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await admin.PostWithIfMatchAsync($"{report}/decision", new { decision = "Removed" }, version))
+            .StatusCode.Should().Be(HttpStatusCode.PreconditionFailed, "the answer changed since it was read");
+        version = await admin.GetETagAsync(report);
+        await ShouldBeRefusedWithAsync(await admin.PostWithIfMatchAsync($"{report}/decision", new { decision = "Pending" }, version),
+            HttpStatusCode.BadRequest, "FeedbackAnswer.UnknownDecision");
+        var decided = await admin.PostWithIfMatchAsync($"{report}/decision", new { decision = "Removed" }, version);
+        decided.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await decided.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString().Should().Be("Removed");
+        await ShouldBeRefusedWithAsync(
+            await admin.PostWithIfMatchAsync($"{report}/decision", new { decision = "Kept" }, decided.Headers.ETag!.ToString()),
+            HttpStatusCode.Conflict, "FeedbackAnswer.ReportAlreadyDecided");
+
+        ShouldNotFind(await member.GetAsync(answer), await member.DeleteAsync(answer), await ReportAsync(onTheTrainer));
+        await ShouldBeRefusedWithAsync(await member.PutAsJsonAsync(answer, starsAlone), HttpStatusCode.BadRequest, "FeedbackAnswer.Removed");
+        foreach (var enrollment in await BothReadsOfAsync(member, enrollmentId))
+        {
+            var invitation = enrollment.GetProperty("feedback");
+            invitation.GetProperty("removed").GetBoolean().Should().BeTrue();
+            invitation.GetProperty("canComment").GetBoolean().Should().BeTrue("one warning is not three");
+        }
+
+        AverageOf(await trainer.GetFromJsonAsync<JsonElement>($"/Feedback/{sessionId}"), "trainer").Should().BeNull("its stars left with it");
+        await ThePublicPagesShouldShowAsync([], rated: false);
+        (await Mailbox.WaitForEmailAsync(Factory, me.GetProperty("email").GetString()!, "Your comment was removed"))
+            .Should().Contain("This is warning 1 of 3.").And.NotContain(insult);
+
+        (await SearchAsync(" ")).StatusCode.Should().Be(HttpStatusCode.BadRequest, "a search needs a reason");
+        var searched = await SearchAsync("Complaint 12.");
+        searched.StatusCode.Should().Be(HttpStatusCode.Created);
+        var found = searched.Headers.Location!;
+        found.AbsolutePath.Should().Be($"{report}/author-searches/{await searched.Content.ReadFromJsonAsync<Guid>()}");
+        (await admin.GetFromJsonAsync<JsonElement>(found)).GetProperty("memberId").GetGuid().Should().Be(Guid.Parse(author));
+        (await trainer.GetAsync(found)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await OnlyReportAsync("Removed")).GetProperty("searches").EnumerateArray().Should().ContainSingle()
+            .Which.GetProperty("reason").GetString().Should().Be("Complaint 12.");
+        foreach (var url in new[] { reports, report, "/Administration/feedback" })
+        {
+            var text = await admin.GetStringAsync(url);
+            whoWroteIt.Should().NotContain(hint => text.Contains(hint, StringComparison.OrdinalIgnoreCase), url);
+        }
+
+        (await FactsAsync()).Should().NotContain(fact => fact.Contains(insult, StringComparison.Ordinal), "no fact quotes a comment");
+
+        (await member.PostAsJsonAsync("/Auth/erase-account", new { password = AuthHelper.MemberPassword }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        for (var attempt = 0; attempt < 40 && (await admin.GetAsync(report)).IsSuccessStatusCode; attempt++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+        }
+
+        ShouldNotFind(await admin.GetAsync(report), await admin.GetAsync(found), await SearchAsync("Complaint 13."));
+
+        // A trainer's page follows the catalog's index, which learns of a training on offer after the commit (ADR 0070).
+        async Task ThePublicPagesShouldShowAsync(string[] comments, bool rated)
+        {
+            var shown = new List<string?>();
+            foreach (var page in publicPages)
+            {
+                for (var attempt = 0; attempt < 40 && !(await visitor.GetAsync(page)).IsSuccessStatusCode; attempt++)
+                {
+                    await Task.Delay(TimeSpan.FromMilliseconds(250));
+                }
+
+                var read = await visitor.GetFromJsonAsync<JsonElement>(page);
+                (read.TryGetProperty("rating", out var rating) && rating.ValueKind != JsonValueKind.Null).Should().Be(rated, page);
+                shown.AddRange(read.GetProperty("comments").GetProperty("items").EnumerateArray().Select(comment => comment.GetProperty("text").GetString()));
+            }
+
+            shown.Should().Equal(comments);
+        }
+
+        static void ShouldNotFind(params HttpResponseMessage[] responses)
+            => responses.Should().OnlyContain(response => response.StatusCode == HttpStatusCode.NotFound);
+
+        Task<HttpResponseMessage> ReportAsync(Guid commentId, string ground = "Insulting")
+            => visitor.PostAsJsonAsync($"/CommentReport/{commentId}", new { ground });
+
+        Task<HttpResponseMessage> SearchAsync(string reason) => admin.PostAsJsonAsync($"{report}/author-searches", new { reason });
+
+        async Task<JsonElement> OnlyReportAsync(string status)
+            => (await admin.GetFromJsonAsync<JsonElement>($"{reports}?status={status}"))
+                .GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+    }
+
+    // The identifiers of the only answer's comments. No response gives them yet, and this kit names no type of Scheduling.
+    private async Task<(Guid OnTheTrainer, Guid OnTheTraining)> CommentsAsync()
+    {
+        using var scope = Factory.CreateScope();
+        var database = scope.ServiceProvider.GetRequiredService<TrainingContext>().Database;
+
+        return (await database.SqlQuery<Guid>($"SELECT [TrainerCommentId] AS [Value] FROM [scheduling].[FeedbackAnswer]").SingleAsync(),
+            await database.SqlQuery<Guid>($"SELECT [TrainingCommentId] AS [Value] FROM [scheduling].[FeedbackAnswer]").SingleAsync());
     }
 
     /// <summary>Another trainer can read an assessment without gaining access to the sheet or its private notes.</summary>

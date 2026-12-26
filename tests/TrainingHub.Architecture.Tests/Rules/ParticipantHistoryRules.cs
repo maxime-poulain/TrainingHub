@@ -61,7 +61,7 @@ public sealed class ParticipantHistoryRules
                 "ExcludedAt", "ExclusionRefundDue", "CanPayExclusionRefund", "SignatureDeadline", "Session", "Statement", "Participation", "AttendanceReviews",
                 "Accommodations", "Feedback");
         typeof(FeedbackInvitationHttpResponse).GetProperties().Select(property => property.Name)
-            .Should().BeEquivalentTo("ClosesAt", "Answered");
+            .Should().BeEquivalentTo("ClosesAt", "Answered", "Removed", "CanComment");
         typeof(AttendanceReceiptHttpResponse).GetProperties().Select(property => property.Name)
             .Should().BeEquivalentTo("TrainingOccurrenceId", "StartsAt", "CurrentMark", "RequestedMark",
                 "RequestedAt", "ReviewedAt", "Accepted", "Appeal", "CanRequest");

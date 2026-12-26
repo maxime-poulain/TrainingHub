@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AboutTrainer" xml:space="preserve">
+    <value>About the trainer of: {0}</value>
+  </data>
+  <data name="AboutTraining" xml:space="preserve">
+    <value>About the training: {0}</value>
+  </data>
+  <data name="AlreadyDecided" xml:space="preserve">
+    <value>Another administrator already decided about this comment.</value>
+  </data>
+  <data name="CouldNotDecide" xml:space="preserve">
+    <value>We could not tell whether your decision was recorded. Check the list before you try again.</value>
+  </data>
+  <data name="CouldNotSearch" xml:space="preserve">
+    <value>We could not tell whether your search was recorded. Check the report before you try again.</value>
+  </data>
+  <data name="Discriminatory" xml:space="preserve">
+    <value>Reported as discriminatory on {0} at {1}</value>
+  </data>
+  <data name="Found" xml:space="preserve">
+    <value>Member ID of the author: {0}</value>
+  </data>
+  <data name="FoundNotShown" xml:space="preserve">
+    <value>Your search is recorded, but the member ID could not be read. Search again to see it.</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>This comment no longer exists, so there is nothing left to decide or to look for.</value>
+  </data>
+  <data name="Insulting" xml:space="preserve">
+    <value>Reported as insulting on {0} at {1}</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Anybody can report an insulting or discriminatory comment. It stays on the public pages until you decide. A low rating is no reason to remove a comment.</value>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Keep the comment</value>
+  </data>
+  <data name="KeepExplanation" xml:space="preserve">
+    <value>“{0}” stays on the public pages. Nobody can report it again unless its author rewrites it.</value>
+  </data>
+  <data name="KeepTitle" xml:space="preserve">
+    <value>Keep this comment?</value>
+  </data>
+  <data name="Kept" xml:space="preserve">
+    <value>Kept</value>
+  </data>
+  <data name="KeptBy" xml:space="preserve">
+    <value>Kept by {0} on {1} at {2}</value>
+  </data>
+  <data name="KeptNow" xml:space="preserve">
+    <value>The comment stays on the public pages.</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>The reports could not be loaded.</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>There is no report here.</value>
+  </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>Your account can no longer moderate comments.</value>
+  </data>
+  <data name="OtherComment" xml:space="preserve">
+    <value>The same answer also says: “{0}”</value>
+  </data>
+  <data name="Pending" xml:space="preserve">
+    <value>Waiting for a decision</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>Your decision was not recorded.</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove the comment</value>
+  </data>
+  <data name="Removed" xml:space="preserve">
+    <value>Removed</value>
+  </data>
+  <data name="RemovedBy" xml:space="preserve">
+    <value>Removed by {0} on {1} at {2}</value>
+  </data>
+  <data name="RemovedNow" xml:space="preserve">
+    <value>The answer has been removed.</value>
+  </data>
+  <data name="RemoveExplanation" xml:space="preserve">
+    <value>“{0}” disappears from the public pages at once. The other comment of the same answer and all its stars go with it. Its author receives a warning by email, and can no longer write comments after three.</value>
+  </data>
+  <data name="RemoveTitle" xml:space="preserve">
+    <value>Remove this comment?</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Find the author</value>
+  </data>
+  <data name="SearchConsequence" xml:space="preserve">
+    <value>Your name, the date and your reason are recorded with the report. Only you read the member ID.</value>
+  </data>
+  <data name="SearchedBy" xml:space="preserve">
+    <value>{0}, on {1} at {2}: {3}</value>
+  </data>
+  <data name="Searches" xml:space="preserve">
+    <value>Searches for the author</value>
+  </data>
+  <data name="SearchHelper" xml:space="preserve">
+    <value>Every administrator can read this reason.</value>
+  </data>
+  <data name="SearchPrompt" xml:space="preserve">
+    <value>Look for the author of the comment on</value>
+  </data>
+  <data name="SearchRecorded" xml:space="preserve">
+    <value>Your search is recorded.</value>
+  </data>
+  <data name="SearchRefused" xml:space="preserve">
+    <value>Your search was not recorded.</value>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="UnknownPerson" xml:space="preserve">
+    <value>an administrator</value>
+  </data>
+  <data name="UnknownTraining" xml:space="preserve">
+    <value>a training no longer known</value>
+  </data>
+</root>

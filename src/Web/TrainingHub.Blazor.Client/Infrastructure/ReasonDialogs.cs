@@ -7,9 +7,9 @@ namespace TrainingHub.Blazor.Client.Infrastructure;
 /// Opens the reason dialog and answers what the administrator wrote, or nothing.
 /// </summary>
 /// <remarks>
-/// Both sanctions ask the same question in the same shape, so the plumbing between a page and
+/// Both sanctions, and the search for the author of a removed comment, ask the same question in the same shape, so the plumbing between a page and
 /// <see cref="ReasonDialog"/> — the parameter bag, the options, unwrapping the result — is written
-/// once. What differs between the two is only the words, and those are arguments.
+/// once. What differs between them is only the words, and those are arguments.
 /// </remarks>
 public static class ReasonDialogs
 {
@@ -22,13 +22,15 @@ public static class ReasonDialogs
     /// <param name="subject">What is being acted on: a trainer's name, a training's title.</param>
     /// <param name="consequence">What this does and what it does not.</param>
     /// <param name="verb">The confirming button's label.</param>
+    /// <param name="helper">Who reads the reason, when it is not the trainer.</param>
     public static async Task<string?> AskAsync(
         IDialogService dialogService,
         string title,
         string prompt,
         string subject,
         string consequence,
-        string verb)
+        string verb,
+        string? helper = null)
     {
         ArgumentNullException.ThrowIfNull(dialogService);
 
@@ -37,7 +39,8 @@ public static class ReasonDialogs
             { dialog => dialog.Prompt, prompt },
             { dialog => dialog.Subject, subject },
             { dialog => dialog.Consequence, consequence },
-            { dialog => dialog.Verb, verb }
+            { dialog => dialog.Verb, verb },
+            { dialog => dialog.Helper, helper }
         };
 
         var options = new DialogOptions

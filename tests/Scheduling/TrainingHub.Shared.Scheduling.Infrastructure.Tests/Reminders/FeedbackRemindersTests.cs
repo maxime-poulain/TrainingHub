@@ -74,6 +74,17 @@ public sealed class FeedbackRemindersTests : IAsyncLifetime
         (await StageAsync(ADayBefore)).Should().Equal(Reminding(surveyed, surveyed.Present[0]));
     }
 
+    /// <summary>ENR-120. Whoever had their answer removed can no longer give one, so nothing reminds them.</summary>
+    [Fact]
+    public async Task ARemovedAnswer_IsNotReminded()
+    {
+        var surveyed = await SurveyedAsync(present: 1);
+        await PublishedSessions.AnswerAsync(_store, surveyed, surveyed.Present[0], CompletedAt, "Idiot.");
+        await PublishedSessions.RemoveAnswerAsync(_store, surveyed.Present[0], CompletedAt);
+
+        (await StageAsync(ADayBefore)).Should().BeEmpty();
+    }
+
     /// <summary>
     /// The reminders of a survey leave once. An answer deleted after they left brings no email back.
     /// </summary>

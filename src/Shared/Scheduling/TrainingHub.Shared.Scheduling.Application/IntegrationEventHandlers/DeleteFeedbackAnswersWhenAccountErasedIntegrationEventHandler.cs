@@ -1,11 +1,13 @@
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 
 namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 
 /// <summary>
-/// Deletes every answer an erased account gave to a feedback survey, its stars and comments included.
+/// Deletes every answer an erased account gave to a feedback survey, its stars and comments included, and those
+/// the administration removed, with the warnings they count (ADR 0222).
 /// </summary>
 /// <remarks>
 /// A consumer of its own, beside <see cref="WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler"/>, so
@@ -14,7 +16,7 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// again (ADR 0220).
 /// </remarks>
 public sealed class DeleteFeedbackAnswersWhenAccountErasedIntegrationEventHandler(
-    IFeedbackAnswerRepository answerRepository, ISchedulingUnitOfWork unitOfWork)
+    IFeedbackAnswerRepository answerRepository, IRemovedAnswerRepository removedAnswerRepository, ISchedulingUnitOfWork unitOfWork)
     : IIntegrationEventHandler<AccountErasedIntegrationEvent>
 {
     /// <inheritdoc />
@@ -29,9 +31,15 @@ public sealed class DeleteFeedbackAnswersWhenAccountErasedIntegrationEventHandle
     {
         ArgumentNullException.ThrowIfNull(integrationEvent);
 
-        foreach (var answer in await answerRepository.GetByAuthorAsync(UserId.Create(integrationEvent.UserId), cancellationToken))
+        var account = UserId.Create(integrationEvent.UserId);
+        foreach (var answer in await answerRepository.GetByAuthorAsync(account, cancellationToken))
         {
             answerRepository.Delete(answer);
+        }
+
+        foreach (var removed in await removedAnswerRepository.GetByMemberAsync(account, cancellationToken))
+        {
+            removedAnswerRepository.Delete(removed);
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);

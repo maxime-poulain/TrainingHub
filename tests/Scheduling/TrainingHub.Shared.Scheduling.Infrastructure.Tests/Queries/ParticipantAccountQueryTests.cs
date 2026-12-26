@@ -10,6 +10,7 @@ using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -248,6 +249,46 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
             new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr") { AccountId = member.Value, SeatHasAPrice = hasAPrice });
         (await query.GetByEnrollmentIdAsync(Guid.CreateVersion7(), member.Value))!.SeatHasAPrice.Should().BeFalse();
         (await query.GetByEnrollmentIdAsync(enrollmentId.Value, Guid.CreateVersion7())).Should().BeNull();
+    }
+
+    /// <summary>
+    /// NOT-57. The warning of a removed answer reaches its author alone, with its number and the training. The training
+    /// is left out once retention unlinked the enrollment, and an erased account is not written to.
+    /// </summary>
+    [Fact]
+    public async Task ARemovedAnswer_NamesItsAuthorToTheNoticeAlone()
+    {
+        var completedAt = Moments.Now.AddDays(31);
+        var member = await AnAccountAsync("ada@example.org", ("Ada", "Lovelace"), "fr");
+        var ada = new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr") { AccountId = member.Value };
+        var surveyed = await PublishedSessions.SurveyedAsync(_store, Domain.TrainerId.Generate(), 2, completedAt, member);
+        var removed = new List<RemovedAnswer>();
+        foreach (var enrollment in surveyed.Present)
+        {
+            await PublishedSessions.AnswerAsync(_store, surveyed, enrollment, completedAt, "Idiot.");
+            removed.Add(await PublishedSessions.RemoveAnswerAsync(_store, enrollment, completedAt));
+        }
+
+        (await AskAsync(removed[0].Id)).Should().Be(new WarnedAuthorDto(ada, surveyed.Session.TrainingId.Value, true, 1));
+        (await AskAsync(removed[1].Id)).Should().BeNull("this account is gone");
+        (await AskAsync(RemovedAnswerId.Generate())).Should().BeNull();
+
+        await using (var context = _store.OpenSession())
+        {
+            var repository = new RemovedAnswerRepository(context);
+            var stored = (await repository.GetByIdAsync(removed[0].Id))!;
+            stored.UnlinkEnrollment().ShouldBeSuccess();
+            repository.Update(stored);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        (await AskAsync(removed[0].Id)).Should().Be(new WarnedAuthorDto(ada, null, true, 1));
+
+        async Task<WarnedAuthorDto?> AskAsync(RemovedAnswerId id)
+        {
+            await using var context = _store.OpenSession();
+            return await new ParticipantAccountQuery(context, _identity, _trainers.Object, _clock.Object).GetByRemovedAnswerIdAsync(id.Value);
+        }
     }
 
     /// <summary>

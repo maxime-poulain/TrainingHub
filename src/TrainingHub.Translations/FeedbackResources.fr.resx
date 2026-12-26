@@ -67,7 +67,7 @@
     <value>Ce lien ne correspond à aucune de vos inscriptions. Connectez-vous avec le compte qui a reçu l’e-mail.</value>
   </data>
   <data name="NoticeAdministrator" xml:space="preserve">
-    <value>Si un commentaire est offensant, un administrateur peut retrouver qui l’a écrit.</value>
+    <value>Si un commentaire est injurieux ou discriminatoire, un administrateur peut retirer toute votre réponse et retrouver qui l’a écrite. Vous recevez alors un avertissement par email. Après trois avertissements, vous ne pouvez plus écrire de commentaire.</value>
   </data>
   <data name="NoticeChange" xml:space="preserve">
     <value>Vous pouvez modifier votre réponse avant le {0} à {1}, et la supprimer à tout moment.</value>
@@ -122,6 +122,15 @@
   </data>
   <data name="PublicTwentyOrMore" xml:space="preserve">
     <value>20 notes ou plus</value>
+  </data>
+  <data name="RemovedByAnAdministrator" xml:space="preserve">
+    <value>Un administrateur a retiré votre réponse à cette enquête, étoiles et commentaires compris. Vous ne pouvez plus répondre pour cette session.</value>
+  </data>
+  <data name="DeleteComment" xml:space="preserve">
+    <value>Supprimer ce commentaire</value>
+  </data>
+  <data name="StarsOnly" xml:space="preserve">
+    <value>Vous ne pouvez plus écrire de commentaire, parce que des administrateurs ont retiré vos commentaires trois fois. Vous pouvez toujours donner des étoiles et supprimer un commentaire écrit auparavant.</value>
   </data>
   <data name="ResultsIntro" xml:space="preserve">
     <value>Voici les moyennes des étoiles données par les participants, de 1 à 5. Chaque réponse compte dès son envoi. Un participant peut modifier la sienne jusqu’à la fermeture de l’enquête, et la supprimer à tout moment.</value>

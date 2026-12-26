@@ -11,7 +11,13 @@ public static class FeedbackMappings
     public static FeedbackInvitationHttpResponse ToHttp(this FeedbackInvitationDto invitation)
     {
         ArgumentNullException.ThrowIfNull(invitation);
-        return new FeedbackInvitationHttpResponse { ClosesAt = invitation.ClosesAt, Answered = invitation.Answered };
+        return new FeedbackInvitationHttpResponse
+        {
+            ClosesAt = invitation.ClosesAt,
+            Answered = invitation.Answered,
+            CanComment = invitation.CanComment,
+            Removed = invitation.Removed
+        };
     }
 
     /// <summary>Map the results of a survey.</summary>

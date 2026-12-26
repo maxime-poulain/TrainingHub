@@ -3,13 +3,14 @@
 @using TrainingHub.GeneratedClients
 @inject IAdministrationClient AdministrationClient
 @inject IOutboxClient OutboxClient
+@inject ICommentReportAdministrationClient CommentReportClient
 @inject IStringLocalizer<AdministrationResources> L
 @inject IStringLocalizer<CommonResources> Common
 
 @* Where an administrator lands. It exists because the alternative was landing them on the
    trainer's space, which is a surface their account has no standing on at all (ADR 0078).
 
-   It shows what the three queues hold rather than repeating their names: a count of what is there
+   It shows what the four queues hold rather than repeating their names: a count of what is there
    and a count of what is waiting for a decision, which is the difference between a menu and a
    place worth arriving at. Nothing here is a new question of the API — every number comes from a
    list the administration already publishes, asked for one row so the total can be read off it. *@
@@ -23,7 +24,7 @@
     <MudGrid>
         @foreach (var card in Cards)
         {
-            <MudItem xs="12" md="4">
+            <MudItem xs="12" sm="6" md="3">
                 <MudPaper Elevation="0" Class="pa-6 h-100 th-sheet d-flex flex-column">
                     <span class="th-sheet-spine" aria-hidden="true">
                         <span style="background-color: @card.Spine"></span>
@@ -74,6 +75,7 @@
     // The words the domain publishes, compared ordinally by the server (ADR 0050).
     private const string SuspendedStatus = "Suspended";
     private const string WithheldStatus = "Withheld";
+    private const string PendingStatus = "Pending";
 
     // One row is all that is read: the page size is the smallest a request may carry, and the
     // total the server answers with is the whole point of the call.
@@ -87,6 +89,7 @@
     private int? _trainings;
     private int? _withheldTrainings;
     private int? _poisoned;
+    private int? _reports;
 
     private IEnumerable<Card> Cards =>
     [
@@ -96,6 +99,9 @@
         new(L["Trainings"], _trainings, _withheldTrainings, L["WithheldFromTheCatalog"],
             "/administration/trainings", Common["ModerateTrainings"],
             "var(--th-spine-programming)"),
+        new(Common["ReportedComments"], _reports, _reports, L["WaitingForADecision"],
+            "/administration/comment-reports", L["OpenTheReports"],
+            "var(--th-spine-security)"),
         new(Common["Outbox"], _poisoned, _poisoned, L["WaitingToBeRequeued"],
             "/administration/outbox", L["OpenTheOutbox"],
             "var(--th-spine-design)")
@@ -103,7 +109,7 @@
 
     /// <inheritdoc />
     /// <remarks>
-    /// Five reads at once rather than in turn: they answer five independent questions and the page
+    /// Six reads at once rather than in turn: they answer six independent questions and the page
     /// is worth nothing until the last of them lands, so the wall clock is the slowest rather than
     /// the sum. Each carries its own failure — a count that could not be read renders as a dash,
     /// because a zero would be a claim, and the wrong one.
@@ -119,6 +125,8 @@
                 page => page.TotalCount, count => _trainings = count),
             Read(() => AdministrationClient.GetTrainingsAsync(WithheldStatus, null, FirstPage, OneRow),
                 page => page.TotalCount, count => _withheldTrainings = count),
+            Read(() => CommentReportClient.GetCommentReportsAsync(PendingStatus, FirstPage, OneRow),
+                page => page.TotalCount, count => _reports = count),
             Read(() => OutboxClient.GetPoisonAsync(FirstPage, OneRow),
                 page => page.TotalCount, count => _poisoned = count));
 

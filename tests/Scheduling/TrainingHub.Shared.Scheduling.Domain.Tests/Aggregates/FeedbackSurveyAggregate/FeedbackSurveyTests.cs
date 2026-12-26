@@ -188,7 +188,7 @@ public sealed class FeedbackSurveyTests
         Correct(sheet, first, AttendanceMark.Present, AttendanceMark.Absent);
         Correct(sheet, second, AttendanceMark.Present, AttendanceMark.Absent);
 
-        given.Change(survey, Surveys.Review(2), Surveys.Review(2), CompletedAt).ShouldBeSuccess();
+        given.Change(survey, Surveys.Review(2), Surveys.Review(2), [], CompletedAt).ShouldBeSuccess();
         survey.Admits(second, [sheet], CompletedAt).ShouldContainError(FeedbackSurveyErrorCodes.NotInvited);
         Correct(sheet, second, AttendanceMark.Absent, AttendanceMark.Late);
         survey.Admits(second, [sheet], CompletedAt).ShouldBeSuccess();

@@ -5,6 +5,7 @@ using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
@@ -55,7 +56,13 @@ public sealed class FeedbackInvitationQuery(SchedulingDbContext schedulingDbCont
             .Select(answer => new { answer.EnrollmentId, answer.TrainingSessionId })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
-        var answeredSessions = answers.Select(answer => answer.TrainingSessionId).Distinct().ToList();
+        var removed = await schedulingDbContext.RemovedAnswers.AsNoTracking()
+            .Where(answer => enrollments.Any(enrollment => enrollment.Id == answer.EnrollmentId))
+            .Select(answer => new { answer.EnrollmentId, answer.TrainingSessionId })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var answeredSessions = answers.Select(answer => answer.TrainingSessionId)
+            .Concat(removed.Select(answer => answer.TrainingSessionId)).Distinct().ToList();
         var surveys = await schedulingDbContext.FeedbackSurveys
             .AsNoTracking()
             .Where(survey => (survey.ClosesAt > now || answeredSessions.Contains(survey.TrainingSessionId))
@@ -80,15 +87,25 @@ public sealed class FeedbackInvitationQuery(SchedulingDbContext schedulingDbCont
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         var answered = answers.Select(answer => answer.EnrollmentId).ToHashSet();
+        var takenAway = removed.Select(answer => answer.EnrollmentId).ToHashSet();
+        var participants = candidates.Select(enrollment => enrollment.Participant).Distinct().ToList();
+        var warned = (await schedulingDbContext.RemovedAnswers
+                .AsNoTracking()
+                .Where(answer => answer.Author != null && participants.Contains(answer.Author))
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false))
+            .ToLookup(answer => answer.Author);
 
         return
         [
             .. from enrollment in candidates
                let survey = surveys[enrollment.TrainingSessionId]
-               let hasAnswered = answered.Contains(enrollment.Id)
+               let isRemoved = takenAway.Contains(enrollment.Id)
+               let hasAnswered = isRemoved || answered.Contains(enrollment.Id)
                where hasAnswered || (survey.ClosesAt > now && FeedbackSurvey.Invites(enrollment, sheets))
                select new FeedbackInvitationDto(
-                   enrollment.Id.Value, enrollment.Participant.Value, survey.ClosesAt, hasAnswered)
+                   enrollment.Id.Value, enrollment.Participant.Value, survey.ClosesAt, hasAnswered,
+                   RemovedAnswer.AllowsComments([.. warned[enrollment.Participant]]), isRemoved)
         ];
     }
 }

@@ -13,10 +13,12 @@ using TrainingHub.Shared.Scheduling.Application.Reminders;
 using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AuthorSearchAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RoomClosureAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -125,6 +127,12 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<IFeedbackSurveyRepository, FeedbackSurveyRepository>()
             .AddScoped<IFeedbackAnswerRepository, FeedbackAnswerRepository>()
             .AddScoped<IFeedbackInvitationQuery, FeedbackInvitationQuery>()
+            // What happens to a comment somebody reports, and to whoever wrote it (ADR 0222).
+            .AddScoped<CommentModerationChange>()
+            .AddScoped<IRemovedAnswerRepository, RemovedAnswerRepository>()
+            .AddScoped<IAuthorSearchRepository, AuthorSearchRepository>()
+            .AddScoped<ICommentReportQuery, CommentReportQuery>()
+            .AddScoped<IFoundAuthorQuery, FoundAuthorQuery>()
             .AddScoped<IParticipantHistoryRepository, ParticipantHistoryRepository>()
             .AddScoped<IAttendanceLookupRepository, AttendanceLookupRepository>()
             // Whether a member proved their address, asked of the store no context owns (ADR 0127).
@@ -255,6 +263,8 @@ public static class SchedulingServiceCollectionExtensions
                 AlertTrainerWhenParticipantEnrolledIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainerReplacementChangedIntegrationEvent>,
                 NotifyPeopleWhenTrainerReplacementChangedIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<AnswerRemovedIntegrationEvent>,
+                WarnAuthorWhenAnswerRemovedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<EnrollmentRefusedIntegrationEvent>,
                 NotifyParticipantWhenEnrollmentRefusedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<SeatOfferedIntegrationEvent>,

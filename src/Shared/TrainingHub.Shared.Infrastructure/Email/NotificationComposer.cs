@@ -248,6 +248,27 @@ public sealed class NotificationComposer(
     }
 
     /// <inheritdoc />
+    public Notification CommentRemoved(string? language, string recipient, CommentWarningNotice warning)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(warning);
+
+        var subject = warning.AboutTheTrainer ? "Trainer" : "Training";
+        return Compose(language, () => new Notification(
+            localizer["CommentRemovedSubject"],
+            Paragraphs(
+                localizer["SessionCompletedGreeting", recipient],
+                warning.Title is null
+                    ? localizer[$"CommentRemovedAbout{subject}Untitled"]
+                    : localizer[$"CommentRemovedAbout{subject}", warning.Title],
+                localizer["CommentRemovedAnswer"],
+                warning.Number < warning.Limit
+                    ? localizer["CommentRemovedWarning", warning.Number, warning.Limit]
+                    : localizer["CommentRemovedLastWarning", warning.Number],
+                localizer["SessionCanceledSignature"])));
+    }
+
+    /// <inheritdoc />
     public Notification Welcome(string? language, string recipient)
     {
         ArgumentNullException.ThrowIfNull(recipient);

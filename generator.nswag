@@ -56,7 +56,8 @@
         "TrainingClient.GetTrainingById",
         "TrainerClient.GetCurrent",
         "TrainerCalendarClient.GetTrainerCalendar",
-        "TrainingSessionClient.GetTrainingSessionById"
+        "TrainingSessionClient.GetTrainingSessionById",
+        "CommentReportAdministrationClient.GetCommentReportById"
       ],
       "generateResponseClasses": true,
       "responseClass": "SwaggerResponse",

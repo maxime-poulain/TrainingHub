@@ -125,7 +125,7 @@ identifier. The status is COMPLETE, PARTIAL or NOT READ. Write an unknown count 
 | Context | Aggregates | Domain services | Persists through |
 |---|---|---|---|
 | **Catalog** | `Trainer`, `Training` | `TrainingTransferDomainService` | `TrainingContext`, `IUnitOfWork` |
-| **Scheduling** | `TrainingSession`, `TrainerCalendar`, `Enrollment`, `AttendanceSheet`, `FeedbackSurvey`, `FeedbackAnswer`, `MakeUp`, `RoomClosure` | `TrainingSessionPlanningDomainService`, `EnrollmentDomainService` | `SchedulingDbContext`, `ISchedulingUnitOfWork` |
+| **Scheduling** | `TrainingSession`, `TrainerCalendar`, `Enrollment`, `AttendanceSheet`, `FeedbackSurvey`, `FeedbackAnswer`, `RemovedAnswer`, `AuthorSearch`, `MakeUp`, `RoomClosure` | `TrainingSessionPlanningDomainService`, `EnrollmentDomainService` | `SchedulingDbContext`, `ISchedulingUnitOfWork` |
 
 - A training describes an offer. A session owns its schedule, actual price and seats, and a
   `TrainingOccurrence` changes through its session.

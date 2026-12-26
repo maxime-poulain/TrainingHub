@@ -3,6 +3,7 @@ using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
@@ -14,6 +15,7 @@ public sealed class ParticipantRetentionBatch(
     IAttendanceSheetRepository sheets,
     IEnrollmentRepository enrollments,
     IFeedbackAnswerRepository answers,
+    IRemovedAnswerRepository removedAnswers,
     ISchedulingUnitOfWork unitOfWork)
 {
     /// <summary>Count retained enrollment evidence after operational access ends, including held sessions.</summary>
@@ -48,6 +50,7 @@ public sealed class ParticipantRetentionBatch(
     /// <summary>
     /// Recheck the deadline in the writing scope. Holds and preview mode never change a row. The answer an enrollment
     /// gave to a survey forgets its author in the same save, or it would lead back to the account (ADR 0220).
+    /// A removed answer keeps its author, whose warnings it counts, and forgets the enrollment instead (ADR 0222).
     /// </summary>
     public async Task UnlinkExpiredAsync(
         DateTimeOffset now, ParticipantRetentionOptions settings, IReadOnlyList<EnrollmentId> ids,
@@ -85,6 +88,13 @@ public sealed class ParticipantRetentionBatch(
                 answer.UnlinkAuthor().Switch(
                     () => answers.Update(answer),
                     _ => throw new InvalidOperationException("The answer refused retention cleanup."));
+            }
+
+            foreach (var removed in await removedAnswers.GetByEnrollmentsAsync(unlinked, cancellationToken))
+            {
+                removed.UnlinkEnrollment().Switch(
+                    () => removedAnswers.Update(removed),
+                    _ => throw new InvalidOperationException("The removed answer refused retention cleanup."));
             }
 
             await unitOfWork.SaveChangesAsync(cancellationToken);

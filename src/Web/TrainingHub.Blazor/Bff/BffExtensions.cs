@@ -75,6 +75,14 @@ public static class BffExtensions
     private const string ReviewRouteId = "reviews";
 
     /// <summary>
+    /// The fourth segment the proxy forwards without a session: reporting a comment, which a visitor does as the trainer
+    /// it is about does (ADR 0222).
+    /// </summary>
+    public const string CommentReportSegment = "CommentReport";
+
+    private const string CommentReportRouteId = "comment-reports";
+
+    /// <summary>
     /// The segment of the account's own conversations, forwarded action by action (BFF-05).
     /// </summary>
     internal const string AccountSegment = "Auth";
@@ -141,6 +149,20 @@ public static class BffExtensions
     public const int AccountPermitsPerWindow = 10;
 
     private static readonly TimeSpan AccountWindow = TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// The per-visitor window on reporting comments (ADR 0222).
+    /// </summary>
+    /// <remarks>
+    /// Anybody may report, so this window stands between one visitor and an administration asked to read every comment on
+    /// the platform. It sits here for the contact window's reason: only this host sees the visitor's own address.
+    /// </remarks>
+    public const string CommentReportWindowPolicy = "comment-reports-per-visitor";
+
+    /// <summary>How many comments one visitor may report in a window.</summary>
+    public const int CommentReportPermitsPerWindow = 10;
+
+    private static readonly TimeSpan CommentReportWindow = TimeSpan.FromMinutes(15);
 
     // YARP's own AuthorizationConstants are internal, so the policies are named by their literals
     // here — as the authenticated route has always done. The comparison is case-insensitive.
@@ -233,6 +255,16 @@ public static class BffExtensions
                     {
                         PermitLimit = RecoveryPermitsPerWindow,
                         Window = RecoveryWindow,
+                        QueueLimit = 0
+                    }));
+
+            options.AddPolicy(CommentReportWindowPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = CommentReportPermitsPerWindow,
+                        Window = CommentReportWindow,
                         QueueLimit = 0
                     }));
         });
@@ -398,7 +430,7 @@ public static class BffExtensions
         (HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method))
         && string.Equals(request.Headers[FetchSiteHeader], SameOrigin, StringComparison.Ordinal);
 
-    // No contact route, and its absence is the decision (ADR 0083): the one write on the anonymous
+    // No contact route, and its absence is the decision (ADR 0083): the one write on the catalog's
     // family is answered by this host's own endpoint, which stands at the same address and judges
     // the visitor's Turnstile token before anything is forwarded. A proxied contact path would be a
     // door around that judgment — the endpoint's template outranks the catch-all below, and a rule
@@ -445,6 +477,19 @@ public static class BffExtensions
         }
         .WithTransformPathRemovePrefix(ApiPrefix),
 
+        // The one write the proxy itself forwards for a visitor without a session, so it carries its own window (ADR 0222).
+        // Deciding about a report stays under the administration's path, on the general route below.
+        new RouteConfig
+        {
+            RouteId = CommentReportRouteId,
+            ClusterId = RouteAndClusterId,
+            Order = 1,
+            AuthorizationPolicy = AnonymousPolicy,
+            RateLimiterPolicy = CommentReportWindowPolicy,
+            Match = new RouteMatch { Path = $"{ApiPrefix}/{CommentReportSegment}/{{**catch-all}}" }
+        }
+        .WithTransformPathRemovePrefix(ApiPrefix),
+
         // The account actions the front end calls through the proxy, each named with its method.
         // Whatever else sits under the segment stops at the closed door BffEndpoints maps, so a new
         // account action waits here until somebody decides it (BFF-05). The names are the API's: a
@@ -460,7 +505,7 @@ public static class BffExtensions
             ClusterId = RouteAndClusterId,
             Order = 3,
             // Authorization is required here rather than left to the API: for everything but the
-            // three open families above, an anonymous call would be forwarded without a token and answered
+            // four open families above, an anonymous call would be forwarded without a token and answered
             // 401 anyway, one network hop later.
             AuthorizationPolicy = DefaultPolicy,
             Match = new RouteMatch { Path = $"{ApiPrefix}/{{**catch-all}}" }

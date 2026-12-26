@@ -72,6 +72,9 @@
   <data name="OpenTheOutbox" xml:space="preserve">
     <value>Open the outbox</value>
   </data>
+  <data name="OpenTheReports" xml:space="preserve">
+    <value>Open the reports</value>
+  </data>
   <data name="OutboxIntro" xml:space="preserve">
     <value>Facts this system recorded and then failed to announce. Each one spent its retry budget and will not be tried again until somebody asks. Requeueing runs only the consumers still owed.</value>
   </data>
@@ -218,6 +221,9 @@
   </data>
   <data name="UnpublishedFilter" xml:space="preserve">
     <value>Unpublished</value>
+  </data>
+  <data name="WaitingForADecision" xml:space="preserve">
+    <value>waiting for a decision</value>
   </data>
   <data name="WaitingToBeRequeued" xml:space="preserve">
     <value>waiting to be requeued</value>

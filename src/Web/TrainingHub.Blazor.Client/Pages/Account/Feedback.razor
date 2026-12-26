@@ -36,7 +36,12 @@
         <MudPaper Outlined="true" Class="pa-5">
             <MudText Typo="Typo.h5" HtmlTag="h1">@L["Title"]</MudText>
             <MudText Typo="Typo.body1" Class="mb-4 th-feedback-training">@(_enrollment.AgreedTitle ?? _enrollment.Session?.TrainingTitle)</MudText>
-            @if (_answer is { CanChange: false })
+            @if (_enrollment.Feedback is { Removed: true })
+            {
+                @Refusals
+                <MudAlert Severity="Severity.Warning" Class="th-feedback-removed">@L["RemovedByAnAdministrator"]</MudAlert>
+            }
+            else if (_answer is { CanChange: false })
             {
                 @Refusals
                 <MudAlert Severity="Severity.Info" Class="th-feedback-closed mb-4">@L["ClosedAnswer"]</MudAlert>
@@ -63,10 +68,16 @@
                     </ul>
                 </section>
                 <MudText Typo="Typo.body2" Class="mb-4" id="feedback-scale">@L["Scale"]</MudText>
+                @if (!CanComment)
+                {
+                    <MudAlert Severity="Severity.Info" Class="th-feedback-stars-only mb-4">@L["StarsOnly"]</MudAlert>
+                }
                 <SubjectReview Title="@L["Trainer"]" TitleId="feedback-trainer" ScaleId="feedback-scale"
-                               @bind-Stars="_trainerStars" @bind-Comment="_trainerComment" Disabled="_busy" />
+                               @bind-Stars="_trainerStars" @bind-Comment="_trainerComment" Disabled="_busy"
+                               CanComment="CanComment" />
                 <SubjectReview Title="@L["Training"]" TitleId="feedback-training" ScaleId="feedback-scale" Guide="@L["TrainingGuide"]"
-                               @bind-Stars="_trainingStars" @bind-Comment="_trainingComment" Disabled="_busy" />
+                               @bind-Stars="_trainingStars" @bind-Comment="_trainingComment" Disabled="_busy"
+                               CanComment="CanComment" />
                 @Refusals
                 @if (!Complete)
                 {
@@ -106,6 +117,8 @@
     /// <summary>The participant's own enrollment, as the email names it.</summary>
     [Parameter]
     public Guid EnrollmentId { get; set; }
+
+    private bool CanComment => _enrollment?.Feedback?.CanComment ?? true;
 
     private bool Complete => _trainerStars is not null && _trainingStars is not null;
 
@@ -153,7 +166,7 @@
         try
         {
             enrollment = await Enrollments.GetEnrollmentByIdAsync(EnrollmentId);
-            if (enrollment.Feedback is { Answered: true })
+            if (enrollment.Feedback is { Answered: true, Removed: false })
             {
                 answer = await FindAnswerAsync();
                 enrollment = answer is null ? await Enrollments.GetEnrollmentByIdAsync(EnrollmentId) : enrollment;
@@ -187,6 +200,13 @@
             (_trainerStars, _trainerComment) = (answer.Trainer.Stars, answer.Trainer.Comment ?? string.Empty);
             (_trainingStars, _trainingComment) = (answer.Training.Stars, answer.Training.Comment ?? string.Empty);
         }
+
+        // Words typed before an administrator took the right to comment away can no longer be sent, nor edited out.
+        if (keepDraft && !CanComment)
+        {
+            _trainerComment = Kept(_trainerComment, answer?.Trainer);
+            _trainingComment = Kept(_trainingComment, answer?.Training);
+        }
     }
 
     // Another tab may have deleted the answer since the enrollment said that there was one.
@@ -218,6 +238,8 @@
             }),
             done, L["SurveyGone"], L["SendFailed"]);
     }
+
+    private static string Kept(string draft, SubjectReviewHttpResponse? stored) => draft == stored?.Comment ? draft : string.Empty;
 
     private static string? Written(string comment) => string.IsNullOrWhiteSpace(comment) ? null : comment;
 

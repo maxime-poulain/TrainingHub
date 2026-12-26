@@ -27,9 +27,9 @@ public sealed class FeedbackTests : ComponentTest
     /// guess or look up its author, and how long it can be changed.
     /// </summary>
     [Theory]
-    [InlineData("en", "Send my answer", "is visible as soon as you send it", "public pages", "never sees your name", "an administrator can look up", "delete it at any time")]
-    [InlineData("fr", "Envoyer ma réponse", "est visible dès que vous l’envoyez", "pages publiques", "ne voit jamais votre nom", "un administrateur peut retrouver", "la supprimer à tout moment")]
-    [InlineData("ru", "Отправить ответ", "виден сразу после отправки", "общедоступных страницах", "никогда не видит вашего имени", "администратор может узнать", "Удалить его можно в любое время")]
+    [InlineData("en", "Send my answer", "is visible as soon as you send it", "public pages", "never sees your name", "an administrator can remove your whole answer and look up", "delete it at any time")]
+    [InlineData("fr", "Envoyer ma réponse", "est visible dès que vous l’envoyez", "pages publiques", "ne voit jamais votre nom", "un administrateur peut retirer toute votre réponse et retrouver", "la supprimer à tout moment")]
+    [InlineData("ru", "Отправить ответ", "виден сразу после отправки", "общедоступных страницах", "никогда не видит вашего имени", "администратор может удалить весь ваш ответ и узнать", "Удалить его можно в любое время")]
     public void BeforeSending_ThePageSaysWhatBecomesOfTheAnswer(
         string culture, string send, string visible, string publicly, string trainer, string administrator, string delete)
     {
@@ -403,10 +403,107 @@ public sealed class FeedbackTests : ComponentTest
         page.Find(".th-feedback-training").TextContent.Should().Be("Event storming");
     }
 
-    private static EnrollmentHttpResponse Invited(bool answered = false) => new()
+    /// <summary>
+    /// ENR-120. Whoever had their answer removed reads so, and has nothing left to read, send or delete, also when it is
+    /// removed while the page is open.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARemovedAnswer_IsSaidAndNothingIsLeftToDo(bool whileThePageIsOpen)
+    {
+        var removed = Invited(answered: true, removed: true);
+        if (whileThePageIsOpen)
+        {
+            Reading(Invited(answered: true), removed);
+            Answering(Answer(4, "Clear.", 2));
+            Refusing(ApiExceptions.RefusedWithDomainErrors(400, "An administrator removed your answer."));
+        }
+        else
+        {
+            Reading(removed);
+        }
+
+        var page = Open();
+        if (whileThePageIsOpen)
+        {
+            page.Find(".th-feedback-send").Click();
+            page.WaitForAssertion(() => page.Find(".th-feedback-refused").TextContent.Should().Contain("removed your answer"));
+        }
+
+        page.Find(".th-feedback-removed").TextContent.Should().Contain("You can no longer answer for this session.");
+        page.FindAll("input, textarea, .th-feedback-send, .th-feedback-delete, .th-feedback-notice").Should().BeEmpty();
+    }
+
+    /// <summary>AC-ENR-100. After three warnings the form says why it takes stars alone, and sends no comment.</summary>
+    [Fact]
+    public void AfterThreeWarnings_TheFormTakesStarsAlone()
+    {
+        Reading(Invited(canComment: false));
+        var sent = Capturing();
+        var page = Open();
+
+        page.Find(".th-feedback-stars-only").TextContent.Should().Contain("removed your comments three times");
+        page.FindAll("textarea, .th-review-withdraw").Should().BeEmpty();
+        SendRatings(page);
+
+        sent.Should().ContainSingle().Which.Should().BeEquivalentTo(new GiveFeedbackHttpRequest
+        {
+            Trainer = new SubjectReviewHttpRequest { Stars = 5 },
+            Training = new SubjectReviewHttpRequest { Stars = 3 }
+        });
+    }
+
+    /// <summary>ENR-118. A comment written before the third warning can be left as it is or deleted, not rewritten.</summary>
+    [Fact]
+    public void AnEarlierComment_CanStillBeDeleted()
+    {
+        Reading(Invited(answered: true, canComment: false));
+        Answering(Answer(4, "Clear.", 2, "Too short."));
+        var sent = Capturing();
+        var page = Open();
+        page.FindAll(".th-review-comment").Select(comment => comment.TextContent).Should().Equal("Clear.", "Too short.");
+
+        page.FindAll(".th-review-withdraw")[0].Click();
+        page.Find(".th-feedback-send").Click();
+
+        sent.Should().ContainSingle().Which.Should().BeEquivalentTo(new GiveFeedbackHttpRequest
+        {
+            Trainer = new SubjectReviewHttpRequest { Stars = 4 },
+            Training = new SubjectReviewHttpRequest { Stars = 2, Comment = "Too short." }
+        });
+    }
+
+    /// <summary>
+    /// A comment typed before the third warning arrived is refused, and leaves the form, where it could be neither sent nor
+    /// edited. The stars stay.
+    /// </summary>
+    [Fact]
+    public void ACommentRefusedByTheThirdWarning_LeavesTheForm()
+    {
+        Reading(Invited(), Invited(canComment: false));
+        Refusing(ApiExceptions.RefusedWithDomainErrors(400, "You can no longer write comments."));
+        var page = Open();
+
+        Comment(page, 0, "Clear.");
+        SendRatings(page);
+
+        page.WaitForAssertion(() => page.FindAll(".th-feedback-stars-only").Should().ContainSingle());
+        page.Find(".th-feedback-refused").TextContent.Should().Contain("no longer write comments");
+        page.FindAll("textarea, .th-review-comment").Should().BeEmpty();
+        page.FindAll(".th-review-given").Select(given => given.TextContent).Should().Equal("5 out of 5", "3 out of 5");
+    }
+
+    private static EnrollmentHttpResponse Invited(bool answered = false, bool removed = false, bool canComment = true) => new()
     {
         AgreedTitle = "Event storming",
-        Feedback = new FeedbackInvitationHttpResponse { ClosesAt = ClosesAt, Answered = answered }
+        Feedback = new FeedbackInvitationHttpResponse
+        {
+            ClosesAt = ClosesAt,
+            Answered = answered,
+            Removed = removed,
+            CanComment = canComment
+        }
     };
 
     private static FeedbackAnswerHttpResponse Answer(

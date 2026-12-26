@@ -7,6 +7,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 
 namespace TrainingHub.Shared.Scheduling.Application.Changes;
 
@@ -40,6 +41,7 @@ public static class FeedbackChange
     /// <param name="sheets">Where the attendance of the session is read.</param>
     /// <param name="surveys">Where the survey is found.</param>
     /// <param name="answers">Where the answer is found and staged.</param>
+    /// <param name="removedAnswers">Where the answers of the caller that the administration removed are found.</param>
     /// <param name="unitOfWork">Scheduling's unit of work.</param>
     /// <param name="enrollmentId">The caller's enrollment.</param>
     /// <param name="participant">The caller's account.</param>
@@ -52,6 +54,7 @@ public static class FeedbackChange
         IAttendanceSheetRepository sheets,
         IFeedbackSurveyRepository surveys,
         IFeedbackAnswerRepository answers,
+        IRemovedAnswerRepository removedAnswers,
         ISchedulingUnitOfWork unitOfWork,
         Guid enrollmentId,
         UserId participant,
@@ -62,6 +65,7 @@ public static class FeedbackChange
         ArgumentNullException.ThrowIfNull(sheets);
         ArgumentNullException.ThrowIfNull(surveys);
         ArgumentNullException.ThrowIfNull(answers);
+        ArgumentNullException.ThrowIfNull(removedAnswers);
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(request);
 
@@ -77,13 +81,16 @@ public static class FeedbackChange
             ? await sheets.GetBySessionAsync(enrollment.TrainingSessionId, cancellationToken)
             : [];
 
+        // Read after the answer: one removed meanwhile is missing above, and is then always found here.
+        var removed = await removedAnswers.GetByMemberAsync(participant, cancellationToken);
+
         var result = SubjectReview.Create(request.Trainer.Stars, request.Trainer.Comment).Match(
             trainerReview => SubjectReview.Create(request.Training.Stars, request.Training.Comment).Match(
                 trainingReview => given is null
-                    ? FeedbackAnswer.Give(survey, enrollment, attendance, trainerReview, trainingReview, now)
+                    ? FeedbackAnswer.Give(survey, enrollment, attendance, trainerReview, trainingReview, removed, now)
                         .Tap(answers.Add)
                         .Match(_ => Result.Success(), Result.Failure)
-                    : given.Change(survey, trainerReview, trainingReview, now).Tap(() => answers.Update(given)),
+                    : given.Change(survey, trainerReview, trainingReview, removed, now).Tap(() => answers.Update(given)),
                 Result.Failure),
             Result.Failure);
 

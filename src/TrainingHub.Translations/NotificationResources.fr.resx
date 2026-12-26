@@ -624,6 +624,30 @@
   <data name="FeedbackReminderNext" xml:space="preserve">
     <value>Vous êtes libre de ne pas répondre. C’est le seul rappel que nous envoyons pour cette enquête.</value>
   </data>
+  <data name="CommentRemovedSubject" xml:space="preserve">
+    <value>Votre commentaire a été retiré</value>
+  </data>
+  <data name="CommentRemovedAboutTrainer" xml:space="preserve">
+    <value>Un administrateur a retiré votre commentaire sur le formateur de « {0} », parce qu’il avait été signalé comme injurieux ou discriminatoire.</value>
+  </data>
+  <data name="CommentRemovedAboutTrainerUntitled" xml:space="preserve">
+    <value>Un administrateur a retiré votre commentaire sur un formateur, parce qu’il avait été signalé comme injurieux ou discriminatoire.</value>
+  </data>
+  <data name="CommentRemovedAboutTraining" xml:space="preserve">
+    <value>Un administrateur a retiré votre commentaire sur la formation « {0} », parce qu’il avait été signalé comme injurieux ou discriminatoire.</value>
+  </data>
+  <data name="CommentRemovedAboutTrainingUntitled" xml:space="preserve">
+    <value>Un administrateur a retiré votre commentaire sur une formation, parce qu’il avait été signalé comme injurieux ou discriminatoire.</value>
+  </data>
+  <data name="CommentRemovedAnswer" xml:space="preserve">
+    <value>Votre réponse entière a été retirée avec lui : vos étoiles pour le formateur et pour la formation, et vos commentaires. Vous ne pouvez plus répondre pour cette session.</value>
+  </data>
+  <data name="CommentRemovedWarning" xml:space="preserve">
+    <value>Ceci est l’avertissement {0} sur {1}. Après {1} avertissements, vous ne pourrez plus écrire de commentaire sur TrainingHub.</value>
+  </data>
+  <data name="CommentRemovedLastWarning" xml:space="preserve">
+    <value>Ceci est l’avertissement numéro {0} : vous ne pouvez plus écrire de commentaire sur TrainingHub. Votre compte reste ouvert, et vous pouvez toujours donner des étoiles après vos autres sessions.</value>
+  </data>
   <data name="RescheduleText" xml:space="preserve">
     <value>TrainingHub : ne vous déplacez pas et ne vous connectez pas le {0}. Nouveau début le {1} (heure de Bruxelles). Consultez votre e-mail.</value>
   </data>

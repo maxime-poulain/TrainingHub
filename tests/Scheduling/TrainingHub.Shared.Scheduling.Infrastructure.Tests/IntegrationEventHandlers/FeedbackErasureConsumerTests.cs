@@ -11,7 +11,8 @@ using Xunit;
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.IntegrationEventHandlers;
 
 /// <summary>
-/// The consumer through which the answers of an erased account to feedback surveys go with it (ADR 0220).
+/// The consumer through which the answers of an erased account to feedback surveys go with it (ADR 0220), and the ones
+/// the administration removed (ADR 0222).
 /// </summary>
 public sealed class FeedbackErasureConsumerTests : IAsyncLifetime
 {
@@ -45,11 +46,33 @@ public sealed class FeedbackErasureConsumerTests : IAsyncLifetime
         (await read.FeedbackAnswers.AsNoTracking().ToListAsync()).Should().ContainSingle().Which.Id.Should().Be(kept.Id);
     }
 
+    /// <summary>
+    /// ENR-119. An answer the administration removed names the account, so it goes too, with the warning it was. The one of
+    /// somebody else stays.
+    /// </summary>
+    [Fact]
+    public async Task AnErasedAccount_TakesItsRemovedAnswersAndWarningsWithIt()
+    {
+        var erased = UserId.Generate();
+        var surveyed = await PublishedSessions.SurveyedAsync(_store, TrainerId.Generate(), 2, CompletedAt, erased);
+        foreach (var enrollment in surveyed.Present)
+        {
+            await PublishedSessions.AnswerAsync(_store, surveyed, enrollment, CompletedAt, "Idiot.");
+            await PublishedSessions.RemoveAnswerAsync(_store, enrollment, CompletedAt);
+        }
+
+        await DeliverAsync(erased);
+
+        await using var read = _store.OpenSession();
+        (await read.RemovedAnswers.AsNoTracking().ToListAsync())
+            .Should().ContainSingle().Which.Author.Should().Be(surveyed.Present[1].Participant);
+    }
+
     private async Task DeliverAsync(UserId account)
     {
         await using var context = _store.OpenSession();
         await new DeleteFeedbackAnswersWhenAccountErasedIntegrationEventHandler(
-                new FeedbackAnswerRepository(context), new SchedulingUnitOfWork(context))
+                new FeedbackAnswerRepository(context), new RemovedAnswerRepository(context), new SchedulingUnitOfWork(context))
             .HandleAsync(new AccountErasedIntegrationEvent(account.Value, "erased@example.com", "erased@example.com", null), CancellationToken.None);
     }
 }

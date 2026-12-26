@@ -98,7 +98,9 @@ the 12-month alert window (OPEN-25).
    the training within 14 days, with a comment on each if they wish. An answer counts at once in the averages
    the trainer and the administration read. The platform keeps who wrote it and shows them to nobody, and its
    author can change or delete it (ENR-95 to ENR-114). Anybody reads the ratings and comments on the public pages
-   of the trainer and of the training (ENR-125 to ENR-128). From Planning the trainer accesses available
+   of the trainer and of the training (ENR-125 to ENR-128). Anybody can report an insulting or discriminatory
+   comment. An administrator keeps it or removes the whole answer. Its author is warned by email, and the third
+   warning takes the right to comment away (ENR-115 to ENR-122). From Planning the trainer accesses available
    sheets for started occurrences. The page saves individual marks immediately. The trainer confirms
    delivery or gives a reason for an occurrence that did not take place (ATT-24).
    The trainer can correct a mark and add a private observation without grading, even for
@@ -131,13 +133,13 @@ the 12-month alert window (OPEN-25).
    completion, My enrollments shows the refund for teaching not delivered or indicates
    that the amount is pending. The cancellation email includes an established amount
    (FIN-11–13, FIN-16, NOT-10).
-10. **The administration sanctions, and never deletes**: it suspends and reinstates a trainer, and
+10. **The administration sanctions, and deletes nobody**: it suspends and reinstates a trainer, and
     withholds and releases a training; a sanction always carries a written reason, and the trainer
     is told. A suspended trainer keeps trainer reads but loses trainer writes. Scheduling cancels
     their published sessions whose last occurrence has yet to end.
 11. **An account erases itself**, with its password: a trainer leaves with their trainings and
     portrait, their sessions are withdrawn, and a member's seats in sessions not yet begun are given
-    back. The answers they gave to surveys are deleted (ENR-113).
+    back. The answers they gave to surveys are deleted, with those the administration removed (ENR-113, ENR-119).
 
 A negative record in other sessions triggers an additional private alert to the trainer at enrollment (ENR-39).
 Notices are written in their recipient's language: English, French or Russian.
@@ -160,8 +162,8 @@ postponement alert (USR-07, NOT-27, NOT-32).
 The pages carry these as *Decided* or *Open*, so that a reader does not take them for features:
 
 - payment processing;
-- reporting an insulting or discriminatory comment, removing it, and the administration's recorded search for its
-  author ([#471](https://github.com/maxime-poulain/TrainingHub/issues/471)).
+- the button that reports a comment on the public pages of a trainer and of a training
+  ([#471](https://github.com/maxime-poulain/TrainingHub/issues/471)).
 
 ## Where else to look
 

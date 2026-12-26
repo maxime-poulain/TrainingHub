@@ -67,7 +67,7 @@
     <value>This link does not match any of your enrollments. Sign in with the account that received the email.</value>
   </data>
   <data name="NoticeAdministrator" xml:space="preserve">
-    <value>If a comment is offensive, an administrator can look up who wrote it.</value>
+    <value>If a comment is insulting or discriminatory, an administrator can remove your whole answer and look up who wrote it. You then receive a warning by email. After three warnings, you can no longer write comments.</value>
   </data>
   <data name="NoticeChange" xml:space="preserve">
     <value>You can change your answer before {0} at {1}, and delete it at any time.</value>
@@ -122,6 +122,15 @@
   </data>
   <data name="PublicTwentyOrMore" xml:space="preserve">
     <value>20 ratings or more</value>
+  </data>
+  <data name="RemovedByAnAdministrator" xml:space="preserve">
+    <value>An administrator removed your answer to this survey, stars and comments included. You can no longer answer for this session.</value>
+  </data>
+  <data name="DeleteComment" xml:space="preserve">
+    <value>Delete this comment</value>
+  </data>
+  <data name="StarsOnly" xml:space="preserve">
+    <value>You can no longer write comments, because administrators removed your comments three times. You can still give stars, and delete a comment you wrote before.</value>
   </data>
   <data name="ResultsIntro" xml:space="preserve">
     <value>These are the averages of the stars participants gave, from 1 to 5. Each answer counts as soon as it is sent. Participants can change theirs until the survey closes, and delete it at any time.</value>

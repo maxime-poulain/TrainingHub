@@ -72,6 +72,9 @@
   <data name="OpenTheOutbox" xml:space="preserve">
     <value>Открыть исходящие</value>
   </data>
+  <data name="OpenTheReports" xml:space="preserve">
+    <value>Открыть жалобы</value>
+  </data>
   <data name="OutboxIntro" xml:space="preserve">
     <value>Факты, которые эта система записала, но не смогла объявить. Каждый исчерпал свой лимит попыток и не будет повторён, пока кто-нибудь не попросит. При возврате в очередь запускаются только те потребители, которые ещё не обработали этот факт.</value>
   </data>
@@ -218,6 +221,9 @@
   </data>
   <data name="UnpublishedFilter" xml:space="preserve">
     <value>Не опубликован</value>
+  </data>
+  <data name="WaitingForADecision" xml:space="preserve">
+    <value>ждут решения</value>
   </data>
   <data name="WaitingToBeRequeued" xml:space="preserve">
     <value>ждут возврата в очередь</value>
