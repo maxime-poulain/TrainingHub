@@ -78,6 +78,10 @@ internal static class ApiExceptions
     public static ApiException<ProblemDetails> EnrollmentNotOpen() =>
         Named(404, "TrainingSession.EnrollmentNotOpen", "Enrollment has not opened yet.");
 
+    /// <summary>The refusal of an answer while its author is suspended.</summary>
+    public static ApiException<ProblemDetails> FeedbackSuspended() =>
+        Named(400, "FeedbackAnswer.Suspended", "Your stars and comments are suspended.");
+
     /// <summary>The refusal of a class a colleague already agreed to teach.</summary>
     public static ApiException<ProblemDetails> HeldByAColleague() => Named(400, "TrainingSession.HeldByAColleague", ClassHeldByAColleague);
 

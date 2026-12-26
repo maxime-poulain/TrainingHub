@@ -94,7 +94,7 @@
     <value>The answer has been removed.</value>
   </data>
   <data name="RemoveExplanation" xml:space="preserve">
-    <value>“{0}” disappears from the public pages at once. The other comment of the same answer and all its stars go with it. Its author receives a warning by email, and can no longer write comments after three.</value>
+    <value>“{0}” disappears from the public pages at once. The other comment of the same answer and all its stars go with it. Its author is told by email, and three active warnings suspend their stars and comments for 90 days.</value>
   </data>
   <data name="RemoveTitle" xml:space="preserve">
     <value>Remove this comment?</value>

@@ -67,7 +67,7 @@
     <value>Эта ссылка не относится ни к одной из ваших записей. Войдите в аккаунт, на который пришло письмо.</value>
   </data>
   <data name="NoticeAdministrator" xml:space="preserve">
-    <value>Если комментарий оскорбительный или дискриминационный, администратор может удалить весь ваш ответ и узнать, кто его написал. Вы получите предупреждение по электронной почте. После трёх предупреждений писать комментарии больше нельзя.</value>
+    <value>Если комментарий оскорбительный или дискриминационный, администратор может удалить весь ваш ответ и узнать, кто его написал. Вы получите по электронной почте предупреждение, которое действует 90 дней. Три действующих предупреждения приостанавливают ваши звёзды и комментарии на 90 дней.</value>
   </data>
   <data name="NoticeChange" xml:space="preserve">
     <value>Срок изменения ответа: {0}, {1}. Удалить его можно в любое время.</value>
@@ -125,12 +125,6 @@
   </data>
   <data name="RemovedByAnAdministrator" xml:space="preserve">
     <value>Администратор удалил ваш ответ на этот опрос вместе со звёздами и комментариями. Ответить по этой сессии больше нельзя.</value>
-  </data>
-  <data name="DeleteComment" xml:space="preserve">
-    <value>Удалить этот комментарий</value>
-  </data>
-  <data name="StarsOnly" xml:space="preserve">
-    <value>Вы больше не можете писать комментарии, потому что администраторы трижды удаляли ваши комментарии. Вы по-прежнему можете ставить звёзды и удалять ранее написанные комментарии.</value>
   </data>
   <data name="ReportComment" xml:space="preserve">
     <value>Пожаловаться</value>
@@ -218,5 +212,68 @@
   </data>
   <data name="UnknownTraining" xml:space="preserve">
     <value>Тренинга больше нет в каталоге</value>
+  </data>
+  <data name="RightTitle" xml:space="preserve">
+    <value>Участие в опросах</value>
+  </data>
+  <data name="RightOpen" xml:space="preserve">
+    <value>Вы можете отвечать на опросы о ваших сессиях.</value>
+  </data>
+  <data name="RightLoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить сведения о вашем праве отвечать на опросы. Остальной частью страницы можно пользоваться.</value>
+  </data>
+  <data name="Suspended" xml:space="preserve">
+    <value>Ваши звёзды и комментарии приостановлены. Снова оставлять их можно с этого момента: {0}, {1} по брюссельскому времени.</value>
+  </data>
+  <data name="SuspendedEarlierAnswers" xml:space="preserve">
+    <value>До этого момента прежние ответы можно читать и удалять, но не изменять.</value>
+  </data>
+  <data name="SuspendedRemovalFinal" xml:space="preserve">
+    <value>Ответ, удалённый администратором, удалён навсегда, и ответить на тот же опрос снова нельзя.</value>
+  </data>
+  <data name="SuspendedAccount" xml:space="preserve">
+    <value>Больше в вашем аккаунте ничего не меняется.</value>
+  </data>
+  <data name="ActiveWarnings" xml:space="preserve">
+    <value>Действующие предупреждения: {0}</value>
+  </data>
+  <data name="WarningsExplained" xml:space="preserve">
+    <value>Предупреждение действует 90 дней. Три действующих предупреждения приостанавливают ваши звёзды и комментарии на 90 дней.</value>
+  </data>
+  <data name="WarningInsulting" xml:space="preserve">
+    <value>Ответ удалён за оскорбительные слова</value>
+  </data>
+  <data name="WarningDiscriminatory" xml:space="preserve">
+    <value>Ответ удалён за дискриминационные слова</value>
+  </data>
+  <data name="WarningDecided" xml:space="preserve">
+    <value>Дата решения: {0}</value>
+  </data>
+  <data name="WarningEnds" xml:space="preserve">
+    <value>Действует до этого момента: {0}, {1} по брюссельскому времени.</value>
+  </data>
+  <data name="SeeMyWarnings" xml:space="preserve">
+    <value>Посмотреть мои предупреждения</value>
+  </data>
+  <data name="SuspendedSurvey" xml:space="preserve">
+    <value>Этот опрос ещё будет открыт, и вы сможете на него ответить. Срок ответа: {0}, {1}.</value>
+  </data>
+  <data name="SuspendedSurveyLost" xml:space="preserve">
+    <value>Этот опрос закроется раньше, поэтому ответить на него уже нельзя.</value>
+  </data>
+  <data name="SuspendedAnswer" xml:space="preserve">
+    <value>До этого момента ответ можно прочитать и удалить, но не изменить. Срок закрытия опроса: {0}, {1}.</value>
+  </data>
+  <data name="SuspendedAnswerForGood" xml:space="preserve">
+    <value>Этот ответ можно прочитать и удалить, но изменить его уже нельзя: к тому времени опрос будет закрыт.</value>
+  </data>
+  <data name="SuspendedRefused" xml:space="preserve">
+    <value>Ничего не сохранено, потому что ваши звёзды и комментарии приостановлены.</value>
+  </data>
+  <data name="DeleteWhileSuspended" xml:space="preserve">
+    <value>Ваши звёзды и комментарии будут удалены и перестанут учитываться в средних значениях. Ответить снова можно будет с этого момента: {0}, {1}. Срок ответа: {2}, {3}.</value>
+  </data>
+  <data name="DeleteForGood" xml:space="preserve">
+    <value>Ваши звёзды и комментарии будут удалены и перестанут учитываться в средних значениях. Ответить на этот опрос снова будет нельзя.</value>
   </data>
 </root>

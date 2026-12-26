@@ -832,4 +832,10 @@
   <data name="YourFeedback" xml:space="preserve">
     <value>Ваше мнение</value>
   </data>
+  <data name="FeedbackFrom" xml:space="preserve">
+    <value>Ваши звёзды и комментарии приостановлены. Ответить на этот опрос можно будет с этого момента: {0}, {1}. Срок ответа: {2}, {3} по брюссельскому времени.</value>
+  </data>
+  <data name="FeedbackLost" xml:space="preserve">
+    <value>Ваши звёзды и комментарии приостановлены, и этот опрос закроется раньше, чем вы сможете оставлять их снова.</value>
+  </data>
 </root>

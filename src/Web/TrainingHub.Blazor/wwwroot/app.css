@@ -753,3 +753,15 @@
     outline: 2px solid var(--mud-palette-secondary);
     outline-offset: 3px;
 }
+
+/* The day a suspension ends is the calendar's own sheet beside its sentence. The sentence can run over several lines on
+   a phone, and the sheet keeps its place at the top. */
+.th-suspension-end {
+    align-items: flex-start;
+}
+
+.th-feedback-right .mud-button-root:focus-visible,
+.th-feedback-warnings:focus-visible {
+    outline: 2px solid var(--mud-palette-secondary);
+    outline-offset: 2px;
+}

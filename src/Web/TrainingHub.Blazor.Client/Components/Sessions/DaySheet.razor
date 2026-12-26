@@ -1,0 +1,15 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+
+@* The sheet torn from a desk calendar: the weekday and the month in the utility voice, the day itself in the display
+   face. It is drawn for the eye, so whoever places it says the whole date beside it. *@
+<div class="th-day-ticket" aria-hidden="true">
+    <span class="th-day-weekday">@SessionTimes.Weekday(Day)</span>
+    <span class="th-day-number">@SessionTimes.DayOfMonth(Day)</span>
+    <span class="th-day-month">@SessionTimes.MonthAndYear(Day)</span>
+</div>
+
+@code {
+    /// <summary>The day in Brussels.</summary>
+    [Parameter, EditorRequired]
+    public DateTime Day { get; set; }
+}

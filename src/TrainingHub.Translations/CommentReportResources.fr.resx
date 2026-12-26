@@ -94,7 +94,7 @@
     <value>La réponse a été retirée.</value>
   </data>
   <data name="RemoveExplanation" xml:space="preserve">
-    <value>« {0} » disparaît immédiatement des pages publiques, avec l’autre commentaire de la même réponse et toutes ses étoiles. Son auteur reçoit un avertissement par email et, après trois avertissements, ne peut plus écrire de commentaire.</value>
+    <value>« {0} » disparaît immédiatement des pages publiques, avec l’autre commentaire de la même réponse et toutes ses étoiles. Son auteur en est informé par email, et trois avertissements actifs suspendent ses étoiles et ses commentaires pendant 90 jours.</value>
   </data>
   <data name="RemoveTitle" xml:space="preserve">
     <value>Retirer ce commentaire ?</value>

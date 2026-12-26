@@ -67,7 +67,7 @@
     <value>Ce lien ne correspond à aucune de vos inscriptions. Connectez-vous avec le compte qui a reçu l’e-mail.</value>
   </data>
   <data name="NoticeAdministrator" xml:space="preserve">
-    <value>Si un commentaire est injurieux ou discriminatoire, un administrateur peut retirer toute votre réponse et retrouver qui l’a écrite. Vous recevez alors un avertissement par email. Après trois avertissements, vous ne pouvez plus écrire de commentaire.</value>
+    <value>Si un commentaire est injurieux ou discriminatoire, un administrateur peut retirer toute votre réponse et retrouver qui l’a écrite. Vous recevez alors par email un avertissement, qui compte pendant 90 jours. Trois avertissements actifs suspendent vos étoiles et vos commentaires pendant 90 jours.</value>
   </data>
   <data name="NoticeChange" xml:space="preserve">
     <value>Vous pouvez modifier votre réponse avant le {0} à {1}, et la supprimer à tout moment.</value>
@@ -125,12 +125,6 @@
   </data>
   <data name="RemovedByAnAdministrator" xml:space="preserve">
     <value>Un administrateur a retiré votre réponse à cette enquête, étoiles et commentaires compris. Vous ne pouvez plus répondre pour cette session.</value>
-  </data>
-  <data name="DeleteComment" xml:space="preserve">
-    <value>Supprimer ce commentaire</value>
-  </data>
-  <data name="StarsOnly" xml:space="preserve">
-    <value>Vous ne pouvez plus écrire de commentaire, parce que des administrateurs ont retiré vos commentaires trois fois. Vous pouvez toujours donner des étoiles et supprimer un commentaire écrit auparavant.</value>
   </data>
   <data name="ReportComment" xml:space="preserve">
     <value>Signaler</value>
@@ -218,5 +212,68 @@
   </data>
   <data name="UnknownTraining" xml:space="preserve">
     <value>Formation retirée du catalogue</value>
+  </data>
+  <data name="RightTitle" xml:space="preserve">
+    <value>Répondre aux enquêtes</value>
+  </data>
+  <data name="RightOpen" xml:space="preserve">
+    <value>Vous pouvez répondre aux enquêtes de vos sessions.</value>
+  </data>
+  <data name="RightLoadFailed" xml:space="preserve">
+    <value>Votre droit de répondre aux enquêtes n’a pas pu être chargé. Le reste de la page reste utilisable.</value>
+  </data>
+  <data name="Suspended" xml:space="preserve">
+    <value>Vos étoiles et vos commentaires sont suspendus. Vous pourrez à nouveau en donner à partir du {0} à {1}, heure de Bruxelles.</value>
+  </data>
+  <data name="SuspendedEarlierAnswers" xml:space="preserve">
+    <value>D’ici là, vous pouvez lire et supprimer vos réponses précédentes, mais pas les modifier.</value>
+  </data>
+  <data name="SuspendedRemovalFinal" xml:space="preserve">
+    <value>Une réponse retirée par un administrateur l’est définitivement, et il n’est plus possible de répondre à cette enquête.</value>
+  </data>
+  <data name="SuspendedAccount" xml:space="preserve">
+    <value>Rien d’autre ne change dans votre compte.</value>
+  </data>
+  <data name="ActiveWarnings" xml:space="preserve">
+    <value>Avertissements actifs : {0}</value>
+  </data>
+  <data name="WarningsExplained" xml:space="preserve">
+    <value>Un avertissement compte pendant 90 jours. Trois avertissements actifs suspendent vos étoiles et vos commentaires pendant 90 jours.</value>
+  </data>
+  <data name="WarningInsulting" xml:space="preserve">
+    <value>Réponse retirée pour propos injurieux</value>
+  </data>
+  <data name="WarningDiscriminatory" xml:space="preserve">
+    <value>Réponse retirée pour propos discriminatoires</value>
+  </data>
+  <data name="WarningDecided" xml:space="preserve">
+    <value>Décidé le {0}.</value>
+  </data>
+  <data name="WarningEnds" xml:space="preserve">
+    <value>Prend fin le {0} à {1}, heure de Bruxelles.</value>
+  </data>
+  <data name="SeeMyWarnings" xml:space="preserve">
+    <value>Voir mes avertissements</value>
+  </data>
+  <data name="SuspendedSurvey" xml:space="preserve">
+    <value>Cette enquête sera encore ouverte : vous pourrez y répondre à ce moment-là, avant le {0} à {1}.</value>
+  </data>
+  <data name="SuspendedSurveyLost" xml:space="preserve">
+    <value>Cette enquête ferme avant cette date et vous ne pouvez plus y répondre.</value>
+  </data>
+  <data name="SuspendedAnswer" xml:space="preserve">
+    <value>D’ici là, vous pouvez lire et supprimer cette réponse, mais pas la modifier. L’enquête reste ouverte jusqu’au {0} à {1}.</value>
+  </data>
+  <data name="SuspendedAnswerForGood" xml:space="preserve">
+    <value>Vous pouvez lire et supprimer cette réponse, mais plus la modifier : l’enquête sera fermée à cette date.</value>
+  </data>
+  <data name="SuspendedRefused" xml:space="preserve">
+    <value>Rien n’a été enregistré, parce que vos étoiles et vos commentaires sont suspendus.</value>
+  </data>
+  <data name="DeleteWhileSuspended" xml:space="preserve">
+    <value>Vos étoiles et vos commentaires seront supprimés et ne compteront plus dans les moyennes. Vous pourrez répondre à nouveau à partir du {0} à {1}, et avant le {2} à {3}.</value>
+  </data>
+  <data name="DeleteForGood" xml:space="preserve">
+    <value>Vos étoiles et vos commentaires seront supprimés et ne compteront plus dans les moyennes. Vous ne pourrez plus répondre à cette enquête.</value>
   </data>
 </root>

@@ -832,4 +832,10 @@
   <data name="YourFeedback" xml:space="preserve">
     <value>Your opinion</value>
   </data>
+  <data name="FeedbackFrom" xml:space="preserve">
+    <value>Your stars and comments are suspended. You can answer this survey from {0} at {1}, and before {2} at {3}, Brussels time.</value>
+  </data>
+  <data name="FeedbackLost" xml:space="preserve">
+    <value>Your stars and comments are suspended, and this survey closes before you can give them again.</value>
+  </data>
 </root>

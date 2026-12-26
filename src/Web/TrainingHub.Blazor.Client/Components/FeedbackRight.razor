@@ -1,0 +1,85 @@
+@using TrainingHub.Blazor.Client.Components.Sessions
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IFeedbackRightClient Client
+@inject IStringLocalizer<FeedbackResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+@* Whether a member may answer surveys, and what still counts against them. A suspension comes first, with its end, and
+   stays while fewer than three warnings are left. What the server no longer counts is not mentioned at all, and nothing
+   here contests, shortens or restores anything, because nobody can (ENR-118). *@
+<section class="th-feedback-right" aria-labelledby="feedback-right">
+    <MudText Typo="Typo.h6" HtmlTag="h2" id="feedback-right" GutterBottom="true">@L["RightTitle"]</MudText>
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" Class="th-feedback-right-loading" aria-label="@L["RightTitle"]" />
+    }
+    else if (_right is null)
+    {
+        <MudAlert Severity="Severity.Error" Class="th-feedback-right-failed mb-2" role="alert">@L["RightLoadFailed"]</MudAlert>
+        <MudButton Color="Color.Primary" Class="th-feedback-right-retry" OnClick="LoadAsync">@Common["Retry"]</MudButton>
+    }
+    else
+    {
+        @if (_right.SuspendedUntil is { } until)
+        {
+            <FeedbackSuspension Until="until" />
+            <div class="th-feedback-notice th-feedback-right-left mt-4">
+                <ul>
+                    <li>@L["SuspendedEarlierAnswers"]</li>
+                    <li>@L["SuspendedRemovalFinal"]</li>
+                    <li>@L["SuspendedAccount"]</li>
+                </ul>
+            </div>
+        }
+        else
+        {
+            <MudText Typo="Typo.body1" Class="th-feedback-right-open">@L["RightOpen"]</MudText>
+        }
+        @if (_right.ActiveWarnings.Count > 0)
+        {
+            <MudText Typo="Typo.subtitle1" HtmlTag="h3" Class="mt-4 th-warnings-count">@L["ActiveWarnings", _right.ActiveWarnings.Count]</MudText>
+            <MudText Typo="Typo.body2" Class="mb-3 mud-text-secondary">@L["WarningsExplained"]</MudText>
+            <ul class="th-attendance-ledger th-warnings">
+                @foreach (var warning in _right.ActiveWarnings)
+                {
+                    var end = SessionTimes.WholeMinute(warning.EndsAt);
+                    <li class="th-warning">
+                        <MudText Typo="Typo.body1">@L[warning.Ground == Discriminatory ? "WarningDiscriminatory" : "WarningInsulting"]</MudText>
+                        <MudText Typo="Typo.body2">@L["WarningDecided", SessionTimes.Day(warning.DecidedAt)]</MudText>
+                        <MudText Typo="Typo.body2">@L["WarningEnds", SessionTimes.Day(end), SessionTimes.DeadlineTime(end)]</MudText>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</section>
+
+@code {
+    // The word the API publishes for the second of its two grounds.
+    private const string Discriminatory = "Discriminatory";
+
+    private FeedbackRightHttpResponse? _right;
+    private bool _loading;
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    // A failure stays inside this section: the account around it was read apart and stays usable.
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            _right = await Client.GetFeedbackRightAsync();
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

@@ -38,6 +38,27 @@ public static class SessionTimes
             ? $"{Time(instant)} {InBrussels(instant).ToString("zzz", CultureInfo.CurrentCulture)}"
             : Time(instant);
 
+    /// <summary>
+    /// The end of a period, moved to the next minute when it falls between two, so that nobody is refused at the time
+    /// they read.
+    /// </summary>
+    /// <param name="end">The first instant after the period.</param>
+    /// <returns>The same instant, or the first whole minute after it.</returns>
+    public static DateTimeOffset WholeMinute(DateTimeOffset end)
+    {
+        var beyond = end.Ticks % TimeSpan.TicksPerMinute;
+        return beyond == 0 ? end : end.AddTicks(TimeSpan.TicksPerMinute - beyond);
+    }
+
+    /// <summary>
+    /// The minute at which a suspended member can answer a survey again, or nothing when the survey closes first.
+    /// </summary>
+    /// <param name="closesAt">The first instant at which the survey refuses an answer.</param>
+    /// <param name="suspendedUntil">The first instant at which the member may answer again.</param>
+    /// <returns>The minute to show, or <see langword="null"/>.</returns>
+    public static DateTimeOffset? ReturnBefore(DateTimeOffset closesAt, DateTimeOffset suspendedUntil) =>
+        WholeMinute(suspendedUntil) is var back && back < closesAt ? back : null;
+
     /// <summary>The weekday of an instant in Brussels, abbreviated: "Mon".</summary>
     /// <param name="instant">The instant.</param>
     /// <returns>The weekday, in the current culture.</returns>

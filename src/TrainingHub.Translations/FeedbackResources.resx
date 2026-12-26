@@ -67,7 +67,7 @@
     <value>This link does not match any of your enrollments. Sign in with the account that received the email.</value>
   </data>
   <data name="NoticeAdministrator" xml:space="preserve">
-    <value>If a comment is insulting or discriminatory, an administrator can remove your whole answer and look up who wrote it. You then receive a warning by email. After three warnings, you can no longer write comments.</value>
+    <value>If a comment is insulting or discriminatory, an administrator can remove your whole answer and look up who wrote it. You then receive a warning by email, which counts for 90 days. Three active warnings suspend your stars and comments for 90 days.</value>
   </data>
   <data name="NoticeChange" xml:space="preserve">
     <value>You can change your answer before {0} at {1}, and delete it at any time.</value>
@@ -125,12 +125,6 @@
   </data>
   <data name="RemovedByAnAdministrator" xml:space="preserve">
     <value>An administrator removed your answer to this survey, stars and comments included. You can no longer answer for this session.</value>
-  </data>
-  <data name="DeleteComment" xml:space="preserve">
-    <value>Delete this comment</value>
-  </data>
-  <data name="StarsOnly" xml:space="preserve">
-    <value>You can no longer write comments, because administrators removed your comments three times. You can still give stars, and delete a comment you wrote before.</value>
   </data>
   <data name="ReportComment" xml:space="preserve">
     <value>Report</value>
@@ -218,5 +212,68 @@
   </data>
   <data name="UnknownTraining" xml:space="preserve">
     <value>Training no longer in the catalog</value>
+  </data>
+  <data name="RightTitle" xml:space="preserve">
+    <value>Answering surveys</value>
+  </data>
+  <data name="RightOpen" xml:space="preserve">
+    <value>You can answer the surveys of your sessions.</value>
+  </data>
+  <data name="RightLoadFailed" xml:space="preserve">
+    <value>Your right to answer surveys could not be loaded. You can still use the rest of this page.</value>
+  </data>
+  <data name="Suspended" xml:space="preserve">
+    <value>Your stars and comments are suspended. You can give them again from {0} at {1}, Brussels time.</value>
+  </data>
+  <data name="SuspendedEarlierAnswers" xml:space="preserve">
+    <value>Until then, you can read your earlier answers and delete them, but not change them.</value>
+  </data>
+  <data name="SuspendedRemovalFinal" xml:space="preserve">
+    <value>An answer that an administrator removed is gone for good, and that survey cannot be answered again.</value>
+  </data>
+  <data name="SuspendedAccount" xml:space="preserve">
+    <value>Nothing else changes in your account.</value>
+  </data>
+  <data name="ActiveWarnings" xml:space="preserve">
+    <value>Active warnings: {0}</value>
+  </data>
+  <data name="WarningsExplained" xml:space="preserve">
+    <value>A warning counts for 90 days. Three active warnings suspend your stars and comments for 90 days.</value>
+  </data>
+  <data name="WarningInsulting" xml:space="preserve">
+    <value>Answer removed for insulting words</value>
+  </data>
+  <data name="WarningDiscriminatory" xml:space="preserve">
+    <value>Answer removed for discriminatory words</value>
+  </data>
+  <data name="WarningDecided" xml:space="preserve">
+    <value>Decided on {0}.</value>
+  </data>
+  <data name="WarningEnds" xml:space="preserve">
+    <value>Ends on {0} at {1}, Brussels time.</value>
+  </data>
+  <data name="SeeMyWarnings" xml:space="preserve">
+    <value>See my warnings</value>
+  </data>
+  <data name="SuspendedSurvey" xml:space="preserve">
+    <value>This survey will still be open: you can answer it then, before {0} at {1}.</value>
+  </data>
+  <data name="SuspendedSurveyLost" xml:space="preserve">
+    <value>This survey closes before then, so you can no longer answer it.</value>
+  </data>
+  <data name="SuspendedAnswer" xml:space="preserve">
+    <value>Until then, you can read this answer and delete it, but not change it. The survey stays open until {0} at {1}.</value>
+  </data>
+  <data name="SuspendedAnswerForGood" xml:space="preserve">
+    <value>You can read this answer and delete it, but no longer change it: the survey will be closed by then.</value>
+  </data>
+  <data name="SuspendedRefused" xml:space="preserve">
+    <value>Nothing was recorded, because your stars and comments are suspended.</value>
+  </data>
+  <data name="DeleteWhileSuspended" xml:space="preserve">
+    <value>Your stars and comments will be deleted and will no longer count in the averages. You can answer again from {0} at {1}, and before {2} at {3}.</value>
+  </data>
+  <data name="DeleteForGood" xml:space="preserve">
+    <value>Your stars and comments will be deleted and will no longer count in the averages. You will not be able to answer this survey again.</value>
   </data>
 </root>

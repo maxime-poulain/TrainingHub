@@ -12,7 +12,8 @@
 
 @* The page the thank-you email opens: stars and a comment for the trainer, and the same for the training.
    What becomes of an answer is said before the form, because it counts as soon as it is sent. Whoever answered
-   finds their answer here, changes it until the survey closes, and deletes it whenever they like (ADR 0220). *@
+   finds their answer here, changes it until the survey closes, and deletes it whenever they like (ADR 0220).
+   A suspended member gives and changes nothing: the page says until when, and still lets them delete (ENR-118). *@
 <PageTitle>@L["Title"] — TrainingHub</PageTitle>
 <MudContainer MaxWidth="MaxWidth.Small" Class="my-4">
     <MudButton Href="/account/enrollments" StartIcon="@Icons.Material.Filled.ArrowBack"
@@ -41,15 +42,22 @@
                 @Refusals
                 <MudAlert Severity="Severity.Warning" Class="th-feedback-removed">@L["RemovedByAnAdministrator"]</MudAlert>
             }
+            else if (SuspendedUntil is { } until)
+            {
+                @Refusals
+                <FeedbackSuspension Until="until" />
+                <MudText Typo="Typo.body1" Class="my-4 th-feedback-suspended">@SuspensionConsequence</MudText>
+                @if (_answer is not null)
+                {
+                    @GivenAnswer(_answer)
+                }
+                <MudLink Href="/account" Class="d-block mt-4 th-feedback-warnings">@L["SeeMyWarnings"]</MudLink>
+            }
             else if (_answer is { CanChange: false })
             {
                 @Refusals
                 <MudAlert Severity="Severity.Info" Class="th-feedback-closed mb-4">@L["ClosedAnswer"]</MudAlert>
-                <SubjectReview ReadOnly="true" Title="@L["Trainer"]" TitleId="feedback-trainer"
-                               Stars="_answer.Trainer.Stars" Comment="@(_answer.Trainer.Comment ?? string.Empty)" />
-                <SubjectReview ReadOnly="true" Title="@L["Training"]" TitleId="feedback-training"
-                               Stars="_answer.Training.Stars" Comment="@(_answer.Training.Comment ?? string.Empty)" />
-                @Deletion
+                @GivenAnswer(_answer)
             }
             else if ((_answer?.ClosesAt ?? _enrollment.Feedback?.ClosesAt) is { } closesAt)
             {
@@ -68,16 +76,10 @@
                     </ul>
                 </section>
                 <MudText Typo="Typo.body2" Class="mb-4" id="feedback-scale">@L["Scale"]</MudText>
-                @if (!CanComment)
-                {
-                    <MudAlert Severity="Severity.Info" Class="th-feedback-stars-only mb-4">@L["StarsOnly"]</MudAlert>
-                }
                 <SubjectReview Title="@L["Trainer"]" TitleId="feedback-trainer" ScaleId="feedback-scale"
-                               @bind-Stars="_trainerStars" @bind-Comment="_trainerComment" Disabled="_busy"
-                               CanComment="CanComment" />
+                               @bind-Stars="_trainerStars" @bind-Comment="_trainerComment" Disabled="_busy" />
                 <SubjectReview Title="@L["Training"]" TitleId="feedback-training" ScaleId="feedback-scale" Guide="@L["TrainingGuide"]"
-                               @bind-Stars="_trainingStars" @bind-Comment="_trainingComment" Disabled="_busy"
-                               CanComment="CanComment" />
+                               @bind-Stars="_trainingStars" @bind-Comment="_trainingComment" Disabled="_busy" />
                 @Refusals
                 @if (!Complete)
                 {
@@ -102,6 +104,8 @@
 </MudContainer>
 
 @code {
+    private const string SuspendedCode = "FeedbackAnswer.Suspended";
+
     private EnrollmentHttpResponse? _enrollment;
     private FeedbackAnswerHttpResponse? _answer;
     private int? _trainerStars;
@@ -118,7 +122,22 @@
     [Parameter]
     public Guid EnrollmentId { get; set; }
 
-    private bool CanComment => _enrollment?.Feedback?.CanComment ?? true;
+    private DateTimeOffset? SuspendedUntil => _enrollment?.Feedback?.SuspendedUntil;
+
+    private DateTimeOffset? ClosesAt => _answer?.ClosesAt ?? _enrollment?.Feedback?.ClosesAt;
+
+    // The first minute at which a suspended member can use this survey again, or nothing when it closes before.
+    private DateTimeOffset? Reopening => SuspendedUntil is { } until && ClosesAt is { } closesAt
+        ? SessionTimes.ReturnBefore(closesAt, until)
+        : null;
+
+    private string SuspensionConsequence => (Reopening, ClosesAt, Answered: _answer is not null) switch
+    {
+        (not null, { } closesAt, true) => L["SuspendedAnswer", SessionTimes.Day(closesAt), SessionTimes.DeadlineTime(closesAt)],
+        (not null, { } closesAt, false) => L["SuspendedSurvey", SessionTimes.Day(closesAt), SessionTimes.DeadlineTime(closesAt)],
+        (_, _, true) => L["SuspendedAnswerForGood"],
+        _ => L["SuspendedSurveyLost"]
+    };
 
     private bool Complete => _trainerStars is not null && _trainingStars is not null;
 
@@ -129,6 +148,15 @@
         {
             <MudAlert Severity="Severity.Error" Class="th-feedback-refused mb-4" role="alert">@error</MudAlert>
         }
+    };
+
+    private RenderFragment GivenAnswer(FeedbackAnswerHttpResponse given) => __builder =>
+    {
+        <SubjectReview ReadOnly="true" Title="@L["Trainer"]" TitleId="feedback-trainer"
+                       Stars="given.Trainer.Stars" Comment="@(given.Trainer.Comment ?? string.Empty)" />
+        <SubjectReview ReadOnly="true" Title="@L["Training"]" TitleId="feedback-training"
+                       Stars="given.Training.Stars" Comment="@(given.Training.Comment ?? string.Empty)" />
+        @Deletion
     };
 
     private RenderFragment Deletion => __builder =>
@@ -200,13 +228,6 @@
             (_trainerStars, _trainerComment) = (answer.Trainer.Stars, answer.Trainer.Comment ?? string.Empty);
             (_trainingStars, _trainingComment) = (answer.Training.Stars, answer.Training.Comment ?? string.Empty);
         }
-
-        // Words typed before an administrator took the right to comment away can no longer be sent, nor edited out.
-        if (keepDraft && !CanComment)
-        {
-            _trainerComment = Kept(_trainerComment, answer?.Trainer);
-            _trainingComment = Kept(_trainingComment, answer?.Training);
-        }
     }
 
     // Another tab may have deleted the answer since the enrollment said that there was one.
@@ -239,8 +260,6 @@
             done, L["SurveyGone"], L["SendFailed"]);
     }
 
-    private static string Kept(string draft, SubjectReviewHttpResponse? stored) => draft == stored?.Comment ? draft : string.Empty;
-
     private static string? Written(string comment) => string.IsNullOrWhiteSpace(comment) ? null : comment;
 
     private async Task DeleteAsync()
@@ -253,9 +272,7 @@
         var confirmed = await ConfirmationDialogs.AskAsync(
             DialogService,
             L["Delete"],
-            answer.CanChange
-                ? L["DeleteWhileOpen", SessionTimes.Day(answer.ClosesAt), SessionTimes.DeadlineTime(answer.ClosesAt)]
-                : L["DeleteAfterClosing"],
+            DeletionConsequence(answer),
             yesText: L["Delete"],
             cancelText: Common["Cancel"]);
         if (confirmed == true)
@@ -263,6 +280,15 @@
             await RunAsync(DeleteAnswerAsync, L["Deleted"], L["SurveyGone"], L["DeleteFailed"]);
         }
     }
+
+    private string DeletionConsequence(FeedbackAnswerHttpResponse answer) => (SuspendedUntil, Reopening) switch
+    {
+        (not null, { } reopening) => L["DeleteWhileSuspended", SessionTimes.Day(reopening), SessionTimes.DeadlineTime(reopening),
+            SessionTimes.Day(answer.ClosesAt), SessionTimes.DeadlineTime(answer.ClosesAt)],
+        (not null, null) => L["DeleteForGood"],
+        _ when answer.CanChange => L["DeleteWhileOpen", SessionTimes.Day(answer.ClosesAt), SessionTimes.DeadlineTime(answer.ClosesAt)],
+        _ => L["DeleteAfterClosing"]
+    };
 
     private async Task DeleteAnswerAsync()
     {
@@ -292,7 +318,10 @@
         }
         catch (ApiException<ProblemDetails> refusal) when (refusal.StatusCode == 400)
         {
-            errors = [.. ProblemDetailsMessages.Read(refusal.Result, failed)];
+            // The page read again gives the end of the suspension, so this says only what became of the answer.
+            errors = ProblemDetailsMessages.Names(refusal.Result, SuspendedCode)
+                ? [L["SuspendedRefused"]]
+                : [.. ProblemDetailsMessages.Read(refusal.Result, failed)];
         }
         catch (ApiException refusal) when (refusal.StatusCode is 404 or 409)
         {

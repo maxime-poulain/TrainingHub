@@ -35,22 +35,9 @@
                 <MudText Typo="Typo.body2" Class="ml-2 th-review-given" aria-hidden="true">@L["Stars", given]</MudText>
             }
         </MudRadioGroup>
-        @if (!CanComment)
-        {
-            @* Whoever lost the right to comment can still take away what they wrote before (ADR 0222). *@
-            @if (Comment.Length > 0)
-            {
-                <MudText Typo="Typo.body1" Class="th-review-comment mt-2">@Comment</MudText>
-                <MudButton Variant="Variant.Text" Disabled="Disabled" Class="th-review-withdraw"
-                           OnClick="@(() => CommentChanged.InvokeAsync(string.Empty))">@L["DeleteComment"]</MudButton>
-            }
-        }
-        else
-        {
-            <MudTextField T="string" Value="Comment" ValueChanged="CommentChanged" Label="@L["Comment"]" Variant="Variant.Outlined"
-                          Immediate="true" Lines="4" Sizing="InputSizing.Auto" MaxLines="10" Counter="CommentMaxLength" MaxLength="CommentMaxLength"
-                          Disabled="Disabled" Class="mt-2" />
-        }
+        <MudTextField T="string" Value="Comment" ValueChanged="CommentChanged" Label="@L["Comment"]" Variant="Variant.Outlined"
+                      Immediate="true" Lines="4" Sizing="InputSizing.Auto" MaxLines="10" Counter="CommentMaxLength" MaxLength="CommentMaxLength"
+                      Disabled="Disabled" Class="mt-2" />
     }
 </div>
 
@@ -91,10 +78,6 @@
     /// <summary>Tells the page what the comment became.</summary>
     [Parameter]
     public EventCallback<string> CommentChanged { get; set; }
-
-    /// <summary>Whether the participant may still write comments (ENR-118).</summary>
-    [Parameter]
-    public bool CanComment { get; set; } = true;
 
     /// <summary>Whether the review is only read back.</summary>
     [Parameter]

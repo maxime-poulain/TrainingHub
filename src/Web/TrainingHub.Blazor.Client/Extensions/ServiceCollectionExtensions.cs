@@ -83,6 +83,7 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<ITrainerReplacementClient, TrainerReplacementClient>(HttpClientNames.Api);
         services.AddHttpClient<ITrainerReplacementAdministrationClient, TrainerReplacementAdministrationClient>(HttpClientNames.Api);
         services.AddHttpClient<IFeedbackClient, FeedbackClient>(HttpClientNames.Api);
+        services.AddHttpClient<IFeedbackRightClient, FeedbackRightClient>(HttpClientNames.Api);
         services.AddHttpClient<IFeedbackAdministrationClient, FeedbackAdministrationClient>(HttpClientNames.Api);
         services.AddHttpClient<ICommentReportAdministrationClient, CommentReportAdministrationClient>(HttpClientNames.Api);
         services.AddHttpClient<IRoomClosureClient, RoomClosureClient>(HttpClientNames.Api);
