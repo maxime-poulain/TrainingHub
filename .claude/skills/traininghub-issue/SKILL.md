@@ -1,6 +1,6 @@
 ---
 name: traininghub-issue
-description: Writes, rewrites, splits and reviews TrainingHub GitHub issues (Feature, Task or Bug), so that a developer or an agent who was not in the conversation can build and test them without coming back with questions. Gives a Feature its context, user stories, today's behavior checked in the code, the owner's decisions kept apart from proposals, linked business rules, numbered Given/When/Then criteria and, when it saves time, a plan of Tasks for several agents. Also writes pull request descriptions, which add to their issue instead of repeating it. Use whenever someone asks for an issue, a ticket, a feature, a task, a user story, a bug report, acceptance criteria or a backlog entry, wants an idea or a defect noted for later, or asks to improve, complete, shorten, freeze or split an existing issue, even if they never mention the format. Use it too before opening or updating a pull request, to write its title and description. Not for implementing an issue.
+description: Writes, rewrites, splits and reviews TrainingHub GitHub issues (Feature, Task or Bug), so that a developer or an agent who was not in the conversation can build and test them without coming back with questions. Gives a Feature its context, user stories, today's behavior checked in the code, the owner's decisions kept apart from proposals, linked business rules, numbered Given/When/Then criteria and, when it saves time, a plan of Tasks for several agents. Also writes pull request descriptions, which add to their issue instead of repeating it. Use whenever someone asks for an issue, a ticket, a feature, a task, a user story, a bug report, acceptance criteria or a backlog entry, wants an idea or a defect noted for later, or asks to improve, complete, shorten, freeze or split an existing issue, even if they never mention the format. Use it too before fixing a reported bug, whose issue comes first, and before opening or updating a pull request. Not for implementing an issue.
 ---
 
 # TrainingHub issues and pull request descriptions
@@ -201,6 +201,12 @@ An issue is public the moment it exists, and it notifies people.
 - **Publish when the owner asked for the issue.** For an idea or a question, or as soon as they ask to
   see it first, show the title and the body and wait. A request for a Feature does not cover the Tasks
   you propose for it.
+- **A bug the owner reports is that request,** even when they only ask for the fix. Publish it without
+  asking, once steps 2 and 3 found no other issue and confirmed a gap with the established behavior.
+  Do it before the first edit of the code: written after the fix, an issue tells the solution and no
+  longer what somebody saw. A cause still unknown does not hold it back, since “Established by” says
+  how far you got. The pull request of the fix then says `Closes #<number>`, so that the merge closes
+  it. A defect you find yourself goes to the owner first.
 - **Set its one label when you create it.** The label alone marks the kind, so set no GitHub issue type
   and never use `epic` or `enhancement`. Set another label, an assignee or a milestone only when asked.
 - **Before you rewrite one,** read its present body, every comment and the linked pull requests. Keep

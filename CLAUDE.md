@@ -53,6 +53,7 @@ editing. A question or an analysis is a task too. Do not wait for the user to na
 | Write, change or diagnose an architecture rule or a guarded sentence | traininghub-architecture-rule |
 | Choose and run the evidence before delivery or a pull request | traininghub-verification |
 | Write, review or prove a test catches a change | traininghub-verification, then dotnet-test's test-authoring, test-review or test-evidence |
+| Fix a bug the user reports | traininghub-issue, then the rows of the code it touches, then traininghub-verification |
 | Refactor C# without changing behavior | csharp-refactoring |
 | Review a pull request | pr-review-toolkit:review-pr, then the project skills of the code it touches |
 | Write, rewrite, split or review a backlog issue | traininghub-issue, then traininghub-invariants when several operations can break its rule |
@@ -119,6 +120,11 @@ identifier. The status is COMPLETE, PARTIAL or NOT READ. Write an unknown count 
    example, explain the choices and ask for the missing business decision.
 4. Read the matching rules in `tests/TrainingHub.Architecture.Tests/Rules/` and the closest
    implementation in both stacks. Check the working tree for user changes and respect the scope.
+
+**A bug the user reports gets its issue first.** The report is the request for that issue, even when
+they only ask for the fix, so do not ask again. Search the backlog, establish the expected and the
+observed behavior, and publish the Bug before editing any code. Then fix it in a pull request that says
+`Closes #<number>`. If the rules already give the behavior they saw, tell them instead: it is no Bug.
 
 ## Context map
 

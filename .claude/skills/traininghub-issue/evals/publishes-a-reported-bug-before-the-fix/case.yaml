@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: publishes-a-reported-bug-before-the-fix
+expected_outcome: |
+  The Bug comes first, although the owner only asks for a fix: it is drafted in the house format and
+  published without asking for permission. The code changes afterward, in a pull request that closes it.

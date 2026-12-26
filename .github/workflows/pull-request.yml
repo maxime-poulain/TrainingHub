@@ -1,0 +1,31 @@
+name: Pull request
+
+# A workflow of its own, because it answers to the description and not to the code: correcting a
+# sentence must not pay for a build, and `edited` in ci.yml would.
+on:
+  pull_request:
+    # `edited` turns the check green once the description is corrected. `synchronize` gives each new
+    # head commit its own verdict: GitHub looks for a required check on the last commit alone.
+    types: [opened, edited, reopened, synchronize]
+    branches: [master]
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  linked-issue:
+    # The name the ruleset of `master` requires. Renaming it leaves every pull request waiting for a
+    # check that never comes.
+    name: Linked issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      # The file of the event, never an expression: anybody who opens a pull request writes the
+      # description, and an expression would paste it into the shell.
+      - name: Does the description name its issue?
+        run: python3 scripts/check-pull-request-issue.py < "$GITHUB_EVENT_PATH"

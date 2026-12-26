@@ -2800,14 +2800,22 @@ session, and signing out revokes access rather than merely forgetting it.
 | `ci.yml` | Push on `master` and on `claude/**`, pull request on `master` | Two jobs side by side: `Build & Test` regenerates and commits the HTTP client, builds in Release and runs the unit tests; `Image` builds the three container images, one runner each ([ADR 0133](docs/adr/0133-build-the-images-beside-the-tests-one-runner-per-image.md)) |
 | `integration-tests.yml` | Push on `claude/**`, manual dispatch, nightly at 03:17 UTC | The integration tests, naming every failed test as an annotation and publishing the TRX report as an artifact |
 | `sonar.yml` | Push on `master`, pull request on `master` | Static analysis and coverage, reported to SonarQube Cloud |
+| `pull-request.yml` | Pull request on `master`, its description edited included | `Linked issue` reads the description and builds nothing |
 
-The whole solution is built by all three — including the integration test projects, so a project that
+The whole solution is built by the first three — including the integration test projects, so a project that
 no longer compiles fails the pipeline even when its tests are not run. `integration-tests.yml`
 declares `permissions: contents: read`; `ci.yml` needs `contents: write` for one step of
 `Build & Test`, and one only — the client commit described below. Its `Image` job only reads.
 
 **The required checks** are `CI / Build & Test` and, since the images left that job, the three
 `CI / Image (…)` checks: branch protection must name all four, or a broken Dockerfile can be merged.
+`Linked issue` belongs beside them, or a pull request that forgot its issue can be merged too.
+
+**A pull request names its issue, or says why it has none.** Its description holds `Closes #<number>`,
+or a link to an issue it delivers in part, or a line that starts with `No issue:` and gives the reason.
+A reported bug has its issue before its fix, so that the backlog keeps what somebody saw and not only
+what was changed. `scripts/check-pull-request-issue.py` reads the description alone: it cannot tell
+whether the issue came first or whether the reason is true, which stays with the reviewer.
 
 **One run per commit.** A `claude/**` branch fires both `push` and `pull_request` for the same
 commit once a pull request is open, and the two land in different concurrency groups, so neither
@@ -2819,7 +2827,7 @@ ADR 0133). Everything else is built by its
 pull-request run: **a fork**, whose pushes fire nothing here, and any other branch of this
 repository, whose pushes fire nothing either — `push` triggers only on `master` and `claude/**`,
 and the delegation is scoped the same way, because a wider scope once let a `feature/*` branch
-merge built by nobody. The other two workflows never doubled — `sonar.yml` pushes only on
+merge built by nobody. The two other workflows that build never doubled — `sonar.yml` pushes only on
 `master`, and `integration-tests.yml` has no pull-request trigger at all.
 
 **CI writes the HTTP client.** On a push, and on a pull request from a branch of this repository, it
@@ -2888,7 +2896,8 @@ not only which lines they reached.
 The workflow also runs the Python script tests under coverage.py and sends their Cobertura
 report to SonarQube through `sonar.python.coverage.reportPaths`. To run those tests locally
 from the repository root, use `python3 -B -m unittest discover -s tests/scripts` with Python
-3.11 or later. They simulate the Codex CLI and require no account or model access.
+3.11 or later. They simulate the Codex CLI and the events of GitHub, and require no account or model
+access.
 
 #### One-time setup
 
