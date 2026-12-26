@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: keeps-an-exception-as-a-proposal
+expected_outcome: |
+  A Feature whose first rule cites the official one with its exact link, whose exception and the
+  criteria that rest on it carry (P), and whose open question holds the work back. The answer says
+  that the Feature is not ready to start.

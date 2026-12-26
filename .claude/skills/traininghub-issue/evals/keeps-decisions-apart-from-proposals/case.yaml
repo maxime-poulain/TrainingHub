@@ -2,6 +2,6 @@ schema_version: "1.1"
 name: keeps-decisions-apart-from-proposals
 expected_outcome: |
   A full draft that opens on a short description, then user stories, what happens today with the
-  price rules it read, the four decisions alone under the owner's name, the undecided point as an
+  price rules it read, the four decisions alone presented as decided, the undecided point as an
   open question, every addition marked (P), and numbered Given/When/Then criteria with limits, the
   last use taken by two members at once and the access of others. Nothing is published.

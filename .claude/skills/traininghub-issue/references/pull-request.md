@@ -152,7 +152,7 @@ Closes #901.
 
 - **API:** one endpoint to choose a lunch, one to read one's choices and one to read the count.
 - **Data:** one new table. Existing data does not change.
-- **Rules:** BR-01 to BR-04 of the Feature are now LUN-01 to LUN-04.
+- **Rules:** BR-01 to BR-05 of the Feature are now LUN-01 to LUN-05.
 
 ## Review focus
 

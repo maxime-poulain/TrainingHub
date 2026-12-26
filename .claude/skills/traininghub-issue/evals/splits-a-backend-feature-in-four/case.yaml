@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: splits-a-backend-feature-in-four
+expected_outcome: |
+  A parent Feature with three or four backend Tasks, each with its result and its check. The plan
+  keeps apart what may start, what merges first and what may go live, and one Task proves the whole
+  path.

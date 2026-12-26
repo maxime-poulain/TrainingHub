@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: tells-a-task-from-a-bug
+expected_outcome: |
+  Two issues: a technical Task that says it changes no business rule, and a Bug that sets the
+  established behavior against the observed one. Neither takes the shape of a Feature.

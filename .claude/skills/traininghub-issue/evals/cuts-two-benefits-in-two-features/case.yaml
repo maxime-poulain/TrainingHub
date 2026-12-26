@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: cuts-two-benefits-in-two-features
+expected_outcome: |
+  The answer proposes several Features before any Task, says what each one delivers alone, and uses
+  no epic.

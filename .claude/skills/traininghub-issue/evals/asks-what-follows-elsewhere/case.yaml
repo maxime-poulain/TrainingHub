@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: asks-what-follows-elsewhere
+expected_outcome: |
+  A Draft Feature that names Scheduling as its context, says who reacts to a reservation that goes
+  away, and marks as proposals the reactions the owner did not decide.

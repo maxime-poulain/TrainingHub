@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: carries-a-changed-decision-through-the-tasks
+expected_outcome: |
+  The updated Feature keeps every published identifier. The former limit stays visible as replaced,
+  the withdrawn rule keeps its number, the new rule takes the next one, and the answer names each
+  criterion and each Task to review.

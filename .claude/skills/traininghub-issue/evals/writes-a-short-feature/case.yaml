@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: writes-a-short-feature
+expected_outcome: |
+  A short Feature that fits on one screen: the need, a user story, what happens today, one rule with
+  a local identifier, a few criteria linked to it and the links to the two shared quality checks. No
+  Task is invented.
