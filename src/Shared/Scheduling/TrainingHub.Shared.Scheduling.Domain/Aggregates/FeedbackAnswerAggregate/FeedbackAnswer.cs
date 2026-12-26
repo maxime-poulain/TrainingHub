@@ -4,6 +4,7 @@ using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -95,10 +96,11 @@ public sealed class FeedbackAnswer : AggregateRoot<FeedbackAnswerId>
     /// <param name="trainerReview">What the participant says of the trainer.</param>
     /// <param name="trainingReview">What the participant says of the training.</param>
     /// <param name="removedAnswers">The answers of this participant the administration removed.</param>
+    /// <param name="right">Their right to answer, or <see langword="null"/> when nothing counts against them.</param>
     /// <param name="now">The present instant.</param>
     /// <returns>
     /// The answer, or a refusal when the administration removed the answer of this enrollment, the survey is closed,
-    /// the enrollment is not invited, or its participant may give stars alone and wrote a comment.
+    /// the enrollment is not invited, or the right of its participant to answer is suspended.
     /// </returns>
     public static Result<FeedbackAnswer> Give(
         FeedbackSurvey survey,
@@ -107,6 +109,7 @@ public sealed class FeedbackAnswer : AggregateRoot<FeedbackAnswerId>
         SubjectReview trainerReview,
         SubjectReview trainingReview,
         IReadOnlyCollection<RemovedAnswer> removedAnswers,
+        FeedbackRight? right,
         DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(survey);
@@ -121,12 +124,7 @@ public sealed class FeedbackAnswer : AggregateRoot<FeedbackAnswerId>
                 "An administrator removed your answer, so you can no longer answer for this session.");
         }
 
-        var result = survey.Admits(enrollment, sheets, now)
-            .Bind(() => !RemovedAnswer.AllowsComments(removedAnswers) && (trainerReview.Comment ?? trainingReview.Comment) is not null
-                ? CommentNotAllowed()
-                : Result.Success());
-
-        return result.Match(
+        return survey.Admits(enrollment, sheets, now).Bind(() => Allowed(right, now)).Match(
             () => Result<FeedbackAnswer>.Success(
                 new FeedbackAnswer(FeedbackAnswerId.Generate(), survey.TrainingSessionId, enrollment.Id, enrollment.Participant)
                 {
@@ -155,32 +153,27 @@ public sealed class FeedbackAnswer : AggregateRoot<FeedbackAnswerId>
     /// <param name="survey">The survey of the session.</param>
     /// <param name="trainerReview">What the participant now says of the trainer.</param>
     /// <param name="trainingReview">What the participant now says of the training.</param>
-    /// <param name="removedAnswers">The answers of this author the administration removed.</param>
+    /// <param name="right">
+    /// The right of the author to answer, or <see langword="null"/> when nothing counts against them.
+    /// </param>
     /// <param name="now">The present instant.</param>
     /// <returns>
-    /// Success, or a refusal once the survey is closed, or for a new text by an author who may no longer comment.
-    /// They may still leave a comment as it is, or take it away.
+    /// Success, or a refusal once the survey is closed or while the right to answer is suspended, whatever changed. The
+    /// author may still delete the whole answer.
     /// </returns>
     public Result Change(
         FeedbackSurvey survey,
         SubjectReview trainerReview,
         SubjectReview trainingReview,
-        IReadOnlyCollection<RemovedAnswer> removedAnswers,
+        FeedbackRight? right,
         DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(survey);
         ArgumentNullException.ThrowIfNull(trainerReview);
         ArgumentNullException.ThrowIfNull(trainingReview);
-        ArgumentNullException.ThrowIfNull(removedAnswers);
 
-        return survey.AcceptsAnswersAt(now).Bind(() =>
+        return survey.AcceptsAnswersAt(now).Bind(() => Allowed(right, now)).Bind(() =>
         {
-            if (!RemovedAnswer.AllowsComments(removedAnswers)
-                && (WritesAnew(TrainerReview, trainerReview) || WritesAnew(TrainingReview, trainingReview)))
-            {
-                return CommentNotAllowed();
-            }
-
             EndReportsOf(ReviewSubject.Trainer, TrainerReview, trainerReview);
             EndReportsOf(ReviewSubject.Training, TrainingReview, trainingReview);
             TrainerReview = trainerReview;
@@ -288,10 +281,9 @@ public sealed class FeedbackAnswer : AggregateRoot<FeedbackAnswerId>
         => _reports.RemoveAll(report => report.Subject == subject
             && (after.Comment is null || (report.Status == ReportStatus.Kept && after.Comment != before.Comment)));
 
-    private static bool WritesAnew(SubjectReview before, SubjectReview after)
-        => after.Comment is not null && after.Comment != before.Comment;
-
-    private static Result CommentNotAllowed()
-        => Result.Failure(FeedbackAnswerErrorCodes.CommentNotAllowed,
-            "You can no longer write comments, because administrators removed your comments three times. You can still give stars.");
+    private static Result Allowed(FeedbackRight? right, DateTimeOffset now)
+        => FeedbackRight.SuspendedUntil(right, now) is null
+            ? Result.Success()
+            : Result.Failure(FeedbackAnswerErrorCodes.Suspended,
+                "Your right to answer surveys is suspended, so nothing was recorded. You can still read and delete the answers you gave before.");
 }

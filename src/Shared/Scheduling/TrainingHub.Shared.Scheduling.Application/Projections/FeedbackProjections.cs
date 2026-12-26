@@ -7,6 +7,7 @@ using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -46,6 +47,43 @@ public static class FeedbackProjections
             ToReviewDto(answer.TrainingReview),
             survey.ClosesAt,
             survey.AcceptsAnswersAt(now).Match(() => true, _ => false));
+    }
+
+    /// <summary>What a member reads of their own right to answer surveys.</summary>
+    /// <param name="right">What is stored about them, or <see langword="null"/> when nothing counts against them.</param>
+    /// <param name="now">The instant of the read.</param>
+    /// <returns>The read model, without anything that has ended.</returns>
+    public static FeedbackRightDto ToRightDto(FeedbackRight? right, DateTimeOffset now)
+    {
+        var suspendedUntil = FeedbackRight.SuspendedUntil(right, now);
+
+        return new FeedbackRightDto(
+            suspendedUntil is null,
+            suspendedUntil,
+            [
+                .. FeedbackRight.ActiveWarnings(right, now)
+                    .Select(warning => new ActiveWarningDto(warning.DecidedAt, warning.EndsAt, warning.Ground.Name))
+            ]);
+    }
+
+    /// <summary>What the author of a removed answer is told it costs them.</summary>
+    /// <remarks>
+    /// The email may leave after another decision, so what counts is what was there at this one. The warnings given since are
+    /// left out, and so is a suspension that one of them started.
+    /// </remarks>
+    /// <param name="right">What is stored about the author, or <see langword="null"/> once it has all ended.</param>
+    /// <param name="removedAt">When the administrator removed the answer.</param>
+    /// <returns>The read model.</returns>
+    public static RemovalCostDto ToRemovalCostDto(FeedbackRight? right, DateTimeOffset removedAt)
+    {
+        var active = FeedbackRight.ActiveWarnings(right, removedAt).Where(warning => warning.DecidedAt <= removedAt).ToList();
+        var given = active.Find(warning => warning.DecidedAt == removedAt);
+        var suspendedUntil = FeedbackRight.SuspendedUntil(right, removedAt);
+
+        return new RemovalCostDto(
+            active.Count,
+            given?.EndsAt,
+            given is null || active.Count == FeedbackRight.MostWarnings ? suspendedUntil : null);
     }
 
     /// <summary>What anybody reads about a trainer or a training.</summary>

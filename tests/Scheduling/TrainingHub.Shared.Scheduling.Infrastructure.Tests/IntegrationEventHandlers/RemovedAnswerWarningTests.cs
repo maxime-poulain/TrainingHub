@@ -3,6 +3,7 @@ using Moq;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Application.Notifications;
 using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
 using TrainingHub.Shared.Scheduling.Application.EventHandlers;
 using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 using TrainingHub.Shared.Scheduling.Application.Queries;
@@ -13,10 +14,11 @@ using Xunit;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.IntegrationEventHandlers;
 
-/// <summary>NOT-57. From the removal of an answer to the warning its author reads (ADR 0222).</summary>
+/// <summary>NOT-57. From the removal of an answer to the warning its author reads (ADR 0222, ADR 0225).</summary>
 public sealed class RemovedAnswerWarningTests
 {
     private static readonly Guid Removed = Guid.CreateVersion7();
+    private static readonly DateTimeOffset End = new(2027, 5, 30, 10, 0, 0, TimeSpan.Zero);
     private static readonly Guid TrainingId = Guid.CreateVersion7();
     private readonly List<EmailMessage> _sent = [];
 
@@ -34,8 +36,8 @@ public sealed class RemovedAnswerWarningTests
     }
 
     /// <summary>
-    /// The author reads the warning in their language at their own address, with its number, the limit and the training while
-    /// it is known.
+    /// The author reads the warning in their language at their own address, with what it costs them, the limit and the
+    /// training while it is known.
     /// </summary>
     /// <param name="trainingKnown">Whether retention left the session on the warning.</param>
     [Theory]
@@ -44,8 +46,9 @@ public sealed class RemovedAnswerWarningTests
     public async Task TheAuthor_IsWarnedInTheirLanguage(bool trainingKnown)
     {
         await DeliverAsync(new WarnedAuthorDto(
-            new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr"), trainingKnown ? TrainingId : null, true, 2),
-            new CommentWarningNotice(trainingKnown ? "Advanced C#" : null, true, 2, 3));
+            new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr"), trainingKnown ? TrainingId : null, true,
+                new RemovalCostDto(3, End, End)),
+            new CommentWarningNotice(trainingKnown ? "Advanced C#" : null, true, 3, 3, End, End));
 
         _sent.Should().Equal(new EmailMessage("ada@example.org", "warning", "body"));
     }

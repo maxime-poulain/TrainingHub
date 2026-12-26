@@ -7,6 +7,7 @@ using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using TrainingHub.Shared.Scheduling.Application.Projections;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
@@ -252,8 +253,8 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// NOT-57. The warning of a removed answer reaches its author alone, with its number and the training. The training
-    /// is left out once retention unlinked the enrollment, and an erased account is not written to.
+    /// NOT-57. The warning of a removed answer reaches its author alone, with the training. An author retention forgot and
+    /// an erased account are not written to.
     /// </summary>
     [Fact]
     public async Task ARemovedAnswer_NamesItsAuthorToTheNoticeAlone()
@@ -269,7 +270,8 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
             removed.Add(await PublishedSessions.RemoveAnswerAsync(_store, enrollment, completedAt));
         }
 
-        (await AskAsync(removed[0].Id)).Should().Be(new WarnedAuthorDto(ada, surveyed.Session.TrainingId.Value, true, 1));
+        (await AskAsync(removed[0].Id)).Should().Be(new WarnedAuthorDto(ada, surveyed.Session.TrainingId.Value, true,
+            new RemovalCostDto(1, completedAt.AddDays(90), null)));
         (await AskAsync(removed[1].Id)).Should().BeNull("this account is gone");
         (await AskAsync(RemovedAnswerId.Generate())).Should().BeNull();
 
@@ -277,18 +279,54 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         {
             var repository = new RemovedAnswerRepository(context);
             var stored = (await repository.GetByIdAsync(removed[0].Id))!;
-            stored.UnlinkEnrollment().ShouldBeSuccess();
+            stored.UnlinkAuthor().ShouldBeSuccess();
             repository.Update(stored);
             await new SchedulingUnitOfWork(context).SaveChangesAsync();
         }
 
-        (await AskAsync(removed[0].Id)).Should().Be(new WarnedAuthorDto(ada, null, true, 1));
+        (await AskAsync(removed[0].Id)).Should().BeNull("nobody is known to have written it");
+    }
 
-        async Task<WarnedAuthorDto?> AskAsync(RemovedAnswerId id)
+    /// <summary>
+    /// AC-NOT-60. Each removal tells what counted at its own decision, even when its email leaves after the next ones: the
+    /// second warning, the third with its suspension, and one during that suspension which costs nothing more.
+    /// </summary>
+    [Fact]
+    public async Task ARemovedAnswer_TellsWhatItCostAtTheDecision()
+    {
+        var february = new DateTimeOffset(2027, 2, 1, 10, 0, 0, TimeSpan.Zero);
+        var march = new DateTimeOffset(2027, 3, 1, 10, 0, 0, TimeSpan.Zero);
+        var may30 = new DateTimeOffset(2027, 5, 30, 10, 0, 0, TimeSpan.Zero);
+        var member = await AnAccountAsync("ada@example.org", ("Ada", "Lovelace"), "fr");
+        await PublishedSessions.WarnAsync(_store, member, new DateTimeOffset(2027, 1, 1, 10, 0, 0, TimeSpan.Zero));
+        var removed = new List<RemovedAnswer>();
+        foreach (var removedAt in new[] { february, march, new DateTimeOffset(2027, 4, 15, 10, 0, 0, TimeSpan.Zero) })
         {
-            await using var context = _store.OpenSession();
-            return await new ParticipantAccountQuery(context, _identity, _trainers.Object, _clock.Object).GetByRemovedAnswerIdAsync(id.Value);
+            var completedAt = Moments.Now.AddDays(31);
+            var surveyed = await PublishedSessions.SurveyedAsync(_store, Domain.TrainerId.Generate(), 1, completedAt, member);
+            await PublishedSessions.AnswerAsync(_store, surveyed, surveyed.Present[0], completedAt, "Idiot.");
+            removed.Add(await PublishedSessions.RemoveAnswerAsync(_store, surveyed.Present[0], removedAt));
         }
+
+        (await AskAsync(removed[0].Id))!.Cost.Should().Be(new RemovalCostDto(2, february.AddDays(90), null));
+        (await AskAsync(removed[1].Id))!.Cost.Should().Be(new RemovalCostDto(3, may30, may30));
+        (await AskAsync(removed[2].Id))!.Cost.Should().Be(new RemovalCostDto(2, null, may30));
+
+        await using (var context = _store.OpenSession())
+        {
+            var rights = new FeedbackRightRepository(context);
+            rights.Delete((await rights.GetByMemberAsync(member))!);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        (await AskAsync(removed[1].Id))!.Cost.Should().Be(
+            new RemovalCostDto(0, null, null), "an email that waited until everything ended still says the answer is gone");
+    }
+
+    private async Task<WarnedAuthorDto?> AskAsync(RemovedAnswerId id)
+    {
+        await using var context = _store.OpenSession();
+        return await new ParticipantAccountQuery(context, _identity, _trainers.Object, _clock.Object).GetByRemovedAnswerIdAsync(id.Value);
     }
 
     /// <summary>

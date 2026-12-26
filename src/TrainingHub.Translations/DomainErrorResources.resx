@@ -195,11 +195,11 @@
   <data name="FeedbackAnswer.NotRated" xml:space="preserve">
     <value>Nobody has rated this yet.</value>
   </data>
-  <data name="FeedbackAnswer.CommentNotAllowed" xml:space="preserve">
-    <value>You can no longer write comments, because administrators removed your comments three times. You can still give stars.</value>
-  </data>
   <data name="FeedbackAnswer.Removed" xml:space="preserve">
     <value>An administrator removed your answer, so you can no longer answer for this session.</value>
+  </data>
+  <data name="FeedbackAnswer.Suspended" xml:space="preserve">
+    <value>Your right to answer surveys is suspended, so nothing was recorded. You can still read and delete the answers you gave before.</value>
   </data>
   <data name="FeedbackAnswer.UnknownGround" xml:space="preserve">
     <value>Say whether the comment is insulting or discriminatory. A low rating is no reason to report it.</value>

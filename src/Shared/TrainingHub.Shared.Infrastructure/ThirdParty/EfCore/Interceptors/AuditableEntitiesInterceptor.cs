@@ -13,6 +13,9 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
 /// makes the stamping testable: a test supplies a clock it controls and asserts what was written,
 /// where <c>DateTime.UtcNow</c> left nothing to assert against.
 /// </param>
+/// <remarks>
+/// An entity whose mapping leaves both stamps out is saved without them (ADR 0225).
+/// </remarks>
 public sealed class AuditableEntitiesInterceptor(TimeProvider timeProvider) : SaveChangesInterceptor
 {
     /// <summary>
@@ -62,7 +65,8 @@ public sealed class AuditableEntitiesInterceptor(TimeProvider timeProvider) : Sa
     /// </remarks>
     private void UpdateAuditableEntities(DbContext context)
     {
-        var entries = context.ChangeTracker.Entries<IAuditable>();
+        var entries = context.ChangeTracker.Entries<IAuditable>()
+            .Where(entry => entry.Metadata.FindProperty(nameof(IAuditable.CreatedOn)) is not null);
 
         foreach (var entry in entries)
         {

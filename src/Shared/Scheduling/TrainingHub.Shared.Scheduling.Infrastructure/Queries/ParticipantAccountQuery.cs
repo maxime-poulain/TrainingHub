@@ -428,7 +428,7 @@ public sealed class ParticipantAccountQuery(
         var removed = await schedulingDbContext.RemovedAnswers.AsNoTracking()
             .FirstOrDefaultAsync(answer => answer.Id == id, cancellationToken)
             .ConfigureAwait(false);
-        if (removed is not { Author: { } author, WarningNumber: { } number }
+        if (removed is not { Author: { } author }
             || await GetByParticipantIdAsync(author.Value, cancellationToken).ConfigureAwait(false) is not { } account)
         {
             return null;
@@ -440,7 +440,12 @@ public sealed class ParticipantAccountQuery(
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return new WarnedAuthorDto(account, training?.Value, removed.Subject == ReviewSubject.Trainer, number);
+        var right = await schedulingDbContext.FeedbackRights.AsNoTracking()
+            .FirstOrDefaultAsync(stored => stored.Id == author, cancellationToken)
+            .ConfigureAwait(false);
+
+        return new WarnedAuthorDto(account, training?.Value, removed.Subject == ReviewSubject.Trainer,
+            FeedbackProjections.ToRemovalCostDto(right, removed.RemovedAt));
     }
 
     // Each seat keeps the price agreed to when it was taken, which may not be its neighbor's.

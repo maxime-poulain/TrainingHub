@@ -6,6 +6,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 
@@ -42,6 +43,7 @@ public static class FeedbackChange
     /// <param name="surveys">Where the survey is found.</param>
     /// <param name="answers">Where the answer is found and staged.</param>
     /// <param name="removedAnswers">Where the answers of the caller that the administration removed are found.</param>
+    /// <param name="rights">Where the warnings and the suspension of the caller are found.</param>
     /// <param name="unitOfWork">Scheduling's unit of work.</param>
     /// <param name="enrollmentId">The caller's enrollment.</param>
     /// <param name="participant">The caller's account.</param>
@@ -55,6 +57,7 @@ public static class FeedbackChange
         IFeedbackSurveyRepository surveys,
         IFeedbackAnswerRepository answers,
         IRemovedAnswerRepository removedAnswers,
+        IFeedbackRightRepository rights,
         ISchedulingUnitOfWork unitOfWork,
         Guid enrollmentId,
         UserId participant,
@@ -66,6 +69,7 @@ public static class FeedbackChange
         ArgumentNullException.ThrowIfNull(surveys);
         ArgumentNullException.ThrowIfNull(answers);
         ArgumentNullException.ThrowIfNull(removedAnswers);
+        ArgumentNullException.ThrowIfNull(rights);
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(request);
 
@@ -83,14 +87,15 @@ public static class FeedbackChange
 
         // Read after the answer: one removed meanwhile is missing above, and is then always found here.
         var removed = await removedAnswers.GetByMemberAsync(participant, cancellationToken);
+        var right = await rights.GetByMemberAsync(participant, cancellationToken);
 
         var result = SubjectReview.Create(request.Trainer.Stars, request.Trainer.Comment).Match(
             trainerReview => SubjectReview.Create(request.Training.Stars, request.Training.Comment).Match(
                 trainingReview => given is null
-                    ? FeedbackAnswer.Give(survey, enrollment, attendance, trainerReview, trainingReview, removed, now)
+                    ? FeedbackAnswer.Give(survey, enrollment, attendance, trainerReview, trainingReview, removed, right, now)
                         .Tap(answers.Add)
                         .Match(_ => Result.Success(), Result.Failure)
-                    : given.Change(survey, trainerReview, trainingReview, removed, now).Tap(() => answers.Update(given)),
+                    : given.Change(survey, trainerReview, trainingReview, right, now).Tap(() => answers.Update(given)),
                 Result.Failure),
             Result.Failure);
 

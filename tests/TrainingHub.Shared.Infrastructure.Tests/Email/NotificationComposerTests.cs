@@ -401,36 +401,89 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
-    /// NOT-57. The warning says which comment was removed, that the whole answer went with it, which warning it is and what
-    /// the last one costs. It never quotes the comment.
+    /// NOT-57. The email says which comment was removed and that the whole answer went with it. It never quotes the comment.
     /// </summary>
     [Theory]
-    [InlineData("en", true, 1, "Your comment was removed", "your comment about the trainer of “Advanced C#”", "Your whole answer was removed", "This is warning 1 of 3.")]
-    [InlineData("en", false, 3, "Your comment was removed", "your comment about the training “Advanced C#”", "Your whole answer was removed", "This is warning number 3, so you can no longer write comments")]
-    [InlineData("fr", true, 2, "Votre commentaire a été retiré", "votre commentaire sur le formateur de « Advanced C# »", "Votre réponse entière a été retirée", "Ceci est l’avertissement 2 sur 3.")]
-    [InlineData("fr", false, 4, "Votre commentaire a été retiré", "votre commentaire sur la formation « Advanced C# »", "Votre réponse entière a été retirée", "Ceci est l’avertissement numéro 4 : vous ne pouvez plus écrire")]
-    [InlineData("ru", true, 1, "Ваш комментарий удалён", "о преподавателе тренинга «Advanced C#»", "удалён весь ваш ответ", "Это предупреждение 1 из 3.")]
-    [InlineData("ru", false, 3, "Ваш комментарий удалён", "о тренинге «Advanced C#»", "удалён весь ваш ответ", "Это предупреждение номер 3, поэтому вы больше не можете писать")]
-    public void CommentRemoved_SaysWhatWasRemovedAndWhichWarningItIs(
-        string language, bool aboutTheTrainer, int number, string subject, string removed, string answer, string warning)
+    [InlineData("en", true, "Your comment was removed", "your comment about the trainer of “Advanced C#”", "Your whole answer was removed")]
+    [InlineData("en", false, "Your comment was removed", "your comment about the training “Advanced C#”", "Your whole answer was removed")]
+    [InlineData("fr", true, "Votre commentaire a été retiré", "votre commentaire sur le formateur de « Advanced C# »", "Votre réponse entière a été retirée")]
+    [InlineData("fr", false, "Votre commentaire a été retiré", "votre commentaire sur la formation « Advanced C# »", "Votre réponse entière a été retirée")]
+    [InlineData("ru", true, "Ваш комментарий удалён", "о преподавателе тренинга «Advanced C#»", "удалён весь ваш ответ")]
+    [InlineData("ru", false, "Ваш комментарий удалён", "о тренинге «Advanced C#»", "удалён весь ваш ответ")]
+    public void CommentRemoved_SaysWhatWasRemoved(string language, bool aboutTheTrainer, string subject, string removed, string answer)
     {
-        var notice = _sut.CommentRemoved(language, Recipient, new CommentWarningNotice("Advanced C#", aboutTheTrainer, number, 3));
+        var notice = _sut.CommentRemoved(language, Recipient, FirstWarning with { AboutTheTrainer = aboutTheTrainer });
 
         notice.Subject.Should().Be(subject);
-        var paragraphs = notice.Body.Replace('\u202f', ' ').Replace('\u00a0', ' ').Split("\n\n");
+        var paragraphs = ParagraphsOf(notice);
         paragraphs.Should().HaveCount(5);
         paragraphs[1].Should().Contain(removed);
         paragraphs[2].Should().Contain(answer);
-        paragraphs[3].Should().StartWith(warning);
     }
+
+    /// <summary>
+    /// AC-NOT-60. A warning says how many count and when this one ends. The third says that stars and comments are suspended
+    /// and until when. A removal during the suspension says that it adds nothing. Every end is in Brussels time.
+    /// </summary>
+    [Theory]
+    [InlineData("en", 2, true, false, "Your active warnings: 2 of 3. This one stops counting on Sunday, May 2, 2027 at 12:00 PM, Brussels time.")]
+    [InlineData("en", 3, true, true, "3 of your warnings are now active. You can give no stars and write no comments until Sunday, May 2, 2027 at 12:00 PM, Brussels time.")]
+    [InlineData("en", 3, false, true, "gives you no new warning, because your right to answer surveys is already suspended. Its end does not change: you can give stars and write comments again on Sunday, May 2, 2027 at 12:00 PM, Brussels time.")]
+    [InlineData("fr", 2, true, false, "Vos avertissements actifs : 2 sur 3. Celui-ci cesse de compter le dimanche 2 mai 2027 à 12:00, heure de Bruxelles.")]
+    [InlineData("fr", 3, true, true, "3 de vos avertissements sont maintenant actifs. Vous ne pouvez ni donner d’étoiles ni écrire de commentaire jusqu’au dimanche 2 mai 2027 à 12:00, heure de Bruxelles.")]
+    [InlineData("fr", 3, false, true, "ne vous vaut pas de nouvel avertissement, parce que votre droit de répondre aux enquêtes est déjà suspendu. La fin de la suspension ne change pas : vous pourrez de nouveau donner des étoiles et écrire des commentaires le dimanche 2 mai 2027 à 12:00, heure de Bruxelles.")]
+    [InlineData("ru", 2, true, false, "Действующих предупреждений: 2 из 3. Это предупреждение перестанет учитываться: воскресенье, 2 мая 2027 г., 12:00 по брюссельскому времени.")]
+    [InlineData("ru", 3, true, true, "Действующих предупреждений: 3. Вы не можете ставить звёзды и писать комментарии. Окончание приостановки: воскресенье, 2 мая 2027 г., 12:00 по брюссельскому времени.")]
+    [InlineData("ru", 3, false, true, "Окончание приостановки не меняется: вы снова сможете ставить звёзды и писать комментарии воскресенье, 2 мая 2027 г., 12:00 по брюссельскому времени.")]
+    public void CommentRemoved_SaysWhatItCosts_AndUntilWhen(string language, int active, bool warned, bool suspended, string cost)
+    {
+        var notice = _sut.CommentRemoved(language, Recipient, FirstWarning with
+        {
+            ActiveWarnings = active,
+            WarningEndsAt = warned ? WarningEnd : null,
+            SuspendedUntil = suspended ? WarningEnd : null
+        });
+
+        ParagraphsOf(notice)[3].Should().Contain(cost);
+    }
+
+    /// <summary>
+    /// AC-NOT-60. An end between two minutes is written as the next one, so nobody is refused at the time they read. An end
+    /// in the hour that happens twice says which one is meant.
+    /// </summary>
+    [Theory]
+    [InlineData("2027-05-30T10:00:37Z", "Sunday, May 30, 2027 at 12:01 PM,")]
+    [InlineData("2027-05-30T10:00:00Z", "Sunday, May 30, 2027 at 12:00 PM,")]
+    [InlineData("2027-05-30T21:59:59.9999999Z", "Monday, May 31, 2027 at 12:00 AM,")]
+    [InlineData("2027-10-31T01:30:00Z", "Sunday, October 31, 2027 at 2:30 AM +01:00,")]
+    public void CommentRemoved_NeverAnnouncesAnEndTooEarly(string end, string written)
+    {
+        var instant = DateTimeOffset.Parse(end, CultureInfo.InvariantCulture);
+
+        ParagraphsOf(_sut.CommentRemoved("en", Recipient, FirstWarning with { WarningEndsAt = instant }))[3].Should().Contain(written);
+        ParagraphsOf(_sut.CommentRemoved("en", Recipient, FirstWarning with { SuspendedUntil = instant }))[3].Should().Contain(written);
+    }
+
+    /// <summary>Once nothing counts any more, a late email says what was removed and announces no end.</summary>
+    [Fact]
+    public void CommentRemoved_WhenNothingCountsAnyMore_AnnouncesNoEnd()
+        => ParagraphsOf(_sut.CommentRemoved("en", Recipient, FirstWarning with { ActiveWarnings = 0, WarningEndsAt = null }))
+            .Should().HaveCount(4).And.NotContain(paragraph => paragraph.Contains("Brussels time") || paragraph.Contains("warning"));
 
     /// <summary>Without its title, the warning still reads as whole sentences.</summary>
     [Theory]
     [InlineData(true, "your comment about a trainer,")]
     [InlineData(false, "your comment about a training,")]
     public void CommentRemoved_WithoutATitle_LeavesNoHole(bool aboutTheTrainer, string removed)
-        => _sut.CommentRemoved("en", Recipient, new CommentWarningNotice(null, aboutTheTrainer, 1, 3)).Body
+        => _sut.CommentRemoved("en", Recipient, FirstWarning with { Title = null, AboutTheTrainer = aboutTheTrainer }).Body
             .Should().Contain(removed).And.NotContain("“");
+
+    private static readonly DateTimeOffset WarningEnd = new(2027, 5, 2, 10, 0, 0, TimeSpan.Zero);
+
+    private static CommentWarningNotice FirstWarning => new("Advanced C#", true, 1, 3, WarningEnd, null);
+
+    // The spaces some cultures write between a number and its unit read as plain ones here.
+    private static string[] ParagraphsOf(Notification notice) => notice.Body.Replace('\u202f', ' ').Replace('\u00a0', ' ').Split("\n\n");
 
     /// <summary>
     /// Verification link, the default culture, writes the english subject and body around the link.

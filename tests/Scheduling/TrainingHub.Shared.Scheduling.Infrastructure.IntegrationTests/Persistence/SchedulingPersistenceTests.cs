@@ -65,6 +65,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
             "scheduling.FeedbackAnswer",
             "scheduling.CommentReport",
             "scheduling.RemovedAnswer",
+            "scheduling.FeedbackRight",
             "scheduling.AuthorSearch",
             "scheduling.FeedbackSurvey",
             "scheduling.MakeUp", "scheduling.RoomClosure",

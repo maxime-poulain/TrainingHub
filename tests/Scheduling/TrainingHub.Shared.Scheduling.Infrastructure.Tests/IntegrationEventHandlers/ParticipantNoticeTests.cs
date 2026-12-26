@@ -50,27 +50,33 @@ public sealed class ParticipantNoticeTests
     }
 
     /// <summary>
-    /// Each participant receives one email. The invitation is added for those the survey invites, and for nobody else.
+    /// AC-NOT-61. Each participant receives one email. The invitation is added for those the survey invites and who may
+    /// answer now, and for nobody else.
     /// </summary>
     [Fact]
     public async Task Completion_AddsTheInvitationForInvitedParticipantsAlone()
     {
         var present = Guid.CreateVersion7();
         var answered = Guid.CreateVersion7();
+        var suspended = Guid.CreateVersion7();
         var enrollment = Guid.CreateVersion7();
         var closesAt = Moments.Now.AddDays(14);
         Holding(
             new ParticipantAccountDto("present@example.org", null, null, "fr") { AccountId = present },
             new ParticipantAccountDto("absent@example.org", null, null, null) { AccountId = Guid.CreateVersion7() },
-            new ParticipantAccountDto("answered@example.org", null, null, null) { AccountId = answered });
+            new ParticipantAccountDto("answered@example.org", null, null, null) { AccountId = answered },
+            new ParticipantAccountDto("suspended@example.org", null, null, null) { AccountId = suspended });
         Inviting(
             new FeedbackInvitationDto(enrollment, present, closesAt, false),
-            new FeedbackInvitationDto(Guid.CreateVersion7(), answered, closesAt, true));
+            new FeedbackInvitationDto(Guid.CreateVersion7(), answered, closesAt, true),
+            new FeedbackInvitationDto(Guid.CreateVersion7(), suspended, closesAt, false, false, closesAt.AddDays(30)));
         _composer.Setup(composer => composer.SessionCompleted("fr", "present@example.org", new FeedbackNotice(enrollment, closesAt)))
             .Returns(new Notification("thanks", "invited"));
         _composer.Setup(composer => composer.SessionCompleted(null, "absent@example.org", null))
             .Returns(new Notification("thanks", "plain"));
         _composer.Setup(composer => composer.SessionCompleted(null, "answered@example.org", null))
+            .Returns(new Notification("thanks", "plain"));
+        _composer.Setup(composer => composer.SessionCompleted(null, "suspended@example.org", null))
             .Returns(new Notification("thanks", "plain"));
         var sent = new List<(string To, string Body)>();
         _sender.Setup(sender => sender.SendAsync(It.IsAny<EmailMessage>(), CancellationToken.None))
@@ -79,7 +85,8 @@ public sealed class ParticipantNoticeTests
 
         await DeliverCompletionAsync();
 
-        sent.Should().Equal(("present@example.org", "invited"), ("absent@example.org", "plain"), ("answered@example.org", "plain"));
+        sent.Should().Equal(("present@example.org", "invited"), ("absent@example.org", "plain"), ("answered@example.org", "plain"),
+            ("suspended@example.org", "plain"));
     }
 
     /// <summary>There is no email when no account remains.</summary>

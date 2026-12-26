@@ -528,7 +528,9 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **ReviewSubject** | Which of the two comments is meant | `Trainer` or `Training` |
 | **ReportGround** | Why a comment is reported | `Insulting` or `Discriminatory`. A low rating is no ground |
 | **ReportStatus** | Where the report of a comment stands | `Pending`, `Kept` or `Removed`. The `CommentReport` belongs to the answer, one per comment at most, and never says who reported (ENR-115 to ENR-117) |
-| **RemovedAnswer** | An answer the administration removed, which is also a warning to its author | Aggregate root. It replaces the answer in the same save and has its reviews, its author and the number of the warning. The third one ends the right to comment ([ADR 0222](../adr/0222-remove-the-whole-answer-and-count-it-as-a-warning.md)) |
+| **RemovedAnswer** | An answer the administration removed, with both its reviews and what was decided about it | Aggregate root. It replaces the answer in the same save and warns its author, whom it forgets when their enrollment is unlinked. It is deleted then if that warning may still count ([ADR 0222](../adr/0222-remove-the-whole-answer-and-count-it-as-a-warning.md), ADR 0225) |
+| **FeedbackRight** | What counts against a warned member: their active warnings and the end of a suspension | Aggregate root, under the identifier of the account, for a warned member alone. The third active warning suspends stars and comments for 90 days, and time alone gives the right back ([ADR 0225](../adr/0225-count-warnings-for-ninety-days-on-one-row-per-member.md)) |
+| **Warning** | One removal that counts against its author | The instant of the decision and its ground. It ends 90 × 24 hours later |
 | **AuthorSearch** | Who looked for the author of a removed comment, when and why | Aggregate root. It never says whom it found (ENR-121) |
 | **SearchReason** | Why an administrator looks for an author | From 1 to 500 characters, read by the administration alone |
 | **SubjectReview** | One participant's review of the trainer or of the training | A whole number of stars from 1 to 5, required, and an optional comment of 1,000 characters at most (ENR-96, ENR-109) |
@@ -660,7 +662,8 @@ onward.
 - `FeedbackSurvey` — who may give an opinion of one completed session, and until when.
 - `FeedbackAnswer` — what one participant thinks of the trainer and of the training, who they are, and the reports of
   their comments.
-- `RemovedAnswer` — an answer the administration removed, and which warning of its author it is.
+- `RemovedAnswer` — an answer the administration removed, by whom and why.
+- `FeedbackRight` — the warnings that still count against a member, and until when they may not answer surveys.
 - `AuthorSearch` — who looked for the author of a removed comment, when and why.
 - `MakeUp` — one missed class to follow in another session, and what became of the request.
 - `RoomClosure` — the rooms closed for a period, by whom, and whether they were reopened.
@@ -713,9 +716,10 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   survey closes, and deleted with the account that gave it. It loses its author in the save that unlinks its
   enrollment ([ENR-95 to ENR-114](../functional/scheduling-rules.md#feedback-after-a-session),
   [ADR 0220](../adr/0220-keep-the-author-of-every-answer-and-never-show-them.md)).
-- An answer the administration removed is one warning to its author, even when both comments are at fault. No two warnings of
-  a member have the same number. From the third one on they give stars alone. A removed answer is never given again for
-  the same enrollment ([ENR-115 to ENR-123](../functional/scheduling-rules.md#feedback-after-a-session), [ADR 0222](../adr/0222-remove-the-whole-answer-and-count-it-as-a-warning.md)).
+- An answer the administration removed is one warning to its author, even when both comments are at fault, and none during a
+  suspension. A warning counts for 90 days. The third active one refuses their stars and comments for 90 days, new or
+  changed. Two removals decided at once for one member never count the same warnings. A removed answer is never given again for
+  the same enrollment ([ENR-115 to ENR-123](../functional/scheduling-rules.md#feedback-after-a-session), [ADR 0222](../adr/0222-remove-the-whole-answer-and-count-it-as-a-warning.md), [ADR 0225](../adr/0225-count-warnings-for-ninety-days-on-one-row-per-member.md)).
 - Anybody reads the ratings and comments of a training or of a trainer while its page is public. They follow the
   session they are about, so a training that moves keeps its own, and its former trainer keeps theirs
   ([ENR-125 to ENR-128](../functional/scheduling-rules.md#feedback-after-a-session),
@@ -946,10 +950,11 @@ Every one of them exists twice, once per application style.
 | Add a private observation | Trainer | `AttendanceSheet`, any recorded mark in the same window, without a grade (ATT-27) |
 | Close the attendance sheet of one own occurrence | Trainer | `AttendanceSheet`, once the occurrence has ended; the occurrence is `Given` |
 | Declare an occurrence not given | Trainer | `AttendanceSheet`, once the occurrence has ended, with a cause and an optional note |
-| Answer the survey of a completed session, or change the answer | Participant | `FeedbackSurvey` admits the enrollment within 14 days of the completion, after one class or more attended. `FeedbackAnswer` holds the two ratings and the comments, and keeps its author (ENR-95, ENR-96, ENR-109 to ENR-111) |
+| Answer the survey of a completed session, or change the answer | Participant | `FeedbackSurvey` admits the enrollment within 14 days of the completion, after one class or more attended. `FeedbackAnswer` holds the two ratings and the comments, and keeps its author (ENR-95, ENR-96, ENR-109 to ENR-111). `FeedbackRight` refuses it during a suspension (ENR-118) |
 | Read one own answer, or delete it | Participant | `FeedbackAnswer`, at any time. Deleting it takes its stars out of the averages (ENR-110, ENR-112). Not once the administration removed it (ENR-120) |
+| Read one's own right to answer | Signed-in member | `FeedbackRight`: the active warnings, their grounds and their ends, and the end of a suspension. Nobody reads those of somebody else (ENR-129) |
 | Report a comment | Anybody, without an account | `FeedbackAnswer`, as insulting or discriminatory. The comment stays readable (ENR-115, ENR-116) |
-| Keep a reported comment, or remove its answer | Administrator | `FeedbackAnswer`, on the version read. A removal leaves a `RemovedAnswer` (ENR-117) |
+| Keep a reported comment, or remove its answer | Administrator | `FeedbackAnswer`, on the version read. A removal leaves a `RemovedAnswer` and warns its author on their `FeedbackRight` (ENR-117, ENR-118) |
 | Look for the author of a removed comment | Administrator | `AuthorSearch`, recorded with its reason before it answers a member ID (ENR-121) |
 | Read the averages of a survey | Session trainer or administrator | The `FeedbackAnswer`s of the session, from the first one and while the survey is open too, without their comments or authors (ENR-98) |
 | Close rooms for a period | Administrator | `RoomClosure`, under the lock of each room; the classes already booked are shown and their trainers told (SES-30 to SES-32) |
@@ -1001,7 +1006,7 @@ And one reaction to a fact no context owns: `AccountErased` gives back the accou
 sessions that have not begun, through `EnrollmentDomainService`, and keeps its enrollments as
 history, without the accommodation requests they held (ENR-88). It also closes the account's open
 make-ups and gives back the places not used yet (ENR-84). A second consumer of the same fact deletes
-every `FeedbackAnswer` and every `RemovedAnswer` of the account (ENR-113, ENR-119).
+every `FeedbackAnswer` and every `RemovedAnswer` of the account, with its `FeedbackRight` (ENR-113, ENR-119).
 
 Each host periodically settles published sessions still awaiting a verdict after enrollment
 closes. Cancellation below the minimum releases the trainer's hours

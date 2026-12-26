@@ -26,6 +26,13 @@ public interface IFeedbackApplicationService
     Task<Result<FeedbackAnswerDto>> GetOwnByEnrollmentIdAsync(Guid enrollmentId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Reads the caller's own right to answer surveys: their active warnings, and until when it is suspended.
+    /// </summary>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The right, with nothing against a member who was never warned.</returns>
+    Task<FeedbackRightDto> GetOwnRightAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Deletes the answer the caller gave, even once the survey has closed.
     /// </summary>
     /// <param name="enrollmentId">The caller's enrollment.</param>

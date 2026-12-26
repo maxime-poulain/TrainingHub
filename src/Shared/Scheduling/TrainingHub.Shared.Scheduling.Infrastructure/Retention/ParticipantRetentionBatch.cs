@@ -3,6 +3,7 @@ using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
@@ -16,6 +17,7 @@ public sealed class ParticipantRetentionBatch(
     IEnrollmentRepository enrollments,
     IFeedbackAnswerRepository answers,
     IRemovedAnswerRepository removedAnswers,
+    IFeedbackRightRepository feedbackRights,
     ISchedulingUnitOfWork unitOfWork)
 {
     /// <summary>Count retained enrollment evidence after operational access ends, including held sessions.</summary>
@@ -49,8 +51,9 @@ public sealed class ParticipantRetentionBatch(
 
     /// <summary>
     /// Recheck the deadline in the writing scope. Holds and preview mode never change a row. The answer an enrollment
-    /// gave to a survey forgets its author in the same save, or it would lead back to the account (ADR 0220).
-    /// A removed answer keeps its author, whose warnings it counts, and forgets the enrollment instead (ADR 0222).
+    /// gave to a survey forgets its author in the same save, or it would lead back to the account (ADR 0220). One the
+    /// administration removed does the same, or is deleted while its warning may still count: the instant of the removal,
+    /// which the warning keeps, would lead back to the account too (ADR 0225).
     /// </summary>
     public async Task UnlinkExpiredAsync(
         DateTimeOffset now, ParticipantRetentionOptions settings, IReadOnlyList<EnrollmentId> ids,
@@ -92,7 +95,13 @@ public sealed class ParticipantRetentionBatch(
 
             foreach (var removed in await removedAnswers.GetByEnrollmentsAsync(unlinked, cancellationToken))
             {
-                removed.UnlinkEnrollment().Switch(
+                if (FeedbackRight.MayCount(removed, now))
+                {
+                    removedAnswers.Delete(removed);
+                    continue;
+                }
+
+                removed.UnlinkAuthor().Switch(
                     () => removedAnswers.Update(removed),
                     _ => throw new InvalidOperationException("The removed answer refused retention cleanup."));
             }
@@ -104,6 +113,51 @@ public sealed class ParticipantRetentionBatch(
     /// <summary>Count enrollments whose end is unknown, which no deadline can expire, for separate review.</summary>
     public Task<int> CountUndatedEnrollmentsAsync(CancellationToken cancellationToken = default)
         => context.CountUndatedEnrollmentsAsync(cancellationToken);
+
+    /// <summary>The keys of every member somebody warned, read once and without their warnings.</summary>
+    public async Task<IReadOnlyList<UserId>> WarnedMemberIdsAsync(CancellationToken cancellationToken = default)
+        => await context.FeedbackRights.AsNoTracking()
+            .OrderBy(right => right.Id)
+            .Select(right => right.Id)
+            .ToListAsync(cancellationToken);
+
+    /// <summary>
+    /// Erase the warnings and the suspensions that have ended, and the row of a member nothing counts against any more.
+    /// </summary>
+    /// <remarks>
+    /// It takes no settings on purpose: these are not participant data under a retention period, so neither a hold nor the
+    /// report-only mode keeps them (ADR 0225).
+    /// </remarks>
+    /// <returns>How many members had something to erase.</returns>
+    public async Task<int> EraseEndedWarningsAsync(
+        DateTimeOffset now, IReadOnlyList<UserId> ids, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+
+        var page = await context.FeedbackRights.AsTracking()
+            .Where(right => ids.Contains(right.Id))
+            .ToListAsync(cancellationToken);
+        var due = page.Where(right => FeedbackRight.HoldsWhatEnded(right, now)).ToList();
+        foreach (var right in due)
+        {
+            if (FeedbackRight.IsClear(right, now))
+            {
+                feedbackRights.Delete(right);
+                continue;
+            }
+
+            right.EraseEnded(now).Switch(
+                () => feedbackRights.Update(right),
+                _ => throw new InvalidOperationException("The right to answer refused the cleanup."));
+        }
+
+        if (due.Count > 0)
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+
+        return due.Count;
+    }
 
     /// <summary>
     /// The keys of every sheet a pass reviews, read once and without their documents, so that a sheet

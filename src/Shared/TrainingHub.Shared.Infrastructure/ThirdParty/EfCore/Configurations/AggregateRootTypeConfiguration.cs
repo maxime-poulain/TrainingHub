@@ -13,6 +13,12 @@ public abstract class AggregateRootTypeConfiguration<TEntity, TEntityId> : IEnti
     where TEntityId : EntityId<TEntityId>
 {
     /// <summary>
+    /// Whether the row says when it was created and last changed. An aggregate leaves both out when they would tell
+    /// something it must not keep.
+    /// </summary>
+    protected virtual bool KeepsAuditStamps => true;
+
+    /// <summary>
     /// Maps what is specific to one aggregate, after the shared mapping has been applied.
     /// </summary>
     protected abstract void ConfigureAggregate(EntityTypeBuilder<TEntity> builder);
@@ -45,12 +51,20 @@ public abstract class AggregateRootTypeConfiguration<TEntity, TEntityId> : IEnti
         // once per entity, since two saves 3 ms apart landed on the same stored value.
         // Declared rather than inherited: datetime2(7) is already EF's default here, and an
         // implicit default is exactly what let the 2 go unnoticed.
-        builder.Property(e => e.CreatedOn)
-            .HasPrecision(7)
-            .IsRequired();
+        if (KeepsAuditStamps)
+        {
+            builder.Property(e => e.CreatedOn)
+                .HasPrecision(7)
+                .IsRequired();
 
-        builder.Property(e => e.ModifiedOn)
-            .HasPrecision(7);
+            builder.Property(e => e.ModifiedOn)
+                .HasPrecision(7);
+        }
+        else
+        {
+            builder.Ignore(e => e.CreatedOn);
+            builder.Ignore(e => e.ModifiedOn);
+        }
 
         // Optimistic concurrency, declared once for every aggregate root: the
         // aggregate is the consistency boundary, so it is the unit of concurrency

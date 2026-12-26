@@ -40,9 +40,21 @@ public sealed class AuditableEntitiesInterceptorTests
         public DateTime? ModifiedOn { get; private set; }
     }
 
+    private sealed class UnstampedThing : IAuditable
+    {
+        public Guid Id { get; init; } = Guid.NewGuid();
+
+        public DateTime CreatedOn { get; private set; }
+
+        public DateTime? ModifiedOn { get; private set; }
+    }
+
     private sealed class TestContext(DbContextOptions<TestContext> options) : DbContext(options)
     {
         public DbSet<AuditedThing> Things => Set<AuditedThing>();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+            modelBuilder.Entity<UnstampedThing>().Ignore(thing => thing.CreatedOn).Ignore(thing => thing.ModifiedOn);
     }
 
     private static TestContext CreateContext(TimeProvider clock) =>
@@ -109,5 +121,23 @@ public sealed class AuditableEntitiesInterceptorTests
         // The creation instant is a fact about the past and must survive every later write.
         thing.CreatedOn.Should().Be(createdOn);
         thing.ModifiedOn.Should().NotBeNull();
+    }
+
+    /// <summary>
+    /// An entity mapped without its stamps is saved and changed without them (ADR 0225).
+    /// </summary>
+    [Fact]
+    public async Task AnEntityMappedWithoutStamps_IsSavedWithoutThem()
+    {
+        await using var context = CreateContext(new SteppingClock(DateTimeOffset.UnixEpoch));
+        var thing = new UnstampedThing();
+
+        context.Add(thing);
+        await context.SaveChangesAsync();
+        context.Entry(thing).State = EntityState.Modified;
+        await context.SaveChangesAsync();
+
+        thing.CreatedOn.Should().Be(default);
+        thing.ModifiedOn.Should().BeNull();
     }
 }

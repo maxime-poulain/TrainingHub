@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Application.Notifications;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
 
 namespace TrainingHub.Shared.Scheduling.Application.Queries;
 
@@ -58,9 +59,9 @@ public sealed record OverlappingCommitmentsDto(IReadOnlyList<Guid> Participants,
 /// <param name="Account">Their account.</param>
 /// <param name="TrainingId">The training the answer was about, or <see langword="null"/> once it is forgotten.</param>
 /// <param name="AboutTheTrainer">Whether the comment that led to the removal was about the trainer.</param>
-/// <param name="WarningNumber">Which warning of theirs this is, from 1.</param>
+/// <param name="Cost">What the removal costs them, as it was decided.</param>
 public sealed record WarnedAuthorDto(
-    ParticipantAccountDto Account, Guid? TrainingId, bool AboutTheTrainer, int WarningNumber);
+    ParticipantAccountDto Account, Guid? TrainingId, bool AboutTheTrainer, RemovalCostDto Cost);
 
 /// <summary>
 /// A class held in another place, and whom to tell (ADR 0195).

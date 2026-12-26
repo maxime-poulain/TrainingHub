@@ -7,8 +7,10 @@ using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.Get
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.FeedbackSurveys.GetPage;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.FeedbackRights.GetByCurrentMember;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.FeedbackSurveys.GetByTrainingSessionId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.GetPage;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackRights.GetByCurrentMember;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.GetByTrainingSessionId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.Delete;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.GetByEnrollmentId;
@@ -451,7 +453,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 .Handle(notGiven, CancellationToken.None),
             GiveFeedbackCommand feedback => await new GiveFeedbackCommandHandler(
                 new FeedbackSurveyRepository(context), new FeedbackAnswerRepository(context), new RemovedAnswerRepository(context),
-                new EnrollmentRepository(context), new AttendanceSheetRepository(context), member, new FixedClock(Now), unitOfWork)
+                new FeedbackRightRepository(context), new EnrollmentRepository(context), new AttendanceSheetRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(feedback, CancellationToken.None),
             DeleteFeedbackCommand deletion => await new DeleteFeedbackCommandHandler(
                 new FeedbackAnswerRepository(context), member, unitOfWork)
@@ -527,6 +529,15 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             .Handle(new GetFeedbackAnswerByEnrollmentIdQuery(enrollmentId), CancellationToken.None);
     }
 
+    /// <summary>Reads the member's own right to answer surveys.</summary>
+    public async Task<FeedbackRightDto> GetFeedbackRightAsync()
+    {
+        await using var context = _store.OpenSession();
+        return await new GetFeedbackRightByCurrentMemberQueryHandler(
+                context, new SignedInMember(Member, MemberAsTrainer), new FixedClock(Now))
+            .Handle(new GetFeedbackRightByCurrentMemberQuery(), CancellationToken.None);
+    }
+
     /// <summary>Reads one page of the surveyed sessions, as the administration does.</summary>
     public async Task<PagedResult<SurveyedSessionDto>> GetSurveyedSessionsAsync(PageRequest paging)
     {
@@ -563,6 +574,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
     /// <summary>Has an administrator remove the answer of a participant for its comment on the trainer.</summary>
     public Task RemoveAnswerAsync(Enrollment enrollment) => PublishedSessions.RemoveAnswerAsync(_store, enrollment, Now);
+
+    /// <summary>Stores the warnings of a member, one for each instant an answer of theirs was removed.</summary>
+    public Task WarnAsync(UserId member, params DateTimeOffset[] removals) => PublishedSessions.WarnAsync(_store, member, removals);
 
     /// <summary>A completed session followed by two participants on break for one class, only one of whom attended another.</summary>
     public Task<SurveyedSession> ASurveyedSessionAfterABreakAsync(DateTimeOffset completedAt)

@@ -17,8 +17,8 @@ public static class FeedbackAnswerErrorCodes
     /// <summary>A trainer or a training has no rating to show, because nobody has given one.</summary>
     public static readonly ErrorCode NotRated = new("FeedbackAnswer.NotRated");
 
-    /// <summary>The author no longer has the right to write a comment.</summary>
-    public static readonly ErrorCode CommentNotAllowed = new("FeedbackAnswer.CommentNotAllowed");
+    /// <summary>The right of the author to answer surveys is suspended.</summary>
+    public static readonly ErrorCode Suspended = new("FeedbackAnswer.Suspended");
 
     /// <summary>The administration removed the answer of this enrollment, which cannot answer again.</summary>
     public static readonly ErrorCode Removed = new("FeedbackAnswer.Removed");

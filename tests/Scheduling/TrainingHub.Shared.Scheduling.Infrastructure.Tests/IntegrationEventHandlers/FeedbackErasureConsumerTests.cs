@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
@@ -12,7 +13,7 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.IntegrationEventHan
 
 /// <summary>
 /// The consumer through which the answers of an erased account to feedback surveys go with it (ADR 0220), and the ones
-/// the administration removed (ADR 0222).
+/// the administration removed, with what they cost the member (ADR 0225).
 /// </summary>
 public sealed class FeedbackErasureConsumerTests : IAsyncLifetime
 {
@@ -47,8 +48,8 @@ public sealed class FeedbackErasureConsumerTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// ENR-119. An answer the administration removed names the account, so it goes too, with the warning it was. The one of
-    /// somebody else stays.
+    /// AC-ENR-125. An answer the administration removed names the account, so it goes too, with the warnings and the
+    /// suspension. What concerns somebody else stays. The fact delivered again changes nothing.
     /// </summary>
     [Fact]
     public async Task AnErasedAccount_TakesItsRemovedAnswersAndWarningsWithIt()
@@ -61,18 +62,33 @@ public sealed class FeedbackErasureConsumerTests : IAsyncLifetime
             await PublishedSessions.RemoveAnswerAsync(_store, enrollment, CompletedAt);
         }
 
+        await using (var context = _store.OpenSession())
+        {
+            var rights = new FeedbackRightRepository(context);
+            var right = (await rights.GetByMemberAsync(erased))!;
+            right.Warn(Surveys.Removed(erased, CompletedAt)).ShouldBeSuccess();
+            right.Warn(Surveys.Removed(erased, CompletedAt)).ShouldBeSuccess();
+            FeedbackRight.SuspendedUntil(right, CompletedAt).Should().NotBeNull();
+            rights.Update(right);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        await DeliverAsync(erased);
         await DeliverAsync(erased);
 
         await using var read = _store.OpenSession();
         (await read.RemovedAnswers.AsNoTracking().ToListAsync())
             .Should().ContainSingle().Which.Author.Should().Be(surveyed.Present[1].Participant);
+        (await read.FeedbackRights.AsNoTracking().ToListAsync())
+            .Should().ContainSingle().Which.Id.Should().Be(surveyed.Present[1].Participant);
     }
 
     private async Task DeliverAsync(UserId account)
     {
         await using var context = _store.OpenSession();
         await new DeleteFeedbackAnswersWhenAccountErasedIntegrationEventHandler(
-                new FeedbackAnswerRepository(context), new RemovedAnswerRepository(context), new SchedulingUnitOfWork(context))
+                new FeedbackAnswerRepository(context), new RemovedAnswerRepository(context), new FeedbackRightRepository(context),
+                new SchedulingUnitOfWork(context))
             .HandleAsync(new AccountErasedIntegrationEvent(account.Value, "erased@example.com", "erased@example.com", null), CancellationToken.None);
     }
 }

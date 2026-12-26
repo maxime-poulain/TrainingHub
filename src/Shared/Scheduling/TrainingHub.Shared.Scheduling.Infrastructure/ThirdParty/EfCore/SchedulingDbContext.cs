@@ -7,6 +7,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RoomClosureAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
@@ -63,9 +64,14 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
     public DbSet<FeedbackAnswer> FeedbackAnswers { get; set; } = null!;
 
     /// <summary>
-    /// The answers the administration removed, each a warning to its author.
+    /// The answers the administration removed (ADR 0222).
     /// </summary>
     public DbSet<RemovedAnswer> RemovedAnswers { get; set; } = null!;
+
+    /// <summary>
+    /// What still counts against each warned member who answers surveys: one row per member (ADR 0225).
+    /// </summary>
+    public DbSet<FeedbackRight> FeedbackRights { get; set; } = null!;
 
     /// <summary>
     /// Who searched for the author of a removed comment, and why (ADR 0222).

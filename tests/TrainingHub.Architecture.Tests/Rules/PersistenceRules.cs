@@ -8,6 +8,7 @@ using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.Reminders;
@@ -47,7 +48,8 @@ public sealed partial class PersistenceRules
             (typeof(Enrollment), nameof(Enrollment.AgreedTitle), null),
             (typeof(Enrollment), "_seatChanges", "SeatChanges"),
             (typeof(Enrollment), "_declinedOccurrences", "DeclinedOccurrences"),
-            (typeof(TrainerCalendar), "_unavailabilities", "Unavailabilities")
+            (typeof(TrainerCalendar), "_unavailabilities", "Unavailabilities"),
+            (typeof(FeedbackRight), "_warnings", "Warnings")
         };
 
         expected.Selected("Scheduling value")

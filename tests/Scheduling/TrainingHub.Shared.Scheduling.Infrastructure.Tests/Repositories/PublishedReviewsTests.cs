@@ -138,7 +138,7 @@ public sealed class PublishedReviewsTests : IAsyncLifetime
         var survey = (await new FeedbackSurveyRepository(context).GetBySessionAsync(surveyed.Session.Id))!;
         var enrollment = surveyed.Present[participant];
         var answer = (await answers.GetOwnAsync(enrollment.Id, enrollment.Participant))!;
-        answer.Change(survey, onTheTrainer, Surveys.Review(3), [], CompletedAt).ShouldBeSuccess();
+        answer.Change(survey, onTheTrainer, Surveys.Review(3), null, CompletedAt).ShouldBeSuccess();
         answers.Update(answer);
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
     }

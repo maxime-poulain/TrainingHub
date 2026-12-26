@@ -86,6 +86,23 @@ public sealed class FeedbackRemindersTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// AC-NOT-61. A participant whose right to answer is suspended is not reminded, the others are. Once the suspension has
+    /// ended, even at that very instant, they are reminded like anybody.
+    /// </summary>
+    /// <param name="millisecondsLeft">How long the suspension still lasts when the reminders leave.</param>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(0)]
+    public async Task ASuspendedParticipant_IsRemindedOnceTheyMayAnswerAgain(int millisecondsLeft)
+    {
+        var surveyed = await SurveyedAsync(present: 2);
+        await SuspendAsync(surveyed.Present[0], ADayBefore.AddMilliseconds(millisecondsLeft));
+
+        (await StageAsync(ADayBefore)).Should().BeEquivalentTo(
+            surveyed.Present.Skip(millisecondsLeft > 0 ? 1 : 0).Select(enrollment => Reminding(surveyed, enrollment)));
+    }
+
+    /// <summary>
     /// The reminders of a survey leave once. An answer deleted after they left brings no email back.
     /// </summary>
     [Fact]
@@ -160,13 +177,14 @@ public sealed class FeedbackRemindersTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// AC-NOT-59. The invitation is read again at delivery: an answer, a corrected mark, the closing or an erased
-    /// account since the staging leaves nobody to write to.
+    /// AC-NOT-59. The invitation is read again at delivery: an answer, a corrected mark, a suspension, the closing or an
+    /// erased account since the staging leaves nobody to write to.
     /// </summary>
     /// <param name="since">What happened between the staging and the delivery.</param>
     [Theory]
     [InlineData("answered")]
     [InlineData("absent")]
+    [InlineData("suspended")]
     [InlineData("closed")]
     [InlineData("erased")]
     public async Task OnceThereIsNothingLeftToAsk_NothingIsDelivered(string since)
@@ -183,12 +201,22 @@ public sealed class FeedbackRemindersTests : IAsyncLifetime
             await MarkAbsentAsync(surveyed.Session.Id, enrollment.Id);
         }
 
+        if (since == "suspended")
+        {
+            await SuspendAsync(enrollment, ADayBefore.AddDays(90));
+        }
+
         (await DeliverAsync(surveyed, enrollment, since == "closed" ? ClosesAt : ADayBefore, account: since != "erased"))
             .Should().BeEmpty();
     }
 
     private Task<SurveyedSession> SurveyedAsync(int present, DateTimeOffset? completedAt = null)
         => PublishedSessions.SurveyedAsync(_store, TrainerId.Generate(), present, completedAt ?? CompletedAt);
+
+    // The third warning comes ninety days before the end, and the other two just before it.
+    private Task SuspendAsync(Enrollment enrollment, DateTimeOffset until)
+        => PublishedSessions.WarnAsync(
+            _store, enrollment.Participant, until.AddDays(-92), until.AddDays(-91), until.AddDays(-90));
 
     private static FeedbackReminderDueIntegrationEvent Reminding(SurveyedSession surveyed, Enrollment enrollment)
         => new(enrollment.Id.Value, surveyed.Session.TrainingId.Value);

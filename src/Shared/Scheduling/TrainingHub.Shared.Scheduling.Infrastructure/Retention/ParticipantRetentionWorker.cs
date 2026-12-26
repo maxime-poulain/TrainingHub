@@ -8,7 +8,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Retention;
 
 /// <summary>
-/// Run at one UTC hour each day. Sheets, refusal motives and the enrollment count are separate
+/// Run at one UTC hour each day. Sheets, refusal motives, the enrollment count and ended warnings are separate
 /// steps, and each chunk runs in its own scope. A chunk that fails is retried one row at a time, so
 /// a row the store cannot read, or one that lost a row-version race with another host, waits for the
 /// next pass alone while the rest of the review goes on.
@@ -33,6 +33,10 @@ public sealed class ParticipantRetentionWorker(
             await ReviewSheetsAsync(settings, cutoff, stoppingToken);
             await ReviewRefusalsAsync(settings, cutoff, stoppingToken);
             await CountEnrollmentsAsync(settings, cutoff, stoppingToken);
+
+            // Before the unlinking, which keeps a removed answer once its warning has ended. The ended warning still
+            // holds the instant of that removal.
+            await EraseEndedWarningsAsync(settings, cutoff, stoppingToken);
             if (!settings.ReportOnly)
             {
                 await UnlinkExpiredAsync(settings, cutoff, stoppingToken);
@@ -95,6 +99,25 @@ public sealed class ParticipantRetentionWorker(
             await ReviewInChunksAsync("an expired enrollment", ids, settings.BatchSize,
                 (batch, chunk) => batch.UnlinkExpiredAsync(cutoff, settings, chunk, stoppingToken), stoppingToken);
         }
+    }
+
+    // RET-07: a warning nobody counts any more is erased in every mode, and no hold keeps it (ADR 0225).
+    private async Task EraseEndedWarningsAsync(ParticipantRetentionOptions settings, DateTimeOffset cutoff, CancellationToken stoppingToken)
+    {
+        IReadOnlyList<UserId> ids = [];
+        if (!await TryAsync("the warned member keys", 0, async batch => ids = await batch.WarnedMemberIdsAsync(stoppingToken), stoppingToken))
+        {
+            return;
+        }
+
+        var erased = 0;
+        var skipped = await ReviewInChunksAsync("a warned member", ids, settings.BatchSize, async (batch, chunk)
+            => erased += await batch.EraseEndedWarningsAsync(cutoff, chunk, stoppingToken), stoppingToken);
+
+        logger.LogInformation(
+            "Participant retention reviewed the warnings of {WarnedMembers} members. Members with an ended warning or " +
+            "suspension erased {ErasedWarnings}, skipped {SkippedWarnings}.",
+            ids.Count, erased, skipped);
     }
 
     // RET-05: anonymous totals, never a breakdown. An enrollment with no known end has no deadline to

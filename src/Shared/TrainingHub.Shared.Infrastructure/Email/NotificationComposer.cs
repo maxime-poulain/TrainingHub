@@ -253,19 +253,20 @@ public sealed class NotificationComposer(
         ArgumentNullException.ThrowIfNull(recipient);
         ArgumentNullException.ThrowIfNull(warning);
 
+        var culture = Resolve(language);
         var subject = warning.AboutTheTrainer ? "Trainer" : "Training";
         return Compose(language, () => new Notification(
             localizer["CommentRemovedSubject"],
             Paragraphs(
+            [
                 localizer["SessionCompletedGreeting", recipient],
                 warning.Title is null
                     ? localizer[$"CommentRemovedAbout{subject}Untitled"]
                     : localizer[$"CommentRemovedAbout{subject}", warning.Title],
                 localizer["CommentRemovedAnswer"],
-                warning.Number < warning.Limit
-                    ? localizer["CommentRemovedWarning", warning.Number, warning.Limit]
-                    : localizer["CommentRemovedLastWarning", warning.Number],
-                localizer["SessionCanceledSignature"])));
+                .. CostOfTheRemoval(warning, culture),
+                localizer["SessionCanceledSignature"]
+            ])));
     }
 
     /// <inheritdoc />
@@ -1226,6 +1227,31 @@ public sealed class NotificationComposer(
 
     private static string Time(DateTimeOffset instant, CultureInfo culture) =>
         TimeZoneInfo.ConvertTime(instant, Brussels).ToString("t", culture);
+
+    // A removal costs a warning, a warning that starts a suspension, or nothing more during one. When everything had
+    // already ended as the email left, there is nothing to say (ADR 0225).
+    private IEnumerable<string> CostOfTheRemoval(CommentWarningNotice warning, CultureInfo culture)
+    {
+        if (warning.SuspendedUntil is { } suspendedUntil)
+        {
+            var end = NextWholeMinute(suspendedUntil);
+            yield return warning.WarningEndsAt is null
+                ? localizer["CommentRemovedDuringSuspension", Day(end, culture), DeadlineTime(end, culture)]
+                : localizer["CommentRemovedSuspension", warning.ActiveWarnings, Day(end, culture), DeadlineTime(end, culture)];
+        }
+        else if (warning.WarningEndsAt is { } warningEndsAt)
+        {
+            var end = NextWholeMinute(warningEndsAt);
+            yield return localizer["CommentRemovedWarning",
+                warning.ActiveWarnings, warning.Limit, Day(end, culture), DeadlineTime(end, culture)];
+        }
+    }
+
+    // An end between two minutes reads as the next one, so nobody is refused at the time they read.
+    private static DateTimeOffset NextWholeMinute(DateTimeOffset instant)
+        => instant.Ticks % TimeSpan.TicksPerMinute is var beyond and > 0
+            ? instant.AddTicks(TimeSpan.TicksPerMinute - beyond)
+            : instant;
 
     // The seconds are left out, so a deadline never reads later than it is. In the hour that happens twice when
     // the clocks go back, the offset says which one is meant.

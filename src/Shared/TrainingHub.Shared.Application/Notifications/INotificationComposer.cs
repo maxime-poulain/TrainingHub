@@ -105,12 +105,11 @@ public interface INotificationComposer
     Notification FeedbackReminder(string? language, string recipient, string? title, FeedbackNotice feedback);
 
     /// <summary>
-    /// Warns a member that the administration removed their answer to a survey, and says what the last warning costs
-    /// (ADR 0222).
+    /// Tells a member that the administration removed their answer to a survey, and what the removal costs them (ADR 0225).
     /// </summary>
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="recipient">The member's name, as the greeting should say it.</param>
-    /// <param name="warning">The comment that led to it, and the count of warnings.</param>
+    /// <param name="warning">The comment that led to it, and what counts against them since that decision.</param>
     Notification CommentRemoved(string? language, string recipient, CommentWarningNotice warning);
 
     /// <summary>Welcomes a trainer whose account has just been created.</summary>
@@ -607,6 +606,16 @@ public sealed record FeedbackNotice(Guid EnrollmentId, DateTimeOffset ClosesAt);
 /// </summary>
 /// <param name="Title">The training's title, when it is known.</param>
 /// <param name="AboutTheTrainer">Whether the comment was about the trainer rather than the training.</param>
-/// <param name="Number">Which warning this is, from 1.</param>
-/// <param name="Limit">How many warnings take the right to comment away.</param>
-public sealed record CommentWarningNotice(string? Title, bool AboutTheTrainer, int Number, int Limit);
+/// <param name="ActiveWarnings">How many warnings counted at the decision, this one included.</param>
+/// <param name="Limit">How many active warnings suspend the right to answer.</param>
+/// <param name="WarningEndsAt">When the warning of this removal ends, or <see langword="null"/> when it gave none.</param>
+/// <param name="SuspendedUntil">
+/// When the suspension this removal started, or met, ends. <see langword="null"/> without one.
+/// </param>
+public sealed record CommentWarningNotice(
+    string? Title,
+    bool AboutTheTrainer,
+    int ActiveWarnings,
+    int Limit,
+    DateTimeOffset? WarningEndsAt,
+    DateTimeOffset? SuspendedUntil);

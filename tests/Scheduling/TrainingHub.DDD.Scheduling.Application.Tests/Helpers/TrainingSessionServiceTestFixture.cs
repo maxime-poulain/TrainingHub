@@ -390,6 +390,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new FeedbackSurveyRepository(context),
             new FeedbackAnswerRepository(context),
             new RemovedAnswerRepository(context),
+            new FeedbackRightRepository(context),
             new EnrollmentRepository(context),
             new AttendanceSheetRepository(context),
             new TrainingSessionRepository(context),
@@ -423,6 +424,9 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
 
     /// <summary>Has an administrator remove the answer of a participant for its comment on the trainer.</summary>
     public Task RemoveAnswerAsync(Enrollment enrollment) => PublishedSessions.RemoveAnswerAsync(_store, enrollment, Now);
+
+    /// <summary>Stores the warnings of a member, one for each instant an answer of theirs was removed.</summary>
+    public Task WarnAsync(UserId member, params DateTimeOffset[] removals) => PublishedSessions.WarnAsync(_store, member, removals);
 
     /// <summary>A completed session followed by two participants on break for one class, only one of whom attended another.</summary>
     public Task<SurveyedSession> ASurveyedSessionAfterABreakAsync(DateTimeOffset completedAt)

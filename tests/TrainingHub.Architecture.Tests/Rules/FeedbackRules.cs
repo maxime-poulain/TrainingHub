@@ -7,12 +7,15 @@ using TrainingHub.Shared.Scheduling.Api.Contracts.CommentReports;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Feedback;
 using TrainingHub.Shared.Scheduling.Application.Dtos.CommentReports;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
+using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AuthorSearchAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+using TrainingHub.Shared.Scheduling.Infrastructure.Retention;
 using TrainingHub.Shared.Scheduling.Infrastructure.Reviews;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Configurations;
 using Xunit;
@@ -20,7 +23,8 @@ using Xunit;
 namespace TrainingHub.Architecture.Tests.Rules;
 
 /// <summary>
-/// Who may learn who wrote an answer to a feedback survey (ADR 0220, ADR 0222), and what anybody reads of it (ADR 0223).
+/// Who may learn who wrote an answer to a feedback survey (ADR 0220, ADR 0222), what anybody reads of it (ADR 0223), and
+/// who may learn what counts against a member (ADR 0225).
 /// </summary>
 /// <remarks>
 /// The answer names its author, because a published comment has to be changed, erased and answered for. Every
@@ -45,21 +49,34 @@ public sealed class FeedbackRules
     private const string Removal = "Whoever wrote a removed answer is read for that member alone and for a search an "
         + "administrator records first, and for nothing else.";
 
+    private const string Right = "What counts against a member is kept on one feedback right, whose version settles two "
+        + "removals at once and which is read for that member alone.";
+
     // The aggregate, the port's adapter that finds an account's own answers, the mapping of the column, and the removal,
-    // which keeps the author of the answer it replaces and counts their earlier ones.
+    // which keeps the author of the answer it replaces.
     private static readonly string[] MayReadTheAuthor =
     [
         typeof(FeedbackAnswer).FullName!, typeof(FeedbackAnswerRepository).FullName!, typeof(FeedbackAnswerConfiguration).FullName!,
-        typeof(RemovedAnswer).FullName!, typeof(RemovedAnswerRepository).FullName!
+        typeof(RemovedAnswer).FullName!
     ];
 
     // The mapping and the adapter that finds an account's own removed answers. The search, which only asks whether there is
-    // still somebody to find, and the query that answers it. The email to that member, and the page they answer from.
+    // still somebody to find, and the query that answers it. The email to that member, the page they answer from, and the
+    // warning that counts against them.
     private static readonly string[] MayReadTheAuthorOfARemoval =
     [
         typeof(RemovedAnswer).FullName!, typeof(RemovedAnswerRepository).FullName!, typeof(RemovedAnswerConfiguration).FullName!,
         typeof(AuthorSearch).FullName!, typeof(FoundAuthorQuery).FullName!,
-        typeof(ParticipantAccountQuery).FullName!, typeof(FeedbackInvitationQuery).FullName!
+        typeof(ParticipantAccountQuery).FullName!, typeof(FeedbackInvitationQuery).FullName!,
+        typeof(FeedbackRight).FullName!, typeof(FeedbackRightRepository).FullName!
+    ];
+
+    // The aggregate itself and the answer it refuses. What the member reads and is written to, the reminder and the survey
+    // they are not offered in vain, and the cleanup of what has ended.
+    private static readonly string[] MayReadWhatCounts =
+    [
+        typeof(FeedbackRight).FullName!, typeof(FeedbackAnswer).FullName!, typeof(FeedbackProjections).FullName!,
+        typeof(FeedbackInvitationQuery).FullName!, typeof(ParticipantRetentionBatch).FullName!
     ];
 
     private static readonly string[] WordsForAParticipant = ["Author", "Participant", "Enrollment", "Member", "User", "Account", "Email"];
@@ -243,5 +260,28 @@ public sealed class FeedbackRules
                 .Where(property => property.Name != nameof(AnswerRemovedIntegrationEvent.RemovedAnswerId))
                 .Select(property => $"{type.Name}.{property.Name} leaves with the removal of an answer. Name the removed answer " +
                     "alone, and let the notice ask who wrote it"))
+            .ShouldHold();
+
+    /// <summary>
+    /// What counts against a member is read for that member, and for nobody else.
+    /// </summary>
+    /// <remarks>
+    /// The page of the reports is the tempting place again: beside a comment, the number of its author's warnings would help an
+    /// administrator decide, and would tell them that two comments have one author. The words alone are judged.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0225", Right)]
+    public void WhatCountsAgainstAMember_IsReadForThemAlone() =>
+        new[]
+            {
+                nameof(FeedbackRight.ActiveWarnings), nameof(FeedbackRight.SuspendedUntil),
+                nameof(FeedbackRight.HoldsWhatEnded), nameof(FeedbackRight.IsClear)
+            }
+            .SelectMany(question => CompiledCalls.To(Solution.Backend, nameof(FeedbackRight), question, inQueries: true)
+                .Select(reader => (reader.Owner, reader.Name, Question: question)))
+            .Selected("reader of what counts against a member")
+            .Where(reader => !MayReadWhatCounts.Contains(reader.Owner, StringComparer.Ordinal))
+            .Select(reader => $"{reader.Owner}.{reader.Name} reads FeedbackRight.{reader.Question}. A member alone reads their " +
+                "warnings and their suspension. Project them for their own account, or decide the new reader in a record")
             .ShouldHold();
 }

@@ -22,7 +22,9 @@ may justify preserving evidence while the entry has already stopped influencing 
 | The enrollment's link to the participant's account, its discipline details and its prerequisites declaration (ENR-93) | 24 calendar months, then 31 days | The enrollment's own end, as for its details. |
 | Practical accommodations asked for, and the consent that covers them (#362) | Until the request is withdrawn, or the enrollment or the session ends, whichever comes first. No window follows. | Not applicable. |
 | The author of an answer to a survey (#471) | The deadline of the enrollment that answered, or until the author deletes the answer or erases their account. | The enrollment's own end, as for its link. |
-| An answer the administration removed, with its author, its comments and its stars (ENR-117) | As long as the account. Its session and its enrollment are forgotten at the deadline of that enrollment (ENR-119). | Not applicable. |
+| The author of an answer the administration removed (ENR-117) | The deadline of the enrollment that answered, or the erasure of the account, like any other author (ENR-119). | The enrollment's own end, as for its link. |
+| The stars and comments of a removed answer (ENR-117) | None, unless its author erases their account while the answer still names them, or its enrollment is unlinked while its warning may still be active (ENR-119). Only the administration reads the comments. | Not applicable. |
+| A warning, and the suspension three of them start (ENR-118) | 90 × 24 hours, or the erasure of the account. Erased by the next nightly review, in every mode (RET-07). | The decision that removed the answer. |
 | A search for the author of a removed comment (ENR-121) | None. It names the administrator, never the author. | Not applicable. |
 | The stars and comments of an answer to a survey (#471) | None, unless the author deletes the answer or erases their account ([OPEN-70](scheduling-rules.md#settled-questions)). | Not applicable. |
 | A waiting list request, with the account that made it (#420) | 12 calendar months, or until the member gets a seat, declines one, does not answer in time or leaves the list. | Start of the first occurrence of the session they waited for, or its former slot when none has a date (WAI-14). |
@@ -68,7 +70,8 @@ including a refusal on hold. The enrollment remains searchable for 24 months. Th
 | Accommodation requests | `AccommodationRequestDocument` stores the needs and the consent instant in `Enrollment.AccommodationRequest`. The column is emptied, never flagged, when the request, the enrollment or the session ends, and when the account is erased (ENR-88). No other table, message or log holds a need. |
 | Make-ups | `MakeUp` names the enrollment marked absent, the two classes, the dates of the exchange and how many of the three proposals are used, never the account (ADR 0200, ADR 0211). It names nobody once cleanup unlinks the enrollment. A guest’s mark is on the sheet of the host class, under that same enrollment, and expires with that sheet. Erasure closes what is open and releases the place (ENR-84). |
 | Answers to a survey | `FeedbackAnswer` stores the enrollment, the account of its author, two ratings, two optional comments and the reports of these comments, which never say who reported. See [Feedback after a session](#feedback-after-a-session). |
-| Removed answers | `RemovedAnswer` stores the same reviews, the account of the author, which warning it is, and the administrator who removed it. `AuthorSearch` stores the administrator, the instant and the reason of a search, and the identifier of the removed answer. |
+| Removed answers | `RemovedAnswer` stores the same reviews, the account of the author until its enrollment is unlinked, and the administrator who removed it. The row is deleted instead if its warning may still be active then. `AuthorSearch` stores the administrator, the instant and the reason of a search, and the identifier of the removed answer. |
+| Warnings | `FeedbackRight` stores, under the account of a warned member, the instant and the ground of each active warning and the end of a suspension. It names no answer, session or enrollment, and nobody else reads it (ENR-129, [ADR 0225](../adr/0225-count-warnings-for-ninety-days-on-one-row-per-member.md)). |
 | Reminder of a survey | `FeedbackReminder` records the survey and the instant its reminders were staged, and names nobody. Each reminder is an outbox message that carries an enrollment which had not answered, swept 14 days after its delivery (NOT-56, [ADR 0221](../adr/0221-remind-of-a-survey-once-the-day-before-it-closes.md)). |
 | Waiting list | `WaitingEntry` stores the account ID, when it asked and the end of its priority, in the session it waited for or the one that holds a seat for it (ADR 0213). A worker deletes it at that end, also when the session was never dated again. Declining an onsite seat, or not answering in time, deletes every request the member made for the training (WAI-16). A seat already offered in another session keeps the account ID until it is answered or ends. Erasing the account deletes it and releases the seat. |
 | Refusals | The 12-month cleanup removes the motive and explanation outside held sessions. The status survives the 24-month visibility window to enforce the same-session ban and preserve refund evidence (ENR-35–37, FIN-23). |
@@ -101,11 +104,14 @@ Three things end the link to the author:
   Otherwise it would lead back to the account that the enrollment no longer names. The stars and the comments
   stay. A comment can still identify somebody by what it says.
 
-An answer the administration removed follows another rule
-([ADR 0222](../adr/0222-remove-the-whole-answer-and-count-it-as-a-warning.md)). Its author can no longer delete it, because
-it is one of the warnings that end the right to comment (ENR-118). Every administrator reads its comments. Only one who
-recorded a search with its reason reads the member ID (ENR-121). It goes with the account (ENR-119). Whoever reported a
-comment is recorded nowhere.
+An answer the administration removed follows the last two of these
+([ADR 0225](../adr/0225-count-warnings-for-ninety-days-on-one-row-per-member.md), ENR-119). Its author can no longer delete it.
+Every administrator reads its comments. Only one who recorded a search with its reason reads the member ID (ENR-121).
+Whoever reported a comment is recorded nowhere.
+
+The warning it gave is kept apart and lasts 90 days (ENR-118). It names the member and no answer. Both carry the instant of
+the decision, so an answer unlinked while its warning may still be active is deleted whole. Nothing then leads from the
+warning to what was removed, and the administration no longer reads that comment or its own decision.
 
 Cleanup is off by default, and a session on hold keeps both links. No other period applies to the author
 ([OPEN-70](scheduling-rules.md#settled-questions)). Restrict access to the database, its backups and these logs
@@ -178,7 +184,10 @@ entries, corrections, their reasons and linked occurrence reminders. It keeps th
 the enrollment freeze and financial records. A hold skips physical cleanup only. Releasing
 a hold applies the original dates on the next pass. Apply identical settings on every host.
 
-Sheets, refusal motives and the count below run as separate steps. Each step reads the keys
+The same pass erases the warnings and the suspensions that have ended (RET-07). `ReportOnly` and a hold do not keep
+them: they are no evidence of a session, and nothing uses them any more.
+
+Sheets, refusal motives, the count below and ended warnings run as separate steps. Each step reads the keys
 it reviews once, then works through them in batches, each in its own scope, so a row added
 during the pass neither shifts a batch nor is counted twice. When a batch fails, its rows are
 retried one at a time. Only a row that fails again is skipped, such as a stored document the
@@ -202,8 +211,8 @@ unlinked is in neither, so the night after a cleanup reports none due. At the fi
 pass at or after 31 days after the end of the 24 calendar months that follow the enrollment end
 (UTC), replace the account key with the enrollment's own key and clear refusal, reprimand, exclusion and correction
 details and the prerequisites declaration. The required key remains unique per episode without a lookup back to the account.
-The same save unlinks the feedback answer of that enrollment from its author (ENR-114). If the administration removed
-that answer, it forgets the session and the enrollment instead, and keeps the account it warned (ENR-119).
+The same save unlinks the feedback answer of that enrollment from its author (ENR-114), also when the administration
+removed that answer (ENR-119). A warning it gave keeps its own end.
 Keep the agreed price, agreed title, seat history, exclusion time and refund amounts. A hold delays the
 write without extending visibility. Unknown ends require review. Preview mode never writes.
 

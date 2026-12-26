@@ -109,10 +109,14 @@ stacks are compared at equal business scope.
   `FeedbackAverages` adds up the answers of a session, from the first one
   ([ADR 0220](../../../../docs/adr/0220-keep-the-author-of-every-answer-and-never-show-them.md)).
   A `CommentReport` holds one of its two comments up to the administration, and never says who reported.
-- **`RemovedAnswer`** takes the place of an answer the administration removed, with both reviews and its author. Each is one
-  warning, `AllowsComments` says no from the third one on, and `UnlinkEnrollment` forgets the session with the enrollment
-  while the warning stays
+- **`RemovedAnswer`** takes the place of an answer the administration removed, with both reviews and its author, whom
+  `UnlinkAuthor` forgets with their enrollment. While its warning may still count it is deleted instead, because both hold
+  the instant of the removal
   ([ADR 0222](../../../../docs/adr/0222-remove-the-whole-answer-and-count-it-as-a-warning.md)).
+- **`FeedbackRight`** holds what counts against a warned member, under the identifier of their account. `Warn` counts a
+  removal for 90 days, and the third active warning suspends stars and comments for 90 days. Every question takes the
+  present instant, so the right comes back without anybody changing the row. `EraseEnded` forgets what has ended
+  ([ADR 0225](../../../../docs/adr/0225-count-warnings-for-ninety-days-on-one-row-per-member.md)).
 - **`AuthorSearch`** records which administrator looked for the author of a removed comment, when and why. It never holds
   whom they found.
 - **`MakeUp`** holds the exchange about one class missed and the class of another session that
@@ -133,7 +137,7 @@ stacks are compared at equal business scope.
 
 - **The ports its persistence answers**: `ITrainingSessionRepository`, which also finds every
   session of a training or of a trainer, the session an enrollment is for whatever became of it
-  since, and those the attendance settlement owes a sheet or a completion, `ITrainerCalendarRepository`, `IEnrollmentRepository`, `IAttendanceSheetRepository`, `IFeedbackSurveyRepository`, `IFeedbackAnswerRepository`, `IRemovedAnswerRepository`, `IAuthorSearchRepository`, `IMakeUpRepository` and `IRoomClosureRepository`,
+  since, and those the attendance settlement owes a sheet or a completion, `ITrainerCalendarRepository`, `IEnrollmentRepository`, `IAttendanceSheetRepository`, `IFeedbackSurveyRepository`, `IFeedbackAnswerRepository`, `IRemovedAnswerRepository`, `IFeedbackRightRepository`, `IAuthorSearchRepository`, `IMakeUpRepository` and `IRoomClosureRepository`,
   each beside its aggregate, and `ISchedulingUnitOfWork`, the unit of
   work a Scheduling use case commits through
   ([ADR 0114](../../../../docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)).

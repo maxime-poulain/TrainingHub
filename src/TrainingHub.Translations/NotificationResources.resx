@@ -643,10 +643,13 @@
     <value>Your whole answer was removed with it: your stars for the trainer and for the training, and your comments. You can no longer answer for this session.</value>
   </data>
   <data name="CommentRemovedWarning" xml:space="preserve">
-    <value>This is warning {0} of {1}. After {1} warnings, you can no longer write comments on TrainingHub.</value>
+    <value>This removal gives you a warning. Your active warnings: {0} of {1}. This one stops counting on {2} at {3}, Brussels time. With {1} active warnings, you can give no stars and write no comments for 90 days.</value>
   </data>
-  <data name="CommentRemovedLastWarning" xml:space="preserve">
-    <value>This is warning number {0}, so you can no longer write comments on TrainingHub. Your account stays open, and you can still give stars after your other sessions.</value>
+  <data name="CommentRemovedSuspension" xml:space="preserve">
+    <value>This removal gives you a warning, and {0} of your warnings are now active. You can give no stars and write no comments until {1} at {2}, Brussels time. You will then be able to answer surveys again, without doing anything. Your account stays open, and you can still read and delete the answers you gave before.</value>
+  </data>
+  <data name="CommentRemovedDuringSuspension" xml:space="preserve">
+    <value>This removal gives you no new warning, because your right to answer surveys is already suspended. Its end does not change: you can give stars and write comments again on {0} at {1}, Brussels time.</value>
   </data>
   <data name="RescheduleText" xml:space="preserve">
     <value>TrainingHub: Do not travel or connect at {0}. New start: {1} (Brussels time). Check your email.</value>

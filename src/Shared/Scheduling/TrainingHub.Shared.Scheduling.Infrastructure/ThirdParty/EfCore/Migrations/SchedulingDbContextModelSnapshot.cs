@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226062434_ModerateFeedbackComments";
+    public override string LastMigrationId => "20261226122438_CountWarningsForNinetyDays";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -577,6 +577,43 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("FeedbackAnswer", "scheduling");
             });
 
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate.FeedbackRight", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("MemberId");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<DateTimeOffset?>("_suspendedUntil")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)")
+                    .HasColumnName("SuspendedUntil");
+
+                b.ComplexCollection(typeof(List<Dictionary<string, object>>), "_warnings", "TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate.FeedbackRight._warnings#Warning", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<DateTimeOffset>("DecidedAt");
+
+                        b1.Property<string>("Ground")
+                            .IsRequired();
+
+                        b1
+                            .ToJson("Warnings")
+                            .HasColumnType("nvarchar(max)");
+                    });
+
+                b.HasKey("Id");
+
+                b.ToTable("FeedbackRight", "scheduling");
+            });
+
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate.FeedbackSurvey", b =>
             {
                 b.Property<Guid>("Id")
@@ -768,9 +805,6 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("TrainingSessionId")
                     .HasColumnType("uniqueidentifier");
 
-                b.Property<int?>("WarningNumber")
-                    .HasColumnType("int");
-
                 b.ComplexProperty(typeof(Dictionary<string, object>), "TrainerReview", "TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate.RemovedAnswer.TrainerReview#SubjectReview", b1 =>
                     {
                         b1.IsRequired();
@@ -801,16 +835,13 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("Author");
+
                 b.HasIndex("EnrollmentId")
                     .IsUnique()
                     .HasFilter("[EnrollmentId] IS NOT NULL");
 
                 b.HasIndex("RemovedAt");
-
-                b.HasIndex("Author", "WarningNumber")
-                    .IsUnique()
-                    .HasDatabaseName("IX_RemovedAnswer_OneNumberPerWarning")
-                    .HasFilter("[Author] IS NOT NULL AND [WarningNumber] IS NOT NULL");
 
                 b.ToTable("RemovedAnswer", "scheduling");
             });

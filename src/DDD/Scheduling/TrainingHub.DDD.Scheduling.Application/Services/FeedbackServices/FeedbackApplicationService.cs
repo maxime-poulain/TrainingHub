@@ -10,6 +10,7 @@ using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -21,6 +22,7 @@ public sealed class FeedbackApplicationService(
     IFeedbackSurveyRepository surveys,
     IFeedbackAnswerRepository answers,
     IRemovedAnswerRepository removedAnswers,
+    IFeedbackRightRepository rights,
     IEnrollmentRepository enrollments,
     IAttendanceSheetRepository sheets,
     ITrainingSessionRepository sessions,
@@ -32,7 +34,7 @@ public sealed class FeedbackApplicationService(
 {
     /// <inheritdoc />
     public Task<Result> GiveAsync(Guid enrollmentId, FeedbackRequest request, CancellationToken cancellationToken = default)
-        => FeedbackChange.GiveAsync(enrollments, sheets, surveys, answers, removedAnswers, unitOfWork, enrollmentId,
+        => FeedbackChange.GiveAsync(enrollments, sheets, surveys, answers, removedAnswers, rights, unitOfWork, enrollmentId,
             UserId.Create(currentUserService.UserId), request, timeProvider.GetUtcNow(), cancellationToken);
 
     /// <inheritdoc />
@@ -47,6 +49,11 @@ public sealed class FeedbackApplicationService(
             ? Result<FeedbackAnswerDto>.Failure(ErrorCodes.NotFound, "There is no answer for this enrollment.")
             : Result<FeedbackAnswerDto>.Success(FeedbackProjections.ToAnswerDto(answer, survey, timeProvider.GetUtcNow()));
     }
+
+    /// <inheritdoc />
+    public async Task<FeedbackRightDto> GetOwnRightAsync(CancellationToken cancellationToken = default)
+        => FeedbackProjections.ToRightDto(
+            await rights.GetByMemberAsync(UserId.Create(currentUserService.UserId), cancellationToken), timeProvider.GetUtcNow());
 
     /// <inheritdoc />
     public Task<Result> DeleteAsync(Guid enrollmentId, CancellationToken cancellationToken = default)

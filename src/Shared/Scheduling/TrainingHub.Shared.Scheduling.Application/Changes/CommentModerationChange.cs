@@ -6,12 +6,14 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.AuthorSearchAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AuthorSearchAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 
 namespace TrainingHub.Shared.Scheduling.Application.Changes;
 
 /// <summary>
-/// Reporting a comment, deciding about it and looking for its author, once for both stacks (ADR 0222).
+/// Reporting a comment, deciding about it and looking for its author, once for both stacks (ADR 0222,
+/// ADR 0225).
 /// </summary>
 /// <remarks>
 /// The removal of an answer is the one step that is published, because its author is warned. The fact names the removed
@@ -20,6 +22,7 @@ namespace TrainingHub.Shared.Scheduling.Application.Changes;
 public sealed class CommentModerationChange(
     IFeedbackAnswerRepository answers,
     IRemovedAnswerRepository removedAnswers,
+    IFeedbackRightRepository rights,
     IAuthorSearchRepository searches,
     ICurrentUserService caller,
     ISchedulingUnitOfWork unitOfWork,
@@ -97,13 +100,13 @@ public sealed class CommentModerationChange(
                         .MatchAsync(async () => await SaveAsync(cancellationToken), Result.FailureAsync);
                 }
 
-                var earlier = await removedAnswers.GetByAuthorOfAsync(answer, cancellationToken);
-                return await RemovedAnswer.Replace(answer, id, earlier, administrator, now).MatchAsync(
+                return await RemovedAnswer.Replace(answer, id, administrator, now).MatchAsync(
                     async removed =>
                     {
                         answers.Delete(answer);
                         removedAnswers.Add(removed);
-                        return await SaveAsync(cancellationToken);
+                        return await (await WarnAuthorAsync(removed, cancellationToken))
+                            .MatchAsync(async () => await SaveAsync(cancellationToken), Result.FailureAsync);
                     },
                     Result.FailureAsync);
             },
@@ -141,6 +144,20 @@ public sealed class CommentModerationChange(
             },
             Result.FailureAsync);
 
+    // The warning leaves in the save of the removal, under the version of the author's right to answer. Of two removals that
+    // read the same warnings, the second is refused, whatever number it would have given.
+    private async Task<Result> WarnAuthorAsync(RemovedAnswer removed, CancellationToken cancellationToken)
+    {
+        if (removed.AuthorIsForgotten)
+        {
+            return Result.Success();
+        }
+
+        return await rights.GetByAuthorOfAsync(removed, cancellationToken) is { } right
+            ? right.Warn(removed).Tap(() => rights.Update(right))
+            : FeedbackRight.OpenWith(removed).Tap(rights.Add).Match(_ => Result.Success(), Result.Failure);
+    }
+
     private Task<RemovedAnswer?> RemovedAsync(Guid commentReportId, CancellationToken cancellationToken)
         => removedAnswers.GetByIdAsync(RemovedAnswerId.Create(commentReportId), cancellationToken);
 
@@ -154,7 +171,7 @@ public sealed class CommentModerationChange(
         catch (Exception exception) when (exception is ConcurrencyConflictException or UniqueConstraintViolationException)
         {
             // Somebody reported, decided, rewrote or deleted the same comment first, or another answer of the same author
-            // was removed at this very moment and took the same warning number. Nothing of this request was kept.
+            // was removed at this very moment and warned them too. Nothing of this request was kept.
             return Result.Failure(ErrorCodes.ConcurrencyConflict, CommentChanged);
         }
     }

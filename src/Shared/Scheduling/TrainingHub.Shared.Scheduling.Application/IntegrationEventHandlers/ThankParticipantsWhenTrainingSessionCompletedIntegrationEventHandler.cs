@@ -9,7 +9,8 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// </summary>
 /// <remarks>
 /// The thanks say nothing of attendance or certificates (ADR 0180). The invitation travels with them so that
-/// nobody receives a second notice, and only while the survey still accepts answers (ADR 0220).
+/// nobody receives a second notice, and only while the survey still accepts answers (ADR 0220). A participant whose right to
+/// answer is suspended is thanked alone (ADR 0225).
 /// </remarks>
 public sealed class ThankParticipantsWhenTrainingSessionCompletedIntegrationEventHandler(
     IParticipantAccountQuery participants,
@@ -32,7 +33,7 @@ public sealed class ThankParticipantsWhenTrainingSessionCompletedIntegrationEven
             integrationEvent.TrainingSessionId, timeProvider.GetUtcNow(), cancellationToken);
         foreach (var account in accounts.Where(account => account.CanceledEnrollmentId is null))
         {
-            var request = invited.GetValueOrDefault(account.AccountId) is { Answered: false } invitation
+            var request = invited.GetValueOrDefault(account.AccountId) is { AsksForAnswer: true } invitation
                 ? new FeedbackNotice(invitation.EnrollmentId, invitation.ClosesAt)
                 : null;
             var notice = composer.SessionCompleted(account.Language, account.Addressee, request);
