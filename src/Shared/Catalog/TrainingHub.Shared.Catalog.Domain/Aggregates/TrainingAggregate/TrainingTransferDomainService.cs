@@ -1,6 +1,6 @@
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.Specifications;
 
 namespace TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 
@@ -58,7 +58,7 @@ public static class TrainingTransferDomainService
         // A withheld training stays where the administration found it: handed to another trainer,
         // it would carry the interdiction into a catalog that earned none, and take a place in a
         // quota its new owner never chose to give it (ADR 0151).
-        if (training.Status == TrainingStatus.Withheld)
+        if (TrainingIsWithheldSpecification.Instance.IsSatisfiedBy(training))
         {
             return Result.Failure(TrainingErrorCodes.Withheld,
                 "This training has been withheld and cannot be transferred.");

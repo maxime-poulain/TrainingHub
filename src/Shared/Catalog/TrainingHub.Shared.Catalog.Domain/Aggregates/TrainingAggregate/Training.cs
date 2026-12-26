@@ -2,6 +2,7 @@ using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.DomainEvents;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.Specifications;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
@@ -253,7 +254,7 @@ public sealed class Training : AggregateRoot<TrainingId>
         // The refusal the third state exists to produce, and the reason setting Unpublished would
         // have been worth nothing: this endpoint is the owner's, so an administration that only
         // withdrew a training would be undone by one request (ADR 0052).
-        if (Status == TrainingStatus.Withheld)
+        if (TrainingIsWithheldSpecification.Instance.IsSatisfiedBy(this))
         {
             return Result.Failure(TrainingErrorCodes.Withheld,
                 "This training has been withheld and its owner cannot publish it.");
@@ -302,7 +303,7 @@ public sealed class Training : AggregateRoot<TrainingId>
         // PublishAsync would leave the interdiction liftable in two moves — unpublish, then publish
         // — each of them through a check that passed, which is the shape of the bypass ADR 0050
         // found in the quota.
-        if (Status == TrainingStatus.Withheld)
+        if (TrainingIsWithheldSpecification.Instance.IsSatisfiedBy(this))
         {
             return Result.Failure(TrainingErrorCodes.Withheld,
                 "This training has been withheld and its owner cannot change that.");
@@ -341,7 +342,7 @@ public sealed class Training : AggregateRoot<TrainingId>
     {
         ArgumentNullException.ThrowIfNull(reason);
 
-        if (Status == TrainingStatus.Withheld)
+        if (TrainingIsWithheldSpecification.Instance.IsSatisfiedBy(this))
         {
             return Result.Failure(TrainingErrorCodes.AlreadyWithheld,
                 "This training is already withheld.");
@@ -368,7 +369,7 @@ public sealed class Training : AggregateRoot<TrainingId>
     /// <returns>Success, or a refusal when there was nothing to lift.</returns>
     public Result Release()
     {
-        if (Status != TrainingStatus.Withheld)
+        if (!TrainingIsWithheldSpecification.Instance.IsSatisfiedBy(this))
         {
             return Result.Failure(TrainingErrorCodes.NotWithheld,
                 "This training is not withheld, so there is nothing to release.");
@@ -408,7 +409,7 @@ public sealed class Training : AggregateRoot<TrainingId>
                 "Unpublish this training before deleting it.");
         }
 
-        if (Status == TrainingStatus.Withheld)
+        if (TrainingIsWithheldSpecification.Instance.IsSatisfiedBy(this))
         {
             return Result.Failure(TrainingErrorCodes.Withheld,
                 "This training has been withheld and its owner cannot delete it.");

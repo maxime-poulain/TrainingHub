@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.Specifications;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
 
@@ -86,6 +87,6 @@ public sealed class TrainingOfferQuery(TrainingContext trainingContext) : ITrain
     private IQueryable<TrainingId> Withheld() =>
         trainingContext.Trainings
             .AsNoTracking()
-            .Where(training => training.Status == TrainingStatus.Withheld)
+            .Where(TrainingIsWithheldSpecification.Instance.Criteria)
             .Select(training => training.Id);
 }

@@ -32,7 +32,8 @@ and neither references the other
   another trainer, whose catalog and titles both have a say
   ([ADR 0036](../../../../docs/adr/0036-model-the-decision-that-has-no-home-as-a-domain-service.md)).
 - **The specifications that name a business rule** — `TrainingOwnedBySpecification`,
-  `TrainingTitleExistsForTrainerSpecification`, `TrainingCountsTowardTheQuotaSpecification` — each
+  `TrainingTitleExistsForTrainerSpecification`, `TrainingCountsTowardTheQuotaSpecification`,
+  `TrainingIsWithheldSpecification` — each
   one expression that answers in memory and as a query criterion
   ([ADR 0028](../../../../docs/adr/0028-a-specification-names-a-business-rule-or-it-does-not-exist.md)).
 - **The ports through which a fact reaches a rule**: `IUniquenessTitleChecker`, `ITrainingCounter`,
