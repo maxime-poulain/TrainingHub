@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using MudBlazor;
 using TrainingHub.Blazor.Client.Components.Sessions;
 using TrainingHub.Blazor.Client.Tests.Infrastructure;
 using TrainingHub.GeneratedClients;
@@ -225,6 +226,80 @@ public sealed class SessionDescriptionTests : ComponentTest
             It.Is<ChangeTrainingSessionPriceHttpRequest>(request => request.AmountExcludingVat == 450 && request.VatRate == 21)));
     }
 
+    /// <summary>
+    /// FIN-02. Another rate or another amount shows at once what a participant would pay, before
+    /// anything is saved, and the values last saved bring the present price back.
+    /// </summary>
+    [Theory]
+    [InlineData("450", 0, "450.00")]
+    [InlineData("450", 6, "477.00")]
+    [InlineData("450", 12, "504.00")]
+    [InlineData("10.10", 6, "10.71")]
+    [InlineData("10.50", 21, "12.71")]
+    [InlineData("33.33", 6, "35.33")]
+    [InlineData("100000", 21, "121,000.00")]
+    public async Task ChangingThePrice_ShowsWhatAParticipantWouldPay_BeforeItIsSaved(string amount, int vatRate, string expected)
+    {
+        var description = RenderDescription(TrainingSessionSamples.Published(Guid.CreateVersion7()), editable: true);
+
+        await EnterPriceAsync(description, amount, vatRate);
+
+        PriceShown(description).Should().Be($"Once the price is saved, a participant will pay {expected} € incl. VAT.");
+        _sessions.VerifyNoOtherCalls();
+
+        await EnterPriceAsync(description, "450", 21);
+
+        PriceShown(description).Should().Be("A participant pays 544.50 € incl. VAT.");
+    }
+
+    /// <summary>A price the session would refuse announces nothing: the one last saved stays.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("10.005")]
+    [InlineData("100000.01")]
+    [InlineData("1E+300")]
+    public async Task AnAmountTheSessionWouldRefuse_LeavesThePresentPrice(string amount)
+    {
+        var description = RenderDescription(TrainingSessionSamples.Published(Guid.CreateVersion7()), editable: true);
+
+        await EnterPriceAsync(description, amount, 6);
+
+        PriceShown(description).Should().Be("A participant pays 544.50 € incl. VAT.");
+    }
+
+    /// <summary>A draft without a price shows what a participant would pay once it has an amount and a rate.</summary>
+    [Fact]
+    public async Task ADraftWithoutAPrice_ShowsTheAmountOnceBothPartsAreEntered()
+    {
+        var description = RenderDescription(TrainingSessionSamples.Draft(Guid.CreateVersion7()), editable: true);
+
+        await EnterPriceAsync(description, "100", null);
+        description.FindAll(".th-price-current").Should().BeEmpty();
+
+        await EnterPriceAsync(description, "100", 12);
+        PriceShown(description).Should().Be("Once the price is saved, a participant will pay 112.00 € incl. VAT.");
+    }
+
+    /// <summary>Once saved and read again, the price the API computed is the present one.</summary>
+    [Fact]
+    public async Task ASavedPrice_IsReadBackAsThePresentOne()
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7());
+        var description = RenderDescription(session, editable: true);
+
+        await EnterPriceAsync(description, "450", 6);
+        description.Find(".th-price-save").Click();
+
+        description.WaitForAssertion(() => _sessions.Verify(client => client.ChangeTrainingSessionPriceAsync(
+            session.Id, "\"v1\"", It.Is<ChangeTrainingSessionPriceHttpRequest>(request =>
+                request.AmountExcludingVat == 450 && request.VatRate == 6)), Times.Once()));
+
+        session.Price = new TrainingSessionPriceHttpResponse { AmountExcludingVat = 450, VatRate = 6, Vat = 27, AmountIncludingVat = 477 };
+        description.Render(parameters => parameters.Add(view => view.Version, "\"v2\""));
+
+        PriceShown(description).Should().Be("A participant pays 477.00 € incl. VAT.");
+    }
+
     /// <summary>A session read only offers nothing to save.</summary>
     [Fact]
     public void AReadOnlySession_OffersNothingToSave()
@@ -363,6 +438,15 @@ public sealed class SessionDescriptionTests : ComponentTest
         var description = RenderDescription(session, editable: true);
 
         description.FindAll(".th-period-save").Should().BeEmpty();
+    }
+
+    private static string PriceShown(IRenderedComponent<SessionDescription> description) =>
+        description.Find(".th-price-current").TextContent.Trim();
+
+    private static async Task EnterPriceAsync(IRenderedComponent<SessionDescription> description, string amount, int? vatRate)
+    {
+        await description.Find(".th-price-amount input").ChangeAsync(amount);
+        await description.InvokeAsync(() => description.FindComponent<MudSelect<int?>>().Instance.ValueChanged.InvokeAsync(vatRate));
     }
 
     private static IEnumerable<string> OpenDeliveryFields(IRenderedComponent<SessionDescription> description) =>
