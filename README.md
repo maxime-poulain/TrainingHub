@@ -1610,7 +1610,11 @@ implementation that has to ask the database. `TrainingOwnedBySpecification` says
 answers to — worn by the aggregate as `Training.IsOwnedBy` — and
 `TrainingTitleExistsForTrainerSpecification` is the data half of the uniqueness invariant the
 `Training` aggregate enforces, and `TrainingCountsTowardTheQuotaSpecification` says which trainings
-count toward a trainer's catalog limit. What specifications are **not** here is a query DSL: they carry no
+count toward a trainer's catalog limit. In Scheduling, `EnrollmentHasDeclinedOrIsOnBreakForSpecification`
+names the rule shared by attendance sheets, absence reports and accommodation requests: a declined
+occurrence or an approved participation break removes the expectation of attendance, without
+necessarily releasing the seat (ADRs 0196 and 0199). These decisions evaluate it in memory only.
+What specifications are **not** here is a query DSL: they carry no
 ordering and no paging (ADR 0001), repository contracts expose named questions rather than
 specification-taking members, and the CQRS readers never touch one — their queries are SQL shaped
 for a screen, and four architecture rules hold each of those lines.
