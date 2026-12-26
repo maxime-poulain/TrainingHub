@@ -6,6 +6,7 @@ using Moq;
 using MudBlazor;
 using TrainingHub.Blazor.Client.Infrastructure;
 using TrainingHub.Blazor.Client.Pages.Account;
+using TrainingHub.Blazor.Client.Tests.Infrastructure;
 using TrainingHub.GeneratedClients;
 using Xunit;
 
@@ -17,6 +18,7 @@ namespace TrainingHub.Blazor.Client.Tests.Pages;
 public sealed class AccountTests : ComponentTest
 {
     private readonly Mock<IAuthClient> _authClient = new();
+    private readonly Mock<IFeedbackRightClient> _feedbackRight = new();
 
     /// <summary>
     /// Account tests.
@@ -24,6 +26,8 @@ public sealed class AccountTests : ComponentTest
     public AccountTests()
     {
         Services.AddSingleton(_authClient.Object);
+        _feedbackRight.Setup(client => client.GetFeedbackRightAsync()).ReturnsAsync(FeedbackRightSamples.Open());
+        Services.AddSingleton(_feedbackRight.Object);
         Services.AddSingleton(new Mock<IBffSessionClient>().Object);
         Services.AddSingleton(new Mock<IDialogService>().Object);
         Services.AddSingleton(new Mock<IAuthenticationStateNotifier>().Object);
@@ -97,6 +101,35 @@ public sealed class AccountTests : ComponentTest
         page.WaitForAssertion(() => Shown().Should().ContainSingle()
             .Which.Message.Should().Be("Your account could not be loaded. Try again in a moment."));
         navigation.Uri.Should().Be("http://localhost/");
+    }
+
+    /// <summary>The space opens on the end of a suspension, before what the member registered with.</summary>
+    [Fact]
+    public void ASuspendedMember_ReadsWhenTheyCanAnswerAgainFirst()
+    {
+        Answering(isTrainer: false, verified: true);
+        _feedbackRight.Setup(client => client.GetFeedbackRightAsync()).ReturnsAsync(FeedbackRightSamples.Suspended());
+
+        var page = Render<Account>();
+
+        page.WaitForAssertion(() => page.Find(".th-suspension-end").TextContent.Should().Contain("Sunday, 30 May 2027 at 12:00"));
+        page.Markup.IndexOf("th-suspension-end", StringComparison.Ordinal)
+            .Should().BeLessThan(page.Markup.IndexOf("th-account-firstname", StringComparison.Ordinal));
+    }
+
+    /// <summary>When the right to answer cannot be read, the section alone says so and the account stays usable.</summary>
+    [Fact]
+    public void ARightThatCannotBeRead_LeavesTheRestOfTheAccountUsable()
+    {
+        Answering(isTrainer: false, verified: true);
+        _feedbackRight.Setup(client => client.GetFeedbackRightAsync()).ThrowsAsync(ApiExceptions.Unreachable());
+
+        var page = Render<Account>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-feedback-right-retry").Should().ContainSingle());
+        page.Find(".th-account-firstname").TextContent.Should().Be("Grace");
+        page.FindAll(".th-account-change-password").Should().ContainSingle();
+        Shown().Should().BeEmpty();
     }
 
     private void Answering(bool isTrainer, bool verified) =>

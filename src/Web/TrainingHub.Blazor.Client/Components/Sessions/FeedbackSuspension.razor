@@ -1,0 +1,17 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@inject IStringLocalizer<FeedbackResources> L
+
+@* The day a suspended member may give stars and comments again, as the sheet of a desk calendar beside the sentence
+   that says it. The member's space and the survey form both open on it, so they never disagree (ENR-118). *@
+<div class="th-day th-suspension-end">
+    <DaySheet Day="SessionTimes.LocalDay(End)" />
+    <MudText Typo="Typo.body1">@L["Suspended", SessionTimes.Day(End), SessionTimes.DeadlineTime(End)]</MudText>
+</div>
+
+@code {
+    private DateTimeOffset End => SessionTimes.WholeMinute(Until);
+
+    /// <summary>The first instant at which the member may answer again.</summary>
+    [Parameter, EditorRequired]
+    public DateTimeOffset Until { get; set; }
+}

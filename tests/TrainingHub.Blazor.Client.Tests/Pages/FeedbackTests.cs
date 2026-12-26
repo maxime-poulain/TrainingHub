@@ -27,9 +27,9 @@ public sealed class FeedbackTests : ComponentTest
     /// guess or look up its author, and how long it can be changed.
     /// </summary>
     [Theory]
-    [InlineData("en", "Send my answer", "is visible as soon as you send it", "public pages", "never sees your name", "an administrator can remove your whole answer and look up", "delete it at any time")]
-    [InlineData("fr", "Envoyer ma réponse", "est visible dès que vous l’envoyez", "pages publiques", "ne voit jamais votre nom", "un administrateur peut retirer toute votre réponse et retrouver", "la supprimer à tout moment")]
-    [InlineData("ru", "Отправить ответ", "виден сразу после отправки", "общедоступных страницах", "никогда не видит вашего имени", "администратор может удалить весь ваш ответ и узнать", "Удалить его можно в любое время")]
+    [InlineData("en", "Send my answer", "is visible as soon as you send it", "public pages", "never sees your name", "Three active warnings suspend your stars and comments for 90 days", "delete it at any time")]
+    [InlineData("fr", "Envoyer ma réponse", "est visible dès que vous l’envoyez", "pages publiques", "ne voit jamais votre nom", "Trois avertissements actifs suspendent vos étoiles et vos commentaires pendant 90 jours", "la supprimer à tout moment")]
+    [InlineData("ru", "Отправить ответ", "виден сразу после отправки", "общедоступных страницах", "никогда не видит вашего имени", "Три действующих предупреждения приостанавливают ваши звёзды и комментарии на 90 дней", "Удалить его можно в любое время")]
     public void BeforeSending_ThePageSaysWhatBecomesOfTheAnswer(
         string culture, string send, string visible, string publicly, string trainer, string administrator, string delete)
     {
@@ -435,66 +435,126 @@ public sealed class FeedbackTests : ComponentTest
         page.FindAll("input, textarea, .th-feedback-send, .th-feedback-delete, .th-feedback-notice").Should().BeEmpty();
     }
 
-    /// <summary>AC-ENR-100. After three warnings the form says why it takes stars alone, and sends no comment.</summary>
-    [Fact]
-    public void AfterThreeWarnings_TheFormTakesStarsAlone()
+    /// <summary>
+    /// A suspended member who has not answered reads when they can again and whether the survey will still be open, and
+    /// finds neither stars nor comments. An end between two minutes reads as the next one.
+    /// </summary>
+    [Theory]
+    [InlineData("2027-06-03T10:00:00Z", 0, "at 12:00", "you can answer it then, before Thursday, 03 June 2027 at 12:00")]
+    [InlineData("2027-06-03T10:00:00Z", 37, "at 12:01", "you can answer it then, before Thursday, 03 June 2027 at 12:00")]
+    [InlineData("2027-04-16T10:00:00Z", 0, "at 12:00", "closes before then, so you can no longer answer it")]
+    public void ASuspendedMember_ReadsTheEnd_AndIsOfferedNoForm(string closesAt, int seconds, string time, string survey)
     {
-        Reading(Invited(canComment: false));
-        var sent = Capturing();
+        Reading(Suspended(closesAt, seconds: seconds));
+
         var page = Open();
 
-        page.Find(".th-feedback-stars-only").TextContent.Should().Contain("removed your comments three times");
-        page.FindAll("textarea, .th-review-withdraw").Should().BeEmpty();
-        SendRatings(page);
-
-        sent.Should().ContainSingle().Which.Should().BeEquivalentTo(new GiveFeedbackHttpRequest
-        {
-            Trainer = new SubjectReviewHttpRequest { Stars = 5 },
-            Training = new SubjectReviewHttpRequest { Stars = 3 }
-        });
-    }
-
-    /// <summary>ENR-118. A comment written before the third warning can be left as it is or deleted, not rewritten.</summary>
-    [Fact]
-    public void AnEarlierComment_CanStillBeDeleted()
-    {
-        Reading(Invited(answered: true, canComment: false));
-        Answering(Answer(4, "Clear.", 2, "Too short."));
-        var sent = Capturing();
-        var page = Open();
-        page.FindAll(".th-review-comment").Select(comment => comment.TextContent).Should().Equal("Clear.", "Too short.");
-
-        page.FindAll(".th-review-withdraw")[0].Click();
-        page.Find(".th-feedback-send").Click();
-
-        sent.Should().ContainSingle().Which.Should().BeEquivalentTo(new GiveFeedbackHttpRequest
-        {
-            Trainer = new SubjectReviewHttpRequest { Stars = 4 },
-            Training = new SubjectReviewHttpRequest { Stars = 2, Comment = "Too short." }
-        });
+        page.Find(".th-suspension-end").TextContent.Should().Contain($"Sunday, 30 May 2027 {time}, Brussels time");
+        page.Find(".th-feedback-suspended").TextContent.Should().Contain(survey);
+        page.Find(".th-feedback-warnings").GetAttribute("href").Should().Be("/account");
+        page.FindAll("input, textarea, .th-review, .th-feedback-send, .th-feedback-delete, .th-feedback-notice").Should().BeEmpty();
     }
 
     /// <summary>
-    /// A comment typed before the third warning arrived is refused, and leaves the form, where it could be neither sent nor
-    /// edited. The stars stay.
+    /// A suspended member reads the answer they gave and can delete it, not change it. The page and the question before a
+    /// deletion say whether they can answer again, whatever the API says of a change while the suspension lasts.
     /// </summary>
-    [Fact]
-    public void ACommentRefusedByTheThirdWarning_LeavesTheForm()
+    [Theory]
+    [InlineData("2027-06-03T10:00:00Z", true, "stays open until Thursday, 03 June 2027 at 12:00", "from Sunday, 30 May 2027 at 12:00, and before Thursday, 03 June 2027 at 12:00")]
+    [InlineData("2027-06-03T10:00:00Z", false, "stays open until Thursday, 03 June 2027 at 12:00", "from Sunday, 30 May 2027 at 12:00, and before Thursday, 03 June 2027 at 12:00")]
+    [InlineData("2027-04-16T10:00:00Z", true, "no longer change it", "will not be able to answer this survey again")]
+    [InlineData("2027-02-16T10:00:00Z", false, "no longer change it", "will not be able to answer this survey again")]
+    public async Task ASuspendedMember_ReadsAndDeletesTheirAnswer_WithoutChangingIt(
+        string closesAt, bool canChange, string kept, string consequence)
     {
-        Reading(Invited(), Invited(canComment: false));
-        Refusing(ApiExceptions.RefusedWithDomainErrors(400, "You can no longer write comments."));
+        Reading(Suspended(closesAt, answered: true), Suspended(closesAt));
+        var answer = Answer(4, "Clear.", 2, canChange: canChange);
+        answer.ClosesAt = FeedbackRightSamples.Utc(closesAt);
+        Answering(answer);
+        _client.Setup(client => client.DeleteFeedbackAsync(_id)).Returns(Task.CompletedTask).Verifiable(Times.Once);
+        var dialogs = Render<MudDialogProvider>();
         var page = Open();
 
-        Comment(page, 0, "Clear.");
-        SendRatings(page);
+        page.FindAll(".th-review-given").Select(given => given.TextContent).Should().Equal("4 out of 5", "2 out of 5");
+        page.FindAll(".th-review-comment").Select(comment => comment.TextContent).Should().Equal("Clear.", "No comment written.");
+        page.Find(".th-feedback-suspended").TextContent.Should().Contain(kept);
+        page.FindAll("input, textarea, .th-feedback-send, .th-feedback-closed").Should().BeEmpty();
 
-        page.WaitForAssertion(() => page.FindAll(".th-feedback-stars-only").Should().ContainSingle());
-        page.Find(".th-feedback-refused").TextContent.Should().Contain("no longer write comments");
-        page.FindAll("textarea, .th-review-comment").Should().BeEmpty();
-        page.FindAll(".th-review-given").Select(given => given.TextContent).Should().Equal("5 out of 5", "3 out of 5");
+        page.Find(".th-feedback-delete").Click();
+        dialogs.WaitForAssertion(() => dialogs.Find(".mud-dialog-content").TextContent.Should().Contain(consequence));
+        await dialogs.InvokeAsync(() => dialogs.Find(".th-confirmation-yes").Click());
+
+        page.WaitForAssertion(() => page.FindAll(".th-review-given, .th-feedback-delete").Should().BeEmpty());
+        page.FindAll(".th-suspension-end").Should().ContainSingle();
+        _client.Verify();
     }
 
-    private static EnrollmentHttpResponse Invited(bool answered = false, bool removed = false, bool canComment = true) => new()
+    /// <summary>
+    /// A form opened before the suspension is refused by the server. The page says that nothing was recorded and gives the
+    /// end, and an answer given before stands as it was.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFormOpenedBeforeTheSuspension_SaysThatNothingWasRecorded(bool answered)
+    {
+        Reading(Invited(answered), Suspended("2027-06-03T10:00:00Z", answered));
+        Answering(Answer(4, "Clear.", 2));
+        Refusing(ApiExceptions.FeedbackSuspended());
+        var page = Open();
+
+        Comment(page, 0, "Something else.");
+        SendRatings(page);
+
+        page.WaitForAssertion(() => page.Find(".th-feedback-refused").TextContent.Should().Contain("Nothing was recorded"));
+        page.Find(".th-suspension-end").TextContent.Should().Contain("Sunday, 30 May 2027 at 12:00");
+        page.FindAll("input, textarea, .th-feedback-send").Should().BeEmpty();
+        page.FindAll(".th-review-given").Select(given => given.TextContent)
+            .Should().Equal(answered ? ["4 out of 5", "2 out of 5"] : []);
+        page.Markup.Should().NotContain("Something else.");
+        Shown().Should().BeEmpty();
+    }
+
+    /// <summary>When the page cannot be read again either, the refusal still says that nothing was recorded.</summary>
+    [Fact]
+    public void ARefusalDuringAnOutage_StillSaysThatNothingWasRecorded()
+    {
+        _client.SetupSequence(client => client.GetEnrollmentByIdAsync(_id)).ReturnsAsync(Invited()).ThrowsAsync(ApiExceptions.Unreachable());
+        Refusing(ApiExceptions.FeedbackSuspended());
+        var page = Open();
+
+        SendRatings(page);
+
+        page.WaitForAssertion(() => page.Find(".th-feedback-refused").TextContent.Should().Contain("Nothing was recorded"));
+        page.FindAll(".th-review-given").Should().HaveCount(2);
+    }
+
+    /// <summary>A removed answer keeps its own message, during the suspension and after it.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ARemovedAnswer_KeepsItsMessage_DuringAndAfterTheSuspension(bool suspended)
+    {
+        Reading(suspended
+            ? Suspended("2027-06-03T10:00:00Z", answered: true, removed: true)
+            : Invited(answered: true, removed: true));
+
+        var page = Open();
+
+        page.Find(".th-feedback-removed").TextContent.Should().Contain("An administrator removed your answer");
+        page.FindAll("input, textarea, .th-feedback-send, .th-feedback-delete").Should().BeEmpty();
+    }
+
+    private static EnrollmentHttpResponse Suspended(string closesAt, bool answered = false, bool removed = false, int seconds = 0)
+    {
+        var enrollment = Invited(answered, removed);
+        enrollment.Feedback!.CanComment = false;
+        enrollment.Feedback.ClosesAt = FeedbackRightSamples.Utc(closesAt);
+        enrollment.Feedback.SuspendedUntil = FeedbackRightSamples.SuspensionEnd.AddSeconds(seconds);
+        return enrollment;
+    }
+
+    private static EnrollmentHttpResponse Invited(bool answered = false, bool removed = false) => new()
     {
         AgreedTitle = "Event storming",
         Feedback = new FeedbackInvitationHttpResponse
@@ -502,7 +562,7 @@ public sealed class FeedbackTests : ComponentTest
             ClosesAt = ClosesAt,
             Answered = answered,
             Removed = removed,
-            CanComment = canComment
+            CanComment = true
         }
     };
 

@@ -456,6 +456,16 @@
                             <MudButton Href="@($"/account/enrollments/{context.Id}/feedback")" Size="Size.Small"
                                        Class="th-enrollment-feedback" Color="Color.Primary">@L["YourFeedback"]</MudButton>
                         }
+                        else if (context.Feedback is { SuspendedUntil: { } suspendedUntil } waiting)
+                        {
+                            @* Nobody is asked for an answer they may not give: no way to the form, and whether the
+                               survey outlasts the suspension (ENR-129). *@
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary th-enrollment-feedback-suspended">
+                                @(SessionTimes.ReturnBefore(waiting.ClosesAt, suspendedUntil) is { } back
+                                    ? L["FeedbackFrom", SessionTimes.Day(back), SessionTimes.DeadlineTime(back), SessionTimes.Day(waiting.ClosesAt), SessionTimes.DeadlineTime(waiting.ClosesAt)]
+                                    : L["FeedbackLost"])
+                            </MudText>
+                        }
                         else if (context.Feedback is { } survey)
                         {
                             <MudButton Href="@($"/account/enrollments/{context.Id}/feedback")" Size="Size.Small"

@@ -2274,6 +2274,50 @@ public sealed class EnrollmentsTests : ComponentTest
         page.Find(".th-enrollment-actions").TextContent.Contains(SessionTimes.Day(closesAt), StringComparison.Ordinal).Should().Be(deadline);
     }
 
+    /// <summary>
+    /// A suspended member is offered no survey. One that outlasts the suspension says between which instants they can
+    /// answer it, and one that closes first says that it does.
+    /// </summary>
+    [Theory]
+    [InlineData("2027-06-03T10:00:00Z", 0, "from Sunday, 30 May 2027 at 12:00, and before Thursday, 03 June 2027 at 12:00, Brussels time")]
+    [InlineData("2027-06-03T10:00:00Z", 37, "from Sunday, 30 May 2027 at 12:01, and before Thursday, 03 June 2027 at 12:00, Brussels time")]
+    [InlineData("2027-05-30T10:00:00Z", 0, "this survey closes before you can give them again")]
+    [InlineData("2027-04-16T10:00:00Z", 0, "this survey closes before you can give them again")]
+    public void ASuspendedMember_IsOfferedNoSurvey_AndReadsWhichOnesTheyCanStillAnswer(string closesAt, int seconds, string sentence)
+    {
+        var completed = AnEnrollment(Guid.NewGuid(), "Event storming", sessionStatus: "Completed");
+        completed.Feedback = new FeedbackInvitationHttpResponse
+        {
+            ClosesAt = FeedbackRightSamples.Utc(closesAt),
+            SuspendedUntil = FeedbackRightSamples.SuspensionEnd.AddSeconds(seconds)
+        };
+        Listing(completed);
+
+        var page = Render<Enrollments>();
+
+        page.FindAll(".th-enrollment-feedback").Should().BeEmpty();
+        page.Find(".th-enrollment-feedback-suspended").TextContent.Should().Contain(sentence);
+    }
+
+    /// <summary>An answer already given stays within reach during a suspension: it can still be read and deleted.</summary>
+    [Fact]
+    public void ASuspendedMember_StillReachesTheAnswerTheyGave()
+    {
+        var completed = AnEnrollment(Guid.NewGuid(), "Event storming", sessionStatus: "Completed");
+        completed.Feedback = new FeedbackInvitationHttpResponse
+        {
+            Answered = true,
+            ClosesAt = FeedbackRightSamples.Utc("2027-04-16T10:00:00Z"),
+            SuspendedUntil = FeedbackRightSamples.SuspensionEnd
+        };
+        Listing(completed);
+
+        var page = Render<Enrollments>();
+
+        page.Find(".th-enrollment-feedback").TextContent.Trim().Should().Be("Your opinion");
+        page.FindAll(".th-enrollment-feedback-suspended").Should().BeEmpty();
+    }
+
     /// <summary>Whoever is not invited and never answered reads nothing about a survey.</summary>
     [Fact]
     public void WithoutASurvey_NoLinkIsShown()

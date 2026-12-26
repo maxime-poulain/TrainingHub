@@ -5,11 +5,7 @@
    the one shape a session's time takes on the trainer's surface, in the list and in the planning,
    and always in Brussels time (ADR 0113, ADR 0117). *@
 <div class="th-day @Class">
-    <div class="th-day-ticket" aria-hidden="true">
-        <span class="th-day-weekday">@SessionTimes.Weekday(Day)</span>
-        <span class="th-day-number">@SessionTimes.DayOfMonth(Day)</span>
-        <span class="th-day-month">@SessionTimes.MonthAndYear(Day)</span>
-    </div>
+    <DaySheet Day="Day" />
     <div class="th-day-hours">
         <span class="th-visually-hidden">@SessionTimes.Day(Day)</span>
         <span>@SessionTimes.Time(Start) – @SessionTimes.Time(End)</span>

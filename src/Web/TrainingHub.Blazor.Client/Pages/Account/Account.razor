@@ -1,5 +1,6 @@
 @page "/account"
 @attribute [Authorize(Policy = SessionPolicies.Member)]
+@using TrainingHub.Blazor.Client.Components
 @using TrainingHub.Blazor.Client.Infrastructure
 @using TrainingHub.GeneratedClients
 @inject IAuthClient AuthClient
@@ -12,7 +13,8 @@
 
 @* A member's own account, whether or not they offer trainings: what they registered with, whether
    their address is proven, the way to offering trainings, and the way out (ADR 0126). A
-   trainer's public profile stays on its own page, linked from here. *@
+   trainer's public profile stays on its own page, linked from here. It opens on whether they may
+   answer surveys, because a suspended member comes to read when they can again (ENR-129). *@
 <MudContainer MaxWidth="MaxWidth.Small" Class="my-4">
     <MudPaper Elevation="4" Class="pa-8">
         @if (_account is null)
@@ -25,6 +27,10 @@
         {
             <MudStack Spacing="3">
                 <MudText Typo="Typo.h4">@L["MyAccount"]</MudText>
+
+                <FeedbackRight />
+
+                <MudDivider Class="my-2" />
 
                 <MudText Typo="Typo.subtitle2">@L["FirstNameLabel"]</MudText>
                 <MudText Typo="Typo.body1" Class="th-account-firstname">@_account.Firstname</MudText>

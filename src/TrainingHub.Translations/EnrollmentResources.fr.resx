@@ -832,4 +832,10 @@
   <data name="YourFeedback" xml:space="preserve">
     <value>Votre avis</value>
   </data>
+  <data name="FeedbackFrom" xml:space="preserve">
+    <value>Vos étoiles et vos commentaires sont suspendus. Vous pourrez répondre à cette enquête à partir du {0} à {1}, et avant le {2} à {3}, heure de Bruxelles.</value>
+  </data>
+  <data name="FeedbackLost" xml:space="preserve">
+    <value>Vos étoiles et vos commentaires sont suspendus, et cette enquête ferme avant que vous puissiez à nouveau en donner.</value>
+  </data>
 </root>
