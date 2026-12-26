@@ -257,4 +257,5 @@ simpler from the outside.
 | [0220](0220-keep-the-author-of-every-answer-and-never-show-them.md) | Keep the author of every answer and never show them | Accepted — amended by [0222](0222-remove-the-whole-answer-and-count-it-as-a-warning.md): the administration's search exists, for a removed answer alone, and an author can neither change nor delete an answer the administration removed, which keeps their account ID as long as the account |
 | [0221](0221-remind-of-a-survey-once-the-day-before-it-closes.md) | Remind of a survey once, the day before it closes | Accepted |
 | [0222](0222-remove-the-whole-answer-and-count-it-as-a-warning.md) | Remove the whole answer and count it as a warning | Accepted |
-| [0223](0223-publish-the-reviews-without-saying-who-when-or-how-many.md) | Publish the reviews without saying who, when or how many | Accepted |
+| [0223](0223-publish-the-reviews-without-saying-who-when-or-how-many.md) | Publish the reviews without saying who, when or how many | Accepted — amended by [0224](0224-give-each-public-comment-an-identifier-of-its-own.md): each comment comes with an identifier of its own, so that it can be reported |
+| [0224](0224-give-each-public-comment-an-identifier-of-its-own.md) | Give each public comment an identifier of its own | Accepted |

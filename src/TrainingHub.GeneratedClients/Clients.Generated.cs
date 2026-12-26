@@ -33548,6 +33548,13 @@ namespace TrainingHub.GeneratedClients
     {
 
         /// <summary>
+        /// Names this comment to whoever reports it. It says nothing of the answer it belongs to.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("commentId")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Guid CommentId { get; set; } = default!;
+
+        /// <summary>
         /// What the participant wrote, 1,000 characters at most.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("text")]

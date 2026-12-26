@@ -99,8 +99,8 @@ the 12-month alert window (OPEN-25).
    the trainer and the administration read. The platform keeps who wrote it and shows them to nobody, and its
    author can change or delete it (ENR-95 to ENR-114). Anybody reads the ratings and comments on the public pages
    of the trainer and of the training (ENR-125 to ENR-128). Anybody can report an insulting or discriminatory
-   comment. An administrator keeps it or removes the whole answer. Its author is warned by email, and the third
-   warning takes the right to comment away (ENR-115 to ENR-122). From Planning the trainer accesses available
+   comment there. An administrator keeps it or removes the whole answer. Its author is warned by email, and the third
+   warning takes the right to comment away (ENR-115 to ENR-123). From Planning the trainer accesses available
    sheets for started occurrences. The page saves individual marks immediately. The trainer confirms
    delivery or gives a reason for an occurrence that did not take place (ATT-24).
    The trainer can correct a mark and add a private observation without grading, even for
@@ -161,9 +161,7 @@ postponement alert (USR-07, NOT-27, NOT-32).
 
 The pages carry these as *Decided* or *Open*, so that a reader does not take them for features:
 
-- payment processing;
-- the button that reports a comment on the public pages of a trainer and of a training
-  ([#471](https://github.com/maxime-poulain/TrainingHub/issues/471)).
+- payment processing.
 
 ## Where else to look
 

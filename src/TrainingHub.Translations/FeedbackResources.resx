@@ -132,6 +132,45 @@
   <data name="StarsOnly" xml:space="preserve">
     <value>You can no longer write comments, because administrators removed your comments three times. You can still give stars, and delete a comment you wrote before.</value>
   </data>
+  <data name="ReportComment" xml:space="preserve">
+    <value>Report</value>
+  </data>
+  <data name="ReportTitle" xml:space="preserve">
+    <value>Report this comment</value>
+  </data>
+  <data name="ReportGround" xml:space="preserve">
+    <value>What is wrong with it?</value>
+  </data>
+  <data name="ReportInsulting" xml:space="preserve">
+    <value>It is insulting</value>
+  </data>
+  <data name="ReportDiscriminatory" xml:space="preserve">
+    <value>It is discriminatory</value>
+  </data>
+  <data name="ReportNoteOpinion" xml:space="preserve">
+    <value>A bad opinion or few stars are no reason to report a comment.</value>
+  </data>
+  <data name="ReportNoteDecision" xml:space="preserve">
+    <value>An administrator reads the comment and decides. Until then, it stays on the page.</value>
+  </data>
+  <data name="ReportNoteAnonymous" xml:space="preserve">
+    <value>The platform does not keep who reported it.</value>
+  </data>
+  <data name="ReportSent" xml:space="preserve">
+    <value>Comment reported. An administrator will read it.</value>
+  </data>
+  <data name="ReportGone" xml:space="preserve">
+    <value>This comment is no longer there.</value>
+  </data>
+  <data name="ReportTooMany" xml:space="preserve">
+    <value>You reported many comments in a short time. Try again in fifteen minutes.</value>
+  </data>
+  <data name="ReportFailed" xml:space="preserve">
+    <value>The report could not be sent. Try again in a moment.</value>
+  </data>
+  <data name="ReportClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
   <data name="ResultsIntro" xml:space="preserve">
     <value>These are the averages of the stars participants gave, from 1 to 5. Each answer counts as soon as it is sent. Participants can change theirs until the survey closes, and delete it at any time.</value>
   </data>

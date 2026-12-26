@@ -715,7 +715,7 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   [ADR 0220](../adr/0220-keep-the-author-of-every-answer-and-never-show-them.md)).
 - An answer the administration removed is one warning to its author, even when both comments are at fault. No two warnings of
   a member have the same number. From the third one on they give stars alone. A removed answer is never given again for
-  the same enrollment ([ENR-115 to ENR-122](../functional/scheduling-rules.md#feedback-after-a-session), [ADR 0222](../adr/0222-remove-the-whole-answer-and-count-it-as-a-warning.md)).
+  the same enrollment ([ENR-115 to ENR-123](../functional/scheduling-rules.md#feedback-after-a-session), [ADR 0222](../adr/0222-remove-the-whole-answer-and-count-it-as-a-warning.md)).
 - Anybody reads the ratings and comments of a training or of a trainer while its page is public. They follow the
   session they are about, so a training that moves keeps its own, and its former trainer keeps theirs
   ([ENR-125 to ENR-128](../functional/scheduling-rules.md#feedback-after-a-session),

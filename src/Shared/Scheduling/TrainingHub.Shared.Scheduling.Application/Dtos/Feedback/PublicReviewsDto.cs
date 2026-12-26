@@ -19,5 +19,6 @@ public sealed record PublicRatingDto(decimal Average, string Range);
 /// <summary>
 /// One comment, and nothing about where it comes from: no name, date, session or stars.
 /// </summary>
+/// <param name="CommentId">Names this comment alone, so that it can be reported (ADR 0224).</param>
 /// <param name="Text">What the participant wrote.</param>
-public sealed record PublicCommentDto(string Text);
+public sealed record PublicCommentDto(Guid CommentId, string Text);

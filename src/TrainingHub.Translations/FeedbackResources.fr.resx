@@ -132,6 +132,45 @@
   <data name="StarsOnly" xml:space="preserve">
     <value>Vous ne pouvez plus écrire de commentaire, parce que des administrateurs ont retiré vos commentaires trois fois. Vous pouvez toujours donner des étoiles et supprimer un commentaire écrit auparavant.</value>
   </data>
+  <data name="ReportComment" xml:space="preserve">
+    <value>Signaler</value>
+  </data>
+  <data name="ReportTitle" xml:space="preserve">
+    <value>Signaler ce commentaire</value>
+  </data>
+  <data name="ReportGround" xml:space="preserve">
+    <value>Quel est le problème ?</value>
+  </data>
+  <data name="ReportInsulting" xml:space="preserve">
+    <value>Il est injurieux</value>
+  </data>
+  <data name="ReportDiscriminatory" xml:space="preserve">
+    <value>Il est discriminatoire</value>
+  </data>
+  <data name="ReportNoteOpinion" xml:space="preserve">
+    <value>Un avis négatif ou peu d’étoiles ne justifient pas un signalement.</value>
+  </data>
+  <data name="ReportNoteDecision" xml:space="preserve">
+    <value>Un administrateur lit le commentaire et décide. D’ici là, il reste sur la page.</value>
+  </data>
+  <data name="ReportNoteAnonymous" xml:space="preserve">
+    <value>La plateforme ne garde pas le nom de la personne qui le signale.</value>
+  </data>
+  <data name="ReportSent" xml:space="preserve">
+    <value>Commentaire signalé. Un administrateur va le lire.</value>
+  </data>
+  <data name="ReportGone" xml:space="preserve">
+    <value>Ce commentaire n’existe plus.</value>
+  </data>
+  <data name="ReportTooMany" xml:space="preserve">
+    <value>Vous avez signalé beaucoup de commentaires en peu de temps. Réessayez dans quinze minutes.</value>
+  </data>
+  <data name="ReportFailed" xml:space="preserve">
+    <value>Le signalement n’a pas pu être envoyé. Réessayez dans un instant.</value>
+  </data>
+  <data name="ReportClose" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
   <data name="ResultsIntro" xml:space="preserve">
     <value>Voici les moyennes des étoiles données par les participants, de 1 à 5. Chaque réponse compte dès son envoi. Un participant peut modifier la sienne jusqu’à la fermeture de l’enquête, et la supprimer à tout moment.</value>
   </data>

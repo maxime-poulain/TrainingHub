@@ -132,6 +132,45 @@
   <data name="StarsOnly" xml:space="preserve">
     <value>Вы больше не можете писать комментарии, потому что администраторы трижды удаляли ваши комментарии. Вы по-прежнему можете ставить звёзды и удалять ранее написанные комментарии.</value>
   </data>
+  <data name="ReportComment" xml:space="preserve">
+    <value>Пожаловаться</value>
+  </data>
+  <data name="ReportTitle" xml:space="preserve">
+    <value>Жалоба на комментарий</value>
+  </data>
+  <data name="ReportGround" xml:space="preserve">
+    <value>Что с ним не так?</value>
+  </data>
+  <data name="ReportInsulting" xml:space="preserve">
+    <value>Он оскорбительный</value>
+  </data>
+  <data name="ReportDiscriminatory" xml:space="preserve">
+    <value>Он дискриминационный</value>
+  </data>
+  <data name="ReportNoteOpinion" xml:space="preserve">
+    <value>Плохой отзыв или низкая оценка — не повод для жалобы.</value>
+  </data>
+  <data name="ReportNoteDecision" xml:space="preserve">
+    <value>Администратор прочитает комментарий и примет решение. До этого он останется на странице.</value>
+  </data>
+  <data name="ReportNoteAnonymous" xml:space="preserve">
+    <value>Платформа не сохраняет, кто пожаловался.</value>
+  </data>
+  <data name="ReportSent" xml:space="preserve">
+    <value>Жалоба отправлена. Администратор прочитает комментарий.</value>
+  </data>
+  <data name="ReportGone" xml:space="preserve">
+    <value>Этого комментария больше нет.</value>
+  </data>
+  <data name="ReportTooMany" xml:space="preserve">
+    <value>Вы отправили много жалоб за короткое время. Повторите попытку через пятнадцать минут.</value>
+  </data>
+  <data name="ReportFailed" xml:space="preserve">
+    <value>Не удалось отправить жалобу. Повторите попытку через минуту.</value>
+  </data>
+  <data name="ReportClose" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
   <data name="ResultsIntro" xml:space="preserve">
     <value>Это средние значения оценок участников, от 1 до 5. Каждый ответ учитывается сразу после отправки. Участник может изменить свой ответ до закрытия опроса и удалить его в любое время.</value>
   </data>
