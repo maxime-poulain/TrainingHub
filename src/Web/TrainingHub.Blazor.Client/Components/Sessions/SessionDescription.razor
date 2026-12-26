@@ -105,7 +105,13 @@
                             }
                         </MudSelect>
                     </MudStack>
-                    @if (Session.Price is { } price)
+                    @if (UnsavedAmountIncludingVat is { } unsaved)
+                    {
+                        <MudText Typo="Typo.body2" Class="th-price-current">
+                            @L["PriceOnceSaved", SessionTimes.Euros(unsaved)]
+                        </MudText>
+                    }
+                    else if (Session.Price is { } price)
                     {
                         <MudText Typo="Typo.body2" Class="th-price-current">
                             @L["CurrentPrice", SessionTimes.Euros(price.AmountIncludingVat)]
@@ -133,6 +139,9 @@
 
     // The Belgian rates a price may carry (ADR 0124); the API refuses any other by name.
     private static readonly int[] VatRates = [0, 6, 12, 21];
+
+    // The highest amount a price may carry (FIN-02); the API refuses any other by name.
+    private const double HighestAmount = 100_000;
 
     private string? _readAt;
     private bool _isBusy;
@@ -247,6 +256,30 @@
     private bool CanEditPeriod => Editable && Session is { EnrollmentSettled: false, PrioritySeatsHeld: 0 };
 
     private bool CanSavePeriod => _opensOn is not null && _opensAt is not null && _closesOn is not null && _closesAt is not null;
+
+    // What a participant would pay at the amount and the rate on the screen, while they differ from the
+    // ones last read. A preview only: it rounds the VAT as the session does (FIN-02), and the amount the
+    // API computed takes its place once the price is saved. An amount the session would refuse has none.
+    private double? UnsavedAmountIncludingVat
+    {
+        get
+        {
+            if (_amount is not { } entered || entered > HighestAmount || _vatRate is not { } rate)
+            {
+                return null;
+            }
+
+            // A double holds 10.10 as a hair less, so amounts are compared as cents.
+            var amount = decimal.Round((decimal)entered, 2);
+            var isFinerThanTheCent = Math.Abs((double)amount - entered) > 0.000_001;
+            var isTheOneRead = Session.Price is { } read
+                && amount == decimal.Round((decimal)read.AmountExcludingVat, 2) && rate == read.VatRate;
+
+            return isFinerThanTheCent || isTheOneRead
+                ? null
+                : (double)(amount + decimal.Round(amount * rate / 100m, 2, MidpointRounding.AwayFromZero));
+        }
+    }
 
     private Task SaveDeliveryAsync() =>
         RunAsync(

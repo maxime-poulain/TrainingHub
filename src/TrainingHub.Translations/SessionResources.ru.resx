@@ -315,6 +315,9 @@
   <data name="PostalCodeLabel" xml:space="preserve">
     <value>Почтовый индекс</value>
   </data>
+  <data name="PriceOnceSaved" xml:space="preserve">
+    <value>После сохранения цены участник будет платить {0} € с НДС.</value>
+  </data>
   <data name="PriceSaved" xml:space="preserve">
     <value>Цена сохранена.</value>
   </data>

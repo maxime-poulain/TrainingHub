@@ -315,6 +315,9 @@
   <data name="PostalCodeLabel" xml:space="preserve">
     <value>Postal code</value>
   </data>
+  <data name="PriceOnceSaved" xml:space="preserve">
+    <value>Once the price is saved, a participant will pay {0} € incl. VAT.</value>
+  </data>
   <data name="PriceSaved" xml:space="preserve">
     <value>Price saved.</value>
   </data>
