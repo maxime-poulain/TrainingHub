@@ -10,7 +10,8 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// </summary>
 /// <remarks>
 /// The invitation is read again first. A delivery retried after the participant answered, after their mark was
-/// corrected to absent, after they erased their account or after the survey closed writes nothing.
+/// corrected to absent, after they erased their account, after their right to answer was suspended or after the survey closed
+/// writes nothing.
 /// </remarks>
 public sealed class RemindParticipantWhenFeedbackReminderDueIntegrationEventHandler(
     IFeedbackInvitationQuery invitations,
@@ -31,7 +32,7 @@ public sealed class RemindParticipantWhenFeedbackReminderDueIntegrationEventHand
 
         var enrollmentId = integrationEvent.EnrollmentId;
         var invited = await invitations.GetByEnrollmentIdsAsync([enrollmentId], timeProvider.GetUtcNow(), cancellationToken);
-        if (invited.GetValueOrDefault(enrollmentId) is not { Answered: false } invitation
+        if (invited.GetValueOrDefault(enrollmentId) is not { AsksForAnswer: true } invitation
             || await participants.GetByParticipantIdAsync(invitation.ParticipantId, cancellationToken) is not { } participant)
         {
             return;

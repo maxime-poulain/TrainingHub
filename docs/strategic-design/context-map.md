@@ -10,7 +10,7 @@ keeping.
 flowchart TB
     subgraph built ["Built"]
         TC["<b>Training Catalog</b><br/>core domain<br/>Trainer · Training"]
-        SC["<b>Scheduling</b><br/>core domain<br/>TrainingSession · TrainerCalendar · Enrollment · AttendanceSheet · FeedbackSurvey · FeedbackAnswer · RemovedAnswer · AuthorSearch · MakeUp · RoomClosure"]
+        SC["<b>Scheduling</b><br/>core domain<br/>TrainingSession · TrainerCalendar · Enrollment · AttendanceSheet · FeedbackSurvey · FeedbackAnswer · RemovedAnswer · FeedbackRight · AuthorSearch · MakeUp · RoomClosure"]
         IA["<b>Identity &amp; Access</b><br/>supporting · off the shelf"]
         MS["<b>Media Storage</b><br/>generic · S3 protocol"]
         NT["<b>Notification</b><br/>generic · SMTP"]
@@ -166,7 +166,7 @@ of it.
 | `Shared.Application/Accounts/IAccountNameStore.cs` | Current participant names for rosters, attendance sheets and participant history |
 | `Shared.Scheduling.Application/Queries/IParticipantAccountQuery.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantAccountQuery.cs` | The address, the name and the language a notice needs, read from the Identity store when the notice is written (ADR 0091, ADR 0132) |
 | `WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler` | Scheduling's consumer of `AccountErasedIntegrationEvent`: the erased account's seats in sessions not begun are given back, its enrollments stay as history, and nobody is told (ADR 0127, ADR 0136) |
-| `DeleteFeedbackAnswersWhenAccountErasedIntegrationEventHandler` | Scheduling's second consumer of `AccountErasedIntegrationEvent`: every answer the account gave to a survey is deleted, and the averages follow. So are the answers the administration removed (ENR-113, ENR-119, ADR 0220, ADR 0222) |
+| `DeleteFeedbackAnswersWhenAccountErasedIntegrationEventHandler` | Scheduling's second consumer of `AccountErasedIntegrationEvent`: every answer the account gave to a survey is deleted, and the averages follow. So are the answers the administration removed and the warnings of the account (ENR-113, ENR-119, ADR 0220, ADR 0225) |
 
 **What it costs.** Nothing of an account is copied onto an enrollment, so a roster and a notice
 read the account when they are written, and an erased account's past enrollments name nobody.
@@ -241,7 +241,8 @@ When rooms are closed, the trainer of each session booked in them is told (NOT-5
 The consumer of the completion asks Scheduling whom its feedback survey invites and adds the invitation to their email (NOT-49, ADR 0220).
 Whoever has not answered is reminded once, the day before the survey closes (NOT-56, ADR 0221).
 Answers stay inside Scheduling: no fact, notice or question of another context names who gave one (ENR-111). The reminder names an enrollment that has not answered.
-When the administration removes an answer, the fact names the removed answer alone. Its consumer asks Scheduling whom to warn (NOT-57, ADR 0222).
+When the administration removes an answer, the fact names the removed answer alone. Its consumer asks Scheduling whom to warn and what the removal cost them (NOT-57, ADR 0222, ADR 0225).
+While a member's right to answer is suspended, their thank-you leaves without the invitation and no reminder follows (NOT-49, NOT-56).
 Scheduling itself serves the public ratings and comments to the two pages of the Catalog that show them
 (ENR-125, ADR 0223).
 Scheduling derives enrollment activity on each read. No activity event crosses a context

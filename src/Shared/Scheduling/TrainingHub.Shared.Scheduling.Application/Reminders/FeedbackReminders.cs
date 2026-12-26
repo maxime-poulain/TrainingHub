@@ -42,7 +42,7 @@ public interface IFeedbackReminderLedger
 
 /// <summary>
 /// The batch that reminds the participants of a survey that it closes in a day, for those who have not answered
-/// (ADR 0221).
+/// (ADR 0221) and may still answer (ADR 0225).
 /// </summary>
 /// <remarks>
 /// Written once for both stacks and called by the reminder worker each host runs. A survey is settled whole, in
@@ -76,7 +76,7 @@ public sealed class FeedbackReminders(
             ledger.Record(survey, now);
 
             var invited = await invitations.GetByTrainingSessionIdAsync(survey.TrainingSessionId, now, cancellationToken);
-            foreach (var invitation in invited.Values.Where(invitation => !invitation.Answered))
+            foreach (var invitation in invited.Values.Where(invitation => invitation.AsksForAnswer))
             {
                 await publisher.PublishAsync(
                     new FeedbackReminderDueIntegrationEvent(invitation.EnrollmentId, survey.TrainingId), cancellationToken);

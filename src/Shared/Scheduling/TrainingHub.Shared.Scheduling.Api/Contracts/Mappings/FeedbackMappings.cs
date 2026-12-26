@@ -16,7 +16,28 @@ public static class FeedbackMappings
             ClosesAt = invitation.ClosesAt,
             Answered = invitation.Answered,
             CanComment = invitation.CanComment,
+            SuspendedUntil = invitation.SuspendedUntil,
             Removed = invitation.Removed
+        };
+    }
+
+    /// <summary>Map the caller's own right to answer surveys.</summary>
+    public static FeedbackRightHttpResponse ToHttp(this FeedbackRightDto right)
+    {
+        ArgumentNullException.ThrowIfNull(right);
+        return new FeedbackRightHttpResponse
+        {
+            CanAnswer = right.CanAnswer,
+            SuspendedUntil = right.SuspendedUntil,
+            ActiveWarnings =
+            [
+                .. right.ActiveWarnings.Select(warning => new ActiveWarningHttpResponse
+                {
+                    DecidedAt = warning.DecidedAt,
+                    EndsAt = warning.EndsAt,
+                    Ground = warning.Ground
+                })
+            ]
         };
     }
 

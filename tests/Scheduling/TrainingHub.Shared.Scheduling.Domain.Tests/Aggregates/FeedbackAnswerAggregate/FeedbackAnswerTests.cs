@@ -31,7 +31,7 @@ public sealed class FeedbackAnswerTests
         var (survey, enrollment, sheets) = Invited();
 
         var answer = FeedbackAnswer.Give(survey, enrollment, sheets,
-            Surveys.Review(5, "Attentive, answers every question."), Surveys.Review(3), [], CompletedAt).ShouldBeSuccess();
+            Surveys.Review(5, "Attentive, answers every question."), Surveys.Review(3), [], null, CompletedAt).ShouldBeSuccess();
 
         answer.TrainingSessionId.Should().Be(_session.Id);
         answer.EnrollmentId.Should().Be(enrollment.Id);
@@ -47,9 +47,9 @@ public sealed class FeedbackAnswerTests
     {
         var (survey, enrollment, sheets) = Invited();
 
-        FeedbackAnswer.Give(survey, enrollment, sheets, Surveys.Review(5), Surveys.Review(3), [], ClosesAt)
+        FeedbackAnswer.Give(survey, enrollment, sheets, Surveys.Review(5), Surveys.Review(3), [], null, ClosesAt)
             .ShouldContainError(FeedbackSurveyErrorCodes.Closed);
-        FeedbackAnswer.Give(survey, enrollment, [], Surveys.Review(5), Surveys.Review(3), [], CompletedAt)
+        FeedbackAnswer.Give(survey, enrollment, [], Surveys.Review(5), Surveys.Review(3), [], null, CompletedAt)
             .ShouldContainError(FeedbackSurveyErrorCodes.NotInvited);
     }
 
@@ -63,8 +63,8 @@ public sealed class FeedbackAnswerTests
         var (survey, enrollment, sheets) = Invited();
         var answer = Surveys.Answered(survey, enrollment, sheets, CompletedAt, comment: "Attentive.");
 
-        answer.Change(survey, Surveys.Review(4), Surveys.Review(2, "Too short."), [], ClosesAt.AddTicks(-1)).ShouldBeSuccess();
-        answer.Change(survey, Surveys.Review(1), Surveys.Review(1), [], ClosesAt).ShouldContainError(FeedbackSurveyErrorCodes.Closed);
+        answer.Change(survey, Surveys.Review(4), Surveys.Review(2, "Too short."), null, ClosesAt.AddTicks(-1)).ShouldBeSuccess();
+        answer.Change(survey, Surveys.Review(1), Surveys.Review(1), null, ClosesAt).ShouldContainError(FeedbackSurveyErrorCodes.Closed);
 
         answer.TrainerReview.Should().Be(Surveys.Review(4));
         answer.TrainingReview.Should().Be(Surveys.Review(2, "Too short."));

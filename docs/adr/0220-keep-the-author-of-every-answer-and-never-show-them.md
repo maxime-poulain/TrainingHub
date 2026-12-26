@@ -1,6 +1,6 @@
 # 0220 — Keep the author of every answer and never show them
 
-- **Status:** Accepted — amended by [0222](0222-remove-the-whole-answer-and-count-it-as-a-warning.md): the administration's search exists, for a removed answer alone, and an author can neither change nor delete an answer the administration removed, which keeps their account ID as long as the account
+- **Status:** Accepted — amended by [0222](0222-remove-the-whole-answer-and-count-it-as-a-warning.md): the administration's search exists, for a removed answer alone, and an author can neither change nor delete an answer the administration removed, which keeps their account ID as long as the account; amended by [0225](0225-count-warnings-for-ninety-days-on-one-row-per-member.md): a removed answer forgets its author with its enrollment, like the others, and its author can neither answer nor change an answer while three warnings suspend them
 - **Supersedes:** [0204](0204-add-up-anonymous-answers-and-never-store-one.md)
 - **Amends:** [0180](0180-thank-participants-when-a-session-completes.md)
 - **Date:** 2026-12-25

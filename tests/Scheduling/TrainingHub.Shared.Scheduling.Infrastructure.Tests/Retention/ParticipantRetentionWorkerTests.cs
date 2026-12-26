@@ -10,6 +10,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
@@ -278,7 +279,7 @@ public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
 
         var untilTheNext = await FinishAPassAsync(clock, await clock.NextDelayAsync());
 
-        _log.All("Step").Should().Equal("the sheet keys", "the refusal keys", "the enrollment count", "the expired enrollment keys");
+        _log.All("Step").Should().Equal("the sheet keys", "the refusal keys", "the enrollment count", "the warned member keys", "the expired enrollment keys");
         _log.All("FailureType").Should().AllBeEquivalentTo(nameof(TaskCanceledException));
 
         Volatile.Write(ref answering, true);
@@ -287,7 +288,7 @@ public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
         await worker.StopAsync(CancellationToken.None);
         (await ReadSheetAsync(day)).Entries.Should().BeEmpty();
         (await ReadEnrollmentAsync(enrollment.Id)).Participant.Should().Be(UserId.Create(enrollment.Id.Value));
-        _log.All("Step").Should().HaveCount(4);
+        _log.All("Step").Should().HaveCount(5);
     }
 
     /// <summary>
@@ -426,27 +427,90 @@ public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// ENR-119. The same pass takes the session and the enrollment off an answer the administration removed. Its author
-    /// stays, so that their warnings still count. A held session keeps both.
+    /// AC-ENR-124. While the warning still counts, unlinking the enrollment deletes the answer the administration removed,
+    /// because both hold the instant of the removal. The warning runs to its end. A held session keeps the answer and its
+    /// author.
     /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Unlinking_LeavesTheWarningsOfAMember(bool held)
+    public async Task Unlinking_DeletesARemovedAnswer_WhileItsWarningCounts(bool held)
     {
-        var completedAt = Moments.Now.AddDays(31);
-        var surveyed = await PublishedSessions.SurveyedAsync(_store, TrainerId.Generate(), 1, completedAt);
-        var enrollment = surveyed.Present[0];
-        await PublishedSessions.AnswerAsync(_store, surveyed, enrollment, completedAt, "Idiot.");
-        await PublishedSessions.RemoveAnswerAsync(_store, enrollment, completedAt);
+        var pass = LongAfter.AddDays(1);
+        var (enrollment, removed) = await RemoveAnAnswerAsync(pass.AddDays(-90).AddMilliseconds(1));
 
-        await RunOnePassAsync(new ParticipantRetentionOptions { ReportOnly = false, HeldSessionIds = held ? [surveyed.Session.Id.Value] : [] });
+        await RunOnePassAsync(
+            new ParticipantRetentionOptions
+            {
+                HourUtc = pass.Hour,
+                ReportOnly = false,
+                HeldSessionIds = held ? [enrollment.TrainingSessionId.Value] : [],
+            },
+            pass.AddHours(-1));
 
         await using var read = _store.OpenSession();
-        var warning = (await new RemovedAnswerRepository(read).GetByMemberAsync(enrollment.Participant)).Should().ContainSingle().Which;
-        warning.WarningNumber.Should().Be(1);
-        (warning.EnrollmentId?.Value).Should().Be(held ? enrollment.Id.Value : null);
-        (warning.TrainingSessionId?.Value).Should().Be(held ? surveyed.Session.Id.Value : null);
+        var stored = await new RemovedAnswerRepository(read).GetByIdAsync(removed.Id);
+        if (held)
+        {
+            stored!.Author.Should().Be(enrollment.Participant);
+        }
+        else
+        {
+            stored.Should().BeNull();
+        }
+
+        FeedbackRight.ActiveWarnings(await new FeedbackRightRepository(read).GetByMemberAsync(enrollment.Participant), pass)
+            .Should().ContainSingle().Which.DecidedAt.Should().Be(removed.RemovedAt);
+    }
+
+    /// <summary>
+    /// AC-ENR-124. At the exact end of the warning, the same pass erases it and the removed answer forgets its author. The
+    /// administration keeps what it decided.
+    /// </summary>
+    [Fact]
+    public async Task Unlinking_ForgetsWhoseAnswerWasRemoved_OnceItsWarningHasEnded()
+    {
+        var pass = LongAfter.AddDays(1);
+        var (enrollment, removed) = await RemoveAnAnswerAsync(pass.AddDays(-90));
+
+        await RunOnePassAsync(new ParticipantRetentionOptions { HourUtc = pass.Hour, ReportOnly = false }, pass.AddHours(-1));
+
+        await using var read = _store.OpenSession();
+        var stored = (await new RemovedAnswerRepository(read).GetByIdAsync(removed.Id))!;
+        stored.AuthorIsForgotten.Should().BeTrue();
+        stored.EnrollmentId.Should().Be(enrollment.Id);
+        stored.RemovedAt.Should().Be(removed.RemovedAt);
+        (await new FeedbackRightRepository(read).GetByMemberAsync(enrollment.Participant)).Should().BeNull();
+    }
+
+    /// <summary>
+    /// AC-RET-04. What has ended is erased every night, also while the cleanup of participant data only reports. A member
+    /// with an active warning keeps that one, and nothing is left of somebody whose suspension is over.
+    /// </summary>
+    [Fact]
+    public async Task EndedWarnings_AreErased_EvenWhenCleanupOnlyReports()
+    {
+        var due = await StoreARefusalAsync();
+        var pass = LongAfter.AddDays(1);
+        var warned = UserId.Generate();
+        var free = UserId.Generate();
+        var untouched = UserId.Generate();
+        await PublishedSessions.WarnAsync(_store, warned, pass.AddDays(-90), pass.AddDays(-1));
+        await PublishedSessions.WarnAsync(_store, free, pass.AddDays(-93), pass.AddDays(-92), pass.AddDays(-91));
+        await PublishedSessions.WarnAsync(_store, untouched, pass.AddDays(-3), pass.AddDays(-2), pass.AddDays(-1));
+
+        await RunOnePassAsync(new ParticipantRetentionOptions { HourUtc = pass.Hour, ReportOnly = true }, pass.AddHours(-1));
+
+        await using var read = _store.OpenSession();
+        var rights = new FeedbackRightRepository(read);
+        FeedbackRight.ActiveWarnings(await rights.GetByMemberAsync(warned), DateTimeOffset.MinValue)
+            .Should().ContainSingle("the ended one is no longer stored").Which.DecidedAt.Should().Be(pass.AddDays(-1));
+        (await rights.GetByMemberAsync(free)).Should().BeNull();
+        FeedbackRight.ActiveWarnings(await rights.GetByMemberAsync(untouched), pass).Should().HaveCount(3);
+        (await ReadEnrollmentAsync(due.Id)).Participant.Should().Be(due.Participant, "participant data only gets a report");
+        _log.Single("WarnedMembers").Should().Be(3);
+        _log.Single("ErasedWarnings").Should().Be(2);
+        Written().Should().NotContain(line => line.Contains(warned.Value.ToString(), StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
@@ -561,6 +625,7 @@ public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
         services.AddScoped<IFeedbackAnswerRepository, FeedbackAnswerRepository>();
         services.AddScoped<IRemovedAnswerRepository, RemovedAnswerRepository>();
+        services.AddScoped<IFeedbackRightRepository, FeedbackRightRepository>();
         services.AddScoped<ISchedulingUnitOfWork, SchedulingUnitOfWork>();
         services.AddScoped<ParticipantRetentionBatch>();
         return services.BuildServiceProvider(validateScopes: true);
@@ -595,6 +660,15 @@ public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
 
         return (session, enrollment, day.Id);
+    }
+
+    private async Task<(Enrollment Enrollment, RemovedAnswer Removed)> RemoveAnAnswerAsync(DateTimeOffset removedAt)
+    {
+        var completedAt = Moments.Now.AddDays(31);
+        var surveyed = await PublishedSessions.SurveyedAsync(_store, TrainerId.Generate(), 1, completedAt);
+        var enrollment = surveyed.Present[0];
+        await PublishedSessions.AnswerAsync(_store, surveyed, enrollment, completedAt, "Idiot.");
+        return (enrollment, await PublishedSessions.RemoveAnswerAsync(_store, enrollment, removedAt));
     }
 
     private async Task<Enrollment> StoreARefusalAsync(DateTimeOffset? refusedAt = null)

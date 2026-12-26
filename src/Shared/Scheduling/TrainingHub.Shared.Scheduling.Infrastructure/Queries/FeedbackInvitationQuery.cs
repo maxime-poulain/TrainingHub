@@ -4,8 +4,8 @@ using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
@@ -89,12 +89,11 @@ public sealed class FeedbackInvitationQuery(SchedulingDbContext schedulingDbCont
         var answered = answers.Select(answer => answer.EnrollmentId).ToHashSet();
         var takenAway = removed.Select(answer => answer.EnrollmentId).ToHashSet();
         var participants = candidates.Select(enrollment => enrollment.Participant).Distinct().ToList();
-        var warned = (await schedulingDbContext.RemovedAnswers
-                .AsNoTracking()
-                .Where(answer => answer.Author != null && participants.Contains(answer.Author))
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false))
-            .ToLookup(answer => answer.Author);
+        var rights = await schedulingDbContext.FeedbackRights
+            .AsNoTracking()
+            .Where(right => participants.Contains(right.Id))
+            .ToDictionaryAsync(right => right.Id, cancellationToken)
+            .ConfigureAwait(false);
 
         return
         [
@@ -102,10 +101,11 @@ public sealed class FeedbackInvitationQuery(SchedulingDbContext schedulingDbCont
                let survey = surveys[enrollment.TrainingSessionId]
                let isRemoved = takenAway.Contains(enrollment.Id)
                let hasAnswered = isRemoved || answered.Contains(enrollment.Id)
+               let suspendedUntil = FeedbackRight.SuspendedUntil(rights.GetValueOrDefault(enrollment.Participant), now)
                where hasAnswered || (survey.ClosesAt > now && FeedbackSurvey.Invites(enrollment, sheets))
                select new FeedbackInvitationDto(
                    enrollment.Id.Value, enrollment.Participant.Value, survey.ClosesAt, hasAnswered,
-                   RemovedAnswer.AllowsComments([.. warned[enrollment.Participant]]), isRemoved)
+                   suspendedUntil is null, suspendedUntil, isRemoved)
         ];
     }
 }

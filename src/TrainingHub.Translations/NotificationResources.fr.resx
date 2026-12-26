@@ -643,10 +643,13 @@
     <value>Votre réponse entière a été retirée avec lui : vos étoiles pour le formateur et pour la formation, et vos commentaires. Vous ne pouvez plus répondre pour cette session.</value>
   </data>
   <data name="CommentRemovedWarning" xml:space="preserve">
-    <value>Ceci est l’avertissement {0} sur {1}. Après {1} avertissements, vous ne pourrez plus écrire de commentaire sur TrainingHub.</value>
+    <value>Ce retrait vous vaut un avertissement. Vos avertissements actifs : {0} sur {1}. Celui-ci cesse de compter le {2} à {3}, heure de Bruxelles. Avec {1} avertissements actifs, vous ne pouvez ni donner d’étoiles ni écrire de commentaire pendant 90 jours.</value>
   </data>
-  <data name="CommentRemovedLastWarning" xml:space="preserve">
-    <value>Ceci est l’avertissement numéro {0} : vous ne pouvez plus écrire de commentaire sur TrainingHub. Votre compte reste ouvert, et vous pouvez toujours donner des étoiles après vos autres sessions.</value>
+  <data name="CommentRemovedSuspension" xml:space="preserve">
+    <value>Ce retrait vous vaut un avertissement, et {0} de vos avertissements sont maintenant actifs. Vous ne pouvez ni donner d’étoiles ni écrire de commentaire jusqu’au {1} à {2}, heure de Bruxelles. Vous pourrez ensuite répondre de nouveau aux enquêtes, sans rien avoir à faire. Votre compte reste ouvert, et vous pouvez toujours lire et supprimer les réponses que vous avez déjà données.</value>
+  </data>
+  <data name="CommentRemovedDuringSuspension" xml:space="preserve">
+    <value>Ce retrait ne vous vaut pas de nouvel avertissement, parce que votre droit de répondre aux enquêtes est déjà suspendu. La fin de la suspension ne change pas : vous pourrez de nouveau donner des étoiles et écrire des commentaires le {0} à {1}, heure de Bruxelles.</value>
   </data>
   <data name="RescheduleText" xml:space="preserve">
     <value>TrainingHub : ne vous déplacez pas et ne vous connectez pas le {0}. Nouveau début le {1} (heure de Bruxelles). Consultez votre e-mail.</value>

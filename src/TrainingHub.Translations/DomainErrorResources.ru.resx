@@ -195,11 +195,11 @@
   <data name="FeedbackAnswer.NotRated" xml:space="preserve">
     <value>Пока никто не поставил оценку.</value>
   </data>
-  <data name="FeedbackAnswer.CommentNotAllowed" xml:space="preserve">
-    <value>Вы больше не можете писать комментарии, потому что администраторы трижды удаляли ваши комментарии. Вы по-прежнему можете ставить звёзды.</value>
-  </data>
   <data name="FeedbackAnswer.Removed" xml:space="preserve">
     <value>Администратор удалил ваш ответ, поэтому ответить по этой сессии больше нельзя.</value>
+  </data>
+  <data name="FeedbackAnswer.Suspended" xml:space="preserve">
+    <value>Ваше право отвечать на опросы приостановлено, поэтому ничего не записано. Вы по-прежнему можете читать и удалять ответы, которые дали раньше.</value>
   </data>
   <data name="FeedbackAnswer.UnknownGround" xml:space="preserve">
     <value>Укажите, является ли комментарий оскорбительным или дискриминационным. Низкая оценка не повод для жалобы.</value>

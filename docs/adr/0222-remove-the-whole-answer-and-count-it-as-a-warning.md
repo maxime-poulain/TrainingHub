@@ -1,6 +1,6 @@
 # 0222 — Remove the whole answer and count it as a warning
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0225](0225-count-warnings-for-ninety-days-on-one-row-per-member.md): a warning counts for 90 days on a right to answer of its own, the third active one suspends stars and comments for 90 days, and a removed answer keeps its author no longer than the others
 - **Amends:** [0062](0062-let-the-proxy-forward-one-family-of-paths-without-a-token.md), [0220](0220-keep-the-author-of-every-answer-and-never-show-them.md)
 - **Date:** 2026-12-26
 

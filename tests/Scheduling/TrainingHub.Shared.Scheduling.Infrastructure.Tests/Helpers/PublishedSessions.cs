@@ -14,6 +14,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -610,11 +611,36 @@ public static class PublishedSessions
         var answers = new FeedbackAnswerRepository(context);
         var removedAnswers = new RemovedAnswerRepository(context);
         var answer = (await answers.GetOwnAsync(enrollment.Id, enrollment.Participant))!;
-        var removed = Surveys.Removed(answer, now, [.. await removedAnswers.GetByMemberAsync(enrollment.Participant)]);
+        var removed = Surveys.Removed(answer, now);
         answers.Delete(answer);
         removedAnswers.Add(removed);
+        var rights = new FeedbackRightRepository(context);
+        if (await rights.GetByAuthorOfAsync(removed) is { } right)
+        {
+            right.Warn(removed).ShouldBeSuccess();
+            rights.Update(right);
+        }
+        else
+        {
+            rights.Add(FeedbackRight.OpenWith(removed).ShouldBeSuccess());
+        }
+
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
         return removed;
+    }
+
+    /// <summary>
+    /// Stores what counts against a member once an administrator removed one of their answers at each instant.
+    /// </summary>
+    /// <param name="store">The store.</param>
+    /// <param name="member">The member.</param>
+    /// <param name="removals">When each answer was removed, in order.</param>
+    public static async Task WarnAsync(SchedulingStore store, UserId member, params DateTimeOffset[] removals)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        await using var context = store.OpenSession();
+        new FeedbackRightRepository(context).Add(Surveys.Warned(member, removals));
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
     }
 
     private static void MarkAbsent(AttendanceSheet sheet, Enrollment enrollment, DateTimeOffset now)

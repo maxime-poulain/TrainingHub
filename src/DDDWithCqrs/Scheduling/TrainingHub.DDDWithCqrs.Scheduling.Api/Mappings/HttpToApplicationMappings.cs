@@ -8,6 +8,7 @@ using TrainingHub.Shared.Scheduling.Api.Contracts.CommentReports;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.Delete;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.GetByEnrollmentId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.Give;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackRights.GetByCurrentMember;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.GetByTrainingSessionId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.GetPage;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Feedback;
@@ -1139,6 +1140,9 @@ public static class HttpToApplicationMappings
 
     /// <summary>Delete the answer an enrollment of the caller gave.</summary>
     public static DeleteFeedbackCommand ToDeleteFeedbackCommand(Guid enrollmentId) => new(enrollmentId);
+
+    /// <summary>Read the caller's own right to answer surveys.</summary>
+    public static GetFeedbackRightByCurrentMemberQuery ToGetFeedbackRightByCurrentMemberQuery() => new();
 
     /// <summary>Read the survey of one of the caller's sessions.</summary>
     public static GetFeedbackByTrainingSessionIdQuery ToGetFeedbackByTrainingSessionIdQuery(Guid trainingSessionId)

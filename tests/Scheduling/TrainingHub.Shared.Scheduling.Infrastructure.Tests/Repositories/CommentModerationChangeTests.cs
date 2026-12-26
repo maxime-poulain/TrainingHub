@@ -12,6 +12,7 @@ using TrainingHub.Shared.Scheduling.Application.Dtos.CommentReports;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AuthorSearchAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
@@ -24,7 +25,7 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Repositories;
 
 /// <summary>
 /// ENR-115 to ENR-119 and ENR-122. Reporting a comment, deciding about it and looking for its author, each request with its own
-/// tracked session, just as at the two HTTP boundaries (ADR 0222).
+/// tracked session, just as at the two HTTP boundaries (ADR 0222, ADR 0225).
 /// </summary>
 public class CommentModerationChangeTests : IAsyncLifetime
 {
@@ -131,6 +132,7 @@ public class CommentModerationChangeTests : IAsyncLifetime
         (await ReadAsync(report.Id))!.Status.Should().Be("Pending");
         (await StoredAsync()).Should().ContainSingle();
         (await RemovedAsync()).Should().BeEmpty();
+        (await RightAsync(answer.Author)).Should().BeNull("the warning would leave in the save of the removal");
     }
 
     /// <summary>
@@ -163,7 +165,8 @@ public class CommentModerationChangeTests : IAsyncLifetime
         });
         (await PageAsync("Removed")).Items.Should().ContainSingle().Which.Id.Should().Be(report.Id);
         (await PageAsync(null)).TotalCount.Should().Be(0);
-        (await RemovedAsync()).Should().Equal((answer.Author, 1));
+        (await RemovedAsync()).Should().Equal(answer.Author);
+        FeedbackRight.ActiveWarnings(await RightAsync(answer.Author), _now).Should().ContainSingle().Which.DecidedAt.Should().Be(_now);
         (await ReportAsync(answer.TrainerCommentId.Value)).ShouldContainError(ErrorCodes.NotFound);
     }
 
@@ -199,11 +202,61 @@ public class CommentModerationChangeTests : IAsyncLifetime
 
         (await PageAsync(null)).TotalCount.Should().Be(0);
         (await DecideAsync(other.Id, "Removed", other.RowVersion)).ShouldContainError(ErrorCodes.NotFound);
-        (await RemovedAsync()).Should().Equal((member, 1));
+        (await RemovedAsync()).Should().Equal(member);
+        FeedbackRight.ActiveWarnings(await RightAsync(member), _now).Should().ContainSingle();
 
         var next = await ReportedAsync(await AnswerAsync(Insult, member: member));
         (await DecideAsync(next.Id, "Removed", next.RowVersion)).ShouldBeSuccess();
-        (await RemovedAsync()).Should().Equal((member, 1), (member, 2));
+        (await RemovedAsync()).Should().Equal(member, member);
+        FeedbackRight.ActiveWarnings(await RightAsync(member), _now).Should().HaveCount(2);
+    }
+
+    /// <summary>
+    /// AC-ENR-120. A removal at the exact end of the first of two warnings is saved, and leaves two of them. Three in all
+    /// were given, so a number of its own for each would have refused it.
+    /// </summary>
+    [Fact]
+    public async Task ARemovalAtTheEndOfAWarning_IsSaved_AndSuspendsNothing()
+    {
+        var member = UserId.Generate();
+        await RemoveOneAsync(member, CompletedAt);
+        await RemoveOneAsync(member, CompletedAt.AddDays(31));
+
+        await RemoveOneAsync(member, CompletedAt.AddDays(90));
+
+        var right = await RightAsync(member);
+        FeedbackRight.ActiveWarnings(right, _now).Select(warning => warning.DecidedAt)
+            .Should().Equal(CompletedAt.AddDays(31), CompletedAt.AddDays(90));
+        FeedbackRight.SuspendedUntil(right, _now).Should().BeNull();
+    }
+
+    /// <summary>
+    /// AC-ENR-121. The third active warning suspends. A fourth answer removed meanwhile is gone all the same, and gives no
+    /// warning. One removed when the suspension ends gives the first of a new series.
+    /// </summary>
+    [Fact]
+    public async Task ARemovalDuringASuspension_GivesNoWarning()
+    {
+        var member = UserId.Generate();
+        var end = CompletedAt.AddDays(2 + 90);
+        for (var day = 0; day < 3; day++)
+        {
+            await RemoveOneAsync(member, CompletedAt.AddDays(day));
+        }
+
+        await RemoveOneAsync(member, CompletedAt.AddDays(40));
+
+        (await RemovedAsync()).Should().HaveCount(4);
+        (await StoredAsync()).Should().BeEmpty();
+        var right = await RightAsync(member);
+        FeedbackRight.ActiveWarnings(right, _now).Should().HaveCount(3);
+        FeedbackRight.SuspendedUntil(right, _now).Should().Be(end);
+
+        await RemoveOneAsync(member, end);
+
+        right = await RightAsync(member);
+        FeedbackRight.ActiveWarnings(right, end).Should().ContainSingle().Which.EndsAt.Should().Be(end.AddDays(90));
+        FeedbackRight.SuspendedUntil(right, end).Should().BeNull();
     }
 
     /// <summary>ENR-122. A comment whose author retention forgot is removed all the same, and nobody loses anything.</summary>
@@ -222,7 +275,9 @@ public class CommentModerationChangeTests : IAsyncLifetime
 
         (await DecideAsync(report.Id, "Removed", report.RowVersion)).ShouldBeSuccess();
 
-        (await RemovedAsync()).Should().Equal((null, null));
+        (await RemovedAsync()).Should().Equal([null]);
+        await using var read = _store.OpenSession();
+        (await read.FeedbackRights.AsNoTracking().AnyAsync()).Should().BeFalse();
         (await SearchAsync(report.Id, "Complaint 12.")).ShouldContainError(AuthorSearchErrorCodes.AuthorForgotten);
     }
 
@@ -429,6 +484,14 @@ public class CommentModerationChangeTests : IAsyncLifetime
         return (await PageAsync("Pending")).Items.Single();
     }
 
+    // Somebody reports a comment of this member, and an administrator removes the answer at that instant.
+    private async Task RemoveOneAsync(UserId member, DateTimeOffset at)
+    {
+        _now = at;
+        var report = await ReportedAsync(await AnswerAsync(Insult, member: member));
+        (await DecideAsync(report.Id, "Removed", report.RowVersion)).ShouldBeSuccess();
+    }
+
     private Task<Result> ReportAsync(Guid commentId, string ground = "Insulting", Exception? saveFails = null)
         => ChangeAsync(change => ReportAsync(change, commentId, ground), saveFails);
 
@@ -443,8 +506,8 @@ public class CommentModerationChangeTests : IAsyncLifetime
         ISchedulingUnitOfWork unitOfWork = saveFails is null ? new SchedulingUnitOfWork(context) : new FailingUnitOfWork(saveFails);
 
         return await request(new CommentModerationChange(
-            new FeedbackAnswerRepository(context), new RemovedAnswerRepository(context), new AuthorSearchRepository(context),
-            _user.Object, unitOfWork, new ManualClock(_now)));
+            new FeedbackAnswerRepository(context), new RemovedAnswerRepository(context), new FeedbackRightRepository(context),
+            new AuthorSearchRepository(context), _user.Object, unitOfWork, new ManualClock(_now)));
     }
 
     private async Task<PagedResult<CommentReportDto>> PageAsync(string? status, PageRequest? paging = null)
@@ -473,11 +536,17 @@ public class CommentModerationChangeTests : IAsyncLifetime
         return await context.FeedbackAnswers.AsNoTracking().ToListAsync();
     }
 
-    private async Task<List<(UserId? Author, int? Warning)>> RemovedAsync()
+    // The author each removed answer still names.
+    private async Task<List<UserId?>> RemovedAsync()
     {
         await using var context = _store.OpenSession();
-        return [.. (await context.RemovedAnswers.AsNoTracking().OrderBy(removed => removed.WarningNumber).ToListAsync())
-            .Select(removed => (removed.Author, removed.WarningNumber))];
+        return [.. (await context.RemovedAnswers.AsNoTracking().ToListAsync()).Select(removed => removed.Author)];
+    }
+
+    private async Task<FeedbackRight?> RightAsync(UserId member)
+    {
+        await using var context = _store.OpenSession();
+        return await new FeedbackRightRepository(context).GetByMemberAsync(member);
     }
 
     /// <summary>A unit of work whose save never goes through.</summary>

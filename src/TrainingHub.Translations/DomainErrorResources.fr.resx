@@ -195,11 +195,11 @@
   <data name="FeedbackAnswer.NotRated" xml:space="preserve">
     <value>Personne n’a encore donné de note.</value>
   </data>
-  <data name="FeedbackAnswer.CommentNotAllowed" xml:space="preserve">
-    <value>Vous ne pouvez plus écrire de commentaire, parce que des administrateurs ont retiré vos commentaires trois fois. Vous pouvez toujours donner des étoiles.</value>
-  </data>
   <data name="FeedbackAnswer.Removed" xml:space="preserve">
     <value>Un administrateur a retiré votre réponse : vous ne pouvez plus répondre pour cette session.</value>
+  </data>
+  <data name="FeedbackAnswer.Suspended" xml:space="preserve">
+    <value>Votre droit de répondre aux enquêtes est suspendu : rien n’a été enregistré. Vous pouvez toujours lire et supprimer les réponses que vous avez déjà données.</value>
   </data>
   <data name="FeedbackAnswer.UnknownGround" xml:space="preserve">
     <value>Indiquez si le commentaire est injurieux ou discriminatoire. Une note basse n’est pas un motif de signalement.</value>

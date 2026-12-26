@@ -2,7 +2,8 @@
 
 - Choose the context before choosing a type. `Trainer` and `Training` belong to Catalog.
   `TrainingSession`, `TrainerCalendar`, `Enrollment`, `AttendanceSheet`, `FeedbackSurvey`,
-  `FeedbackAnswer`, `RemovedAnswer`, `AuthorSearch`, `MakeUp` and `RoomClosure` belong to Scheduling.
+  `FeedbackAnswer`, `RemovedAnswer`, `FeedbackRight`, `AuthorSearch`, `MakeUp` and `RoomClosure` belong to
+  Scheduling.
   Keep context types out of the kernel. A caller's `UserId` and a trainer's `TrainerId` differ.
 - Use typed IDs for identity. Give a business concept with its own constraints, equality or
   behavior an immutable value object, a private constructor and a factory returning `Result<T>`.

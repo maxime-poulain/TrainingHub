@@ -655,12 +655,22 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
             var invitation = enrollment.GetProperty("feedback");
             invitation.GetProperty("removed").GetBoolean().Should().BeTrue();
             invitation.GetProperty("canComment").GetBoolean().Should().BeTrue("one warning is not three");
+            invitation.GetProperty("suspendedUntil").ValueKind.Should().Be(JsonValueKind.Null);
         }
+
+        var right = await member.GetFromJsonAsync<JsonElement>("/FeedbackRight");
+        right.GetProperty("canAnswer").GetBoolean().Should().BeTrue();
+        var warning = right.GetProperty("activeWarnings").EnumerateArray().Should().ContainSingle().Which;
+        warning.EnumerateObject().Select(field => field.Name).Should()
+            .BeEquivalentTo(["decidedAt", "endsAt", "ground"], "neither the comment, nor the session, nor who decided");
+        warning.GetProperty("ground").GetString().Should().Be("Insulting");
+        (warning.GetProperty("endsAt").GetDateTimeOffset() - warning.GetProperty("decidedAt").GetDateTimeOffset())
+            .Should().Be(TimeSpan.FromDays(90));
 
         AverageOf(await trainer.GetFromJsonAsync<JsonElement>($"/Feedback/{sessionId}"), "trainer").Should().BeNull("its stars left with it");
         await ThePublicPagesShouldShowAsync([], rated: false);
         (await Mailbox.WaitForEmailAsync(Factory, me.GetProperty("email").GetString()!, "Your comment was removed"))
-            .Should().Contain("This is warning 1 of 3.").And.NotContain(insult);
+            .Should().Contain("Your active warnings: 1 of 3.").And.NotContain(insult);
 
         (await SearchAsync(" ")).StatusCode.Should().Be(HttpStatusCode.BadRequest, "a search needs a reason");
         var searched = await SearchAsync("Complaint 12.");
@@ -719,6 +729,78 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         async Task<JsonElement> OnlyReportAsync(string status)
             => (await admin.GetFromJsonAsync<JsonElement>($"{reports}?status={status}"))
                 .GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+    }
+
+    /// <summary>
+    /// AC-ENR-122 and AC-ENR-123. While their right to answer is suspended, a member reads until when. Their answer stays as
+    /// it is, even without a word, until they delete it. At the end they answer again, and nobody had to give the right back.
+    /// </summary>
+    [Fact]
+    public async Task ASuspendedMember_ReadsUntilWhen_AndAnswersAgainAtTheEnd()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
+        (await trainer.PutAsync(Sheet(sessionId, dayId), content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PutAsJsonAsync($"{Sheet(sessionId, dayId)}/marks/{enrollmentId}", new { mark = "Present" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PostAsync($"{Sheet(sessionId, dayId)}/close", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBecomeCompletedAsync(trainer, sessionId);
+        var answer = $"/Enrollment/{enrollmentId}/feedback";
+        var starsAlone = new { trainer = new { stars = 5 }, training = new { stars = 4 } };
+        (await member.PutAsJsonAsync(answer, new { trainer = new { stars = 2, comment = "Too fast." }, training = new { stars = 3 } }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldReadTheirRightAsync(null);
+
+        var end = Factory.Clock.GetUtcNow().AddMinutes(20);
+        await SuspendAsync(Guid.Parse((await member.GetFromJsonAsync<JsonElement>("/Auth/me")).GetProperty("id").GetString()!), end);
+
+        await ShouldReadTheirRightAsync(end);
+        await ShouldBeRefusedWithAsync(await member.PutAsJsonAsync(answer, starsAlone), HttpStatusCode.BadRequest, "FeedbackAnswer.Suspended");
+        var unchanged = (await member.GetFromJsonAsync<JsonElement>(answer)).GetProperty("trainer");
+        unchanged.GetProperty("stars").GetInt32().Should().Be(2);
+        unchanged.GetProperty("comment").GetString().Should().Be("Too fast.");
+        (await member.DeleteAsync(answer)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedWithAsync(await member.PutAsJsonAsync(answer, starsAlone), HttpStatusCode.BadRequest, "FeedbackAnswer.Suspended");
+        (await member.GetAsync(answer)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await trainer.GetFromJsonAsync<JsonElement>("/FeedbackRight")).GetProperty("canAnswer").GetBoolean()
+            .Should().BeTrue("everybody reads their own situation alone");
+        (await Factory.CreateClient().GetAsync("/FeedbackRight")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        Factory.Clock.Advance(TimeSpan.FromMinutes(20));
+        await ShouldReadTheirRightAsync(null);
+        (await member.PutAsJsonAsync(answer, starsAlone)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        async Task ShouldReadTheirRightAsync(DateTimeOffset? suspendedUntil)
+        {
+            var response = await member.GetAsync("/FeedbackRight");
+            response.Headers.CacheControl!.NoStore.Should().BeTrue();
+            var right = await response.Content.ReadFromJsonAsync<JsonElement>();
+            right.EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo("canAnswer", "suspendedUntil", "activeWarnings");
+            right.GetProperty("canAnswer").GetBoolean().Should().Be(suspendedUntil is null);
+            EndOf(right).Should().Be(suspendedUntil);
+            right.GetProperty("activeWarnings").GetArrayLength().Should().Be(suspendedUntil is null ? 0 : 3);
+            foreach (var enrollment in await BothReadsOfAsync(member, enrollmentId))
+            {
+                enrollment.GetProperty("feedback").GetProperty("canComment").GetBoolean().Should().Be(suspendedUntil is null);
+                EndOf(enrollment.GetProperty("feedback")).Should().Be(suspendedUntil);
+            }
+        }
+
+        static DateTimeOffset? EndOf(JsonElement read)
+            => read.GetProperty("suspendedUntil") is { ValueKind: not JsonValueKind.Null } end ? end.GetDateTimeOffset() : null;
+
+        // Three warnings of ninety days ago take three sessions and three decisions. The row they leave is written instead.
+        async Task SuspendAsync(Guid memberId, DateTimeOffset until)
+        {
+            using var scope = Factory.CreateScope();
+            var warnings = JsonSerializer.Serialize(
+                Enumerable.Repeat(new { DecidedAt = until.AddDays(-90), Ground = "Insulting" }, 3));
+            await scope.ServiceProvider.GetRequiredService<TrainingContext>().Database.ExecuteSqlAsync($"""
+                INSERT INTO [scheduling].[FeedbackRight] ([MemberId], [Warnings], [SuspendedUntil])
+                VALUES ({memberId}, {warnings}, {until})
+                """);
+        }
     }
 
     /// <summary>Another trainer can read an assessment without gaining access to the sheet or its private notes.</summary>

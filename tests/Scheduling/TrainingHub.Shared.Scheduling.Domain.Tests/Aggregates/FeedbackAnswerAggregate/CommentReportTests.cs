@@ -1,10 +1,8 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AuthorSearchAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AuthorSearchAggregate.ValueObjects;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
@@ -16,7 +14,7 @@ using Xunit;
 namespace TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.FeedbackAnswerAggregate;
 
 /// <summary>
-/// Reporting a comment, deciding about it, the warnings its author receives and the search for them (ADR 0222).
+/// Reporting a comment, deciding about it and the search for its author (ADR 0222).
 /// </summary>
 public sealed class CommentReportTests
 {
@@ -76,7 +74,7 @@ public sealed class CommentReportTests
     [Fact]
     public void ReportComment_WithoutAText_FindsNothing()
     {
-        _answer.Change(_survey, Surveys.Review(1), Surveys.Review(2, Fair), [], CompletedAt).ShouldBeSuccess();
+        _answer.Change(_survey, Surveys.Review(1), Surveys.Review(2, Fair), null, CompletedAt).ShouldBeSuccess();
 
         _answer.ReportComment(_answer.TrainerCommentId, ReportGround.Insulting, ReportedAt).ShouldContainError(ErrorCodes.NotFound);
         _answer.ReportComment(FeedbackCommentId.Generate(), ReportGround.Insulting, ReportedAt).ShouldContainError(ErrorCodes.NotFound);
@@ -101,21 +99,21 @@ public sealed class CommentReportTests
 
     /// <summary>
     /// AC-ENR-98. A removal takes the whole answer: what is left for the administration has both comments and all the
-    /// stars, says who decided and why, and counts as the first warning of its author.
+    /// stars, and says who decided and why.
     /// </summary>
     [Fact]
-    public void Remove_KeepsTheWholeAnswerForTheAdministration_AndWarnsTheAuthorOnce()
+    public void Remove_KeepsTheWholeAnswerForTheAdministration()
     {
         var report = Reported();
         _answer.ReportComment(_answer.TrainingCommentId, ReportGround.Discriminatory, ReportedAt).ShouldBeSuccess();
 
-        var removed = RemovedAnswer.Replace(_answer, report, [], Administrator, ReportedAt.AddHours(1)).ShouldBeSuccess();
+        var removed = RemovedAnswer.Replace(_answer, report, Administrator, ReportedAt.AddHours(1)).ShouldBeSuccess();
 
         removed.Id.Value.Should().Be(report.Value, "its address in the administration does not change");
         removed.TrainingSessionId.Should().Be(_answer.TrainingSessionId);
         removed.EnrollmentId.Should().Be(_answer.EnrollmentId);
         removed.Author.Should().Be(_answer.Author);
-        removed.WarningNumber.Should().Be(1, "two comments at fault are one warning");
+        removed.AuthorIsForgotten.Should().BeFalse();
         removed.TrainerReview.Should().Be(Surveys.Review(1, Insult));
         removed.TrainingReview.Should().Be(Surveys.Review(2, Fair));
         removed.Subject.Should().Be(ReviewSubject.Trainer);
@@ -146,9 +144,9 @@ public sealed class CommentReportTests
         _answer.ReportComment(_answer.TrainerCommentId, ReportGround.Insulting, ReportedAt)
             .ShouldContainError(FeedbackAnswerErrorCodes.CommentKept);
 
-        _answer.Change(_survey, Surveys.Review(5, Insult), Surveys.Review(2, Fair), [], ReportedAt).ShouldBeSuccess();
+        _answer.Change(_survey, Surveys.Review(5, Insult), Surveys.Review(2, Fair), null, ReportedAt).ShouldBeSuccess();
         _answer.Reports.Should().ContainSingle("the text is the one that was kept");
-        _answer.Change(_survey, Surveys.Review(1, "Worse."), Surveys.Review(2, Fair), [], ReportedAt).ShouldBeSuccess();
+        _answer.Change(_survey, Surveys.Review(1, "Worse."), Surveys.Review(2, Fair), null, ReportedAt).ShouldBeSuccess();
 
         _answer.ReportComment(_answer.TrainerCommentId, ReportGround.Insulting, ReportedAt).ShouldBeSuccess();
         _answer.Reports.Should().ContainSingle().Which.Status.Should().Be(ReportStatus.Pending);
@@ -161,7 +159,7 @@ public sealed class CommentReportTests
         var report = Reported();
         _answer.KeepComment(report, Administrator, ReportedAt).ShouldBeSuccess();
 
-        RemovedAnswer.Replace(_answer, report, [], UserId.Generate(), ReportedAt.AddHours(1))
+        RemovedAnswer.Replace(_answer, report, UserId.Generate(), ReportedAt.AddHours(1))
             .ShouldContainError(FeedbackAnswerErrorCodes.ReportAlreadyDecided);
         _answer.KeepComment(report, UserId.Generate(), ReportedAt.AddHours(1))
             .ShouldContainError(FeedbackAnswerErrorCodes.ReportAlreadyDecided);
@@ -176,9 +174,9 @@ public sealed class CommentReportTests
         var report = Reported();
         _answer.ReportComment(_answer.TrainingCommentId, ReportGround.Insulting, ReportedAt).ShouldBeSuccess();
 
-        _answer.Change(_survey, Surveys.Review(1), Surveys.Review(2, Fair), [], ReportedAt).ShouldBeSuccess();
+        _answer.Change(_survey, Surveys.Review(1), Surveys.Review(2, Fair), null, ReportedAt).ShouldBeSuccess();
 
-        RemovedAnswer.Replace(_answer, report, [], Administrator, ReportedAt).ShouldContainError(ErrorCodes.NotFound);
+        RemovedAnswer.Replace(_answer, report, Administrator, ReportedAt).ShouldContainError(ErrorCodes.NotFound);
         _answer.KeepComment(report, Administrator, ReportedAt).ShouldContainError(ErrorCodes.NotFound);
         _answer.Reports.Should().ContainSingle().Which.Subject.Should().Be(ReviewSubject.Training);
     }
@@ -189,9 +187,9 @@ public sealed class CommentReportTests
     {
         var report = Reported();
 
-        _answer.Change(_survey, Surveys.Review(1, "Still an idiot."), Surveys.Review(2, Fair), [], ReportedAt).ShouldBeSuccess();
+        _answer.Change(_survey, Surveys.Review(1, "Still an idiot."), Surveys.Review(2, Fair), null, ReportedAt).ShouldBeSuccess();
 
-        RemovedAnswer.Replace(_answer, report, [], Administrator, ReportedAt).ShouldBeSuccess()
+        RemovedAnswer.Replace(_answer, report, Administrator, ReportedAt).ShouldBeSuccess()
             .TrainerReview.Comment.Should().Be("Still an idiot.");
     }
 
@@ -199,61 +197,16 @@ public sealed class CommentReportTests
     [Fact]
     public void Give_AfterARemoval_IsRefusedForThatSessionAlone()
     {
-        var (survey, enrollment, sheets) = Invited(_answer.Author);
+        var (survey, enrollment, sheets) = Surveys.Invited(_answer.Author, CompletedAt);
         var given = Surveys.Answered(survey, enrollment, sheets, CompletedAt, comment: Insult);
         var removed = Surveys.Removed(given, ReportedAt);
 
-        FeedbackAnswer.Give(survey, enrollment, sheets, Surveys.Review(5), Surveys.Review(5), [removed], ReportedAt)
+        FeedbackAnswer.Give(survey, enrollment, sheets, Surveys.Review(5), Surveys.Review(5), [removed], null, ReportedAt)
             .ShouldContainError(FeedbackAnswerErrorCodes.Removed);
 
-        var (other, next, attended) = Invited(_answer.Author);
-        FeedbackAnswer.Give(other, next, attended, Surveys.Review(5, "Fine."), Surveys.Review(5), [removed], ReportedAt)
+        var (other, next, attended) = Surveys.Invited(_answer.Author, CompletedAt);
+        FeedbackAnswer.Give(other, next, attended, Surveys.Review(5, "Fine."), Surveys.Review(5), [removed], null, ReportedAt)
             .ShouldBeSuccess().TrainerReview.Comment.Should().Be("Fine.");
-    }
-
-    /// <summary>
-    /// AC-ENR-100. After two warnings a member still writes. The third takes the right away: stars are accepted, and no
-    /// comment on either subject.
-    /// </summary>
-    [Fact]
-    public void Give_FromTheThirdWarningOn_TakesStarsAlone()
-    {
-        var first = Removed();
-        var second = Removed(first);
-        var third = Removed(first, second);
-        new[] { first, second, third }.Select(removed => removed.WarningNumber).Should().Equal(1, 2, 3);
-        var (survey, enrollment, sheets) = Invited(_answer.Author);
-
-        FeedbackAnswer.Give(survey, enrollment, sheets, Surveys.Review(5, "Fine."), Surveys.Review(5), [first, second], ReportedAt)
-            .ShouldBeSuccess();
-        FeedbackAnswer.Give(survey, enrollment, sheets, Surveys.Review(5, "Fine."), Surveys.Review(5), [first, second, third], ReportedAt)
-            .ShouldContainError(FeedbackAnswerErrorCodes.CommentNotAllowed);
-        FeedbackAnswer.Give(survey, enrollment, sheets, Surveys.Review(5), Surveys.Review(5, "Fine."), [first, second, third], ReportedAt)
-            .ShouldContainError(FeedbackAnswerErrorCodes.CommentNotAllowed);
-        FeedbackAnswer.Give(survey, enrollment, sheets, Surveys.Review(5), Surveys.Review(4), [first, second, third], ReportedAt)
-            .ShouldBeSuccess().TrainingReview.Should().Be(Surveys.Review(4));
-    }
-
-    /// <summary>
-    /// ENR-118. Whoever lost the right changes the stars of an answer that stands, leaves or takes away its comments, and
-    /// writes nothing new.
-    /// </summary>
-    [Fact]
-    public void Change_WithoutTheRightToComment_TakesNoNewText()
-    {
-        var first = Removed();
-        var second = Removed(first);
-        RemovedAnswer[] warnings = [first, second, Removed(first, second)];
-
-        _answer.Change(_survey, Surveys.Review(1, "Again."), Surveys.Review(2, Fair), warnings, ReportedAt)
-            .ShouldContainError(FeedbackAnswerErrorCodes.CommentNotAllowed);
-        _answer.Change(_survey, Surveys.Review(1), Surveys.Review(2, "Other."), warnings, ReportedAt)
-            .ShouldContainError(FeedbackAnswerErrorCodes.CommentNotAllowed);
-        _answer.TrainerReview.Should().Be(Surveys.Review(1, Insult));
-
-        _answer.Change(_survey, Surveys.Review(3), Surveys.Review(4, Fair), warnings, ReportedAt).ShouldBeSuccess();
-        _answer.TrainerReview.Should().Be(Surveys.Review(3));
-        _answer.TrainingReview.Should().Be(Surveys.Review(4, Fair));
     }
 
     /// <summary>
@@ -267,35 +220,36 @@ public sealed class CommentReportTests
         _answer.UnlinkAuthor().ShouldBeSuccess();
         _answer.AuthorIsForgotten.Should().BeTrue();
 
-        var removed = RemovedAnswer.Replace(_answer, report, [], Administrator, ReportedAt).ShouldBeSuccess();
+        var removed = RemovedAnswer.Replace(_answer, report, Administrator, ReportedAt).ShouldBeSuccess();
 
         removed.Author.Should().BeNull();
         removed.EnrollmentId.Should().BeNull();
-        removed.WarningNumber.Should().BeNull();
+        removed.AuthorIsForgotten.Should().BeTrue();
         removed.DomainEvents.Should().BeEmpty();
         removed.TrainerReview.Comment.Should().Be(Insult);
         Search(removed).ShouldContainError(AuthorSearchErrorCodes.AuthorForgotten);
     }
 
-    /// <summary>ENR-119. Retention takes the session and the enrollment off a warning, which still counts.</summary>
+    /// <summary>ENR-119. A removed answer forgets its author like any other. The enrollment leads to no account any more.</summary>
     [Fact]
-    public void UnlinkEnrollment_LeavesTheWarning()
+    public void UnlinkAuthor_ForgetsWhoAnswered_AndRefusesTheSearch()
     {
-        var removed = Removed();
+        var removed = Surveys.Removed(_answer, ReportedAt);
 
-        removed.UnlinkEnrollment().ShouldBeSuccess();
+        removed.UnlinkAuthor().ShouldBeSuccess();
 
-        removed.EnrollmentId.Should().BeNull();
-        removed.TrainingSessionId.Should().BeNull();
-        removed.Author.Should().Be(_answer.Author);
-        removed.WarningNumber.Should().Be(1);
+        removed.Author.Should().BeNull();
+        removed.AuthorIsForgotten.Should().BeTrue();
+        removed.EnrollmentId.Should().Be(_answer.EnrollmentId);
+        removed.TrainingSessionId.Should().Be(_answer.TrainingSessionId);
+        Search(removed).ShouldContainError(AuthorSearchErrorCodes.AuthorForgotten);
     }
 
     /// <summary>AC-ENR-101. A search says who asked, when and why, and never whom it found.</summary>
     [Fact]
     public void ASearch_NamesTheRemovedAnswerAndWhoAsked()
     {
-        var removed = Removed();
+        var removed = Surveys.Removed(_answer, ReportedAt);
 
         var search = Search(removed).ShouldBeSuccess();
 
@@ -321,22 +275,6 @@ public sealed class CommentReportTests
     {
         _answer.ReportComment(_answer.TrainerCommentId, ReportGround.Insulting, ReportedAt).ShouldBeSuccess();
         return _answer.Reports.Single().Id;
-    }
-
-    // Another answer of the same author, about another session, that was removed.
-    private RemovedAnswer Removed(params RemovedAnswer[] earlier)
-    {
-        var (survey, enrollment, sheets) = Invited(_answer.Author);
-        return Surveys.Removed(Surveys.Answered(survey, enrollment, sheets, CompletedAt, comment: Insult), ReportedAt, earlier);
-    }
-
-    private static (FeedbackSurvey Survey, Enrollment Enrollment, AttendanceSheet[] Sheets) Invited(UserId participant)
-    {
-        var session = Sessions.PublishedOverTwoDays().Session;
-        var enrollment = Surveys.Enroll(session, participant);
-        var sheet = Surveys.GivenClass(session, 0, AttendanceMark.Present, enrollment);
-        Surveys.Complete(session);
-        return (FeedbackSurvey.Open(session, CompletedAt).ShouldBeSuccess(), enrollment, [sheet]);
     }
 
     private static Shared.Common.Results.Result<AuthorSearch> Search(RemovedAnswer removed)

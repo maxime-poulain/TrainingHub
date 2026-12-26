@@ -1,13 +1,14 @@
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 
 namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 
 /// <summary>
 /// Deletes every answer an erased account gave to a feedback survey, its stars and comments included, and those
-/// the administration removed, with the warnings they count (ADR 0222).
+/// the administration removed, with the warnings and the suspension they led to (ADR 0225).
 /// </summary>
 /// <remarks>
 /// A consumer of its own, beside <see cref="WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler"/>, so
@@ -16,7 +17,10 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// again (ADR 0220).
 /// </remarks>
 public sealed class DeleteFeedbackAnswersWhenAccountErasedIntegrationEventHandler(
-    IFeedbackAnswerRepository answerRepository, IRemovedAnswerRepository removedAnswerRepository, ISchedulingUnitOfWork unitOfWork)
+    IFeedbackAnswerRepository answerRepository,
+    IRemovedAnswerRepository removedAnswerRepository,
+    IFeedbackRightRepository feedbackRightRepository,
+    ISchedulingUnitOfWork unitOfWork)
     : IIntegrationEventHandler<AccountErasedIntegrationEvent>
 {
     /// <inheritdoc />
@@ -40,6 +44,11 @@ public sealed class DeleteFeedbackAnswersWhenAccountErasedIntegrationEventHandle
         foreach (var removed in await removedAnswerRepository.GetByMemberAsync(account, cancellationToken))
         {
             removedAnswerRepository.Delete(removed);
+        }
+
+        if (await feedbackRightRepository.GetByMemberAsync(account, cancellationToken) is { } right)
+        {
+            feedbackRightRepository.Delete(right);
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);

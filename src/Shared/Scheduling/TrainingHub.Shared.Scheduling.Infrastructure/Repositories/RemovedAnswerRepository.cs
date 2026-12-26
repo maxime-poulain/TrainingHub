@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
@@ -23,16 +22,6 @@ public sealed class RemovedAnswerRepository(SchedulingDbContext schedulingDbCont
             .Where(removed => removed.Author == member)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
-
-    /// <inheritdoc />
-    public Task<IReadOnlyList<RemovedAnswer>> GetByAuthorOfAsync(
-        FeedbackAnswer answer, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(answer);
-
-        // An answer retention unlinked names its own key as its author, which no removed answer does.
-        return GetByMemberAsync(answer.Author, cancellationToken);
-    }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<RemovedAnswer>> GetByEnrollmentsAsync(

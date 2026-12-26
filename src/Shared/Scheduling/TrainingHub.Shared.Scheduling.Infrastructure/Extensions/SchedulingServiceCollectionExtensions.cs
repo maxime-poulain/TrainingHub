@@ -18,6 +18,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RoomClosureAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
@@ -130,6 +131,7 @@ public static class SchedulingServiceCollectionExtensions
             // What happens to a comment somebody reports, and to whoever wrote it (ADR 0222).
             .AddScoped<CommentModerationChange>()
             .AddScoped<IRemovedAnswerRepository, RemovedAnswerRepository>()
+            .AddScoped<IFeedbackRightRepository, FeedbackRightRepository>()
             .AddScoped<IAuthorSearchRepository, AuthorSearchRepository>()
             .AddScoped<ICommentReportQuery, CommentReportQuery>()
             .AddScoped<IFoundAuthorQuery, FoundAuthorQuery>()

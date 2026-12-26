@@ -8,6 +8,8 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.V
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackRightAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -19,7 +21,7 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests.Persiste
 
 /// <summary>
 /// What only a SQL Server can say about a survey and its answers: who wins when two requests arrive at once, and that a
-/// session has one survey (ADR 0220). It also settles two reports, two decisions and two warnings at once (ADR 0222).
+/// session has one survey (ADR 0220). It also settles two reports, two decisions and two warnings at once (ADR 0222, ADR 0225).
 /// </summary>
 public sealed class FeedbackSurveyPersistenceTests(SchedulingDatabase database) : IClassFixture<SchedulingDatabase>
 {
@@ -82,7 +84,7 @@ public sealed class FeedbackSurveyPersistenceTests(SchedulingDatabase database) 
         await using var later = database.OpenScope();
         var readByEarlier = (await Answers(earlier).GetOwnAsync(enrollments[0].Id, enrollments[0].Participant))!;
         var readByLater = (await Answers(later).GetOwnAsync(enrollments[0].Id, enrollments[0].Participant))!;
-        readByLater.Change(survey, Surveys.Review(1), Surveys.Review(1), [], CompletedAt).ShouldBeSuccess();
+        readByLater.Change(survey, Surveys.Review(1), Surveys.Review(1), null, CompletedAt).ShouldBeSuccess();
         Answers(later).Update(readByLater);
         if (deleted)
         {
@@ -90,7 +92,7 @@ public sealed class FeedbackSurveyPersistenceTests(SchedulingDatabase database) 
         }
         else
         {
-            readByEarlier.Change(survey, Surveys.Review(4), Surveys.Review(4), [], CompletedAt).ShouldBeSuccess();
+            readByEarlier.Change(survey, Surveys.Review(4), Surveys.Review(4), null, CompletedAt).ShouldBeSuccess();
             Answers(earlier).Update(readByEarlier);
         }
 
@@ -211,15 +213,28 @@ public sealed class FeedbackSurveyPersistenceTests(SchedulingDatabase database) 
     }
 
     /// <summary>
-    /// ENR-118. Two answers of one member are removed at once, and both removals count the same warnings: the index refuses
-    /// the second, so no warning goes uncounted.
+    /// AC-ENR-126. Two answers of one member are removed at once, and both removals read the same warnings. The server
+    /// refuses the second, so two administrators never give the third warning twice. Sent again, it counts what the first
+    /// one changed: a second warning, or none at all once the suspension has started.
     /// </summary>
-    [Fact]
-    public async Task TwoRemovalsForOneMemberAtOnce_NeverShareAWarning()
+    /// <param name="before">How many warnings already count.</param>
+    /// <param name="after">How many count once both answers are removed.</param>
+    /// <param name="suspends">Whether the right to answer is then suspended.</param>
+    [Theory]
+    [InlineData(0, 2, false)]
+    [InlineData(2, 3, true)]
+    public async Task TwoRemovalsForOneMemberAtOnce_NeverReadTheSameWarnings(int before, int after, bool suspends)
     {
         var member = UserId.Generate();
-        var (_, first) = await ReportedAsync(member);
-        var (_, second) = await ReportedAsync(member);
+        var (sessionOfFirst, first) = await ReportedAsync(member);
+        var (sessionOfSecond, second) = await ReportedAsync(member);
+        if (before > 0)
+        {
+            await using var warning = database.OpenScope();
+            Rights(warning).Add(Surveys.Warned(member, [.. Enumerable.Range(1, before).Select(day => CompletedAt.AddDays(-day))]));
+            await SaveAsync(warning);
+        }
+
         await using var earlier = database.OpenScope();
         await using var later = database.OpenScope();
         await RemoveAsync(earlier, first);
@@ -227,12 +242,18 @@ public sealed class FeedbackSurveyPersistenceTests(SchedulingDatabase database) 
 
         await SaveAsync(earlier);
         var lost = () => SaveAsync(later);
-        await lost.Should().ThrowAsync<UniqueConstraintViolationException>();
+        await lost.Should().ThrowAsync<Exception>().Where(conflict => conflict is ConcurrencyConflictException || conflict is UniqueConstraintViolationException);
+        (await ReadAsync(sessionOfFirst)).Should().BeEmpty();
+        (await ReadAsync(sessionOfSecond)).Should().ContainSingle("nothing of the refused removal was kept");
 
         await using var again = database.OpenScope();
-        await RemoveAsync(again, second);
+        await RemoveAsync(again, second, CompletedAt.AddMinutes(1));
         await SaveAsync(again);
-        (await WarningsAsync(member)).Select(removed => removed.WarningNumber).Should().BeEquivalentTo([1, 2]);
+        (await ReadAsync(sessionOfSecond)).Should().BeEmpty();
+        (await WarningsAsync(member)).Should().HaveCount(after);
+        await using var read = database.OpenScope();
+        FeedbackRight.SuspendedUntil(await Rights(read).GetByMemberAsync(member), CompletedAt.AddMinutes(1))
+            .Should().Be(suspends ? CompletedAt.AddDays(90) : null, "the first of the two started it, and the second moves nothing");
     }
 
     /// <summary>A second survey for one session is refused by the index.</summary>
@@ -279,21 +300,32 @@ public sealed class FeedbackSurveyPersistenceTests(SchedulingDatabase database) 
         return (session, stored.Reports.Single().Id);
     }
 
-    // What the use case stages: the answer goes and what the administration keeps takes its place.
-    private static async Task RemoveAsync(AsyncServiceScope scope, CommentReportId report)
+    // What the use case stages: the answer goes, what the administration keeps takes its place, and the author is warned.
+    private static async Task RemoveAsync(AsyncServiceScope scope, CommentReportId report, DateTimeOffset? now = null)
     {
         var answer = (await Answers(scope).GetByReportAsync(report))!;
-        var removedAnswers = scope.ServiceProvider.GetRequiredService<IRemovedAnswerRepository>();
-        var removed = RemovedAnswer.Replace(answer, report, await removedAnswers.GetByAuthorOfAsync(answer), UserId.Generate(), CompletedAt).ShouldBeSuccess();
+        var removed = RemovedAnswer.Replace(answer, report, UserId.Generate(), now ?? CompletedAt).ShouldBeSuccess();
         Answers(scope).Delete(answer);
-        removedAnswers.Add(removed);
+        scope.ServiceProvider.GetRequiredService<IRemovedAnswerRepository>().Add(removed);
+        if (await Rights(scope).GetByAuthorOfAsync(removed) is { } right)
+        {
+            right.Warn(removed).ShouldBeSuccess();
+            Rights(scope).Update(right);
+        }
+        else
+        {
+            Rights(scope).Add(FeedbackRight.OpenWith(removed).ShouldBeSuccess());
+        }
     }
 
-    private async Task<IReadOnlyList<RemovedAnswer>> WarningsAsync(UserId member)
+    private async Task<IReadOnlyList<Warning>> WarningsAsync(UserId member)
     {
         await using var scope = database.OpenScope();
-        return await scope.ServiceProvider.GetRequiredService<IRemovedAnswerRepository>().GetByMemberAsync(member);
+        return FeedbackRight.ActiveWarnings(await Rights(scope).GetByMemberAsync(member), CompletedAt);
     }
+
+    private static IFeedbackRightRepository Rights(AsyncServiceScope scope)
+        => scope.ServiceProvider.GetRequiredService<IFeedbackRightRepository>();
 
     private static IFeedbackAnswerRepository Answers(AsyncServiceScope scope)
         => scope.ServiceProvider.GetRequiredService<IFeedbackAnswerRepository>();

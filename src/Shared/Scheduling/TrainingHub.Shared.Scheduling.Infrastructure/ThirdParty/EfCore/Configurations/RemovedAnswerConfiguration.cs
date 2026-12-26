@@ -15,12 +15,6 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Configu
 /// </summary>
 public sealed class RemovedAnswerConfiguration : AggregateRootTypeConfiguration<RemovedAnswer, RemovedAnswerId>
 {
-    /// <summary>
-    /// The name of the index that gives each warning of a member a number of its own, whatever two administrators do at
-    /// once.
-    /// </summary>
-    internal const string OneNumberPerWarning = "IX_RemovedAnswer_OneNumberPerWarning";
-
     /// <inheritdoc />
     protected override void ConfigureAggregate(EntityTypeBuilder<RemovedAnswer> builder)
     {
@@ -51,9 +45,7 @@ public sealed class RemovedAnswerConfiguration : AggregateRootTypeConfiguration<
             .IsRequired();
         builder.Property(removed => removed.RemovedAt).HasPrecision(7).IsRequired();
 
-        builder.HasIndex(removed => new { removed.Author, removed.WarningNumber })
-            .HasDatabaseName(OneNumberPerWarning)
-            .IsUnique();
+        builder.HasIndex(removed => removed.Author);
         builder.HasIndex(removed => removed.EnrollmentId).IsUnique();
         builder.HasIndex(removed => removed.RemovedAt);
     }

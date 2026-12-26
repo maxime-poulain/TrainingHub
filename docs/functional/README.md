@@ -99,9 +99,9 @@ the 12-month alert window (OPEN-25).
    the trainer and the administration read. The platform keeps who wrote it and shows them to nobody, and its
    author can change or delete it (ENR-95 to ENR-114). Anybody reads the ratings and comments on the public pages
    of the trainer and of the training (ENR-125 to ENR-128). Anybody can report an insulting or discriminatory
-   comment there. An administrator keeps it or removes the whole answer. Its author is warned by email, and the third
-   warning takes the right to comment away (ENR-115 to ENR-123). From Planning the trainer accesses available
-   sheets for started occurrences. The page saves individual marks immediately. The trainer confirms
+   comment there. An administrator keeps it or removes the whole answer. Its author is warned by email. A warning
+   counts for 90 days, and the third active one suspends their stars and comments for 90 days (ENR-115 to ENR-123).
+   From Planning the trainer accesses available sheets for started occurrences. The page saves individual marks immediately. The trainer confirms
    delivery or gives a reason for an occurrence that did not take place (ATT-24).
    The trainer can correct a mark and add a private observation without grading, even for
    an absence. The sheet shows each change and its time. Recording closes seven days after
@@ -139,7 +139,8 @@ the 12-month alert window (OPEN-25).
     their published sessions whose last occurrence has yet to end.
 11. **An account erases itself**, with its password: a trainer leaves with their trainings and
     portrait, their sessions are withdrawn, and a member's seats in sessions not yet begun are given
-    back. The answers they gave to surveys are deleted, with those the administration removed (ENR-113, ENR-119).
+    back. The answers they gave to surveys are deleted, with those the administration removed and the warnings
+    these led to (ENR-113, ENR-119).
 
 A negative record in other sessions triggers an additional private alert to the trainer at enrollment (ENR-39).
 Notices are written in their recipient's language: English, French or Russian.

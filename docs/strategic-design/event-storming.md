@@ -28,7 +28,7 @@ validation failure that never reaches the domain.
 |---|---|---|
 | 🟠 **Domain event** | A business fact, past tense | `…/DomainEvents/*.cs` |
 | 🔵 **Command** | An intent, imperative | An application service, or a `*Command` |
-| 🟡 **Aggregate** | What decides whether the command is allowed | `Trainer`, `Training`; `TrainingSession`, `TrainerCalendar`, `Enrollment`, `AttendanceSheet`, `FeedbackSurvey`, `FeedbackAnswer`, `RemovedAnswer`, `AuthorSearch`, `MakeUp`, `RoomClosure` on Board 3 |
+| 🟡 **Aggregate** | What decides whether the command is allowed | `Trainer`, `Training`; `TrainingSession`, `TrainerCalendar`, `Enrollment`, `AttendanceSheet`, `FeedbackSurvey`, `FeedbackAnswer`, `RemovedAnswer`, `FeedbackRight`, `AuthorSearch`, `MakeUp`, `RoomClosure` on Board 3 |
 | 🟣 **Policy** | *When this happened, do that* | `…/EventHandlers/*.cs`, and `…/IntegrationEventHandlers/*.cs` for a reaction to another context's fact |
 | 🟢 **Read model** | What a screen reads | A `*Dto`, a query handler |
 | 👤 **Actor** | Who starts it | — |
@@ -333,11 +333,13 @@ flowchart LR
     M --> C15["🔵 Answer the survey of a completed session,<br/>change the answer or delete it"]
     C15 --> FS
     C15 --> FA["🟡 FeedbackAnswer"]
+    C15 --> FR["🟡 FeedbackRight"]
     V(["👤 Visitor"]) --> C16["🔵 Report a comment"]
     C16 --> FA
     AD(["👤 Administrator"]) --> C17["🔵 Keep a reported comment,<br/>or remove its answer"]
     C17 --> FA
     C17 --> RA["🟡 RemovedAnswer"]
+    C17 --> FR
     AD --> C18["🔵 Look for the author of a removed comment"]
     C18 --> AS["🟡 AuthorSearch"]
     M(["👤 Member"]) --> C5["🔵 Enroll in a session"]
@@ -800,13 +802,13 @@ the reschedule notice. The reason for the absence stays private.
 | Complete a session *(attendance worker)* | `TrainingSession` | Published, and every occurrence has an outcome; from then on it refuses every change, as a canceled session does | `TrainingSessionCompletedDomainEvent` | Log completion and stage the fact for the participant thank-you email | `AuditWhenTrainingSessionCompletedDomainEventHandler`, `PublishIntegrationEventWhenTrainingSessionCompletedDomainEventHandler` |
 | Complete a session *(attendance worker)* | `Enrollment` | — | `TrainingSessionCompletedDomainEvent` | Delete the accommodation requests of its enrollments, in the same save (ENR-88) | `DeleteAccommodationRequestsWhenTrainingSessionCompletedDomainEventHandler` |
 | Open a survey *(attendance worker)* | `FeedbackSurvey` | The session has just become completed, in the same save; one per session (NOT-50) | *(none)* | — | — |
-| Answer a survey, or change the answer | `FeedbackAnswer`, once `FeedbackSurvey` admits the enrollment | A first answer needs a confirmed enrollment present or late at one class or more, before the deadline, one per enrollment. A change needs only the answer, before the same deadline (ENR-95, ENR-96, ENR-110) | *(none, so that nothing says who answered and when)* | — | — |
+| Answer a survey, or change the answer | `FeedbackAnswer`, once `FeedbackSurvey` admits the enrollment and unless `FeedbackRight` is suspended | A first answer needs a confirmed enrollment present or late at one class or more, before the deadline, one per enrollment. A change needs only the answer, before the same deadline (ENR-95, ENR-96, ENR-110). Three active warnings refuse both for 90 days (ENR-118) | *(none, so that nothing says who answered and when)* | — | — |
 | Delete an answer | `FeedbackAnswer` | Its author, at any time (ENR-112) | *(none)* | — | — |
 | Report a comment *(anybody)* | `FeedbackAnswer` | A comment with a text, insulting or discriminatory, not kept as it stands. It waits once (ENR-115, ENR-116) | *(none)* | — | — |
 | Keep a reported comment *(administrator)* | `FeedbackAnswer` | A report that waits, on the version read (ENR-117) | *(none)* | — | — |
-| Remove an answer *(administrator)* | `RemovedAnswer`, which replaces the `FeedbackAnswer` | The same, and a warning number no other removal of this author has taken (ENR-117, ENR-118) | `AnswerRemovedDomainEvent` | Stage the fact that warns its author (NOT-57) | `PublishIntegrationEventWhenAnswerRemovedDomainEventHandler` |
+| Remove an answer *(administrator)* | `RemovedAnswer`, which replaces the `FeedbackAnswer`, and the `FeedbackRight` of its author | The same, and the warnings of this author as they were read: another removal meanwhile refuses this one (ENR-117, ENR-118) | `AnswerRemovedDomainEvent` | Stage the fact that warns its author (NOT-57) | `PublishIntegrationEventWhenAnswerRemovedDomainEventHandler` |
 | Look for an author *(administrator)* | `AuthorSearch` | A removed answer whose author is known, and a reason (ENR-121) | *(none)* | — | — |
-| Delete an erased account's answers *(Identity's fact)* | `FeedbackAnswer`, `RemovedAnswer` | Every answer of the account, open or closed survey, and those the administration removed (ENR-113, ENR-119) | *(none)* | — | — |
+| Delete an erased account's answers *(Identity's fact)* | `FeedbackAnswer`, `RemovedAnswer`, `FeedbackRight` | Every answer of the account, open or closed survey, those the administration removed, and the warnings they led to (ENR-113, ENR-119) | *(none)* | — | — |
 | Close rooms for a period *(administrator)* | `RoomClosure` | Under the lock of each room; a last day that has not ended. The classes already booked stay (SES-30, SES-32) | `RoomClosureDeclaredDomainEvent` | Stage one fact per session with a class booked there, for its trainer (NOT-51) | `PublishIntegrationEventWhenRoomClosureDeclaredDomainEventHandler` |
 | Reopen the rooms *(administrator)* | `RoomClosure` | Once, before the last day ends (SES-33) | *(none)* | — | — |
 | Reconfirm attendance *(participant)* | `Enrollment` | The current holder and revision in the week before the first class (ENR-59) | — | — | — |
@@ -840,11 +842,11 @@ fact or on a timer, and named for what it does:
 | `TrainerDeletedIntegrationEvent` | `WithdrawSessionsWhenTrainerDeletedIntegrationEventHandler` | `TrainingSessionPlanningDomainService`, for good |
 | `TrainerSuspendedIntegrationEvent` | `WithdrawSessionsWhenTrainerSuspendedIntegrationEventHandler` | `TrainingSessionPlanningDomainService`, for now |
 | `AccountErasedIntegrationEvent` | `WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler` | `EnrollmentDomainService` |
-| `AccountErasedIntegrationEvent` | `DeleteFeedbackAnswersWhenAccountErasedIntegrationEventHandler` | `IFeedbackAnswerRepository` and `IRemovedAnswerRepository`, to delete every answer of the account (ENR-113, ENR-119) |
+| `AccountErasedIntegrationEvent` | `DeleteFeedbackAnswersWhenAccountErasedIntegrationEventHandler` | `IFeedbackAnswerRepository`, `IRemovedAnswerRepository` and `IFeedbackRightRepository`, to delete every answer of the account and its warnings (ENR-113, ENR-119) |
 | A timer, every minute unless configured otherwise | `EnrollmentSettlementWorker`, through `EnrollmentSettlement` | `TrainingSessionPlanningDomainService` |
 | A timer, every minute unless configured otherwise | `OccurrenceReminderWorker`, through `OccurrenceReminders`, `ReconfirmationInvitations`, `PendingDates` and `FeedbackReminders` | `IOccurrenceReminderLedger`, `IReconfirmationInvitations`, `IPendingDateLedger` and `IFeedbackReminderLedger` |
 | A timer, every minute unless configured otherwise | `AttendanceSettlementWorker`, through `AttendanceSettlement` | `AttendanceSheet.OpenToPresume` and `PresumeGiven`, `TrainingSession.Complete` and `FeedbackSurvey.Open` |
-| A timer, once a day at `ParticipantRetention:HourUtc`, 02:00 UTC unless configured otherwise | `ParticipantRetentionWorker`, through `ParticipantRetentionBatch` | `AttendanceSheet.RemoveExpiredData`, `Enrollment.RemoveExpiredRefusalMotive`, and `Enrollment.UnlinkExpiredParticipant` with `FeedbackAnswer.UnlinkAuthor` or `RemovedAnswer.UnlinkEnrollment` in the same save (ENR-114, ENR-119), only when `ReportOnly` is off |
+| A timer, once a day at `ParticipantRetention:HourUtc`, 02:00 UTC unless configured otherwise | `ParticipantRetentionWorker`, through `ParticipantRetentionBatch` | `AttendanceSheet.RemoveExpiredData`, `Enrollment.RemoveExpiredRefusalMotive`, and `Enrollment.UnlinkExpiredParticipant` with `FeedbackAnswer.UnlinkAuthor` or `RemovedAnswer.UnlinkAuthor` in the same save, which deletes a `RemovedAnswer` whose warning may still count (ENR-114, ENR-119), only when `ReportOnly` is off. `FeedbackRight.EraseEnded` in every mode (RET-07) |
 
 And the notices are written by consumers of Scheduling's own facts, after the commit:
 

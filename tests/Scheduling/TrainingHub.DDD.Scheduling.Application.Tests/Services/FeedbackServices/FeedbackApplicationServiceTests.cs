@@ -12,7 +12,6 @@ using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using Xunit;
 
@@ -268,11 +267,11 @@ public sealed class FeedbackApplicationServiceTests : IAsyncLifetime
         (await AnswerAsync(other, 5, 5)).ShouldBeSuccess();
         _fixture.SignInAs(author);
         (await AnswerAsync(author, 1, 3, "Idiot.")).ShouldBeSuccess();
-        (await ReadEnrollmentAsync(author)).Feedback.Should().BeEquivalentTo(new { Answered = true, Removed = false, CanComment = true });
+        (await ReadEnrollmentAsync(author)).Feedback.Should().BeEquivalentTo(new { Answered = true, Removed = false, CanComment = true, SuspendedUntil = (DateTimeOffset?)null });
 
         await _fixture.RemoveAnswerAsync(author);
 
-        (await ReadEnrollmentAsync(author)).Feedback.Should().BeEquivalentTo(new { Answered = true, Removed = true, CanComment = true });
+        (await ReadEnrollmentAsync(author)).Feedback.Should().BeEquivalentTo(new { Answered = true, Removed = true, CanComment = true, SuspendedUntil = (DateTimeOffset?)null });
         (await ReadAnswerAsync(author)).Should().BeNull();
         (await DeleteAsync(author)).ShouldContainError(ErrorCodes.NotFound);
         (await AnswerAsync(author, 5, 5)).ShouldContainError(FeedbackAnswerErrorCodes.Removed);
@@ -280,28 +279,65 @@ public sealed class FeedbackApplicationServiceTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// AC-ENR-100. Two warnings change nothing for the next session. After the third, the member gives stars and no
-    /// comment, and reads so before writing.
+    /// AC-ENR-100 and AC-ENR-122. Two warnings change nothing for the next session. From the third on, the member gives no
+    /// answer, not even stars alone, and reads until when. At that exact instant the stars are recorded.
     /// </summary>
     [Fact]
-    public async Task TheThirdWarning_TakesTheRightToCommentAway()
+    public async Task TheThirdWarning_SuspendsStarsAndComments_UntilItsExactEnd()
     {
         var member = UserId.Generate();
-        for (var warning = 1; warning <= RemovedAnswer.MostWarnings; warning++)
+        for (var day = 0; day < 3; day++)
         {
-            var warned = (await _fixture.ASurveyedSessionAsync(1, CompletedAt, member)).Present[0];
+            _fixture.Now = CompletedAt.AddDays(day);
+            var warned = (await _fixture.ASurveyedSessionAsync(1, _fixture.Now, member)).Present[0];
             _fixture.SignInAs(warned);
-            (await ReadEnrollmentAsync(warned)).Feedback!.CanComment.Should().BeTrue($"{warning - 1} warnings are not three");
+            (await ReadRightAsync()).Should().BeEquivalentTo(new { CanAnswer = true, SuspendedUntil = (DateTimeOffset?)null });
             (await AnswerAsync(warned, 1, 3, "Idiot.")).ShouldBeSuccess();
             await _fixture.RemoveAnswerAsync(warned);
         }
 
-        var next = await _fixture.ASurveyedSessionAsync(1, CompletedAt, member);
-        (await ReadEnrollmentAsync(next.Present[0])).Feedback.Should().BeEquivalentTo(new { Answered = false, Removed = false, CanComment = false });
-        (await AnswerAsync(next.Present[0], 5, 3, "Fine.")).ShouldContainError(FeedbackAnswerErrorCodes.CommentNotAllowed);
+        var end = CompletedAt.AddDays(2 + 90);
+        (await ReadRightAsync()).Should().BeEquivalentTo(new FeedbackRightDto(false, end,
+        [
+            .. Enumerable.Range(0, 3).Select(day => new ActiveWarningDto(
+                CompletedAt.AddDays(day), CompletedAt.AddDays(day + 90), "Insulting"))
+        ]), options => options.WithStrictOrdering());
+
+        var next = await _fixture.ASurveyedSessionAsync(1, end.AddDays(-5), member);
+        _fixture.Now = end.AddSeconds(-1);
+        (await ReadRightAsync()).Should().BeEquivalentTo(new { CanAnswer = false, SuspendedUntil = end });
+        (await ReadRightAsync()).ActiveWarnings.Should().ContainSingle("the first two have ended meanwhile");
+        (await ReadEnrollmentAsync(next.Present[0])).Feedback.Should().BeEquivalentTo(new { Answered = false, Removed = false, CanComment = false, SuspendedUntil = end });
+        (await AnswerAsync(next.Present[0], 5, 3)).ShouldContainError(FeedbackAnswerErrorCodes.Suspended);
         (await _fixture.ReadAnswersAsync(next.Session.Id)).Should().BeEmpty();
+
+        _fixture.Now = end;
+        (await ReadRightAsync()).Should().BeEquivalentTo(new FeedbackRightDto(true, null, []));
         (await AnswerAsync(next.Present[0], 5, 3)).ShouldBeSuccess();
         (await ReadAnswerAsync(next.Present[0]))!.Trainer.Should().Be(new SubjectReviewDto(5, null));
+    }
+
+    /// <summary>
+    /// AC-ENR-123. During a suspension an earlier answer stays as it is, whatever its author sends. They read it and may
+    /// delete it. Nobody else reads anything of their situation.
+    /// </summary>
+    [Fact]
+    public async Task ASuspendedMember_DeletesAnEarlierAnswer_AndChangesNothing()
+    {
+        var surveyed = await _fixture.ASurveyedSessionAsync(1, CompletedAt);
+        var author = surveyed.Present[0];
+        _fixture.SignInAs(author);
+        (await AnswerAsync(author, 4, 3, "Too fast.")).ShouldBeSuccess();
+        await _fixture.WarnAsync(author.Participant, CompletedAt, CompletedAt, CompletedAt);
+
+        (await AnswerAsync(author, 5, 3, "Too fast.")).ShouldContainError(FeedbackAnswerErrorCodes.Suspended);
+        (await AnswerAsync(author, 4, 3)).ShouldContainError(FeedbackAnswerErrorCodes.Suspended);
+
+        (await ReadAnswerAsync(author))!.Trainer.Should().Be(new SubjectReviewDto(4, "Too fast."));
+        (await DeleteAsync(author)).ShouldBeSuccess();
+        (await _fixture.ReadAnswersAsync(surveyed.Session.Id)).Should().BeEmpty();
+        _fixture.SignInAsAnotherMember();
+        (await ReadRightAsync()).Should().BeEquivalentTo(new FeedbackRightDto(true, null, []));
     }
 
     /// <summary>Another trainer finds no survey, and neither does the trainer of a session that never had one.</summary>
@@ -366,6 +402,9 @@ public sealed class FeedbackApplicationServiceTests : IAsyncLifetime
     private async Task<FeedbackAnswerDto?> ReadAnswerAsync(Enrollment enrollment)
         => ValueOrNotFound(await _fixture.RunFeedbackAsync(
             service => service.GetOwnByEnrollmentIdAsync(enrollment.Id.Value), asMember: true));
+
+    private Task<FeedbackRightDto> ReadRightAsync()
+        => _fixture.RunFeedbackAsync(service => service.GetOwnRightAsync(), asMember: true);
 
     private Task<Result> CorrectToAbsentAsync(Guid occurrenceId, Enrollment enrollment)
         => _fixture.CorrectMarkAsync(occurrenceId, enrollment.Id.Value,

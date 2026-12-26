@@ -74,7 +74,7 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         {
             var batch = new ParticipantRetentionBatch(review, new AttendanceSheetRepository(review),
                 new EnrollmentRepository(review), new FeedbackAnswerRepository(review),
-                new RemovedAnswerRepository(review), new SchedulingUnitOfWork(review));
+                new RemovedAnswerRepository(review), new FeedbackRightRepository(review), new SchedulingUnitOfWork(review));
             (await batch.CountUndatedEnrollmentsAsync()).Should().Be(1, "only the legacy enrollment has no known end");
         }
 
@@ -153,7 +153,7 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         await using var context = _store.OpenSession();
         var batch = new ParticipantRetentionBatch(context, new AttendanceSheetRepository(context),
             new EnrollmentRepository(context), new FeedbackAnswerRepository(context),
-                new RemovedAnswerRepository(context), new SchedulingUnitOfWork(context));
+                new RemovedAnswerRepository(context), new FeedbackRightRepository(context), new SchedulingUnitOfWork(context));
         var ids = await batch.UnlinkingDueIdsAsync(now, CancellationToken.None);
         // Nothing here is held or unlinked yet, so every due key still names its participant.
         (await batch.CountUnlinkingDueEnrollmentsAsync(now, [])).Should().Be((ids.Count, 0));
@@ -165,7 +165,7 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         await using var context = _store.OpenSession();
         var batch = new ParticipantRetentionBatch(context, new AttendanceSheetRepository(context),
             new EnrollmentRepository(context), new FeedbackAnswerRepository(context),
-                new RemovedAnswerRepository(context), new SchedulingUnitOfWork(context));
+                new RemovedAnswerRepository(context), new FeedbackRightRepository(context), new SchedulingUnitOfWork(context));
         var count = await batch.CountRetainedEnrollmentsAsync(now);
         context.ChangeTracker.Entries().Should().BeEmpty();
         return count;

@@ -1,5 +1,4 @@
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 
@@ -15,19 +14,11 @@ public interface IRemovedAnswerRepository
     /// <returns>The removed answer, or <see langword="null"/>.</returns>
     Task<RemovedAnswer?> GetByIdAsync(RemovedAnswerId id, CancellationToken cancellationToken = default);
 
-    /// <summary>Reads the removed answers of a member, which are their warnings.</summary>
+    /// <summary>Reads the removed answers of a member.</summary>
     /// <param name="member">The member.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The removed answers.</returns>
     Task<IReadOnlyList<RemovedAnswer>> GetByMemberAsync(UserId member, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Reads the removed answers of whoever gave an answer, without telling the caller who that is.
-    /// </summary>
-    /// <param name="answer">The answer.</param>
-    /// <param name="cancellationToken">A token to cancel the read.</param>
-    /// <returns>The removed answers. None once retention forgot the author.</returns>
-    Task<IReadOnlyList<RemovedAnswer>> GetByAuthorOfAsync(FeedbackAnswer answer, CancellationToken cancellationToken = default);
 
     /// <summary>Reads the removed answers some enrollments gave.</summary>
     /// <param name="enrollmentIds">The enrollments.</param>

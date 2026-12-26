@@ -10,10 +10,15 @@ public sealed class FeedbackInvitationHttpResponse
     public required bool Answered { get; init; }
 
     /// <summary>
-    /// Whether they may write a comment beside their stars. They lose that right once the administration removed three
-    /// of their answers.
+    /// Whether they may answer, with stars or with words. <see langword="false"/> while their right to answer is suspended,
+    /// and no answer is accepted then.
     /// </summary>
     public required bool CanComment { get; init; }
+
+    /// <summary>
+    /// The first instant at which they may answer again, or <see langword="null"/> without a suspension.
+    /// </summary>
+    public required DateTimeOffset? SuspendedUntil { get; init; }
 
     /// <summary>Whether the administration removed the answer. It can then be neither read back nor given again.</summary>
     public required bool Removed { get; init; }
