@@ -167,6 +167,11 @@ public static class SchedulingServiceCollectionExtensions
                 RemindTrainerWhenNewDateReminderDueIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<NewDateEscalationDueIntegrationEvent>,
                 AlertAdministrationWhenNewDateEscalationDueIntegrationEventHandler>()
+            // The surveys about to close: whoever has not answered is reminded, by the same worker (ADR 0221).
+            .AddScoped<IFeedbackReminderLedger, FeedbackReminderLedger>()
+            .AddScoped<FeedbackReminders>()
+            .AddScoped<IIntegrationEventHandler<FeedbackReminderDueIntegrationEvent>,
+                RemindParticipantWhenFeedbackReminderDueIntegrationEventHandler>()
             .AddHostedService<OccurrenceReminderWorker>()
             // Scheduling's own outbox, in its own schema: the publisher its handlers ask for by
             // naming this context's unit of work stages a fact in the session that unit of work

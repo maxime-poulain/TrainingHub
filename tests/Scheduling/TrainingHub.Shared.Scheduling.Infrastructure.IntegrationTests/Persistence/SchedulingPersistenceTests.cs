@@ -38,7 +38,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
     /// <summary>
     /// The migrations put every table in the <c>scheduling</c> schema and record themselves there,
     /// in a history table no other context shares (ADR 0114), the outbox's two (ADR 0132), the
-    /// reminder ledger (ADR 0140), attendance sheets (ADR 0145), waiting entries (ADR 0172),
+    /// reminder ledgers (ADR 0140, ADR 0221), attendance sheets (ADR 0145), waiting entries (ADR 0172),
     /// temporary trainer assignments (ADR 0183), make-ups (ADR 0200) and feedback surveys (ADR 0220) included.
     /// </summary>
     [Fact]
@@ -60,6 +60,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
             "scheduling.OutboxMessageConsumer",
             "scheduling.OccurrenceReminder",
             "scheduling.PendingDateFollowUp",
+            "scheduling.FeedbackReminder",
             "scheduling.AttendanceSheet",
             "scheduling.FeedbackAnswer",
             "scheduling.FeedbackSurvey",

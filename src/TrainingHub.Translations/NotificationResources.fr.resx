@@ -606,6 +606,24 @@
   <data name="SessionCompletedNext" xml:space="preserve">
     <value>Découvrez nos autres formations sur {0}</value>
   </data>
+  <data name="FeedbackReminderSubject" xml:space="preserve">
+    <value>Dernier jour pour donner votre avis sur « {0} »</value>
+  </data>
+  <data name="FeedbackReminderSubjectUntitled" xml:space="preserve">
+    <value>Dernier jour pour donner votre avis sur votre formation</value>
+  </data>
+  <data name="FeedbackReminderBody" xml:space="preserve">
+    <value>Vous avez suivi « {0} » et nous n’avons pas encore votre avis. Donnez de 1 à 5 étoiles au formateur et à la formation, avec un commentaire si vous le souhaitez.</value>
+  </data>
+  <data name="FeedbackReminderBodyUntitled" xml:space="preserve">
+    <value>Vous avez suivi une formation avec TrainingHub et nous n’avons pas encore votre avis. Donnez de 1 à 5 étoiles au formateur et à la formation, avec un commentaire si vous le souhaitez.</value>
+  </data>
+  <data name="FeedbackReminderDeadline" xml:space="preserve">
+    <value>Votre réponse est acceptée avant le {0} à {1}, heure de Bruxelles.</value>
+  </data>
+  <data name="FeedbackReminderNext" xml:space="preserve">
+    <value>Vous êtes libre de ne pas répondre. C’est le seul rappel que nous envoyons pour cette enquête.</value>
+  </data>
   <data name="RescheduleText" xml:space="preserve">
     <value>TrainingHub : ne vous déplacez pas et ne vous connectez pas le {0}. Nouveau début le {1} (heure de Bruxelles). Consultez votre e-mail.</value>
   </data>

@@ -63,6 +63,7 @@ public static class IntegrationEventTypes
             [typeof(TrainingSessionRemoteAccessChangedIntegrationEvent)] = ("TrainingSessionRemoteAccessChanged", 1),
             [typeof(EnrollmentReconfirmationDueIntegrationEvent)] = ("EnrollmentReconfirmationDue", 1),
             [typeof(TrainingOccurrenceReminderDueIntegrationEvent)] = ("TrainingOccurrenceReminderDue", 1),
+            [typeof(FeedbackReminderDueIntegrationEvent)] = ("FeedbackReminderDue", 1),
             [typeof(ParticipantChangedSeatIntegrationEvent)] = ("ParticipantChangedSeat", 1),
         };
 

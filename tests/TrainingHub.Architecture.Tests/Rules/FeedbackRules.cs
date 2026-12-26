@@ -1,6 +1,7 @@
 using System.Reflection;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared;
+using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Feedback;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
@@ -74,10 +75,12 @@ public sealed class FeedbackRules
     /// No event tells that somebody answered.
     /// </summary>
     /// <remarks>
-    /// An outbox row carries an instant and leaves in order. One per answer would say who answered and when.
+    /// An outbox row carries an instant and leaves in order. One per answer would say who answered and when. The
+    /// reminder of a survey is the one fact allowed here: it is staged for whoever has not answered (ADR 0221).
     /// </remarks>
     [Fact]
     [ArchitectureRule("0220", Decision)]
+    [ArchitectureRule("0221", "The fact names an enrollment that has not answered, and never one that has.")]
     public void NoEvent_TellsThatSomebodyAnswered() =>
         Solution.Backend
             .DeclaredTypes()
@@ -86,6 +89,7 @@ public sealed class FeedbackRules
             .Where(type => type.Namespace!.Contains("Feedback", StringComparison.Ordinal)
                            || type.Name.Contains("Feedback", StringComparison.Ordinal)
                            || type.Name.Contains("Survey", StringComparison.Ordinal))
+            .Where(type => type != typeof(FeedbackReminderDueIntegrationEvent))
             .Select(type => $"{type.FullName} announces something about a survey. Who answered and when would leave with it")
             .ShouldHold();
 }

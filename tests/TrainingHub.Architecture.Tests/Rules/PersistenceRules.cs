@@ -374,6 +374,30 @@ public sealed partial class PersistenceRules
     }
 
     /// <summary>
+    /// The survey reminder ledger, is keyed by the survey and names nobody.
+    /// </summary>
+    /// <remarks>
+    /// The key is what sends the reminders of a survey once whichever host polls. A line that named a participant
+    /// would say who had not answered, and the lines missing beside it who had (ADR 0221).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0221", "from a ledger that names the survey and nobody")]
+    public void TheFeedbackReminderLedger_IsKeyedByTheSurveyAndNamesNobody()
+    {
+        using var scheduling = SchedulingModelOnlyContext();
+
+        var line = scheduling.Model.FindEntityType(typeof(FeedbackReminder));
+
+        line.Should().NotBeNull("the survey reminder ledger is a table of Scheduling's own (ADR 0221)");
+        line.FindPrimaryKey()!.Properties.Select(property => property.Name).Should().Equal(
+            [nameof(FeedbackReminder.FeedbackSurveyId)],
+            "a second line for the same survey is what the database must refuse (ADR 0221)");
+        line.GetProperties().Select(property => property.Name).Should().BeEquivalentTo(
+            [nameof(FeedbackReminder.FeedbackSurveyId), nameof(FeedbackReminder.RecordedOn)],
+            "a line that names a participant would say who had not answered (ADR 0221)");
+    }
+
+    /// <summary>
     /// Whether an index is the unique one over the trainer and the title's single member.
     /// </summary>
     /// <remarks>

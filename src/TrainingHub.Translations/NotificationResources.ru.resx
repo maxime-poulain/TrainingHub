@@ -606,6 +606,24 @@
   <data name="SessionCompletedNext" xml:space="preserve">
     <value>Другие тренинги доступны по ссылке {0}</value>
   </data>
+  <data name="FeedbackReminderSubject" xml:space="preserve">
+    <value>Последний день, чтобы оставить отзыв о тренинге «{0}»</value>
+  </data>
+  <data name="FeedbackReminderSubjectUntitled" xml:space="preserve">
+    <value>Последний день, чтобы оставить отзыв о вашем тренинге</value>
+  </data>
+  <data name="FeedbackReminderBody" xml:space="preserve">
+    <value>Вы посетили тренинг «{0}», но мы ещё не получили ваш отзыв. Поставьте преподавателю и тренингу от 1 до 5 звёзд и добавьте комментарий, если хотите.</value>
+  </data>
+  <data name="FeedbackReminderBodyUntitled" xml:space="preserve">
+    <value>Вы посетили тренинг TrainingHub, но мы ещё не получили ваш отзыв. Поставьте преподавателю и тренингу от 1 до 5 звёзд и добавьте комментарий, если хотите.</value>
+  </data>
+  <data name="FeedbackReminderDeadline" xml:space="preserve">
+    <value>Срок ответа: {0}, {1} по брюссельскому времени.</value>
+  </data>
+  <data name="FeedbackReminderNext" xml:space="preserve">
+    <value>Отвечать необязательно. Это единственное напоминание об этом опросе.</value>
+  </data>
   <data name="RescheduleText" xml:space="preserve">
     <value>TrainingHub: не приезжайте и не подключайтесь {0}. Новое время начала: {1} (Брюссель). Проверьте почту.</value>
   </data>

@@ -81,6 +81,11 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
     public DbSet<PendingDateFollowUp> PendingDateFollowUps { get; set; } = null!;
 
     /// <summary>
+    /// The survey reminder ledger: one line per survey whose participants were reminded (ADR 0221).
+    /// </summary>
+    public DbSet<FeedbackReminder> FeedbackReminders { get; set; } = null!;
+
+    /// <summary>
     /// Places the model in its schema, applies every configuration this assembly declares, and
     /// maps the context's own outbox.
     /// </summary>

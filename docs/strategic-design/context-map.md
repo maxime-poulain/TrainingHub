@@ -210,9 +210,9 @@ trainers because it is never shown one.
 `ParticipationBreakRequestedIntegrationEvent`, `ParticipationBreakDecidedIntegrationEvent`, `ParticipantReturnedFromBreakIntegrationEvent`,
 `MakeUpChangedIntegrationEvent`, `RoomClosureAffectedSessionIntegrationEvent`,
 `NewDateReminderDueIntegrationEvent`, `NewDateEscalationDueIntegrationEvent`,
-`EnrollmentReconfirmationDueIntegrationEvent`, `TrainingSessionRemoteAccessChangedIntegrationEvent` and
-`TrainingOccurrenceReminderDueIntegrationEvent`, committed to the
-outbox by thirty-six producers.
+`EnrollmentReconfirmationDueIntegrationEvent`, `TrainingSessionRemoteAccessChangedIntegrationEvent`,
+`TrainingOccurrenceReminderDueIntegrationEvent` and `FeedbackReminderDueIntegrationEvent`, committed to the
+outbox by thirty-seven producers.
 For a reconfirmation invitation, the fact identifies an enrollment and the revision of the first
 class. Scheduling checks both at delivery. The account supplies the address and language (NOT-34).
 The replacement workflow (#256) separates the private invitation from the public postponement notice.
@@ -223,7 +223,7 @@ Scheduling also consumes the enrollment fact to alert the trainer when the parti
 has a negative record (ENR-39). The fact carries no assessment or alert count.
 Six facts come from `Shared.Catalog.Application/EventHandlers/`. The changes of a session, an enrollment or a replacement come from
 `Shared.Scheduling.Application/EventHandlers/`, which writes to Scheduling's own outbox (ADR 0132).
-The reminder worker stages the reminders, the reconfirmation invitations and the two facts about a date still missing (ADR 0140, ADR 0197). The consumer of training unpublication
+The reminder worker stages the reminders, the reconfirmation invitations, the two facts about a date still missing and the reminders of a survey about to close (ADR 0140, ADR 0197, ADR 0221). The consumer of training unpublication
 stages the maintained session ID with the decision to keep the session (NOT-12).
 The others go through the Catalog outbox
 from the contact, password reset request, password change, verification and account erasure flows
@@ -239,7 +239,8 @@ marks and outcomes stay inside Scheduling. Even when all occurrences were marked
 not given, administrative completion triggers the thank-you (NOT-29, ADR 0180).
 When rooms are closed, the trainer of each session booked in them is told (NOT-51, ADR 0205).
 The consumer of the completion asks Scheduling whom its feedback survey invites and adds the invitation to their email (NOT-49, ADR 0220).
-Answers stay inside Scheduling: no fact, notice or question of another context names who gave one (ENR-111).
+Whoever has not answered is reminded once, the day before the survey closes (NOT-56, ADR 0221).
+Answers stay inside Scheduling: no fact, notice or question of another context names who gave one (ENR-111). The reminder names an enrollment that has not answered.
 Scheduling derives enrollment activity on each read. No activity event crosses a context
 boundary and completion says nothing about individual attendance (ADR 0166).
 A seat fact names the first scheduled start, and none while every occurrence awaits a new date:

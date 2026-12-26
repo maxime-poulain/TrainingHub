@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226045856_KeepEachFeedbackAnswer";
+    public override string LastMigrationId => "20261226054645_RemindOfClosingSurveys";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1096,6 +1096,20 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("WaitingEntry", "scheduling");
+            });
+
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Infrastructure.Reminders.FeedbackReminder", b =>
+            {
+                b.Property<Guid>("FeedbackSurveyId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("RecordedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.HasKey("FeedbackSurveyId");
+
+                b.ToTable("FeedbackReminder", "scheduling");
             });
 
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Infrastructure.Reminders.OccurrenceReminder", b =>
