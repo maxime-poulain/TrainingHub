@@ -18,10 +18,20 @@ simpler from the outside.
 - The **status line is the exception**, and the only one: it carries the record's standing, not its
   argument, so a later decision annotates it. A record that amends another declares it in an
   `- **Amends:** NNNN` field, and the amended record's status names it back (ADR 0039).
-- Status is one of `Proposed`, `Accepted`, `Superseded by NNNN`, optionally followed by ` — ` and
+- Status is one of the four below, and a rule refuses any other. It may be followed by ` — ` and
   what later records did to the decision, or by `:` and the reason after a supersession. One
-  record written before the convention keeps its own wording (ADR 0011). It is written in the record; the table below repeats it,
-  and a rule holds the two to each other.
+  record written before the convention keeps its own wording (ADR 0011). It is written in the record;
+  the table below repeats it, and a rule holds the two to each other.
+  - `Proposed`: the decision is under discussion, and nothing relies on it yet.
+  - `Accepted`: the decision is made and in force, whatever later records amended in it.
+  - `Superseded by NNNN`: another record replaces the whole decision.
+  - `Deprecated`, then ` — ` and the reason: the decision no longer applies and no record replaces
+    it, because what it was about is gone, such as a feature withdrawn from the product. No other
+    record tells that reason, so the status line does.
+- A status says where the **decision** stands, never how much of it is built. The
+  [functional rules](../functional/README.md#how-to-read-a-rule) say that, one by one, since one
+  decision may cover several rules built at different times: no record is `Implemented`. None is
+  `Rejected` either, because an option that lost is an alternative of the record that beat it.
 - Record the alternatives and why they lost. A record without them documents an outcome, not a
   decision, and cannot be revisited.
 

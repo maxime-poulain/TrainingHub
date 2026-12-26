@@ -33,10 +33,13 @@ Directly under the heading, as a list, in this order:
 - **Date:** 2026-12-16
 ```
 
-- **Status** is one of `Proposed`, `Accepted`, `Superseded by NNNN`. It may be followed by ` — ` and
-  what later records did to the decision, or, after a supersession, by `:` and the reason in a
-  clause. A new record is `Accepted` when it lands with its code
-  and its rule, `Proposed` when it is put up for discussion first.
+- **Status** is one of `Proposed`, `Accepted`, `Superseded by NNNN` and `Deprecated`, which is
+  followed by ` — ` and its reason. `docs/adr/README.md` defines them under Conventions: reread that
+  section before choosing one. `EveryRecordsStatus_IsOneOfTheFour` refuses any other, `Implemented`
+  and `Rejected` included, because a status says where the decision stands and `docs/functional/`
+  says what is built. It may be followed by ` — ` and what later records did to the decision, or,
+  after a supersession, by `:` and the reason in a clause. A new record is `Accepted` when it lands
+  with its code and its rule, `Proposed` when it is put up for discussion first.
 - **Amends** is present only when the record changes what an earlier one decided. It links each
   amended record by its file name, separated by commas.
 - **Supersedes** is the same field for a record that replaces another whole.

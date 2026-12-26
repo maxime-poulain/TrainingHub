@@ -2970,10 +2970,12 @@ one the analysis of `master` produces.
   why not Shouldly — is in [ADR 0007](docs/adr/0007-assert-with-awesomeassertions.md).
 - **Architecture decision records** live in [`docs/adr/`](docs/adr/), one numbered file per
   decision, each recording the alternatives and why they lost. A decision that changes gets a new
-  record that supersedes or amends the old one. A merged record's body is never rewritten; its status
-  line is: an amending record declares `- **Amends:** NNNN`, the amended record's status names it
-  back, and `docs/adr/README.md` repeats every status (ADR 0039). Every record in force is defended
-  by an architecture rule, or excused in a ledger that says why none can be written (ADR 0013). What that protects is the
+  record that supersedes or amends the old one, and one that stops applying with nothing in its
+  place is deprecated: the [conventions](docs/adr/README.md#conventions) define the four statuses. A
+  merged record's body is never rewritten; its status line is: an amending record declares
+  `- **Amends:** NNNN`, the amended record's status names it back, and `docs/adr/README.md` repeats
+  every status (ADR 0039). Every record in force is defended by an architecture rule, or excused in a
+  ledger that says why none can be written (ADR 0013). What that protects is the
   reasoning — the options that were open and why the loser lost — and not the identifiers the
   reasoning happens to mention: when the repository was renamed, the project names inside every
   record were renamed with it, because a record pointing at a project that no longer exists cannot
