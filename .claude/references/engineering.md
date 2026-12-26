@@ -312,11 +312,13 @@ set the verified author explicitly and rewrite the message to remove stale attri
   branch now holds. A merged pull request is finished; follow-up work restarts the branch from the
   default branch and opens a new one. Opening is not following: do not subscribe, poll checks or
   schedule a check-in unless asked.
-- **The description** opens with `## Why` and `## What changes`, adds a section only when the change
-  needs one (a cost, a choice left as it was, the SonarQube findings), and ends with
-  `## Verification`: the build, every suite that ran, every suite that could not and why, and how
-  each new rule was made to fail. It carries no session reference either, not in its title, its
-  description, a comment or a review; a plain *Generated with Claude Code* line may close it.
+- **The description follows the format of the backlog issues**, which the `traininghub-issue` skill
+  holds: a short description, user stories, what changes and Given/When/Then acceptance criteria. A
+  small change takes its short form. The description ends with `## Verification`: the build, every
+  suite that ran, every suite that could not and why, and how each new rule was made to fail. It
+  carries no session reference either, not in its title, its description, a comment or a review, and
+  no visible *Requested by* line or link to the Claude project: the public reads it. A plain
+  *Generated with Claude Code* line may close it.
 - **Keep exactly one commit on every pull request you own**, including after review begins.
   Before opening it and on every update, fetch the base and head. Inspect any remote changes
   and preserve CI-generated client updates. Only rewrite a branch you own.

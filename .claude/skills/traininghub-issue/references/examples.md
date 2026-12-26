@@ -1,14 +1,16 @@
-# Two issues in the house format
+# Two issues and a pull request in the house format
 
 Take the shape and the tone from here, never the facts. The first feature is invented: nobody decided
 it, and the owner's decisions in it are made up. The second rewrites #450, which is closed. It
-describes the code before that fix, which NOT-54 now holds.
+describes the code before that fix, which NOT-54 now holds. The third rewrites the description of
+#474, which is merged.
 
 ## Contents
 
 1. A full issue
 2. A short issue
-3. A criterion, before and after
+3. A short pull request
+4. A criterion, before and after
 
 ## 1. A full issue
 
@@ -134,7 +136,50 @@ and the facts it stages name the trainer of the session alone.
 
 One user story is enough here, and the sections with nothing to say are left out.
 
-## 3. A criterion, before and after
+## 3. A short pull request
+
+**Title:** Define the four statuses of a decision record
+
+```markdown
+The conventions named three statuses for a decision record and defined none, and nothing covered a
+decision that stops applying with nothing in its place. The four statuses are now defined in one
+place, and the architecture suite refuses any other.
+
+## User stories
+
+- As a **contributor**, I want each status defined, so that I know which one my record takes.
+
+## What changes
+
+- `docs/adr/README.md` defines `Proposed`, `Accepted`, `Superseded by NNNN` and `Deprecated`. The
+  `traininghub-adr` skill points there.
+- `EveryRecordsStatus_IsOneOfTheFour` is new, and the coverage rule leaves a deprecated record alone.
+
+## Acceptance criteria
+
+1. **Given** a record, **when** its status is `Implemented`, **then** the architecture suite fails and
+   names the record.
+2. **Given** a record, **when** its status is `Deprecated` without a reason, **then** the suite fails
+   and names the record.
+3. **Given** a record deprecated with its reason, **when** the suite runs, **then** it asks for no
+   rule that defends the record.
+
+## Out of scope
+
+- The present records keep their status.
+
+## Verification
+
+- **Build of the architecture tests:** 0 warnings, 0 errors.
+- **Architecture suite:** 398 passed, 0 failed, 0 skipped.
+- **New rule, seen failing:** it named ADR 0007 set to `Implemented` and ADR 0010 set to a bare
+  `Deprecated`.
+- **Not run:** the other suites, since only documents and the architecture tests changed.
+```
+
+The description says what happened before, so no section repeats it.
+
+## 4. A criterion, before and after
 
 | Before | What is wrong | After |
 |---|---|---|

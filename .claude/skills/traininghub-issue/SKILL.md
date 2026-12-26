@@ -1,14 +1,14 @@
 ---
 name: traininghub-issue
-description: Writes, rewrites, splits and reviews TrainingHub backlog issues that a developer or an agent can build and test without coming back with questions, meaning an outcome title, a short description, user stories, today's behavior checked in the code and the functional rules, the owner's decisions kept apart from proposals, numbered Given/When/Then acceptance criteria, scope and slices. Use whenever someone asks for an issue, a ticket, a user story, a bug report, acceptance criteria or a backlog entry, wants an idea or a defect noted for later, or asks to improve, complete, shorten or split an existing issue, even if they never mention the format. Not for implementing an issue or describing a pull request.
+description: Writes, rewrites, splits and reviews TrainingHub backlog issues, and pull request descriptions in the same format, that a developer or an agent can build and test without coming back with questions, meaning an outcome title, a short description, user stories, today's behavior checked in the code and the functional rules, the owner's decisions kept apart from proposals, numbered Given/When/Then acceptance criteria, scope and slices. Use whenever someone asks for an issue, a ticket, a user story, a bug report, acceptance criteria or a backlog entry, wants an idea or a defect noted for later, or asks to improve, complete, shorten or split an existing issue, even if they never mention the format. Use it too before opening or updating a pull request, to write its title and description. Not for implementing an issue.
 ---
 
-# TrainingHub backlog issues
+# TrainingHub issues and pull request descriptions
 
 An issue is read by somebody who was not in the conversation. Whatever that reader would have to
 guess is either decided by the owner, proposed or asked, and the issue says which. *The owner* here is
 the person who decides what TrainingHub does. For the glossary's Owner, write “the trainer who owns
-the training”.
+the training”. For a pull request, read “Pull request descriptions” below first.
 
 ## Workflow
 
@@ -159,6 +159,35 @@ An issue is public the moment it exists, and it notifies people.
   Set a label, an assignee or a milestone only when asked.
 - **Answer in the owner's language** with the link, the proposals to confirm and the open questions.
 
+## Pull request descriptions
+
+The owner reads both, and a reviewer asks what the developer asked: who gains what, and how somebody
+checks it. So a description takes the template above, and only this differs:
+
+- **It says what the branch does, seen in its diff.** “What happens today” becomes “What happened
+  before”, in the past, and “What to do” becomes “What changes”. There are no slices. The title is
+  the subject of the branch's one commit.
+- **It starts from its issue,** when there is one, and links it under the opening sentences:
+  “Closes #450”, or “First slice of #471” when work remains. Keep the stories, decisions and criteria
+  that this branch delivers, and correct what the work settled otherwise. The rest of the issue goes
+  to “Out of scope”. Write what an older issue lacks.
+- **Each criterion states what the branch does.** Number them from 1 and cite the rule each one meets,
+  with its new identifier when the branch adds one. “Verification” names, as not verified, every
+  criterion that nothing has checked.
+- **A visible behavior the owner has not confirmed still carries (P),** since they see it in the
+  review.
+- **“Verification” is its last section,** written as the `traininghub-verification` skill reports it.
+  A build or a suite that did not run is named with the reason.
+- **A small change takes the short form:** the description, one user story, “What changes”, a few
+  criteria and “Verification”. Add another section only when a reviewer would miss it.
+- **When the product does not change,** as for a guide, a refactoring or a workflow, the story names
+  who gains, such as a contributor or a reviewer, and the criteria say what they observe: a build that
+  fails, a page that answers as before. Never invent a benefit for a member.
+
+Steps 2 and 4 of the workflow and “Publishing” are about issues. For a pull request, the
+[engineering reference](../../references/engineering.md#pull-requests) says when to open it, when to
+rewrite its description and what to leave out.
+
 ## Done when
 
 - [ ] The title and the description alone say who gains what, and a user story follows them.
@@ -170,10 +199,13 @@ An issue is public the moment it exists, and it notifies people.
       races and hidden data that matter are covered.
 - [ ] The terms match the glossary, and one pull request can carry the issue or each of its slices.
 - [ ] No private data, no session link, and a length that fits the change.
+- [ ] For a pull request, the criteria describe the branch as it is now, and “Verification” is the last
+      section. The search for another issue does not apply.
 
 For a review, apply this list and give each finding with its sentence and a correction.
 
 ## Reference
 
 Read `references/examples.md` in full when this skill loads, before the first step, for a review as
-much as for a new issue. It shows a full and a short issue, and three criteria corrected.
+much as for a new issue. It shows a full and a short issue, a short pull request, and three criteria
+corrected.

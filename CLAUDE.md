@@ -56,6 +56,7 @@ editing. A question or an analysis is a task too. Do not wait for the user to na
 | Refactor C# without changing behavior | csharp-refactoring |
 | Review a pull request | pr-review-toolkit:review-pr, then the project skills of the code it touches |
 | Write, rewrite, split or review a backlog issue | traininghub-issue, then traininghub-invariants when several operations can break its rule |
+| Write, update or review a pull request description | traininghub-verification, then traininghub-issue, which holds its format |
 | Write, improve or evaluate a skill | skill-creator |
 
 Most tasks match several rows: a new use case that stores a new value loads traininghub-domain,
