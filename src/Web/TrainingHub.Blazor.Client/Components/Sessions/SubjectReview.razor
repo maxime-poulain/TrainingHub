@@ -1,0 +1,94 @@
+@inject IStringLocalizer<FeedbackResources> L
+
+@* What a participant says of one subject, the trainer or the training: stars and a comment, to fill in or
+   to read back. The stars are radio buttons, so the keyboard and a screen reader choose one like any other
+   answer, and there is no way to give zero (ADR 0220). *@
+<div class="th-review mb-6" role="group" aria-labelledby="@TitleId">
+    <MudText Typo="Typo.h6" HtmlTag="h2" id="@TitleId">@Title</MudText>
+    @if (ReadOnly)
+    {
+        <div class="th-review-stars d-flex align-center my-1">
+            @foreach (var star in Scale)
+            {
+                <MudIcon Icon="@IconOf(star)" Color="@ColorOf(star)" aria-hidden="true" />
+            }
+            <MudText Typo="Typo.body2" Class="ml-2 th-review-given">@L["Stars", Stars ?? 0]</MudText>
+        </div>
+        <MudText Typo="Typo.body1" Class="th-review-comment">@(Comment.Length == 0 ? L["NoComment"].Value : Comment)</MudText>
+    }
+    else
+    {
+        @if (Guide is not null)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary th-review-guide">@Guide</MudText>
+        }
+        <MudRadioGroup T="int?" Value="Stars" ValueChanged="StarsChanged" Disabled="Disabled" Class="th-review-stars my-1"
+                       aria-labelledby="@TitleId" aria-describedby="@ScaleId">
+            @foreach (var star in Scale)
+            {
+                <MudRadio T="int?" Value="@((int?)star)" AriaLabel="@L["Stars", star]" Class="mx-0"
+                          CheckedIcon="@Icons.Material.Filled.Star" UncheckedIcon="@IconOf(star)"
+                          Color="Color.Secondary" UncheckedColor="@ColorOf(star)" />
+            }
+            @if (Stars is { } given)
+            {
+                <MudText Typo="Typo.body2" Class="ml-2 th-review-given" aria-hidden="true">@L["Stars", given]</MudText>
+            }
+        </MudRadioGroup>
+        <MudTextField T="string" Value="Comment" ValueChanged="CommentChanged" Label="@L["Comment"]" Variant="Variant.Outlined"
+                      Immediate="true" Lines="4" Sizing="InputSizing.Auto" MaxLines="10" Counter="CommentMaxLength" MaxLength="CommentMaxLength"
+                      Disabled="Disabled" Class="mt-2" />
+    }
+</div>
+
+@code {
+    /// <summary>The longest comment the domain accepts, stated once for the screen.</summary>
+    public const int CommentMaxLength = 1000;
+
+    private static readonly int[] Scale = [1, 2, 3, 4, 5];
+
+    /// <summary>The subject, already in the participant's language.</summary>
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>The identifier of the title, which names the stars and the comment to a screen reader.</summary>
+    [Parameter, EditorRequired]
+    public string TitleId { get; set; } = string.Empty;
+
+    /// <summary>The element that says what the ends of the scale mean.</summary>
+    [Parameter]
+    public string? ScaleId { get; set; }
+
+    /// <summary>What to judge the subject against, when that needs saying.</summary>
+    [Parameter]
+    public string? Guide { get; set; }
+
+    /// <summary>The stars chosen, or nothing: no choice is made for the participant.</summary>
+    [Parameter]
+    public int? Stars { get; set; }
+
+    /// <summary>Tells the page which stars were chosen.</summary>
+    [Parameter]
+    public EventCallback<int?> StarsChanged { get; set; }
+
+    /// <summary>The comment, empty when there is none.</summary>
+    [Parameter]
+    public string Comment { get; set; } = string.Empty;
+
+    /// <summary>Tells the page what the comment became.</summary>
+    [Parameter]
+    public EventCallback<string> CommentChanged { get; set; }
+
+    /// <summary>Whether the review is only read back.</summary>
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    /// <summary>Whether the page is busy sending.</summary>
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    // Every star up to the one chosen is filled, although a single radio button is checked.
+    private string IconOf(int star) => star <= Stars ? Icons.Material.Filled.Star : Icons.Material.Filled.StarBorder;
+
+    private Color ColorOf(int star) => star <= Stars ? Color.Secondary : Color.Default;
+}

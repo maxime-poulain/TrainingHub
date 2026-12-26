@@ -29,7 +29,4 @@ public sealed class FeedbackSurveyRepository(SchedulingDbContext schedulingDbCon
 
     /// <inheritdoc />
     public void Add(FeedbackSurvey feedbackSurvey) => schedulingDbContext.FeedbackSurveys.Add(feedbackSurvey);
-
-    /// <inheritdoc />
-    public void Update(FeedbackSurvey feedbackSurvey) => schedulingDbContext.MarkRootAsChanged(feedbackSurvey);
 }

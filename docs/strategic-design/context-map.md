@@ -10,7 +10,7 @@ keeping.
 flowchart TB
     subgraph built ["Built"]
         TC["<b>Training Catalog</b><br/>core domain<br/>Trainer · Training"]
-        SC["<b>Scheduling</b><br/>core domain<br/>TrainingSession · TrainerCalendar · Enrollment · AttendanceSheet · FeedbackSurvey · MakeUp · RoomClosure"]
+        SC["<b>Scheduling</b><br/>core domain<br/>TrainingSession · TrainerCalendar · Enrollment · AttendanceSheet · FeedbackSurvey · FeedbackAnswer · MakeUp · RoomClosure"]
         IA["<b>Identity &amp; Access</b><br/>supporting · off the shelf"]
         MS["<b>Media Storage</b><br/>generic · S3 protocol"]
         NT["<b>Notification</b><br/>generic · SMTP"]
@@ -126,7 +126,7 @@ context that knows
 | `Shared.Application/Queries/ITrainingPrerequisitesQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainingPrerequisitesQuery.cs` | The sixth question: what does this training ask its participants to know? `Shared.Scheduling.Application/Factories/StatedPrerequisitesFactory.cs` judges the answer with Scheduling's own rule, for the member who reads it and for the seat they ask for. The enrollment keeps the text its participant confirmed ([ADR 0203](../adr/0203-ask-a-member-to-confirm-the-prerequisites-before-they-take-a-seat.md)) |
 | `Shared.Application/Queries/ITrainerPublicPageQuery.cs` and `Shared.Catalog.Infrastructure/Search/CatalogDetailQuery.cs` | The seventh question: which of these trainers have a public page? A participant a trainer refused is linked to that page, in the notice and in their enrollments, only while it exists (ENR-107). The adapter that serves the page answers, from the search index, so the link and the page agree ([ADR 0208](../adr/0208-link-a-refused-participant-to-the-trainer-only-while-they-have-a-public-page.md)) |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy a suspended trainer fails. Scheduling's writes carry it; the catalog's handler decides it |
-| `Shared.Scheduling.Application/IntegrationEventHandlers/` | The six consumers through which Scheduling answers the catalog: `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished` and `TrainingWithheld`, `TrainerDeleted` and `TrainerSuspended`. The folder also holds the consumer of an erased account and the consumers that write Scheduling's notices |
+| `Shared.Scheduling.Application/IntegrationEventHandlers/` | The six consumers through which Scheduling answers the catalog: `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished` and `TrainingWithheld`, `TrainerDeleted` and `TrainerSuspended`. The folder also holds the two consumers of an erased account and the consumers that write Scheduling's notices |
 
 **What the ports answer, and what they do not.** Facts: the owning trainer, or nothing; whether
 the training is on offer, and whether the administration withholds it, never why; the price it
@@ -166,6 +166,7 @@ of it.
 | `Shared.Application/Accounts/IAccountNameStore.cs` | Current participant names for rosters, attendance sheets and participant history |
 | `Shared.Scheduling.Application/Queries/IParticipantAccountQuery.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantAccountQuery.cs` | The address, the name and the language a notice needs, read from the Identity store when the notice is written (ADR 0091, ADR 0132) |
 | `WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler` | Scheduling's consumer of `AccountErasedIntegrationEvent`: the erased account's seats in sessions not begun are given back, its enrollments stay as history, and nobody is told (ADR 0127, ADR 0136) |
+| `DeleteFeedbackAnswersWhenAccountErasedIntegrationEventHandler` | Scheduling's second consumer of `AccountErasedIntegrationEvent`: every answer the account gave to a survey is deleted, and the averages follow (ENR-113, ADR 0220) |
 
 **What it costs.** Nothing of an account is copied onto an enrollment, so a roster and a notice
 read the account when they are written, and an erased account's past enrollments name nobody.
@@ -173,7 +174,8 @@ Scheduling still holds the participant ID. This allows records to be linked even
 has erased the name, until cleanup unlinks each enrollment 31 days after its operational window
 (RET-04, ADR 0184). Administrative attendance and discipline lookups check for a current account.
 The roster withholds disciplinary details when there is no account name. The nightly review
-counts retained enrollments and unlinks them entirely within Scheduling (ERA-07, RET-04–06,
+counts retained enrollments and unlinks them, with the answers they gave to surveys, entirely within
+Scheduling (ERA-07, RET-04–06,
 [participant retention](../functional/participant-retention.md)).
 
 **Waiting list.** Scheduling owns request order, offer deadlines and room capacity.
@@ -236,7 +238,8 @@ publishes the session ID so Notification can thank confirmed participants. Atten
 marks and outcomes stay inside Scheduling. Even when all occurrences were marked
 not given, administrative completion triggers the thank-you (NOT-29, ADR 0180).
 When rooms are closed, the trainer of each session booked in them is told (NOT-51, ADR 0205).
-The consumer of the completion asks Scheduling whom its feedback survey invites and adds the invitation to their email (NOT-49, ADR 0204).
+The consumer of the completion asks Scheduling whom its feedback survey invites and adds the invitation to their email (NOT-49, ADR 0220).
+Answers stay inside Scheduling: no fact, notice or question of another context names who gave one (ENR-111).
 Scheduling derives enrollment activity on each read. No activity event crosses a context
 boundary and completion says nothing about individual attendance (ADR 0166).
 A seat fact names the first scheduled start, and none while every occurrence awaits a new date:

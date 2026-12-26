@@ -685,14 +685,38 @@
 }
 
 /* The survey after a session. MudBlazor marks a focused radio with a shade too faint to follow, and
-   five of them sit in a row, so the one about to be chosen wears the same brass outline as elsewhere. */
-.th-feedback-theme .mud-radio:has(input:focus-visible) {
+   five stars sit in a row, so the one about to be chosen wears the same brass outline as elsewhere. */
+.th-review-stars .mud-radio:has(input:focus-visible) {
     outline: 2px solid var(--mud-palette-secondary);
     outline-offset: 1px;
     border-radius: 4px;
 }
 
-/* An average is read beside its theme, never across the width of the page, and stays on one line. */
+/* MudBlazor pads each radio, which would set the first star off from the title above it. */
+.th-review .mud-radio-group {
+    margin-inline-start: -12px;
+}
+
+/* A comment reads back with the lines its author gave it, and a long word never widens the page. */
+.th-review-comment {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* What becomes of an answer, read before giving it: a note pinned beside the form rather than an alert. */
+.th-feedback-notice {
+    padding: 0.75rem 1rem;
+    border-left: 3px solid var(--mud-palette-secondary);
+    background-color: var(--mud-palette-background);
+}
+
+.th-feedback-notice ul {
+    margin: 0.25rem 0 0;
+    padding-left: 1.25rem;
+    list-style: disc;
+}
+
+/* An average is read beside its subject, never across the width of the page, and stays on one line. */
 .th-feedback-averages {
     max-width: 32rem;
 }

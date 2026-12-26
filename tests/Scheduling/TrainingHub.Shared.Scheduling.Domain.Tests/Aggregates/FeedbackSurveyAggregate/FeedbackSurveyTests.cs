@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
@@ -12,12 +11,11 @@ using Xunit;
 namespace TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.FeedbackSurveyAggregate;
 
 /// <summary>
-/// The survey of a completed session: who may answer, once, until when, and what can be read of it (ADR 0204).
+/// The survey of a completed session: who may answer, until when, and what can be read of it (ADR 0220).
 /// </summary>
 public sealed class FeedbackSurveyTests
 {
     private static readonly DateTimeOffset CompletedAt = Moments.Now.AddDays(40);
-    private static readonly DateTimeOffset ClosesAt = CompletedAt.AddDays(14);
     private readonly TrainingSession _session = Sessions.PublishedOverTwoDays().Session;
 
     /// <summary>AC-ENR-75. Answers are accepted from the completion until just before the fourteenth day ends.</summary>
@@ -32,16 +30,15 @@ public sealed class FeedbackSurveyTests
         var sheets = Attended(AttendanceMark.Present, enrollment);
         var survey = Opened();
 
-        var result = survey.Answer(enrollment, sheets, Surveys.Answer(4), CompletedAt.AddTicks(ticks));
+        var result = survey.Admits(enrollment, sheets, CompletedAt.AddTicks(ticks));
 
         if (accepted)
         {
             result.ShouldBeSuccess();
-            survey.Tally.AnswerCount.Should().Be(1);
         }
         else
         {
-            ShouldBeRefusedUntouched(result, FeedbackSurveyErrorCodes.Closed, survey);
+            result.ShouldContainError(FeedbackSurveyErrorCodes.Closed);
         }
     }
 
@@ -65,7 +62,7 @@ public sealed class FeedbackSurveyTests
         };
         var survey = Opened();
 
-        var result = survey.Answer(enrollment, sheets, Surveys.Answer(4), CompletedAt);
+        var result = survey.Admits(enrollment, sheets, CompletedAt);
 
         FeedbackSurvey.Invites(enrollment, sheets).Should().Be(accepted);
         if (accepted)
@@ -74,7 +71,7 @@ public sealed class FeedbackSurveyTests
         }
         else
         {
-            ShouldBeRefusedUntouched(result, FeedbackSurveyErrorCodes.NotInvited, survey);
+            result.ShouldContainError(FeedbackSurveyErrorCodes.NotInvited);
         }
     }
 
@@ -101,7 +98,7 @@ public sealed class FeedbackSurveyTests
         Surveys.Complete(session);
         var survey = FeedbackSurvey.Open(session, CompletedAt).ShouldBeSuccess();
 
-        var result = survey.Answer(enrollment, sheets, Surveys.Answer(4), CompletedAt);
+        var result = survey.Admits(enrollment, sheets, CompletedAt);
 
         missed.Entries.Should().BeEmpty("nobody on break is expected");
         FeedbackSurvey.Invites(enrollment, sheets).Should().Be(accepted);
@@ -111,7 +108,7 @@ public sealed class FeedbackSurveyTests
         }
         else
         {
-            ShouldBeRefusedUntouched(result, FeedbackSurveyErrorCodes.NotInvited, survey);
+            result.ShouldContainError(FeedbackSurveyErrorCodes.NotInvited);
         }
     }
 
@@ -156,8 +153,7 @@ public sealed class FeedbackSurveyTests
         EnrollmentDomainService.Leave(_session, enrollment, secondDay.AddHours(-1)).ShouldBeSuccess();
         var survey = Opened();
 
-        ShouldBeRefusedUntouched(survey.Answer(enrollment, sheets, Surveys.Answer(4), CompletedAt),
-            FeedbackSurveyErrorCodes.NotInvited, survey);
+        survey.Admits(enrollment, sheets, CompletedAt).ShouldContainError(FeedbackSurveyErrorCodes.NotInvited);
     }
 
     /// <summary>Another participant's presence, or an enrollment in another session, gives no right to answer.</summary>
@@ -171,33 +167,14 @@ public sealed class FeedbackSurveyTests
         var elsewhere = Surveys.Enroll(other);
         var survey = Opened();
 
-        ShouldBeRefusedUntouched(survey.Answer(absent, sheets, Surveys.Answer(4), CompletedAt),
-            FeedbackSurveyErrorCodes.NotInvited, survey);
-        ShouldBeRefusedUntouched(
-            survey.Answer(elsewhere, [Surveys.GivenClass(other, 0, AttendanceMark.Present, elsewhere)], Surveys.Answer(4), CompletedAt),
-            FeedbackSurveyErrorCodes.NotInvited, survey);
-    }
-
-    /// <summary>AC-ENR-76. A second answer from the same enrollment is refused, and the first one stands.</summary>
-    [Fact]
-    public void Answer_Twice_CountsOnce()
-    {
-        var enrollment = Surveys.Enroll(_session);
-        var sheets = Attended(AttendanceMark.Present, enrollment);
-        var survey = Opened();
-        survey.Answer(enrollment, sheets, Surveys.Answer(5), CompletedAt).ShouldBeSuccess();
-        var first = survey.Tally;
-
-        survey.Answer(enrollment, sheets, Surveys.Answer(1), CompletedAt.AddDays(1))
-            .ShouldContainError(FeedbackSurveyErrorCodes.AlreadyAnswered);
-
-        survey.Tally.Should().Be(first);
-        survey.Receipts.Enrollments.Should().Equal(enrollment.Id);
+        survey.Admits(absent, sheets, CompletedAt).ShouldContainError(FeedbackSurveyErrorCodes.NotInvited);
+        survey.Admits(elsewhere, [Surveys.GivenClass(other, 0, AttendanceMark.Present, elsewhere)], CompletedAt)
+            .ShouldContainError(FeedbackSurveyErrorCodes.NotInvited);
     }
 
     /// <summary>
-    /// A mark corrected while the survey is open gives or takes away the right to answer. An answer already
-    /// given stays, because nothing can find it.
+    /// AC-ENR-93. A mark corrected while the survey is open gives or takes away the right to answer. An answer already
+    /// given stays, and its author can still change it.
     /// </summary>
     [Fact]
     public void Answer_FollowsTheMarkAsCorrected_AndKeepsWhatWasGiven()
@@ -206,142 +183,35 @@ public sealed class FeedbackSurveyTests
         var second = Surveys.Enroll(_session);
         var sheet = Surveys.GivenClass(_session, 0, AttendanceMark.Present, first, second);
         var survey = Opened();
-        survey.Answer(first, [sheet], Surveys.Answer(5), CompletedAt).ShouldBeSuccess();
+        var given = Surveys.Answered(survey, first, [sheet], CompletedAt);
 
         Correct(sheet, first, AttendanceMark.Present, AttendanceMark.Absent);
         Correct(sheet, second, AttendanceMark.Present, AttendanceMark.Absent);
 
-        survey.Tally.AnswerCount.Should().Be(1);
-        survey.Answer(second, [sheet], Surveys.Answer(5), CompletedAt).ShouldContainError(FeedbackSurveyErrorCodes.NotInvited);
+        given.Change(survey, Surveys.Review(2), Surveys.Review(2), CompletedAt).ShouldBeSuccess();
+        survey.Admits(second, [sheet], CompletedAt).ShouldContainError(FeedbackSurveyErrorCodes.NotInvited);
         Correct(sheet, second, AttendanceMark.Absent, AttendanceMark.Late);
-        survey.Answer(second, [sheet], Surveys.Answer(5), CompletedAt).ShouldBeSuccess();
+        survey.Admits(second, [sheet], CompletedAt).ShouldBeSuccess();
     }
 
-    /// <summary>
-    /// AC-ENR-77. The survey keeps totals and who has answered, in an order that says nothing about when. No event
-    /// leaves, because it would say who answered and when.
-    /// </summary>
+    /// <summary>AC-ENR-78. One answer is enough, and nobody having answered is no average rather than zero.</summary>
     [Fact]
-    public void Answers_LeaveTotalsAndSortedReceipts_AndNoEvent()
+    public void Averages_ExistFromTheFirstAnswer()
     {
-        var enrollments = Enumerable.Range(0, 6).Select(_ => Surveys.Enroll(_session)).ToArray();
-        var sheets = Attended(AttendanceMark.Present, enrollments);
-        var survey = Opened();
+        FeedbackAverages.Create(0, 0, 0).ShouldContainError(FeedbackSurveyErrorCodes.NoAnswers);
 
-        foreach (var enrollment in enrollments.OrderByDescending(enrollment => enrollment.Id.Value))
-        {
-            survey.Answer(enrollment, sheets, Surveys.Answer(5, 4, 3, 2), CompletedAt).ShouldBeSuccess();
-        }
-
-        survey.Receipts.Enrollments.Select(id => id.Value).Should().HaveCount(6).And.BeInAscendingOrder();
-        survey.Tally.Should().BeEquivalentTo(new
-        {
-            AnswerCount = 6,
-            ContentPoints = 30,
-            TrainerPoints = 24,
-            OrganizationPoints = 18,
-            RecommendationPoints = 12
-        });
-        survey.DomainEvents.Should().BeEmpty();
+        FeedbackAverages.Create(1, 5, 3).ShouldBeSuccess().Should().BeEquivalentTo(new { Trainer = 5m, Training = 3m });
     }
 
-    /// <summary>AC-ENR-78. Nothing is read before the survey closes, then four answers are too few and five are enough.</summary>
-    [Theory]
-    [InlineData(0, 0, false)]
-    [InlineData(4, 0, false)]
-    [InlineData(5, 0, true)]
-    [InlineData(5, -1, false)]
-    public void Averages_DependOnTheClosingAndOnFiveAnswers(int answers, long ticksAfterClosing, bool readable)
-    {
-        var tally = Enumerable.Range(0, answers).Aggregate(FeedbackTally.Empty, (sum, _) => sum.With(Surveys.Answer(4)));
-
-        var result = FeedbackAverages.Create(tally, ClosesAt, ClosesAt.AddTicks(ticksAfterClosing));
-
-        if (readable)
-        {
-            result.ShouldBeSuccess().Content.Should().Be(4m);
-        }
-        else
-        {
-            result.ShouldContainError(ticksAfterClosing < 0 ? FeedbackSurveyErrorCodes.StillOpen : FeedbackSurveyErrorCodes.TooFewAnswers);
-        }
-    }
-
-    /// <summary>Each theme has its own average, to one decimal.</summary>
+    /// <summary>The trainer and the training each have their own average, to one decimal, a half rounded up.</summary>
     [Fact]
-    public void Averages_KeepEachThemeToOneDecimal()
+    public void Averages_KeepEachSubjectToOneDecimal()
     {
-        var tally = new[] { 5, 5, 4, 4, 4, 3 }.Aggregate(FeedbackTally.Empty, (sum, rating) => sum.With(Surveys.Answer(rating, 5, 1, 6 - rating)));
+        var read = FeedbackAverages.Create(20, 85, 81).ShouldBeSuccess();
 
-        var read = FeedbackAverages.Create(tally, ClosesAt, ClosesAt).ShouldBeSuccess();
-
-        read.Content.Should().Be(4.2m);
-        read.Trainer.Should().Be(5m);
-        read.Organization.Should().Be(1m);
-        read.Recommendation.Should().Be(1.8m);
-    }
-
-    /// <summary>Totals no set of ratings can give are refused, theme by theme.</summary>
-    [Theory]
-    [InlineData(0, 0, true)]
-    [InlineData(2, 2, true)]
-    [InlineData(2, 10, true)]
-    [InlineData(2, 1, false)]
-    [InlineData(2, 11, false)]
-    [InlineData(-1, -1, false)]
-    public void Tally_RebuiltFromTotals_MustAgreeWithItsCount(int answers, int points, bool valid)
-    {
-        var fair = Math.Max(answers, 0) * 3;
-        var results = new[]
-        {
-            FeedbackTally.Create(answers, points, points, points, points),
-            FeedbackTally.Create(answers, fair, fair, fair, points)
-        };
-
-        foreach (var result in results)
-        {
-            if (valid)
-            {
-                result.ShouldBeSuccess().AnswerCount.Should().Be(answers);
-            }
-            else
-            {
-                result.ShouldContainError(FeedbackSurveyErrorCodes.InvalidTally);
-            }
-        }
-    }
-
-    /// <summary>An enrollment has one receipt, so a list that repeats one is refused.</summary>
-    [Fact]
-    public void Receipts_WithOneEnrollmentTwice_AreRefused()
-    {
-        var enrollment = EnrollmentId.Generate();
-
-        AnswerReceipts.Create([enrollment, enrollment]).ShouldContainError(FeedbackSurveyErrorCodes.AlreadyAnswered);
-    }
-
-    /// <summary>A rating is one of the five steps of the scale, in every theme.</summary>
-    [Theory]
-    [InlineData(1, true)]
-    [InlineData(5, true)]
-    [InlineData(0, false)]
-    [InlineData(6, false)]
-    public void Ratings_GoFromOneToFive(int rating, bool valid)
-    {
-        int[][] answers = [[rating, 3, 3, 3], [3, rating, 3, 3], [3, 3, rating, 3], [3, 3, 3, rating]];
-
-        foreach (var answer in answers)
-        {
-            var result = FeedbackAnswer.Create(answer[0], answer[1], answer[2], answer[3]);
-            if (valid)
-            {
-                result.ShouldBeSuccess();
-            }
-            else
-            {
-                result.ShouldContainError(FeedbackSurveyErrorCodes.InvalidRating);
-            }
-        }
+        read.Trainer.Should().Be(4.3m, "85 stars from 20 answers make 4.25");
+        read.Training.Should().Be(4.1m, "81 stars from 20 answers make 4.05");
+        read.Should().Be(FeedbackAverages.Create(20, 85, 81).ShouldBeSuccess());
     }
 
     private FeedbackSurvey Opened()
@@ -356,11 +226,4 @@ public sealed class FeedbackSurveyTests
     private static void Correct(AttendanceSheet sheet, Enrollment enrollment, AttendanceMark from, AttendanceMark to)
         => sheet.CorrectMarkByAdministrator(enrollment.Id, from, to,
             AttendanceCorrectionReason.Create("Signed register").ShouldBeSuccess(), UserId.Generate(), CompletedAt).ShouldBeSuccess();
-
-    private static void ShouldBeRefusedUntouched(Shared.Common.Results.Result result, ErrorCode code, FeedbackSurvey survey)
-    {
-        result.ShouldContainError(code);
-        survey.Tally.Should().Be(FeedbackTally.Empty);
-        survey.Receipts.Enrollments.Should().BeEmpty();
-    }
 }

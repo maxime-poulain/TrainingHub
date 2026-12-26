@@ -1,106 +1,91 @@
 using System.Reflection;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate.ValueObjects;
-using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Feedback;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Configurations;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
 
 /// <summary>
-/// What may be kept of an anonymous answer (ADR 0204).
+/// Who may learn who wrote an answer to a feedback survey (ADR 0220).
 /// </summary>
 /// <remarks>
-/// Every functional test would stay green if a survey also kept the answers it adds up, the instant of each
-/// receipt or an event per answer. Each of these would let somebody match an answer to its author, so the stored
-/// members are listed here by name and an answer may be held by nothing.
+/// The answer names its author, because a published comment has to be changed, erased and answered for. Every
+/// functional test would stay green if a new screen, response or event named them too, so each way out is
+/// watched here.
 /// </remarks>
 public sealed class FeedbackRules
 {
-    private const string Decision = "The survey stores a receipt per enrollment and one tally, and never an answer.";
+    private const string Decision = "Each answer is stored with the member ID of its author, and no response, message or event "
+        + "ever names that author to the public, the trainer or another participant.";
 
-    // Whom it is about, until when, who has answered, the totals, and what every aggregate root carries.
-    private static readonly string[] KnownColumns =
-    [
-        "Id", "TrainingSessionId", "ClosesAt", "Receipts", "CreatedOn", "ModifiedOn", "RowVersion",
-        "Tally.AnswerCount", "Tally.ContentPoints", "Tally.TrainerPoints", "Tally.OrganizationPoints", "Tally.RecommendationPoints"
-    ];
+    // The aggregate, the port's adapter that finds an account's own answers, and the mapping of the column.
+    private static readonly string[] MayReadTheAuthor =
+        [typeof(FeedbackAnswer).FullName!, typeof(FeedbackAnswerRepository).FullName!, typeof(FeedbackAnswerConfiguration).FullName!];
+
+    private static readonly string[] WordsForAParticipant = ["Author", "Participant", "Enrollment", "Member", "User", "Account", "Email"];
 
     /// <summary>
-    /// The survey's table, keeps totals and receipts alone.
+    /// Only the answer and its repository read who gave it.
     /// </summary>
     /// <remarks>
-    /// Read from the EF Core model, so a shadow property, a navigation to a table of answers and a new column all
-    /// count. A new column is not forbidden: it is added here once somebody has asked what it reveals.
+    /// A use case asks the repository for the caller's own answer and never needs the name itself. The search
+    /// the administration will have (#471) is a new reader, added here by the record that decides it.
     /// </remarks>
     [Fact]
-    [ArchitectureRule("0204", Decision)]
-    public void TheSurveysTable_KeepsTotalsAndReceiptsAlone()
-    {
-        using var context = new SchedulingDbContext(new DbContextOptionsBuilder<SchedulingDbContext>().UseSqlServer("Server=unused").Options);
-        var survey = context.Model.FindEntityType(typeof(FeedbackSurvey))!;
-
-        survey.GetProperties().Select(property => property.Name)
-            .Concat(survey.GetComplexProperties().SelectMany(PartsOf))
-            .Concat(survey.GetNavigations().Select(navigation => navigation.Name))
-            .Selected("stored member of a feedback survey")
-            .Except(KnownColumns, StringComparer.Ordinal)
-            .Select(member => $"FeedbackSurvey stores '{member}', which is neither a total nor a receipt. Say in ADR 0204 what it " +
-                "lets a reader of the database learn about one answer, or do not store it")
+    [ArchitectureRule("0220", Decision)]
+    public void OnlyTheAnswerAndItsRepository_ReadWhoGaveIt() =>
+        CompiledCalls.To(Solution.Backend, nameof(FeedbackAnswer), $"get_{nameof(FeedbackAnswer.Author)}", inQueries: true)
+            .Selected("reader of the author of an answer")
+            .Where(reader => !MayReadTheAuthor.Contains(reader.Owner, StringComparer.Ordinal))
+            .Select(reader => $"{reader.Owner}.{reader.Name} reads FeedbackAnswer.Author. Ask IFeedbackAnswerRepository for the " +
+                "caller's own answer instead: whoever holds the author can show them")
             .ShouldHold();
-    }
 
     /// <summary>
-    /// No type, holds an answer or one of its ratings.
+    /// No read of a survey names a participant.
     /// </summary>
     /// <remarks>
-    /// An answer is a parameter that ends in the tally. A field of that type, in an entity, an event, a message or a
-    /// read model, would let it outlive the call. Fields are read, so a private one counts too.
+    /// The invitation alone names one, to its own holder: it says whom to thank and which enrollment may answer,
+    /// and nothing of what was answered.
     /// </remarks>
     [Fact]
-    [ArchitectureRule("0204", Decision)]
-    public void NoType_HoldsAnAnswer() =>
+    [ArchitectureRule("0220", Decision)]
+    public void NoReadOfASurvey_NamesAParticipant() =>
         Solution.Backend
             .DeclaredTypes()
-            .Where(type => type != typeof(FeedbackAnswer) && type != typeof(FeedbackRating) && !IsGenerated(type))
-            .Selected("type of the backend")
+            .Where(type => type.Namespace == typeof(SessionFeedbackDto).Namespace
+                           || type.Namespace == typeof(SessionFeedbackHttpResponse).Namespace)
+            .Where(type => type != typeof(FeedbackInvitationDto))
+            .Selected("read model or contract of feedback")
             .SelectMany(type => type
-                .GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
-                .Where(field => Mentions(field.FieldType))
-                .Select(field => $"{type.Name} holds an answer in '{field.Name}'. An answer lives only while it is added to the tally, " +
-                    "so nothing can tie it to its author"))
+                .GetProperties(BindingFlags.Instance | BindingFlags.Public)
+                .Where(property => property.PropertyType == typeof(UserId)
+                                   || WordsForAParticipant.Any(word => property.Name.Contains(word, StringComparison.OrdinalIgnoreCase)))
+                .Select(property => $"{type.Name}.{property.Name} names a participant beside what was answered. Whoever reads a " +
+                    "survey learns the averages, and its author alone reads an answer, which need not say it is theirs"))
             .ShouldHold();
 
     /// <summary>
-    /// No event, tells that somebody answered.
+    /// No event tells that somebody answered.
     /// </summary>
     /// <remarks>
-    /// An outbox row carries an instant and leaves in order. One per answer would date each of them.
+    /// An outbox row carries an instant and leaves in order. One per answer would say who answered and when.
     /// </remarks>
     [Fact]
-    [ArchitectureRule("0204", Decision)]
+    [ArchitectureRule("0220", Decision)]
     public void NoEvent_TellsThatSomebodyAnswered() =>
         Solution.Backend
             .DeclaredTypes()
             .Where(type => type.Name.EndsWith("Event", StringComparison.Ordinal))
             .Selected("event")
-            .Where(type => type.Namespace!.Contains(nameof(FeedbackSurvey), StringComparison.Ordinal)
+            .Where(type => type.Namespace!.Contains("Feedback", StringComparison.Ordinal)
                            || type.Name.Contains("Feedback", StringComparison.Ordinal)
                            || type.Name.Contains("Survey", StringComparison.Ordinal))
             .Select(type => $"{type.FullName} announces something about a survey. Who answered and when would leave with it")
             .ShouldHold();
-
-    private static IEnumerable<string> PartsOf(IComplexProperty complex) =>
-        complex.ComplexType.GetProperties().Select(property => $"{complex.Name}.{property.Name}")
-            .Concat(complex.ComplexType.GetComplexProperties().SelectMany(PartsOf));
-
-    // A closure or an async method's state machine keeps a parameter for the duration of the call.
-    private static bool IsGenerated(Type type) => type.Name.Contains('<', StringComparison.Ordinal);
-
-    private static bool Mentions(Type type) =>
-        type == typeof(FeedbackAnswer) || type == typeof(FeedbackRating)
-        || (type.IsGenericType && type.GetGenericArguments().Any(Mentions))
-        || (type.IsArray && Mentions(type.GetElementType()!));
 }

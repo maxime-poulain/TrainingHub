@@ -344,11 +344,11 @@ public sealed class NotificationComposerTests
     /// The invitation to the survey sits in the thank-you, with its deadline in Brussels time and the page that asks.
     /// </summary>
     [Theory]
-    [InlineData("en", "Your ratings are added to totals without your name, and only averages are read. Your answer is accepted before Wednesday, July 14, 2027 at 9:00",
+    [InlineData("en", "Your stars and comments may appear on the public pages of the trainer and of the training, without your name. Your answer is accepted before Wednesday, July 14, 2027 at 9:00",
         "Give your opinion here: ")]
-    [InlineData("fr", "Vos notes s’ajoutent à des totaux, sans votre nom, et seules des moyennes sont lues. Votre réponse est acceptée avant le mercredi 14 juillet 2027 à 09:00",
+    [InlineData("fr", "Vos étoiles et vos commentaires peuvent apparaître sur les pages publiques du formateur et de la formation, sans votre nom. Votre réponse est acceptée avant le mercredi 14 juillet 2027 à 09:00",
         "Donnez votre avis ici : ")]
-    [InlineData("ru", "Ваши оценки прибавляются к итогам без вашего имени, и читаются только средние значения. Срок ответа: среда, 14 июля 2027",
+    [InlineData("ru", "Ваши оценки и комментарии могут появиться на общедоступных страницах преподавателя и тренинга, без вашего имени. Срок ответа: среда, 14 июля 2027",
         "Поделиться мнением можно здесь: ")]
     public void Completion_ForAnInvitedParticipant_AsksForTheirOpinionInTheSameNotice(string language, string deadline, string link)
     {

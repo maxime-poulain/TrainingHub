@@ -8,7 +8,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregat
 /// </summary>
 /// <remarks>
 /// Staging only; the use case commits through <see cref="ISchedulingUnitOfWork"/>. Every read is a
-/// named question (ADR 0028).
+/// named question (ADR 0028). A survey never changes once it is open, so nothing here marks one as changed.
 /// </remarks>
 public interface IFeedbackSurveyRepository
 {
@@ -34,10 +34,4 @@ public interface IFeedbackSurveyRepository
     /// </summary>
     /// <param name="feedbackSurvey">The survey.</param>
     void Add(FeedbackSurvey feedbackSurvey);
-
-    /// <summary>
-    /// Marks a survey read in this scope as changed.
-    /// </summary>
-    /// <param name="feedbackSurvey">The survey.</param>
-    void Update(FeedbackSurvey feedbackSurvey);
 }

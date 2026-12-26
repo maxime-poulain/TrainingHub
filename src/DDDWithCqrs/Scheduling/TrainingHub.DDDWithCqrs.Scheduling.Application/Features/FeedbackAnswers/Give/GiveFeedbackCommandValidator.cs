@@ -1,9 +1,9 @@
 using FluentValidation;
 
-namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.Answer;
+namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.Give;
 
 /// <summary>
-/// Refuses a <see cref="GiveFeedbackCommand"/> whose identifier is empty. The scale is the domain's to check.
+/// Refuses a <see cref="GiveFeedbackCommand"/> whose identifier is empty. The domain checks the reviews.
 /// </summary>
 public sealed class GiveFeedbackCommandValidator : AbstractValidator<GiveFeedbackCommand>
 {

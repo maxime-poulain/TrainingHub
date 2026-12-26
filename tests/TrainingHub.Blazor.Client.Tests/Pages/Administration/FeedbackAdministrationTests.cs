@@ -11,7 +11,7 @@ using Xunit;
 
 namespace TrainingHub.Blazor.Client.Tests.Pages.Administration;
 
-/// <summary>What the administration reads of every surveyed session (ADR 0204).</summary>
+/// <summary>What the administration reads of every surveyed session (ADR 0220).</summary>
 public sealed class FeedbackAdministrationTests : ComponentTest
 {
     private static readonly DateTimeOffset Start = new(2027, 6, 28, 7, 0, 0, TimeSpan.Zero);
@@ -24,20 +24,13 @@ public sealed class FeedbackAdministrationTests : ComponentTest
     [Fact]
     public void EachSession_IsNamedWithItsDatesAndItsAverages()
     {
-        Reading(1, 1, Session("Event storming", new SessionFeedbackHttpResponse
-        {
-            Availability = "Available",
-            Content = 4,
-            Trainer = 4,
-            Organization = 4,
-            Recommendation = 4.5
-        }), Session(null, new SessionFeedbackHttpResponse { Availability = "TooFewAnswers" }));
+        Reading(1, 1, Session("Event storming", new SessionFeedbackHttpResponse { Trainer = 4, Training = 4.5 }), Session(null, new SessionFeedbackHttpResponse()));
 
         var page = Render<FeedbackAdministration>();
 
         var sessions = page.FindAll(".th-feedback-session");
-        sessions[0].TextContent.Should().Contain("Event storming").And.Contain(SessionTimes.Day(Start)).And.Contain(SessionTimes.Day(Start.AddDays(1))).And.Contain("4.5 out of 5");
-        sessions[1].TextContent.Should().Contain("no longer in the catalog").And.Contain("Too few answers");
+        sessions[0].TextContent.Should().Contain("Event storming").And.Contain(SessionTimes.Day(Start)).And.Contain(SessionTimes.Day(Start.AddDays(1))).And.Contain("4.0 out of 5").And.Contain("4.5 out of 5");
+        sessions[1].TextContent.Should().Contain("no longer in the catalog").And.Contain("Nobody has answered this survey.");
         page.FindAll(".th-feedback-pages").Should().BeEmpty();
     }
 
@@ -45,7 +38,7 @@ public sealed class FeedbackAdministrationTests : ComponentTest
     [Fact]
     public void ASessionOfOneDay_NamesItOnce()
     {
-        var session = Session("Event storming", new SessionFeedbackHttpResponse { Availability = "TooFewAnswers" });
+        var session = Session("Event storming", new SessionFeedbackHttpResponse());
         session.EndsAt = Start.AddHours(1);
         Reading(1, 1, session);
 
@@ -56,8 +49,8 @@ public sealed class FeedbackAdministrationTests : ComponentTest
     [Fact]
     public void ASecondPage_IsReadWhenAskedFor()
     {
-        Reading(1, 2, Session("First", new SessionFeedbackHttpResponse { Availability = "Open" }));
-        Reading(2, 2, Session("Eleventh", new SessionFeedbackHttpResponse { Availability = "Open" }));
+        Reading(1, 2, Session("First", new SessionFeedbackHttpResponse()));
+        Reading(2, 2, Session("Eleventh", new SessionFeedbackHttpResponse()));
         var page = Render<FeedbackAdministration>();
 
         page.InvokeAsync(() => page.FindComponent<MudPagination>().Instance.SelectedChanged.InvokeAsync(2));
@@ -69,16 +62,16 @@ public sealed class FeedbackAdministrationTests : ComponentTest
     [Fact]
     public async Task AnEarlierPageThatArrivesLast_IsIgnored()
     {
-        Reading(1, 3, Session("First", new SessionFeedbackHttpResponse { Availability = "Open" }));
+        Reading(1, 3, Session("First", new SessionFeedbackHttpResponse()));
         var slow = new TaskCompletionSource<PagedHttpResponseOfSurveyedSessionHttpResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
         _client.Setup(client => client.GetSurveyedSessionsAsync(2, 10)).Returns(slow.Task);
-        Reading(3, 3, Session("Third", new SessionFeedbackHttpResponse { Availability = "Open" }));
+        Reading(3, 3, Session("Third", new SessionFeedbackHttpResponse()));
         var page = Render<FeedbackAdministration>();
         var pages = page.FindComponent<MudPagination>().Instance;
 
         var second = page.InvokeAsync(() => pages.SelectedChanged.InvokeAsync(2));
         await page.InvokeAsync(() => pages.SelectedChanged.InvokeAsync(3));
-        slow.SetResult(Page(3, Session("Second", new SessionFeedbackHttpResponse { Availability = "Open" })));
+        slow.SetResult(Page(3, Session("Second", new SessionFeedbackHttpResponse())));
         await second;
 
         page.Find(".th-feedback-session").TextContent.Should().Contain("Third");
@@ -99,7 +92,7 @@ public sealed class FeedbackAdministrationTests : ComponentTest
     {
         _client.SetupSequence(client => client.GetSurveyedSessionsAsync(1, 10))
             .ThrowsAsync(ApiExceptions.Unreachable())
-            .ReturnsAsync(Page(1, Session("First", new SessionFeedbackHttpResponse { Availability = "Open" })));
+            .ReturnsAsync(Page(1, Session("First", new SessionFeedbackHttpResponse())));
         var page = Render<FeedbackAdministration>();
 
         page.Find(".th-feedback-retry").Click();

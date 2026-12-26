@@ -94,9 +94,10 @@ the 12-month alert window (OPEN-25).
    that a free session owes nothing (FIN-02).
    A published session whose every occurrence has an outcome is completed, and from then on, like a canceled
    one, refuses changes to its schedule. Confirmed participants receive a thank-you email
-   without a statement of attendance (NOT-29). Those who attended a class are invited in it to rate the session
-   anonymously within 14 days. The trainer and the administration then read averages, from 5 answers on
-   (ENR-95 to ENR-99). From Planning the trainer accesses available
+   without a statement of attendance (NOT-29). Those who attended a class are invited in it to rate the trainer and
+   the training within 14 days, with a comment on each if they wish. An answer counts at once in the averages
+   the trainer and the administration read. The platform keeps who wrote it and shows them to nobody, and its
+   author can change or delete it (ENR-95 to ENR-114). From Planning the trainer accesses available
    sheets for started occurrences. The page saves individual marks immediately. The trainer confirms
    delivery or gives a reason for an occurrence that did not take place (ATT-24).
    The trainer can correct a mark and add a private observation without grading, even for
@@ -135,7 +136,7 @@ the 12-month alert window (OPEN-25).
     their published sessions whose last occurrence has yet to end.
 11. **An account erases itself**, with its password: a trainer leaves with their trainings and
     portrait, their sessions are withdrawn, and a member's seats in sessions not yet begun are given
-    back.
+    back. The answers they gave to surveys are deleted (ENR-113).
 
 A negative record in other sessions triggers an additional private alert to the trainer at enrollment (ENR-39).
 Notices are written in their recipient's language: English, French or Russian.
@@ -157,7 +158,12 @@ postponement alert (USR-07, NOT-27, NOT-32).
 
 The pages carry these as *Decided* or *Open*, so that a reader does not take them for features:
 
-- payment processing.
+- payment processing;
+- an email the day before a survey closes, to whoever has not answered
+  ([#471](https://github.com/maxime-poulain/TrainingHub/issues/471));
+- reporting an insulting or discriminatory comment, removing it, and the administration's recorded search for its
+  author ([#471](https://github.com/maxime-poulain/TrainingHub/issues/471));
+- the ratings and comments on the public pages of a trainer and of a training (#471).
 
 ## Where else to look
 

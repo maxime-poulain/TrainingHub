@@ -1,5 +1,8 @@
 using AwesomeAssertions;
-using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.Answer;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectMark;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.Delete;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.GetByEnrollmentId;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.Give;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.GetByTrainingSessionId;
 using TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
 using TrainingHub.Shared.Common;
@@ -10,22 +13,29 @@ using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using Xunit;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Handlers;
 
 /// <summary>
-/// The survey of a completed session through the commands and queries: one anonymous answer per invited enrollment, and
-/// averages for its trainer and the administration (ADR 0204).
+/// The survey of a completed session through the commands and queries: one answer per invited enrollment, which its
+/// author alone reads, changes and deletes, and averages for its trainer and the administration (ADR 0220).
 /// </summary>
 public sealed class FeedbackHandlerTests : IAsyncLifetime
 {
     private static readonly DateTimeOffset CompletedAt = Moments.Now.AddDays(31);
     private static readonly DateTimeOffset ClosesAt = CompletedAt.AddDays(14);
     private TrainingSessionCommandTestFixture _fixture = null!;
+
+    /// <summary>The save of a participant who lost to themselves in another tab.</summary>
+    public static TheoryData<Exception> LostRaces =>
+    [
+        new ConcurrencyConflictException("lost", new InvalidOperationException()),
+        new UniqueConstraintViolationException("lost", new InvalidOperationException())
+    ];
 
     /// <summary>Builds the database this test runs against.</summary>
     public async Task InitializeAsync()
@@ -37,24 +47,33 @@ public sealed class FeedbackHandlerTests : IAsyncLifetime
     /// <summary>Closes the connection, and the database with it.</summary>
     public async Task DisposeAsync() => await _fixture.DisposeAsync();
 
-    /// <summary>AC-ENR-76. A present participant answers once, and their second answer is refused.</summary>
+    /// <summary>
+    /// AC-ENR-76 and AC-ENR-92. A present participant answers, and their second answer replaces the first until just
+    /// before the closing, the comment left out included.
+    /// </summary>
     [Fact]
-    public async Task APresentParticipant_AnswersOnce()
+    public async Task APresentParticipant_Answers_ThenReplacesTheirAnswer()
     {
         var surveyed = await _fixture.ASurveyedSessionAsync(1, CompletedAt);
-        _fixture.SignInAs(surveyed.Present[0]);
-        (await ReadEnrollmentAsync(surveyed.Present[0])).Feedback!.Answered.Should().BeFalse();
+        var author = surveyed.Present[0];
+        _fixture.SignInAs(author);
+        (await ReadEnrollmentAsync(author)).Feedback!.Answered.Should().BeFalse();
+        (await ReadAnswerAsync(author)).Should().BeNull();
 
-        (await AnswerAsync(surveyed.Present[0], 5, 4, 3, 2)).ShouldBeSuccess();
-        (await AnswerAsync(surveyed.Present[0], 1, 1, 1, 1)).ShouldContainError(FeedbackSurveyErrorCodes.AlreadyAnswered);
+        (await AnswerAsync(author, 5, 3, " Attentive. ")).ShouldBeSuccess();
+        (await ReadAnswerAsync(author)).Should().Be(
+            new FeedbackAnswerDto(new SubjectReviewDto(5, "Attentive."), new SubjectReviewDto(3, null), ClosesAt, CanChange: true));
 
-        var survey = (await _fixture.ReadSurveyAsync(surveyed.Session.Id))!;
-        survey.Receipts.Enrollments.Should().Equal(surveyed.Present[0].Id);
-        survey.Tally.Should().Be(FeedbackTally.Empty.With(Surveys.Answer(5, 4, 3, 2)));
-        (await ReadEnrollmentAsync(surveyed.Present[0])).Feedback.Should().BeEquivalentTo(new { ClosesAt, Answered = true });
+        _fixture.Now = ClosesAt.AddTicks(-1);
+        (await AnswerAsync(author, 4, 2)).ShouldBeSuccess();
+
+        (await ReadAnswerAsync(author)).Should().Be(
+            new FeedbackAnswerDto(new SubjectReviewDto(4, null), new SubjectReviewDto(2, null), ClosesAt, CanChange: true));
+        (await _fixture.ReadAnswersAsync(surveyed.Session.Id)).Should().ContainSingle().Which.EnrollmentId.Should().Be(author.Id);
+        (await ReadEnrollmentAsync(author)).Feedback.Should().BeEquivalentTo(new { ClosesAt, Answered = true });
     }
 
-    /// <summary>AC-ENR-75. The absent participant and the late answer are refused, and neither changes the survey.</summary>
+    /// <summary>AC-ENR-75. The absent participant and the late answer are refused, and nothing is saved.</summary>
     [Fact]
     public async Task AnAbsentParticipantOrALateAnswer_IsRefusedWithoutASave()
     {
@@ -62,15 +81,58 @@ public sealed class FeedbackHandlerTests : IAsyncLifetime
 
         _fixture.SignInAs(surveyed.Absent);
         (await ReadEnrollmentAsync(surveyed.Absent)).Feedback.Should().BeNull();
-        (await AnswerAsync(surveyed.Absent, 5, 5, 5, 5)).ShouldContainError(FeedbackSurveyErrorCodes.NotInvited);
+        (await AnswerAsync(surveyed.Absent, 5, 5)).ShouldContainError(FeedbackSurveyErrorCodes.NotInvited);
 
         _fixture.SignInAs(surveyed.Present[0]);
-        (await AnswerAsync(surveyed.Present[0], 5, 5, 5, 6)).ShouldContainError(FeedbackSurveyErrorCodes.InvalidRating);
         _fixture.Now = ClosesAt;
         (await ReadEnrollmentAsync(surveyed.Present[0])).Feedback.Should().BeNull();
-        (await AnswerAsync(surveyed.Present[0], 5, 5, 5, 5)).ShouldContainError(FeedbackSurveyErrorCodes.Closed);
+        (await AnswerAsync(surveyed.Present[0], 5, 5)).ShouldContainError(FeedbackSurveyErrorCodes.Closed);
 
-        (await _fixture.ReadSurveyAsync(surveyed.Session.Id))!.Tally.Should().Be(FeedbackTally.Empty);
+        (await _fixture.ReadAnswersAsync(surveyed.Session.Id)).Should().BeEmpty();
+    }
+
+    /// <summary>AC-ENR-91. A rating off the scale and a comment of 1,001 characters are refused, whichever subject has them.</summary>
+    [Fact]
+    public async Task AnInvalidReview_IsRefusedWithoutASave()
+    {
+        var surveyed = await _fixture.ASurveyedSessionAsync(1, CompletedAt);
+        var author = surveyed.Present[0];
+        var longest = new string('a', 1000);
+        _fixture.SignInAs(author);
+
+        (await AnswerAsync(author, 0, 3)).ShouldContainError(FeedbackAnswerErrorCodes.InvalidRating);
+        (await AnswerAsync(author, 5, 6)).ShouldContainError(FeedbackAnswerErrorCodes.InvalidRating);
+        (await AnswerAsync(author, 5, 3, longest + "a")).ShouldContainError(FeedbackAnswerErrorCodes.CommentTooLong);
+        (await _fixture.ReadAnswersAsync(surveyed.Session.Id)).Should().BeEmpty();
+
+        (await AnswerAsync(author, 5, 3, longest)).ShouldBeSuccess();
+        (await AnswerAsync(author, 6, 1)).ShouldContainError(FeedbackAnswerErrorCodes.InvalidRating);
+        (await ReadAnswerAsync(author))!.Trainer.Should().Be(new SubjectReviewDto(5, longest));
+    }
+
+    /// <summary>
+    /// AC-ENR-92. From the closing instant, the author still reads their answer and deletes it, and changes nothing.
+    /// </summary>
+    [Fact]
+    public async Task OnceClosed_TheAnswerIsReadAndDeleted_ButNotChanged()
+    {
+        var surveyed = await _fixture.ASurveyedSessionAsync(1, CompletedAt);
+        var author = surveyed.Present[0];
+        _fixture.SignInAs(author);
+        (await AnswerAsync(author, 5, 3, "Attentive.")).ShouldBeSuccess();
+
+        _fixture.Now = ClosesAt;
+        (await AnswerAsync(author, 1, 1)).ShouldContainError(FeedbackSurveyErrorCodes.Closed);
+        (await ReadAnswerAsync(author)).Should().Be(
+            new FeedbackAnswerDto(new SubjectReviewDto(5, "Attentive."), new SubjectReviewDto(3, null), ClosesAt, CanChange: false));
+        (await ReadEnrollmentAsync(author)).Feedback.Should().BeEquivalentTo(new { ClosesAt, Answered = true });
+        (await ReadAsync(surveyed.Session.Id.Value)).Should().Be(new SessionFeedbackDto { ClosesAt = ClosesAt, Trainer = 5m, Training = 3m });
+
+        (await DeleteAsync(author)).ShouldBeSuccess();
+
+        (await _fixture.ReadAnswersAsync(surveyed.Session.Id)).Should().BeEmpty();
+        (await ReadEnrollmentAsync(author)).Feedback.Should().BeNull();
+        (await ReadAsync(surveyed.Session.Id.Value)).Should().Be(new SessionFeedbackDto { ClosesAt = ClosesAt });
     }
 
     /// <summary>AC-ENR-75. After a break, one class attended is enough to answer, and none is not.</summary>
@@ -82,66 +144,117 @@ public sealed class FeedbackHandlerTests : IAsyncLifetime
 
         _fixture.SignInAs(surveyed.Present[0]);
         (await ReadEnrollmentAsync(surveyed.Present[0])).Feedback!.Answered.Should().BeFalse();
-        (await AnswerAsync(surveyed.Present[0], 5, 4, 3, 2)).ShouldBeSuccess();
+        (await AnswerAsync(surveyed.Present[0], 5, 3)).ShouldBeSuccess();
 
         _fixture.SignInAs(surveyed.Absent);
         (await ReadEnrollmentAsync(surveyed.Absent)).Feedback.Should().BeNull();
-        (await AnswerAsync(surveyed.Absent, 5, 5, 5, 5)).ShouldContainError(FeedbackSurveyErrorCodes.NotInvited);
-        (await _fixture.ReadSurveyAsync(surveyed.Session.Id))!.Receipts.Enrollments.Should().Equal(surveyed.Present[0].Id);
+        (await AnswerAsync(surveyed.Absent, 5, 5)).ShouldContainError(FeedbackSurveyErrorCodes.NotInvited);
+        (await _fixture.ReadAnswersAsync(surveyed.Session.Id)).Should().ContainSingle()
+            .Which.EnrollmentId.Should().Be(surveyed.Present[0].Id);
     }
 
-    /// <summary>Somebody else's enrollment is not found, whether or not it has a survey.</summary>
+    /// <summary>
+    /// AC-ENR-93. A mark corrected to absent takes away neither the answer nor its change. Once the answer is deleted,
+    /// it takes away the right to give another.
+    /// </summary>
+    [Fact]
+    public async Task AMarkCorrectedToAbsent_LeavesTheAnswerAndItsChange()
+    {
+        var surveyed = await _fixture.ASurveyedSessionAsync(1, CompletedAt);
+        var author = surveyed.Present[0];
+        _fixture.SignInAs(author);
+        (await AnswerAsync(author, 5, 3)).ShouldBeSuccess();
+
+        (await CorrectToAbsentAsync(surveyed.Session.Occurrences.Single().Id.Value, author)).ShouldBeSuccess();
+
+        (await AnswerAsync(author, 4, 2)).ShouldBeSuccess();
+        (await ReadAnswerAsync(author))!.Trainer.Stars.Should().Be(4);
+        (await DeleteAsync(author)).ShouldBeSuccess();
+        (await AnswerAsync(author, 5, 5)).ShouldContainError(FeedbackSurveyErrorCodes.NotInvited);
+    }
+
+    /// <summary>
+    /// AC-ENR-94. Somebody else's enrollment is not found, whether it is answered for, read or deleted, and its answer stays.
+    /// </summary>
     [Fact]
     public async Task SomebodyElsesEnrollment_IsNotFound()
     {
         var surveyed = await _fixture.ASurveyedSessionAsync(1, CompletedAt);
+        var author = surveyed.Present[0];
+        _fixture.SignInAs(author);
+        (await AnswerAsync(author, 5, 3)).ShouldBeSuccess();
         _fixture.SignInAsAnotherMember();
 
-        (await AnswerAsync(surveyed.Present[0], 5, 5, 5, 5)).ShouldContainError(ErrorCodes.NotFound);
+        (await AnswerAsync(author, 1, 1)).ShouldContainError(ErrorCodes.NotFound);
+        (await ReadAnswerAsync(author)).Should().BeNull();
+        (await DeleteAsync(author)).ShouldContainError(ErrorCodes.NotFound);
 
-        (await _fixture.ReadSurveyAsync(surveyed.Session.Id))!.Receipts.Enrollments.Should().BeEmpty();
+        (await _fixture.ReadAnswersAsync(surveyed.Session.Id)).Should().ContainSingle().Which.TrainerReview.Stars.Should().Be(5);
     }
 
-    /// <summary>AC-ENR-76. An answer that loses the race is a conflict, and nothing of it is kept.</summary>
-    [Fact]
-    public async Task AnAnswerThatLosesTheRace_IsAConflict()
+    /// <summary>
+    /// AC-ENR-76. A first answer, a change and a deletion that lose the race are a conflict, and nothing of them is kept.
+    /// </summary>
+    /// <param name="lost">What the save meets: the version of the row, or the index that allows one answer.</param>
+    [Theory]
+    [MemberData(nameof(LostRaces))]
+    public async Task AnAnswerThatLosesTheRace_IsAConflict(Exception lost)
     {
         var surveyed = await _fixture.ASurveyedSessionAsync(1, CompletedAt);
-        _fixture.SignInAs(surveyed.Present[0]);
+        var author = surveyed.Present[0];
+        _fixture.SignInAs(author);
 
-        (await AnswerAsync(surveyed.Present[0], 5, 5, 5, 5, new ConcurrencyConflictException("lost", new InvalidOperationException())))
-            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await AnswerAsync(author, 5, 5, saveFails: lost)).ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await _fixture.ReadAnswersAsync(surveyed.Session.Id)).Should().BeEmpty();
 
-        (await _fixture.ReadSurveyAsync(surveyed.Session.Id))!.Tally.Should().Be(FeedbackTally.Empty);
+        (await AnswerAsync(author, 5, 3)).ShouldBeSuccess();
+        (await AnswerAsync(author, 1, 1, saveFails: lost)).ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await DeleteAsync(author, lost)).ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await ReadAnswerAsync(author))!.Trainer.Stars.Should().Be(5);
     }
 
-    /// <summary>AC-ENR-78. The trainer reads nothing before the closing, then averages from five answers and not from four.</summary>
-    [Theory]
-    [InlineData(4, SessionFeedbackDto.TooFewAnswers)]
-    [InlineData(5, SessionFeedbackDto.Available)]
-    public async Task TheTrainer_ReadsAveragesOnceClosedAndFromFiveAnswers(int answers, string expected)
+    /// <summary>
+    /// AC-ENR-78. The trainer reads no average until somebody answers, then the averages of every answer at once, the
+    /// survey still open.
+    /// </summary>
+    [Fact]
+    public async Task ASecondAnswer_MovesTheAverages_WhileTheSurveyIsOpen()
     {
-        var surveyed = await _fixture.ASurveyedSessionAsync(5, CompletedAt);
-        foreach (var enrollment in surveyed.Present.Take(answers))
+        var surveyed = await _fixture.ASurveyedSessionAsync(2, CompletedAt);
+        (await ReadAsync(surveyed.Session.Id.Value)).Should().Be(new SessionFeedbackDto { ClosesAt = ClosesAt });
+
+        _fixture.SignInAs(surveyed.Present[0]);
+        (await AnswerAsync(surveyed.Present[0], 5, 3)).ShouldBeSuccess();
+        (await ReadAsync(surveyed.Session.Id.Value)).Should().Be(new SessionFeedbackDto { ClosesAt = ClosesAt, Trainer = 5m, Training = 3m });
+
+        _fixture.SignInAs(surveyed.Present[1]);
+        (await AnswerAsync(surveyed.Present[1], 4, 4)).ShouldBeSuccess();
+        (await ReadAsync(surveyed.Session.Id.Value)).Should().Be(new SessionFeedbackDto { ClosesAt = ClosesAt, Trainer = 4.5m, Training = 3.5m });
+    }
+
+    /// <summary>
+    /// ENR-112. A deleted answer leaves the averages, cannot be deleted twice, and may be given again while the survey is
+    /// open.
+    /// </summary>
+    [Fact]
+    public async Task ADeletedAnswer_LeavesTheAverages_AndMayBeGivenAgainWhileOpen()
+    {
+        var surveyed = await _fixture.ASurveyedSessionAsync(2, CompletedAt);
+        foreach (var (enrollment, stars) in surveyed.Present.Zip([1, 4]))
         {
             _fixture.SignInAs(enrollment);
-            (await AnswerAsync(enrollment, 5, 4, 3, 2)).ShouldBeSuccess();
+            (await AnswerAsync(enrollment, stars, stars)).ShouldBeSuccess();
         }
 
-        _fixture.Now = ClosesAt.AddTicks(-1);
-        (await ReadAsync(surveyed.Session.Id.Value)).Should().BeEquivalentTo(
-            new SessionFeedbackDto { Availability = SessionFeedbackDto.Open, ClosesAt = ClosesAt });
-        _fixture.Now = ClosesAt;
-        var available = expected == SessionFeedbackDto.Available;
-        (await ReadAsync(surveyed.Session.Id.Value)).Should().BeEquivalentTo(new SessionFeedbackDto
-        {
-            Availability = expected,
-            ClosesAt = ClosesAt,
-            Content = available ? 5m : null,
-            Trainer = available ? 4m : null,
-            Organization = available ? 3m : null,
-            Recommendation = available ? 2m : null
-        });
+        _fixture.SignInAs(surveyed.Present[0]);
+        (await DeleteAsync(surveyed.Present[0])).ShouldBeSuccess();
+        (await DeleteAsync(surveyed.Present[0])).ShouldContainError(ErrorCodes.NotFound);
+
+        (await ReadAnswerAsync(surveyed.Present[0])).Should().BeNull();
+        (await ReadEnrollmentAsync(surveyed.Present[0])).Feedback!.Answered.Should().BeFalse();
+        (await ReadAsync(surveyed.Session.Id.Value)).Should().Be(new SessionFeedbackDto { ClosesAt = ClosesAt, Trainer = 4m, Training = 4m });
+        (await AnswerAsync(surveyed.Present[0], 5, 3)).ShouldBeSuccess();
+        (await ReadAsync(surveyed.Session.Id.Value)).Should().Be(new SessionFeedbackDto { ClosesAt = ClosesAt, Trainer = 4.5m, Training = 3.5m });
     }
 
     /// <summary>Another trainer finds no survey, and neither does the trainer of a session that never had one.</summary>
@@ -156,11 +269,20 @@ public sealed class FeedbackHandlerTests : IAsyncLifetime
         (await ReadAsync(await ASessionWithoutASurveyAsync())).Should().BeNull();
     }
 
-    /// <summary>The administration pages every survey, the latest to close first, with the title the catalog states.</summary>
+    /// <summary>
+    /// The administration pages every survey, the latest to close first, each with the title the catalog states and the
+    /// averages of its own answers.
+    /// </summary>
     [Fact]
     public async Task TheAdministration_PagesEverySurvey_TheLatestToCloseFirst()
     {
-        var earlier = await _fixture.ASurveyedSessionAsync(1, CompletedAt);
+        var earlier = await _fixture.ASurveyedSessionAsync(2, CompletedAt);
+        foreach (var (enrollment, stars) in earlier.Present.Zip([5, 4]))
+        {
+            _fixture.SignInAs(enrollment);
+            (await AnswerAsync(enrollment, stars, 3)).ShouldBeSuccess();
+        }
+
         _fixture.SignInAsAnotherTrainer();
         var later = await _fixture.ASurveyedSessionAsync(1, CompletedAt.AddDays(1));
         _fixture.NameTraining(later.Session.TrainingId.Value, "Event storming");
@@ -176,33 +298,54 @@ public sealed class FeedbackHandlerTests : IAsyncLifetime
             TrainingTitle = "Event storming",
             StartsAt = later.Session.Occurrences.Single().Schedule.StartsAt,
             EndsAt = later.Session.Occurrences.Single().Schedule.EndsAt,
-            Feedback = new SessionFeedbackDto { Availability = SessionFeedbackDto.Open, ClosesAt = ClosesAt.AddDays(1) }
+            Feedback = new SessionFeedbackDto { ClosesAt = ClosesAt.AddDays(1) }
         });
-        second.Items.Should().ContainSingle().Which.Should().Match<SurveyedSessionDto>(session =>
-            session.TrainingSessionId == earlier.Session.Id.Value && session.TrainingTitle == null);
+        var answered = second.Items.Should().ContainSingle().Which;
+        answered.TrainingSessionId.Should().Be(earlier.Session.Id.Value);
+        answered.TrainingTitle.Should().BeNull();
+        answered.Feedback.Should().Be(new SessionFeedbackDto { ClosesAt = ClosesAt, Trainer = 4.5m, Training = 3m });
     }
 
-    /// <summary>An empty identifier is refused before the handlers run.</summary>
+    /// <summary>An empty identifier is refused before the handlers run, and what a review holds is left to the domain.</summary>
     [Fact]
     public void EmptyIdentifiers_AreRefusedByTheValidators()
     {
-        var ratings = new FeedbackRequest(5, 5, 5, 5);
+        var offScale = new FeedbackRequest(new SubjectReviewRequest(0, null), new SubjectReviewRequest(6, null));
 
-        new GiveFeedbackCommandValidator().Validate(new GiveFeedbackCommand { EnrollmentId = Guid.Empty, Ratings = ratings })
+        new GiveFeedbackCommandValidator().Validate(new GiveFeedbackCommand { EnrollmentId = Guid.Empty, Reviews = offScale })
             .IsValid.Should().BeFalse();
-        new GiveFeedbackCommandValidator().Validate(new GiveFeedbackCommand { EnrollmentId = Guid.NewGuid(), Ratings = ratings })
+        new GiveFeedbackCommandValidator().Validate(new GiveFeedbackCommand { EnrollmentId = Guid.NewGuid(), Reviews = offScale })
             .IsValid.Should().BeTrue();
+        new DeleteFeedbackCommandValidator().Validate(new DeleteFeedbackCommand(Guid.Empty)).IsValid.Should().BeFalse();
+        new DeleteFeedbackCommandValidator().Validate(new DeleteFeedbackCommand(Guid.NewGuid())).IsValid.Should().BeTrue();
+        new GetFeedbackAnswerByEnrollmentIdQueryValidator().Validate(new GetFeedbackAnswerByEnrollmentIdQuery(Guid.Empty))
+            .IsValid.Should().BeFalse();
         new GetFeedbackByTrainingSessionIdQueryValidator().Validate(new GetFeedbackByTrainingSessionIdQuery(Guid.Empty))
             .IsValid.Should().BeFalse();
     }
 
     private Task<Result> AnswerAsync(
-        Enrollment enrollment, int content, int trainer, int organization, int recommendation, Exception? saveFails = null)
+        Enrollment enrollment, int trainerStars, int trainingStars, string? onTheTrainer = null, Exception? saveFails = null)
         => _fixture.SendAsync(new GiveFeedbackCommand
         {
             EnrollmentId = enrollment.Id.Value,
-            Ratings = new FeedbackRequest(content, trainer, organization, recommendation)
+            Reviews = new FeedbackRequest(new SubjectReviewRequest(trainerStars, onTheTrainer), new SubjectReviewRequest(trainingStars, null))
         }, saveFails);
+
+    private Task<Result> DeleteAsync(Enrollment enrollment, Exception? saveFails = null)
+        => _fixture.SendAsync(new DeleteFeedbackCommand(enrollment.Id.Value), saveFails);
+
+    private Task<FeedbackAnswerDto?> ReadAnswerAsync(Enrollment enrollment) => _fixture.GetFeedbackAnswerAsync(enrollment.Id.Value);
+
+    private Task<Result> CorrectToAbsentAsync(Guid occurrenceId, Enrollment enrollment)
+        => _fixture.SendAsync(new CorrectAttendanceMarkCommand
+        {
+            TrainingOccurrenceId = occurrenceId,
+            EnrollmentId = enrollment.Id.Value,
+            ExpectedMark = "Present",
+            Mark = "Absent",
+            Reason = "Signed register"
+        });
 
     // The list and the detail say the same thing of the same enrollment.
     private async Task<EnrollmentDto> ReadEnrollmentAsync(Enrollment enrollment)

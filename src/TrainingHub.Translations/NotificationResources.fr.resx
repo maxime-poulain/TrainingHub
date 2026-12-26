@@ -598,7 +598,7 @@
     <value>Merci d’avoir choisi TrainingHub pour votre formation.</value>
   </data>
   <data name="SessionCompletedFeedback" xml:space="preserve">
-    <value>Dites-nous ce que vous pensez de cette session : quatre notes, sans aucun texte. Vos notes s’ajoutent à des totaux, sans votre nom, et seules des moyennes sont lues. Votre réponse est acceptée avant le {0} à {1}, heure de Bruxelles.</value>
+    <value>Dites-nous ce que vous pensez du formateur et de la formation : de 1 à 5 étoiles pour chacun, et un commentaire si vous le souhaitez. Votre réponse compte et est visible dès que vous l’envoyez. Vos étoiles et vos commentaires peuvent apparaître sur les pages publiques du formateur et de la formation, sans votre nom. Votre réponse est acceptée avant le {0} à {1}, heure de Bruxelles.</value>
   </data>
   <data name="SessionCompletedFeedbackLink" xml:space="preserve">
     <value>Donnez votre avis ici : {0}</value>

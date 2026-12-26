@@ -3,6 +3,7 @@ using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 using TrainingHub.Shared.Scheduling.Infrastructure.Reminders;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RoomClosureAggregate;
@@ -50,9 +51,14 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
     public DbSet<AttendanceSheet> AttendanceSheets { get; set; } = null!;
 
     /// <summary>
-    /// The feedback surveys table: one per completed session (ADR 0204).
+    /// The feedback surveys table: one per completed session (ADR 0220).
     /// </summary>
     public DbSet<FeedbackSurvey> FeedbackSurveys { get; set; } = null!;
+
+    /// <summary>
+    /// The answers to feedback surveys: one per enrollment that answered (ADR 0220).
+    /// </summary>
+    public DbSet<FeedbackAnswer> FeedbackAnswers { get; set; } = null!;
 
     /// <summary>
     /// The classes participants make up in another session (ADR 0200).

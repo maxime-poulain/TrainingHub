@@ -19,7 +19,7 @@ public sealed record EnrollmentDto
     /// <summary>On the owner's detail only, the current evidence that can be printed.</summary>
     public AttendanceStatementDto? Statement { get; init; }
 
-    /// <summary>The open survey that invites this enrollment, or <see langword="null"/> (ADR 0204).</summary>
+    /// <summary>The survey that invites this enrollment or has its answer, or <see langword="null"/> (ADR 0220).</summary>
     public FeedbackInvitationDto? Feedback { get; init; }
 
     /// <summary>The enrollment.</summary>

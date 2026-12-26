@@ -12,23 +12,47 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Anonymity" xml:space="preserve">
-    <value>Ваши оценки прибавляются к итогам без вашего имени. Мы отмечаем, что вы ответили, но не храним копию вашего ответа. После отправки ответ нельзя просмотреть, изменить или отозвать.</value>
-  </data>
   <data name="Answered" xml:space="preserve">
-    <value>Спасибо, ваш ответ учтён. Мы не храним его копию, поэтому его нельзя показать или изменить.</value>
+    <value>Вы ответили на этот опрос. Ниже можно изменить ответ.</value>
   </data>
   <data name="Average" xml:space="preserve">
     <value>{0:F1} из 5</value>
   </data>
-  <data name="Content" xml:space="preserve">
-    <value>Содержание</value>
+  <data name="ChangedMeanwhile" xml:space="preserve">
+    <value>Ваш ответ изменился в тот же момент, поэтому запрос не был выполнен. Проверьте текущий ответ, прежде чем повторить попытку.</value>
   </data>
-  <data name="Deadline" xml:space="preserve">
-    <value>Срок ответа: {0}, {1}.</value>
+  <data name="ClosedAnswer" xml:space="preserve">
+    <value>Опрос закрыт, поэтому изменить ответ больше нельзя. Удалить его по-прежнему можно.</value>
+  </data>
+  <data name="ClosedOn" xml:space="preserve">
+    <value>Опрос закрыт. Дата закрытия: {0}.</value>
+  </data>
+  <data name="Comment" xml:space="preserve">
+    <value>Комментарий (необязательно)</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Удалить мой ответ</value>
+  </data>
+  <data name="DeleteAfterClosing" xml:space="preserve">
+    <value>Ваши оценки и комментарии будут удалены и перестанут учитываться в средних значениях. Опрос закрыт, поэтому ответить снова будет нельзя.</value>
+  </data>
+  <data name="Deleted" xml:space="preserve">
+    <value>Ваш ответ удалён.</value>
+  </data>
+  <data name="DeleteFailed" xml:space="preserve">
+    <value>Не удалось удалить ответ. Попробуйте ещё раз.</value>
+  </data>
+  <data name="DeleteWhileOpen" xml:space="preserve">
+    <value>Ваши оценки и комментарии будут удалены и перестанут учитываться в средних значениях. Ответить снова можно до закрытия опроса: {0}, {1}.</value>
   </data>
   <data name="LoadFailed" xml:space="preserve">
     <value>Не удалось загрузить опрос.</value>
+  </data>
+  <data name="NoAnswers" xml:space="preserve">
+    <value>На этот опрос никто не ответил.</value>
+  </data>
+  <data name="NoComment" xml:space="preserve">
+    <value>Комментария нет.</value>
   </data>
   <data name="NoSurvey" xml:space="preserve">
     <value>Для этой сессии нет опроса. Опрос открыт 14 дней после завершения сессии для участников, посетивших хотя бы одно занятие.</value>
@@ -39,29 +63,59 @@
   <data name="NoSurveys" xml:space="preserve">
     <value>Пока ни у одной завершённой сессии нет опроса.</value>
   </data>
-  <data name="Organization" xml:space="preserve">
-    <value>Организация</value>
+  <data name="NotFound" xml:space="preserve">
+    <value>Эта ссылка не относится ни к одной из ваших записей. Войдите в аккаунт, на который пришло письмо.</value>
   </data>
-  <data name="Recommendation" xml:space="preserve">
-    <value>Вы бы порекомендовали этот тренинг?</value>
+  <data name="NoticeAdministrator" xml:space="preserve">
+    <value>Если комментарий оскорбительный, администратор может узнать, кто его написал.</value>
+  </data>
+  <data name="NoticeChange" xml:space="preserve">
+    <value>Срок изменения ответа: {0}, {1}. Удалить его можно в любое время.</value>
+  </data>
+  <data name="NoticePublic" xml:space="preserve">
+    <value>Ваши оценки и комментарии могут появиться на общедоступных страницах преподавателя и тренинга, без вашего имени.</value>
+  </data>
+  <data name="NoticeTitle" xml:space="preserve">
+    <value>Что происходит с вашим ответом</value>
+  </data>
+  <data name="NoticeTrainer" xml:space="preserve">
+    <value>Преподаватель никогда не видит вашего имени. Но в небольшой группе он может догадаться, кто написал ответ.</value>
+  </data>
+  <data name="NoticeVisible" xml:space="preserve">
+    <value>Ваш ответ учитывается и виден сразу после отправки.</value>
+  </data>
+  <data name="OpenUntil" xml:space="preserve">
+    <value>Опрос открыт. Срок ответа: {0}, {1}.</value>
   </data>
   <data name="ResultsIntro" xml:space="preserve">
-    <value>Оценки от 1 до 5. Средние значения показываются после закрытия опроса и только при 5 и более ответах, чтобы ответ отдельного участника было труднее определить.</value>
+    <value>Это средние значения оценок участников, от 1 до 5. Каждый ответ учитывается сразу после отправки. Участник может изменить свой ответ до закрытия опроса и удалить его в любое время.</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Сохранить изменения</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Изменения сохранены.</value>
   </data>
   <data name="Scale" xml:space="preserve">
-    <value>Оцените каждый пункт от 1 (очень плохо) до 5 (отлично).</value>
+    <value>От 1 звезды (очень плохо) до 5 звёзд (отлично).</value>
   </data>
   <data name="Send" xml:space="preserve">
     <value>Отправить ответ</value>
   </data>
-  <data name="SendAgain" xml:space="preserve">
-    <value>Одновременно пришёл другой ответ, поэтому ваш не был учтён. Отправьте его ещё раз.</value>
-  </data>
   <data name="SendFailed" xml:space="preserve">
     <value>Не удалось отправить ответ. Попробуйте ещё раз.</value>
   </data>
-  <data name="StillOpen" xml:space="preserve">
-    <value>Опрос ещё открыт. Срок ответа: {0}, {1}. Средние значения появятся после этого.</value>
+  <data name="Sent" xml:space="preserve">
+    <value>Спасибо, ваш ответ отправлен.</value>
+  </data>
+  <data name="Stars" xml:space="preserve">
+    <value>{0} из 5</value>
+  </data>
+  <data name="StarsNeeded" xml:space="preserve">
+    <value>Чтобы отправить ответ, оцените и преподавателя, и тренинг.</value>
+  </data>
+  <data name="SurveyGone" xml:space="preserve">
+    <value>Этого опроса больше нет, поэтому ваш ответ не сохранён.</value>
   </data>
   <data name="Tab" xml:space="preserve">
     <value>Отзывы</value>
@@ -69,11 +123,14 @@
   <data name="Title" xml:space="preserve">
     <value>Ваше мнение о сессии</value>
   </data>
-  <data name="TooFewAnswers" xml:space="preserve">
-    <value>Получено слишком мало ответов, чтобы показать средние значения.</value>
-  </data>
   <data name="Trainer" xml:space="preserve">
     <value>Преподаватель</value>
+  </data>
+  <data name="Training" xml:space="preserve">
+    <value>Тренинг</value>
+  </data>
+  <data name="TrainingGuide" xml:space="preserve">
+    <value>Оцените, насколько тренинг соответствует своему описанию, предварительным требованиям и темам.</value>
   </data>
   <data name="UnknownTraining" xml:space="preserve">
     <value>Тренинга больше нет в каталоге</value>

@@ -188,7 +188,7 @@ public interface IEnrollmentApplicationService
 /// <param name="trainingOffers">Which trainings anybody can still open in the catalog (ADR 0185).</param>
 /// <param name="trainerPages">Which refusing trainers still have a public page (ADR 0208).</param>
 /// <param name="accounts">Check the participant account before an administrative read.</param>
-/// <param name="feedback">The open surveys that invite the participant (ADR 0204).</param>
+/// <param name="feedback">The surveys that invite the participant or have their answer (ADR 0220).</param>
 /// <param name="waitingEntries">The caller’s private waiting request.</param>
 /// <param name="makeUps">The classes the participant makes up in another session (ADR 0200).</param>
 /// <param name="exclusions">Exclusion refunds for the participant.</param>

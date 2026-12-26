@@ -1,6 +1,6 @@
 # 0204 — Add up anonymous answers and never store one
 
-- **Status:** Accepted
+- **Status:** Superseded by [0220](0220-keep-the-author-of-every-answer-and-never-show-them.md): an answer that will be published has to be changed, moderated and erased, so each one is now stored with its author
 - **Amends:** [0180](0180-thank-participants-when-a-session-completes.md)
 - **Date:** 2026-12-22
 

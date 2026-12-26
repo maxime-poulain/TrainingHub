@@ -12,23 +12,47 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Anonymity" xml:space="preserve">
-    <value>Vos notes s’ajoutent à des totaux, sans votre nom. Nous enregistrons que vous avez répondu, mais nous ne conservons aucune copie de votre réponse. Une fois envoyée, votre réponse ne peut être ni relue, ni modifiée, ni retirée.</value>
-  </data>
   <data name="Answered" xml:space="preserve">
-    <value>Merci, votre réponse a été prise en compte. Nous n’en conservons aucune copie : elle ne peut être ni affichée ni modifiée.</value>
+    <value>Vous avez répondu à cette enquête. Vous pouvez modifier votre réponse ci-dessous.</value>
   </data>
   <data name="Average" xml:space="preserve">
     <value>{0:F1} sur 5</value>
   </data>
-  <data name="Content" xml:space="preserve">
-    <value>Contenu</value>
+  <data name="ChangedMeanwhile" xml:space="preserve">
+    <value>Votre réponse a changé au même moment et votre demande n’a pas été appliquée. Vérifiez votre réponse actuelle avant de réessayer.</value>
   </data>
-  <data name="Deadline" xml:space="preserve">
-    <value>Les réponses sont acceptées avant le {0} à {1}.</value>
+  <data name="ClosedAnswer" xml:space="preserve">
+    <value>L’enquête est fermée et votre réponse ne peut plus être modifiée. Vous pouvez toujours la supprimer.</value>
+  </data>
+  <data name="ClosedOn" xml:space="preserve">
+    <value>L’enquête est fermée depuis le {0}.</value>
+  </data>
+  <data name="Comment" xml:space="preserve">
+    <value>Commentaire (facultatif)</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Supprimer ma réponse</value>
+  </data>
+  <data name="DeleteAfterClosing" xml:space="preserve">
+    <value>Vos étoiles et vos commentaires seront supprimés et ne compteront plus dans les moyennes. L’enquête est fermée : vous ne pourrez plus y répondre.</value>
+  </data>
+  <data name="Deleted" xml:space="preserve">
+    <value>Votre réponse a été supprimée.</value>
+  </data>
+  <data name="DeleteFailed" xml:space="preserve">
+    <value>Votre réponse n’a pas pu être supprimée. Réessayez.</value>
+  </data>
+  <data name="DeleteWhileOpen" xml:space="preserve">
+    <value>Vos étoiles et vos commentaires seront supprimés et ne compteront plus dans les moyennes. Vous pourrez répondre à nouveau avant le {0} à {1}.</value>
   </data>
   <data name="LoadFailed" xml:space="preserve">
     <value>L’enquête n’a pas pu être chargée.</value>
+  </data>
+  <data name="NoAnswers" xml:space="preserve">
+    <value>Personne n’a répondu à cette enquête.</value>
+  </data>
+  <data name="NoComment" xml:space="preserve">
+    <value>Aucun commentaire.</value>
   </data>
   <data name="NoSurvey" xml:space="preserve">
     <value>Il n’y a pas d’enquête à remplir pour cette session. Une enquête est ouverte pendant 14 jours une fois la session marquée comme terminée, aux participants présents à au moins un cours.</value>
@@ -39,29 +63,59 @@
   <data name="NoSurveys" xml:space="preserve">
     <value>Aucune session terminée n’a encore d’enquête.</value>
   </data>
-  <data name="Organization" xml:space="preserve">
-    <value>Organisation</value>
+  <data name="NotFound" xml:space="preserve">
+    <value>Ce lien ne correspond à aucune de vos inscriptions. Connectez-vous avec le compte qui a reçu l’e-mail.</value>
   </data>
-  <data name="Recommendation" xml:space="preserve">
-    <value>Recommanderiez-vous cette formation ?</value>
+  <data name="NoticeAdministrator" xml:space="preserve">
+    <value>Si un commentaire est offensant, un administrateur peut retrouver qui l’a écrit.</value>
+  </data>
+  <data name="NoticeChange" xml:space="preserve">
+    <value>Vous pouvez modifier votre réponse avant le {0} à {1}, et la supprimer à tout moment.</value>
+  </data>
+  <data name="NoticePublic" xml:space="preserve">
+    <value>Vos étoiles et vos commentaires peuvent apparaître sur les pages publiques du formateur et de la formation, sans votre nom.</value>
+  </data>
+  <data name="NoticeTitle" xml:space="preserve">
+    <value>Ce que devient votre réponse</value>
+  </data>
+  <data name="NoticeTrainer" xml:space="preserve">
+    <value>Le formateur ne voit jamais votre nom. Dans un petit groupe, il peut tout de même deviner qui a écrit une réponse.</value>
+  </data>
+  <data name="NoticeVisible" xml:space="preserve">
+    <value>Votre réponse compte et est visible dès que vous l’envoyez.</value>
+  </data>
+  <data name="OpenUntil" xml:space="preserve">
+    <value>L’enquête est ouverte jusqu’au {0} à {1}.</value>
   </data>
   <data name="ResultsIntro" xml:space="preserve">
-    <value>Les notes vont de 1 à 5. Les moyennes s’affichent une fois l’enquête fermée, et seulement à partir de 5 réponses, pour que celle d’un participant soit plus difficile à deviner.</value>
+    <value>Voici les moyennes des étoiles données par les participants, de 1 à 5. Chaque réponse compte dès son envoi. Un participant peut modifier la sienne jusqu’à la fermeture de l’enquête, et la supprimer à tout moment.</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Enregistrer mes modifications</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Vos modifications ont été enregistrées.</value>
   </data>
   <data name="Scale" xml:space="preserve">
-    <value>Notez chaque point de 1, très insuffisant, à 5, excellent.</value>
+    <value>De 1 étoile (très insuffisant) à 5 étoiles (excellent).</value>
   </data>
   <data name="Send" xml:space="preserve">
     <value>Envoyer ma réponse</value>
   </data>
-  <data name="SendAgain" xml:space="preserve">
-    <value>Une autre réponse est arrivée au même moment et la vôtre n’a pas été comptée. Envoyez-la à nouveau.</value>
-  </data>
   <data name="SendFailed" xml:space="preserve">
     <value>Votre réponse n’a pas pu être envoyée. Réessayez.</value>
   </data>
-  <data name="StillOpen" xml:space="preserve">
-    <value>L’enquête est ouverte jusqu’au {0} à {1}. Ses moyennes s’afficheront ensuite.</value>
+  <data name="Sent" xml:space="preserve">
+    <value>Merci, votre réponse a été envoyée.</value>
+  </data>
+  <data name="Stars" xml:space="preserve">
+    <value>{0} sur 5</value>
+  </data>
+  <data name="StarsNeeded" xml:space="preserve">
+    <value>Donnez des étoiles au formateur et à la formation pour envoyer votre réponse.</value>
+  </data>
+  <data name="SurveyGone" xml:space="preserve">
+    <value>Cette enquête n’existe plus et votre réponse n’a pas été enregistrée.</value>
   </data>
   <data name="Tab" xml:space="preserve">
     <value>Avis</value>
@@ -69,11 +123,14 @@
   <data name="Title" xml:space="preserve">
     <value>Votre avis sur la session</value>
   </data>
-  <data name="TooFewAnswers" xml:space="preserve">
-    <value>Trop peu de réponses ont été reçues pour afficher des moyennes.</value>
-  </data>
   <data name="Trainer" xml:space="preserve">
     <value>Formateur</value>
+  </data>
+  <data name="Training" xml:space="preserve">
+    <value>Formation</value>
+  </data>
+  <data name="TrainingGuide" xml:space="preserve">
+    <value>Jugez la formation par rapport à sa description, à ses prérequis et à ses sujets.</value>
   </data>
   <data name="UnknownTraining" xml:space="preserve">
     <value>Formation retirée du catalogue</value>

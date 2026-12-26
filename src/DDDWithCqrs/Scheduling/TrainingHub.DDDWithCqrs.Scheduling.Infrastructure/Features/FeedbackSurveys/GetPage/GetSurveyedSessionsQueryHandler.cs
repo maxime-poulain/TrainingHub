@@ -14,7 +14,7 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.FeedbackSur
 /// Reads one page of the surveys with the dates of their sessions, columns projected.
 /// </summary>
 public sealed class GetSurveyedSessionsQueryHandler(
-    SchedulingDbContext schedulingDbContext, ITrainingTitleQuery titles, TimeProvider timeProvider)
+    SchedulingDbContext schedulingDbContext, ITrainingTitleQuery titles)
     : IQueryHandler<GetSurveyedSessionsQuery, PagedResult<SurveyedSessionDto>>
 {
     /// <summary>
@@ -28,11 +28,15 @@ public sealed class GetSurveyedSessionsQueryHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var now = timeProvider.GetUtcNow();
         var page = await schedulingDbContext.FeedbackSurveys
             .AsNoTracking()
             .Join(schedulingDbContext.TrainingSessions,
-                survey => survey.TrainingSessionId, session => session.Id, (survey, session) => new { survey, session })
+                survey => survey.TrainingSessionId, session => session.Id, (survey, session) => new
+                {
+                    survey,
+                    session,
+                    answers = schedulingDbContext.FeedbackAnswers.Where(answer => answer.TrainingSessionId == session.Id)
+                })
             .OrderByDescending(row => row.survey.ClosesAt)
             .ThenBy(row => row.survey.Id)
             .ToPagedResultAsync(row => new SurveyedSessionDto
@@ -41,7 +45,11 @@ public sealed class GetSurveyedSessionsQueryHandler(
                 TrainingId = row.session.TrainingId.Value,
                 StartsAt = row.session.Occurrences.Min(occurrence => occurrence.Schedule.StartsAt),
                 EndsAt = row.session.Occurrences.Max(occurrence => occurrence.Schedule.EndsAt),
-                Feedback = FeedbackProjections.ToFeedbackDto(row.survey.ClosesAt, row.survey.Tally, now)
+                Feedback = FeedbackProjections.ToFeedbackDto(
+                    row.survey.ClosesAt,
+                    row.answers.Count(),
+                    row.answers.Sum(answer => answer.TrainerReview.Stars),
+                    row.answers.Sum(answer => answer.TrainingReview.Stars))
             }, request.Paging, cancellationToken);
 
         return await page.WithTitlesAsync(titles, cancellationToken);

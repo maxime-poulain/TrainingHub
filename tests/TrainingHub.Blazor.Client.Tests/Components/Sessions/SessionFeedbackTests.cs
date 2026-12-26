@@ -10,7 +10,7 @@ using Xunit;
 
 namespace TrainingHub.Blazor.Client.Tests.Components.Sessions;
 
-/// <summary>What a trainer reads of the survey of a completed session (ADR 0204).</summary>
+/// <summary>What a trainer reads of the survey of a completed session (ADR 0220).</summary>
 public sealed class SessionFeedbackTests : ComponentTest
 {
     private static readonly DateTimeOffset ClosesAt = new(2027, 7, 14, 7, 0, 0, TimeSpan.Zero);
@@ -20,50 +20,42 @@ public sealed class SessionFeedbackTests : ComponentTest
     /// <summary>Register the generated client the tab reads through.</summary>
     public SessionFeedbackTests() => Services.AddSingleton(_client.Object);
 
-    /// <summary>A closed survey with enough answers shows four figures.</summary>
+    /// <summary>From the first answer on, the trainer reads an average for themselves and one for the training.</summary>
     [Fact]
-    public void AvailableAverages_AreShownByTheme()
+    public void BothAverages_AreShownFromTheFirstAnswer()
     {
-        Reading(new SessionFeedbackHttpResponse
-        {
-            Availability = "Available",
-            ClosesAt = ClosesAt,
-            Content = 4.2,
-            Trainer = 5,
-            Organization = 3.5,
-            Recommendation = 1
-        });
+        Reading(new SessionFeedbackHttpResponse { ClosesAt = DateTimeOffset.UtcNow.AddDays(3), Trainer = 5, Training = 4.2 });
 
         var tab = Open();
 
-        tab.FindAll("dt").Select(theme => theme.TextContent)
-            .Should().Equal("Content", "Trainer", "Organization", "Would you recommend this training?");
-        tab.FindAll(".th-feedback-average").Select(average => average.TextContent)
-            .Should().Equal("4.2 out of 5", "5.0 out of 5", "3.5 out of 5", "1.0 out of 5");
+        tab.FindAll("dt").Select(subject => subject.TextContent).Should().Equal("Trainer", "Training");
+        tab.FindAll(".th-feedback-average").Select(average => average.TextContent).Should().Equal("5.0 out of 5", "4.2 out of 5");
+        tab.FindAll(".th-feedback-no-answers").Should().BeEmpty();
     }
 
-    /// <summary>An open survey says when its averages come, and nothing about the answers received.</summary>
+    /// <summary>While nobody has answered, the trainer reads that rather than a zero.</summary>
     [Fact]
-    public void AnOpenSurvey_SaysOnlyWhenItCloses()
+    public void WithoutAnAnswer_NoAverageIsShown()
     {
-        Reading(new SessionFeedbackHttpResponse { Availability = "Open", ClosesAt = ClosesAt });
+        Reading(new SessionFeedbackHttpResponse { ClosesAt = DateTimeOffset.UtcNow.AddDays(3) });
 
         var tab = Open();
 
-        tab.Find(".th-feedback-open").TextContent.Should().Contain(SessionTimes.Day(ClosesAt));
+        tab.Find(".th-feedback-no-answers").TextContent.Should().Be("Nobody has answered this survey.");
         tab.FindAll(".th-feedback-average").Should().BeEmpty();
+        tab.Markup.Should().NotContain("out of 5");
     }
 
-    /// <summary>Below five answers, the trainer reads that there are too few and no number.</summary>
-    [Fact]
-    public void TooFewAnswers_AreSaidWithoutANumber()
+    /// <summary>The trainer reads until when the averages can still change, then that the survey is closed.</summary>
+    [Theory]
+    [InlineData(1, "The survey is open until")]
+    [InlineData(-1, "The survey closed on")]
+    public void TheClosing_IsSaidBeforeAndAfter(int minutes, string sentence)
     {
-        Reading(new SessionFeedbackHttpResponse { Availability = "TooFewAnswers", ClosesAt = ClosesAt });
+        var closesAt = DateTimeOffset.UtcNow.AddMinutes(minutes);
+        Reading(new SessionFeedbackHttpResponse { ClosesAt = closesAt, Trainer = 5, Training = 4 });
 
-        var tab = Open();
-
-        tab.Find(".th-feedback-too-few").TextContent.Should().Be("Too few answers were received to show averages.");
-        tab.FindAll(".th-feedback-average").Should().BeEmpty();
+        Open().Find(".th-feedback-closing").TextContent.Should().Contain(sentence).And.Contain(SessionTimes.Day(closesAt));
     }
 
     /// <summary>A session completed before the surveys existed has none, which is not a failure.</summary>
@@ -85,7 +77,7 @@ public sealed class SessionFeedbackTests : ComponentTest
         var pending = new TaskCompletionSource<SessionFeedbackHttpResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
         _client.SetupSequence(client => client.GetSessionFeedbackAsync(_session))
             .Returns(pending.Task)
-            .ReturnsAsync(new SessionFeedbackHttpResponse { Availability = "Open", ClosesAt = ClosesAt });
+            .ReturnsAsync(new SessionFeedbackHttpResponse { ClosesAt = ClosesAt });
         var tab = Open();
         tab.FindAll(".th-feedback-loading").Should().ContainSingle();
 
@@ -93,7 +85,7 @@ public sealed class SessionFeedbackTests : ComponentTest
         tab.WaitForAssertion(() => tab.FindAll(".th-feedback-failed").Should().ContainSingle());
         tab.Find(".th-feedback-retry").Click();
 
-        tab.WaitForAssertion(() => tab.FindAll(".th-feedback-open").Should().ContainSingle());
+        tab.WaitForAssertion(() => tab.FindAll(".th-feedback-no-answers").Should().ContainSingle());
     }
 
     private void Reading(SessionFeedbackHttpResponse feedback)

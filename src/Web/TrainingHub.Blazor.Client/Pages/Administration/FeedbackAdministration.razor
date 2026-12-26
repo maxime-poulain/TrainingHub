@@ -11,7 +11,7 @@
 <MudContainer MaxWidth="MaxWidth.Medium" Class="my-4">
     <MudStack Spacing="3">
         <MudText Typo="Typo.h4" HtmlTag="h1">@Common["SessionFeedback"]</MudText>
-        <MudText Typo="Typo.body2" Color="Color.Secondary">@L["ResultsIntro"]</MudText>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["ResultsIntro"]</MudText>
         @if (_loading)
         {
             <MudProgressLinear Indeterminate="true" Class="th-feedback-loading" aria-label="@Common["SessionFeedback"]" />

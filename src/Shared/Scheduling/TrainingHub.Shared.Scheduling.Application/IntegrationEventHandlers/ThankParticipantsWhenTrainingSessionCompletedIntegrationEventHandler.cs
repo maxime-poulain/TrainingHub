@@ -9,7 +9,7 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// </summary>
 /// <remarks>
 /// The thanks say nothing of attendance or certificates (ADR 0180). The invitation travels with them so that
-/// nobody receives a second notice, and only while the survey still accepts answers (ADR 0204).
+/// nobody receives a second notice, and only while the survey still accepts answers (ADR 0220).
 /// </remarks>
 public sealed class ThankParticipantsWhenTrainingSessionCompletedIntegrationEventHandler(
     IParticipantAccountQuery participants,

@@ -15,7 +15,6 @@ using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Feedback;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.DDD.Scheduling.Api.Controller;
@@ -30,7 +29,7 @@ namespace TrainingHub.DDD.Scheduling.Api.Controller;
 /// else's is answered as not found.
 /// </remarks>
 /// <param name="enrollmentApplicationService">Application service for the enrollment's use cases.</param>
-/// <param name="feedbackApplicationService">Application service for the survey the enrollment answers (ADR 0204).</param>
+/// <param name="feedbackApplicationService">Application service for the survey the enrollment answers (ADR 0220).</param>
 public sealed class EnrollmentController(
     IEnrollmentApplicationService enrollmentApplicationService,
     IFeedbackApplicationService feedbackApplicationService)
@@ -488,7 +487,6 @@ public sealed class EnrollmentController(
                                    || error.ErrorCode == EnrollmentErrorCodes.OfferChanged
                                    || error.ErrorCode == EnrollmentErrorCodes.OnBreak
                                    || error.ErrorCode == EnrollmentErrorCodes.PrerequisitesChanged
-                                   || error.ErrorCode == FeedbackSurveyErrorCodes.AlreadyAnswered
                                    || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
             ? this.Problem(StatusCodes.Status409Conflict, errors)
             : this.Problem(StatusCodes.Status400BadRequest, errors);
@@ -600,19 +598,20 @@ public sealed class EnrollmentController(
     }
 
     /// <summary>
-    /// Answers the survey of a completed session, once and anonymously. The answer cannot be read back, changed or
-    /// withdrawn.
+    /// Records the caller's answer to the survey of a completed session, or replaces the one they gave. Nobody else
+    /// learns that it is theirs.
     /// </summary>
     /// <param name="enrollmentId">The caller's enrollment.</param>
-    /// <param name="request">The four ratings.</param>
+    /// <param name="request">The review of the trainer and the one of the training.</param>
     /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
     /// <returns>
-    /// 204 No Content when the answer was counted.
-    /// 400 Bad Request when a rating is off the scale, the survey has closed or the caller attended no class.
+    /// 204 No Content when the answer was recorded.
+    /// 400 Bad Request when a rating is off the scale, a comment is too long, the survey has closed or the caller
+    /// attended no class.
     /// 404 Not Found when the caller has no such enrollment, or its session has no survey.
-    /// 409 Conflict when the caller has already answered, or another answer arrived at the same time.
+    /// 409 Conflict when another request of the caller changed the same answer at the same time.
     /// </returns>
-    [HttpPost("{enrollmentId:guid}/feedback")]
+    [HttpPut("{enrollmentId:guid}/feedback")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -622,8 +621,50 @@ public sealed class EnrollmentController(
         [FromBody] GiveFeedbackHttpRequest request,
         CancellationToken cancellationToken = default)
     {
-        var result = await feedbackApplicationService.AnswerAsync(
+        var result = await feedbackApplicationService.GiveAsync(
             enrollmentId, request.ToApplicationRequest(), cancellationToken);
+        return result.Match<ActionResult>(NoContent, EnrollmentFailure);
+    }
+
+    /// <summary>
+    /// Reads back the answer the caller gave to the survey of a completed session.
+    /// </summary>
+    /// <param name="enrollmentId">The caller's enrollment.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 200 OK with the two reviews, and whether they may still be changed.
+    /// 404 Not Found when the caller gave no answer from such an enrollment.
+    /// </returns>
+    [HttpGet("{enrollmentId:guid}/feedback")]
+    [ProducesResponseType(typeof(FeedbackAnswerHttpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<FeedbackAnswerHttpResponse>> GetFeedbackAsync(
+        [NotEmptyIdentifier] Guid enrollmentId, CancellationToken cancellationToken = default)
+    {
+        var result = await feedbackApplicationService.GetOwnByEnrollmentIdAsync(enrollmentId, cancellationToken);
+        return result.Match<ActionResult>(answer => Ok(answer.ToHttp()), _ => NotFound());
+    }
+
+    /// <summary>
+    /// Deletes the answer the caller gave, its stars and comments included. The survey may have closed.
+    /// </summary>
+    /// <param name="enrollmentId">The caller's enrollment.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 204 No Content when the answer was deleted.
+    /// 404 Not Found when the caller gave no answer from such an enrollment.
+    /// 409 Conflict when another request of the caller changed the same answer at the same time.
+    /// </returns>
+    [HttpDelete("{enrollmentId:guid}/feedback")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> DeleteFeedbackAsync(
+        [NotEmptyIdentifier] Guid enrollmentId, CancellationToken cancellationToken = default)
+    {
+        var result = await feedbackApplicationService.DeleteAsync(enrollmentId, cancellationToken);
         return result.Match<ActionResult>(NoContent, EnrollmentFailure);
     }
 }

@@ -16,7 +16,7 @@ namespace TrainingHub.Shared.Scheduling.Application.Settlements;
 /// overdue open sheets, including those opened on cancellation. It then opens missing sheets
 /// for overdue occurrences of published sessions and records the presumption. Finally each
 /// eligible session decides whether to complete, and its feedback survey opens in the same save
-/// (ADR 0204). If two hosts compete, the version check rejects the stale write and the next poll
+/// (ADR 0220). If two hosts compete, the version check rejects the stale write and the next poll
 /// finds only work still due (ADR 0121).
 /// </remarks>
 /// <param name="sessionRepository">Where the sessions are found and staged.</param>
@@ -133,7 +133,7 @@ public sealed class AttendanceSettlement(
                 () => sessionRepository.Update(session),
                 errors => throw Refused("a session", errors));
 
-            // In the save that completes the session, so the thank-you always finds the survey it invites to (ADR 0204).
+            // In the save that completes the session, so the thank-you always finds the survey it invites to (ADR 0220).
             FeedbackSurvey.Open(session, now).Switch(surveyRepository.Add, errors => throw Refused("a survey", errors));
         }
 

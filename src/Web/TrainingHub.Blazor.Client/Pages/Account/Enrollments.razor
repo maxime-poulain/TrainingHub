@@ -451,7 +451,12 @@
                                 @L["AccommodationsWithdraw"]
                             </MudButton>
                         }
-                        @if (context.Feedback is { Answered: false } survey)
+                        @if (context.Feedback is { Answered: true })
+                        {
+                            <MudButton Href="@($"/account/enrollments/{context.Id}/feedback")" Size="Size.Small"
+                                       Class="th-enrollment-feedback" Color="Color.Primary">@L["YourFeedback"]</MudButton>
+                        }
+                        else if (context.Feedback is { } survey)
                         {
                             <MudButton Href="@($"/account/enrollments/{context.Id}/feedback")" Size="Size.Small"
                                        Variant="Variant.Outlined" Class="th-enrollment-feedback" Color="Color.Primary">@L["GiveFeedback"]</MudButton>

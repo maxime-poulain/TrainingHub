@@ -523,12 +523,10 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **TrainingSessionStatus** | Where a session stands | `Draft`, `Published`, `Canceled`, `Completed` or `Discarded`. Canceled and completed sessions refuse every change. Only drafts without enrollment history can be discarded. The same commit removes them |
 | **AttendanceSheet** | What was recorded of one occurrence: who was there, and whether the occurrence was given | Aggregate root; one per occurrence, opened by its trainer, by the cancellation of a session after the occurrence began, or by the settlement ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)); lists the enrollments that held a seat for that occurrence, and the guests who make up a class there, marked as such ([ADR 0200](../adr/0200-make-up-a-missed-class-as-a-guest-of-another-session.md)). The trainer can close it after the occurrence ends. Cancellation can record an interruption before then (ADR 0162). Its outcome never changes ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)) |
 | **EvaluationScore** | A grade for one attendee | Integer from 0 to 10. A grade below 6 requires an explanation. Below 3 it is negative. |
-| **FeedbackSurvey** | What the participants of one completed session think of it | Aggregate root; one per completed session, open for 14 days. It takes one answer per invited enrollment and stores none ([ADR 0204](../adr/0204-add-up-anonymous-answers-and-never-store-one.md)) |
-| **FeedbackAnswer** | The four ratings one participant sends | Content, trainer, organization and recommendation, all required. It ends in the tally and is never kept (ENR-96) |
-| **FeedbackRating** | One theme's rating | A whole number from 1 to 5 |
-| **AnswerReceipts** | Which enrollments have answered | Each one once, sorted by identifier, without a time (ENR-97) |
-| **FeedbackTally** | The ratings added up | The number of answers and one total per theme, which must agree |
-| **FeedbackAverages** | What the trainer and the administration read | Only once the survey has closed and from 5 answers, to one decimal, without the number of answers (ENR-98) |
+| **FeedbackSurvey** | Who may give an opinion of one completed session, and until when | Aggregate root; one per completed session, open for 14 days. It invites the confirmed participants present or late at one class or more, and holds no answer ([ADR 0220](../adr/0220-keep-the-author-of-every-answer-and-never-show-them.md)) |
+| **FeedbackAnswer** | What one participant thinks of the trainer and of the training | Aggregate root; one per enrollment, held by a unique index. It names its author and shows them to nobody. Its author changes it until the survey closes and deletes it at any time (ENR-110 to ENR-112) |
+| **SubjectReview** | One participant's review of the trainer or of the training | A whole number of stars from 1 to 5, required, and an optional comment of 1,000 characters at most (ENR-96, ENR-109) |
+| **FeedbackAverages** | What the trainer and the administration read | The mean stars of the trainer and of the training, to one decimal, from the first answer and while the survey is open too. It tells neither how many answered nor who (ENR-98) |
 | **OccurrenceEvaluation** | One revision of the trainer's assessment of an attendee | Grade, comment and conduct motives for one enrollment on one sheet. Only the latest eligible revision contributes to the session average (ADR 0167). |
 | **AttendanceEntry** | One participant's line on a sheet | The enrollment, the seat for that occurrence and one mark; every mark begins `NotRecorded` |
 | **AttendanceCorrection** | A change between recorded marks | The entry keeps both marks, the authenticated author and the instant (ATT-05) |
@@ -651,7 +649,8 @@ onward.
 - `TrainerCalendar` — the trainer’s commitments, travel constraints and private periods of unavailability.
 - `Enrollment` — one member's seat in one session, and what became of it.
 - `AttendanceSheet` — what was recorded of one occurrence of a session, and whether it was given.
-- `FeedbackSurvey` — what the participants of one completed session think of it, added up.
+- `FeedbackSurvey` — who may give an opinion of one completed session, and until when.
+- `FeedbackAnswer` — what one participant thinks of the trainer and of the training, and who they are.
 - `MakeUp` — one missed class to follow in another session, and what became of the request.
 - `RoomClosure` — the rooms closed for a period, by whom, and whether they were reopened.
 
@@ -698,6 +697,11 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   one open break at most, which ends with it
   ([ENR-67 to ENR-73](../functional/scheduling-rules.md#8-enrollment-and-withdrawal),
   [ADR 0199](../adr/0199-keep-the-seat-of-a-participant-on-break.md)).
+- An enrollment gives one answer at most to the survey of its session. The answer keeps the account of its
+  author, and no response, message or event names them. Its stars count at once. It is changed only until the
+  survey closes, and deleted with the account that gave it. It loses its author in the save that unlinks its
+  enrollment ([ENR-95 to ENR-114](../functional/scheduling-rules.md#feedback-after-a-session),
+  [ADR 0220](../adr/0220-keep-the-author-of-every-answer-and-never-show-them.md)).
 - A guest who makes up a missed class holds a place on that date alone, taken after the waiting
   list. The host session counts them in the room of that occurrence, and nowhere else. The absence
   stays recorded, and is made up once at most
@@ -852,7 +856,7 @@ needs from the catalog, and of an account, arrives through the layers no context
 | `Shared.Application/Queries/ITrainerAccountQuery.cs` | Answers where a notice to a session's trainer goes: the account behind the catalog's trainer, its address and its language, answered by the catalog when the notice is written |
 | `Shared.Application/Accounts/IAccountNameStore.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantVerification.cs` | What Scheduling reads of an account: the name a roster and an attendance sheet show, read when either is read, and whether a member proved their address before enrolling, asked through `IAccountVerificationQuery`. Neither is copied onto an enrollment |
 | `Shared.Scheduling.Application/Queries/IParticipantAccountQuery.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantAccountQuery.cs` | Where a participant's notice goes and in which language: the account's address, name and language, read from the Identity store when the notice is written and never copied onto an enrollment (ADR 0091, ADR 0132) |
-| `Shared.Scheduling.Application/IntegrationEventHandlers/` | Every consumer Scheduling has. Six answer the catalog's facts — `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished`, `TrainingWithheld`, and the deletion and the suspension of a trainer — and one more answers `AccountErased`. Each of those commits through `ISchedulingUnitOfWork`, the one kind of consumer allowed to commit, and only by name ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md), ADR 0127). The others write Scheduling's notices and commit nothing |
+| `Shared.Scheduling.Application/IntegrationEventHandlers/` | Every consumer Scheduling has. Six answer the catalog's facts — `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished`, `TrainingWithheld`, and the deletion and the suspension of a trainer — and two more answer `AccountErased`, for the seats and for the answers to surveys. Each of those commits through `ISchedulingUnitOfWork`, the one kind of consumer allowed to commit, and only by name ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md), ADR 0127, ADR 0220). The others write Scheduling's notices and commit nothing |
 
 ### Actors
 
@@ -871,7 +875,9 @@ needs from the catalog, and of an account, arrives through the layers no context
 - Move a day before anybody enrolls and before it begins, and reschedule it afterwards, with notice.
 - Enroll in a session, change the seat held for one occurrence, withdraw before it starts.
 - Hold each session to its minimum once its enrollment closes (ADR 0121).
-- Answer what the Catalog does to a training or a trainer, and give back an erased account's seats.
+- Answer what the Catalog does to a training or a trainer, give back an erased account's seats and delete its
+  answers to surveys.
+- Ask those who attended a completed session to rate its trainer and its training, and show the averages (ADR 0220).
 - Take the attendance sheet of each occurrence, attest it or declare it not given, presume the occurrences nobody
   attested and complete the sessions whose every occurrence has an outcome (ADR 0145, ADR 0149).
 - Tell the participants and the trainer what changed, and remind each participant a day before
@@ -921,8 +927,9 @@ Every one of them exists twice, once per application style.
 | Add a private observation | Trainer | `AttendanceSheet`, any recorded mark in the same window, without a grade (ATT-27) |
 | Close the attendance sheet of one own occurrence | Trainer | `AttendanceSheet`, once the occurrence has ended; the occurrence is `Given` |
 | Declare an occurrence not given | Trainer | `AttendanceSheet`, once the occurrence has ended, with a cause and an optional note |
-| Answer the survey of a completed session | Participant | `FeedbackSurvey`, once and anonymously, within 14 days of the completion, after attending one class or more (ENR-95 to ENR-97) |
-| Read the averages of a survey | Session trainer or administrator | `FeedbackSurvey`, once it has closed and from 5 answers (ENR-98) |
+| Answer the survey of a completed session, or change the answer | Participant | `FeedbackSurvey` admits the enrollment within 14 days of the completion, after one class or more attended. `FeedbackAnswer` holds the two ratings and the comments, and keeps its author (ENR-95, ENR-96, ENR-109 to ENR-111) |
+| Read one own answer, or delete it | Participant | `FeedbackAnswer`, at any time. Deleting it takes its stars out of the averages (ENR-110, ENR-112) |
+| Read the averages of a survey | Session trainer or administrator | The `FeedbackAnswer`s of the session, from the first one and while the survey is open too, without their comments or authors (ENR-98) |
 | Close rooms for a period | Administrator | `RoomClosure`, under the lock of each room; the classes already booked are shown and their trainers told (SES-30 to SES-32) |
 | Reopen the rooms of a closure | Administrator | `RoomClosure`, once, until its last day ends (SES-33) |
 | Read the closures and the classes they affect | Administrator | `RoomClosure`, with the bookings of its rooms that have not begun |
@@ -970,7 +977,8 @@ a draft. Both outcomes preserve enrollment history
 And one reaction to a fact no context owns: `AccountErased` gives back the account's seats in the
 sessions that have not begun, through `EnrollmentDomainService`, and keeps its enrollments as
 history, without the accommodation requests they held (ENR-88). It also closes the account's open
-make-ups and gives back the places not used yet (ENR-84).
+make-ups and gives back the places not used yet (ENR-84). A second consumer of the same fact deletes
+every `FeedbackAnswer` of the account (ENR-113).
 
 Each host periodically settles published sessions still awaiting a verdict after enrollment
 closes. Cancellation below the minimum releases the trainer's hours
@@ -998,7 +1006,7 @@ says nothing about individual attendance or the outcome of an occurrence (NOT-29
 session also deletes the accommodation requests of its participants
 ([ADR 0202](../adr/0202-keep-a-participants-practical-needs-on-their-enrollment-alone.md)) and opens its
 `FeedbackSurvey`, to which the thank-you invites those who attended (NOT-49,
-[ADR 0204](../adr/0204-add-up-anonymous-answers-and-never-store-one.md)).
+[ADR 0220](../adr/0220-keep-the-author-of-every-answer-and-never-show-them.md)).
 
 **Teaching choices (NOT-33).** The trainer who teaches the occurrence, including a
 replacement, can adapt the methods, technologies and modules without prior approval.

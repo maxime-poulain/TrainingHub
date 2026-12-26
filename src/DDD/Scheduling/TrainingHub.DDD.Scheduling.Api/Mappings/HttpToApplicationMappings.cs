@@ -381,10 +381,12 @@ public static class HttpToApplicationMappings
         return new AccommodationsRequest { Needs = request.Needs, Consent = request.Consent };
     }
 
-    /// <summary>Send the caller's anonymous answer to the survey of their session.</summary>
+    /// <summary>Send the caller's answer to the survey of their session.</summary>
     public static FeedbackRequest ToApplicationRequest(this GiveFeedbackHttpRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return new FeedbackRequest(request.Content, request.Trainer, request.Organization, request.Recommendation);
+        return new FeedbackRequest(
+            new SubjectReviewRequest(request.Trainer.Stars, request.Trainer.Comment),
+            new SubjectReviewRequest(request.Training.Stars, request.Training.Comment));
     }
 }

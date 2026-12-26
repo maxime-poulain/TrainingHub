@@ -21,6 +21,8 @@ may justify preserving evidence while the entry has already stopped influencing 
 | Refusal motive and explanation (#244) | 12 calendar months | Time of refusal. |
 | The enrollment's link to the participant's account, its discipline details and its prerequisites declaration (ENR-93) | 24 calendar months, then 31 days | The enrollment's own end, as for its details. |
 | Practical accommodations asked for, and the consent that covers them (#362) | Until the request is withdrawn, or the enrollment or the session ends, whichever comes first. No window follows. | Not applicable. |
+| The author of an answer to a survey (#471) | The deadline of the enrollment that answered, or until the author deletes the answer or erases their account. | The enrollment's own end, as for its link. |
+| The stars and comments of an answer to a survey (#471) | None, unless the author deletes the answer or erases their account ([OPEN-70](scheduling-rules.md#settled-questions)). | Not applicable. |
 | A waiting list request, with the account that made it (#420) | 12 calendar months, or until the member gets a seat, declines one, does not answer in time or leaves the list. | Start of the first occurrence of the session they waited for, or its former slot when none has a date (WAI-14). |
 | Contribution to a negative record (#247) | 12 calendar months at most | Same starting point as the source evaluation, exclusion or refusal. |
 
@@ -63,6 +65,7 @@ including a refusal on hold. The enrollment remains searchable for 24 months. Th
 | Attendance sheets | `ReviewsDocument` stores the enrollment and participant IDs, requested and original marks, submission time, appeal flag, reviewer ID, decision and review time in `Reviews` (ATT-31). `AttendanceEntriesDocument` stores enrollment IDs, marks, correction history and private observations in `Entries`. `EvaluationsDocument` stores every revision, including scores, comments and conduct motives, in `Evaluations`. Free text may identify people. Removing an enrollment alone leaves those JSON records in place (ATT-05, ATT-27, EVA-01–05). |
 | Accommodation requests | `AccommodationRequestDocument` stores the needs and the consent instant in `Enrollment.AccommodationRequest`. The column is emptied, never flagged, when the request, the enrollment or the session ends, and when the account is erased (ENR-88). No other table, message or log holds a need. |
 | Make-ups | `MakeUp` names the enrollment marked absent, the two classes, the dates of the exchange and how many of the three proposals are used, never the account (ADR 0200, ADR 0211). It names nobody once cleanup unlinks the enrollment. A guest’s mark is on the sheet of the host class, under that same enrollment, and expires with that sheet. Erasure closes what is open and releases the place (ENR-84). |
+| Answers to a survey | `FeedbackAnswer` stores the enrollment, the account of its author, two ratings and two optional comments. See [Feedback after a session](#feedback-after-a-session). |
 | Waiting list | `WaitingEntry` stores the account ID, when it asked and the end of its priority, in the session it waited for or the one that holds a seat for it (ADR 0213). A worker deletes it at that end, also when the session was never dated again. Declining an onsite seat, or not answering in time, deletes every request the member made for the training (WAI-16). A seat already offered in another session keeps the account ID until it is answered or ends. Erasing the account deletes it and releases the seat. |
 | Refusals | The 12-month cleanup removes the motive and explanation outside held sessions. The status survives the 24-month visibility window to enforce the same-session ban and preserve refund evidence (ENR-35–37, FIN-23). |
 | Delivery and operations | An erasure message carries the account ID and email. By default the outbox sweeps delivered messages after 14 days. Pending and poison messages require separate review. API file logging defaults to 31 retained files (ERA-07, `OutboxOptions`, `ApiLoggingOptions`). |
@@ -71,17 +74,35 @@ The deployment owner must document backup rotation and how to reapply erasures b
 
 ### Feedback after a session
 
-`FeedbackSurvey` keeps the identifiers of the enrollments that answered and the totals of their ratings, never an
-answer ([ADR 0204](../adr/0204-add-up-anonymous-answers-and-never-store-one.md), ENR-97). Neither has an
-expiry yet (OPEN-67). An erased account's answer stays in the totals. Somebody with access to the database or to
-its backups can still:
+`FeedbackAnswer` keeps the stars and the comments of one participant, with the identifiers of their enrollment
+and of their account ([ADR 0220](../adr/0220-keep-the-author-of-every-answer-and-never-show-them.md), ENR-111). No screen,
+response, notice or event says who answered. The author reads, changes and deletes their own answer (ENR-110,
+ENR-112). The anonymity of an answer is therefore a promise of the product, and three things limit it:
 
-- read which enrollments answered, but not when, except that the row carries the time of its last change;
-- work out one answer by comparing the totals before and after it, in two backups or in the transaction log;
-- read the answer of the only person who answered, or everybody's when every rating is the same.
+- Whoever can read the database or its backups can read who wrote what. Deleting an answer does not reach a
+  backup.
+- An answer counts as soon as it is written. The trainer knows who attended and sees the average move, so in a
+  small group they may guess who answered and with how many stars. The form says so before sending.
+- The access log of the host records who called the address of an answer and when, without the stars or the
+  comment.
 
-The access log of the host records who called the address of the survey and when, without the ratings. Restrict
-access to the database, its backups and these logs accordingly.
+Three things end the link to the author:
+
+- **The author deletes the answer.** The row is deleted, and nothing says who wrote it any more. An offensive
+  comment deleted this way can no longer be answered for, which the owner accepts.
+- **The account is erased.** Scheduling deletes every answer of the account moments after the erasure commits
+  (ENR-113).
+- **The enrollment is unlinked** (RET-04). The answer stops naming the account in the same save (ENR-114).
+  Otherwise it would lead back to the account that the enrollment no longer names. The stars and the comments
+  stay. A comment can still identify somebody by what it says.
+
+Cleanup is off by default, and a session on hold keeps both links. No other period applies to the author
+([OPEN-70](scheduling-rules.md#settled-questions)). Restrict access to the database, its backups and these logs
+accordingly. After restoring a backup, delete the answers of erased accounts again before
+anybody has access. An answer its author had deleted comes back too, and nothing records that it was deleted.
+
+The totals collected under ADR 0204 named nobody. They are dropped with the change of schema, because their
+participants were promised that only averages would be read.
 
 ## Reading a disciplinary case
 
@@ -170,6 +191,7 @@ unlinked is in neither, so the night after a cleanup reports none due. At the fi
 pass at or after 31 days after the end of the 24 calendar months that follow the enrollment end
 (UTC), replace the account key with the enrollment's own key and clear refusal, reprimand, exclusion and correction
 details and the prerequisites declaration. The required key remains unique per episode without a lookup back to the account.
+The same save unlinks the feedback answer of that enrollment from its author (ENR-114).
 Keep the agreed price, agreed title, seat history, exclusion time and refund amounts. A hold delays the
 write without extending visibility. Unknown ends require review. Preview mode never writes.
 

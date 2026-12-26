@@ -3,7 +3,7 @@ using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
 namespace TrainingHub.Shared.Scheduling.Application.Queries;
 
 /// <summary>
-/// Reads who is asked for their opinion of a completed session, while its survey is open.
+/// Reads who is asked for their opinion of a completed session while its survey is open, and who gave it.
 /// </summary>
 /// <remarks>
 /// A read port, because the thank-you email is written by a consumer, which reads no aggregate, and because both
@@ -12,8 +12,8 @@ namespace TrainingHub.Shared.Scheduling.Application.Queries;
 public interface IFeedbackInvitationQuery
 {
     /// <summary>
-    /// Reads the invitations of some enrollments, by enrollment. An enrollment without an open survey, or that
-    /// is not invited to it, is absent.
+    /// Reads the invitations of some enrollments, by enrollment. An enrollment that is not invited to
+    /// an open survey and gave no answer is absent.
     /// </summary>
     /// <param name="enrollmentIds">The enrollments asked about.</param>
     /// <param name="now">The instant of the read.</param>
@@ -28,7 +28,7 @@ public interface IFeedbackInvitationQuery
     /// <param name="trainingSessionId">The completed session.</param>
     /// <param name="now">The instant of the read.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
-    /// <returns>The invitations found, none once the survey has closed.</returns>
+    /// <returns>The invitations found. Once the survey has closed, only whoever answered has one.</returns>
     Task<IReadOnlyDictionary<Guid, FeedbackInvitationDto>> GetByTrainingSessionIdAsync(
         Guid trainingSessionId, DateTimeOffset now, CancellationToken cancellationToken = default);
 }

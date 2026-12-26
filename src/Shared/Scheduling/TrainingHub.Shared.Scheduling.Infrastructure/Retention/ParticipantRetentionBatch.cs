@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
@@ -12,6 +13,7 @@ public sealed class ParticipantRetentionBatch(
     SchedulingDbContext context,
     IAttendanceSheetRepository sheets,
     IEnrollmentRepository enrollments,
+    IFeedbackAnswerRepository answers,
     ISchedulingUnitOfWork unitOfWork)
 {
     /// <summary>Count retained enrollment evidence after operational access ends, including held sessions.</summary>
@@ -43,7 +45,10 @@ public sealed class ParticipantRetentionBatch(
         => await context.UnlinkingDueEnrollments(now).AsNoTracking()
             .OrderBy(row => row.Enrollment.Id).Select(row => row.Enrollment.Id).ToListAsync(cancellationToken);
 
-    /// <summary>Recheck the deadline in the writing scope. Holds and preview mode never change a row.</summary>
+    /// <summary>
+    /// Recheck the deadline in the writing scope. Holds and preview mode never change a row. The answer an enrollment
+    /// gave to a survey forgets its author in the same save, or it would lead back to the account (ADR 0220).
+    /// </summary>
     public async Task UnlinkExpiredAsync(
         DateTimeOffset now, ParticipantRetentionOptions settings, IReadOnlyList<EnrollmentId> ids,
         CancellationToken cancellationToken)
@@ -57,7 +62,7 @@ public sealed class ParticipantRetentionBatch(
 
         var page = await context.UnlinkingDueEnrollments(now).AsTracking()
             .Where(row => ids.Contains(row.Enrollment.Id)).ToListAsync(cancellationToken);
-        var changed = false;
+        List<EnrollmentId> unlinked = [];
         foreach (var row in page)
         {
             var enrollment = row.Enrollment;
@@ -70,11 +75,18 @@ public sealed class ParticipantRetentionBatch(
             enrollment.UnlinkExpiredParticipant(row.End, now).Switch(
                 () => enrollments.Update(enrollment),
                 _ => throw new InvalidOperationException("The enrollment refused retention cleanup."));
-            changed = true;
+            unlinked.Add(enrollment.Id);
         }
 
-        if (changed)
+        if (unlinked.Count > 0)
         {
+            foreach (var answer in await answers.GetByEnrollmentsAsync(unlinked, cancellationToken))
+            {
+                answer.UnlinkAuthor().Switch(
+                    () => answers.Update(answer),
+                    _ => throw new InvalidOperationException("The answer refused retention cleanup."));
+            }
+
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
     }

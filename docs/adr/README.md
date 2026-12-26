@@ -217,7 +217,7 @@ simpler from the outside.
 | [0176](0176-check-travel-and-unavailability-on-the-trainers-calendar.md) | Check travel and unavailability on the trainer's calendar | Accepted |
 | [0177](0177-generate-the-planning-preview-in-scheduling.md) | Generate the planning preview in Scheduling | Accepted |
 | [0178](0178-keep-unavailability-on-the-trainers-own-calendar.md) | Keep unavailability on the trainer's own calendar | Accepted |
-| [0180](0180-thank-participants-when-a-session-completes.md) | Thank participants when a session completes | Accepted — amended by [0204](0204-add-up-anonymous-answers-and-never-store-one.md): the thank-you also invites those who attended to answer a survey, so its consumer asks Scheduling whom to invite |
+| [0180](0180-thank-participants-when-a-session-completes.md) | Thank participants when a session completes | Accepted — amended by [0204](0204-add-up-anonymous-answers-and-never-store-one.md): the thank-you also invites those who attended to answer a survey, so its consumer asks Scheduling whom to invite; amended by [0220](0220-keep-the-author-of-every-answer-and-never-show-them.md): it supersedes 0204 and keeps that invitation |
 | [0181](0181-separate-exclusion-and-correction-authority.md) | Separate exclusion and correction authority | Accepted |
 | [0182](0182-prorate-refunds-by-undelivered-teaching-time.md) | Prorate refunds by undelivered teaching time | Accepted — amended by [0194](0194-cancel-one-occurrence-and-go-on-with-the-others.md): an occurrence canceled after a participant enrolled still counts in what their price covers; amended by [0196](0196-let-a-participant-decline-one-moved-occurrence.md): an occurrence a participant declined counts as not delivered to them |
 | [0183](0183-confirm-temporary-teaching-per-occurrence.md) | Confirm temporary teaching per occurrence | Accepted — amended by [0212](0212-return-a-colleagues-class-only-with-their-consent.md): a class a colleague agreed to teach goes back to its trainer only with that colleague's consent, and nobody is invited to their own class; amended by [0214](0214-keep-a-class-with-the-colleague-who-agreed-to-teach-it.md): a class a colleague holds is asked of nobody else, and that colleague can give it up until it starts |
@@ -238,7 +238,7 @@ simpler from the outside.
 | [0201](0201-export-commitments-as-a-file-a-later-one-updates.md) | Export commitments as a file a later one updates | Accepted |
 | [0202](0202-keep-a-participants-practical-needs-on-their-enrollment-alone.md) | Keep a participant's practical needs on their enrollment alone | Accepted |
 | [0203](0203-ask-a-member-to-confirm-the-prerequisites-before-they-take-a-seat.md) | Ask a member to confirm the prerequisites before they take a seat | Accepted |
-| [0204](0204-add-up-anonymous-answers-and-never-store-one.md) | Add up anonymous answers and never store one | Accepted |
+| [0204](0204-add-up-anonymous-answers-and-never-store-one.md) | Add up anonymous answers and never store one | Superseded by [0220](0220-keep-the-author-of-every-answer-and-never-show-them.md): an answer that will be published has to be changed, moderated and erased, so each one is now stored with its author |
 | [0205](0205-close-a-room-without-moving-the-classes-already-booked-in-it.md) | Close a room without moving the classes already booked in it | Accepted |
 | [0206](0206-let-every-signed-in-account-choose-the-language-it-is-written-to-in.md) | Let every signed-in account choose the language it is written to in | Accepted |
 | [0207](0207-make-up-a-class-only-when-the-absence-was-reported.md) | Make up a class only when the absence was reported | Accepted |
@@ -254,3 +254,4 @@ simpler from the outside.
 | [0217](0217-name-a-relay-and-ship-no-mail-server.md) | Name a relay and ship no mail server | Accepted |
 | [0218](0218-hand-over-the-sentence-of-a-refusal-with-its-values-apart.md) | Hand over the sentence of a refusal with its values apart | Accepted |
 | [0219](0219-give-every-training-of-the-development-catalog-a-random-price.md) | Give every training of the development catalog a random price | Accepted |
+| [0220](0220-keep-the-author-of-every-answer-and-never-show-them.md) | Keep the author of every answer and never show them | Accepted |
