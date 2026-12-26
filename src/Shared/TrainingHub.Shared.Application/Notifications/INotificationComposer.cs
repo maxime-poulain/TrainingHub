@@ -95,6 +95,15 @@ public interface INotificationComposer
     /// </summary>
     Notification SessionCompleted(string? language, string recipient, FeedbackNotice? feedback);
 
+    /// <summary>
+    /// Reminds a participant who has not answered the survey of their session that it closes within a day (ADR 0221).
+    /// </summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The participant's name, as the greeting should say it.</param>
+    /// <param name="title">The training's title, or <see langword="null"/> when the catalog no longer has it.</param>
+    /// <param name="feedback">Where they answer, and until when.</param>
+    Notification FeedbackReminder(string? language, string recipient, string? title, FeedbackNotice feedback);
+
     /// <summary>Welcomes a trainer whose account has just been created.</summary>
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="recipient">The trainer's name, as the greeting should say it.</param>

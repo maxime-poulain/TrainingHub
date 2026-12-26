@@ -225,6 +225,29 @@ public sealed class NotificationComposer(
     }
 
     /// <inheritdoc />
+    public Notification FeedbackReminder(string? language, string recipient, string? title, FeedbackNotice feedback)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(feedback);
+
+        var culture = Resolve(language);
+        return Compose(language, () => new Notification(
+            title is null
+                ? localizer["FeedbackReminderSubjectUntitled"]
+                : localizer["FeedbackReminderSubject", title],
+            Paragraphs(
+                localizer["EnrollmentNoticeGreeting", recipient],
+                title is null
+                    ? localizer["FeedbackReminderBodyUntitled"]
+                    : localizer["FeedbackReminderBody", title],
+                localizer["FeedbackReminderDeadline", Day(feedback.ClosesAt, culture), Time(feedback.ClosesAt, culture)],
+                localizer["SessionCompletedFeedbackLink",
+                    publicSite.Value.LinkTo($"/account/enrollments/{feedback.EnrollmentId}/feedback")],
+                localizer["FeedbackReminderNext"],
+                localizer["EnrollmentNoticeSignature"])));
+    }
+
+    /// <inheritdoc />
     public Notification Welcome(string? language, string recipient)
     {
         ArgumentNullException.ThrowIfNull(recipient);

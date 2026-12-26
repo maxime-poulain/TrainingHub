@@ -558,7 +558,9 @@ staged, when the member enrolled less than a day before the occurrence and it ha
 the confirmation already said so. A reminder is bookkeeping about a delivery, so
 no aggregate holds it. The same worker follows up on an occurrence left without a date: it stages
 `NewDateReminderDueIntegrationEvent` after fourteen days for the trainer, then
-`NewDateEscalationDueIntegrationEvent` seven days later for the administration (ADR 0197). The first
+`NewDateEscalationDueIntegrationEvent` seven days later for the administration (ADR 0197). It also stages
+`FeedbackReminderDueIntegrationEvent` a day before a survey closes, for each participant invited who has not
+answered, and records the survey in a ledger that names nobody (ADR 0221). The first
 design-level table and its counts below are the catalog's; Scheduling's follows it.
 
 One thing on Scheduling's side is the kind a board exists to show. Planning an occurrence changes
@@ -798,6 +800,7 @@ the reschedule notice. The reason for the absence stays private.
 | Stage an invitation *(reminder worker)* | `Enrollment` | An unanswered current revision within the window (NOT-34) | `EnrollmentReconfirmationDueIntegrationEvent` | — | — |
 | Stage the reminders owed *(reminder worker)* | *(no aggregate: a ledger)* | A confirmed enrollment with an occurrence a day away, recorded once; waived when the confirmation already announced that start | *(none: `TrainingOccurrenceReminderDueIntegrationEvent` is staged directly)* | — | — |
 | Follow up on a missing date *(reminder worker)* | *(no aggregate: a ledger)* | An occurrence still without a date fourteen days after its postponement, then seven days after the reminder; recorded once each (NOT-38) | *(none: `NewDateReminderDueIntegrationEvent` and `NewDateEscalationDueIntegrationEvent` are staged directly)* | — | — |
+| Remind of a survey *(reminder worker)* | *(no aggregate: a ledger)* | A survey that closes within a day, recorded once with a fact for each participant it invites who has not answered (NOT-56) | *(none: `FeedbackReminderDueIntegrationEvent` is staged directly)* | — | — |
 
 Scheduling's twenty-three domain events are answered by thirty-three handlers. Fourteen act inside the transaction: a
 canceled session ends its enrollments, and opens the sheets of the occurrences it held, in the save that
@@ -826,7 +829,7 @@ fact or on a timer, and named for what it does:
 | `AccountErasedIntegrationEvent` | `WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler` | `EnrollmentDomainService` |
 | `AccountErasedIntegrationEvent` | `DeleteFeedbackAnswersWhenAccountErasedIntegrationEventHandler` | `IFeedbackAnswerRepository`, to delete every answer of the account (ENR-113) |
 | A timer, every minute unless configured otherwise | `EnrollmentSettlementWorker`, through `EnrollmentSettlement` | `TrainingSessionPlanningDomainService` |
-| A timer, every minute unless configured otherwise | `OccurrenceReminderWorker`, through `OccurrenceReminders`, `ReconfirmationInvitations` and `PendingDates` | `IOccurrenceReminderLedger`, `IReconfirmationInvitations` and `IPendingDateLedger` |
+| A timer, every minute unless configured otherwise | `OccurrenceReminderWorker`, through `OccurrenceReminders`, `ReconfirmationInvitations`, `PendingDates` and `FeedbackReminders` | `IOccurrenceReminderLedger`, `IReconfirmationInvitations`, `IPendingDateLedger` and `IFeedbackReminderLedger` |
 | A timer, every minute unless configured otherwise | `AttendanceSettlementWorker`, through `AttendanceSettlement` | `AttendanceSheet.OpenToPresume` and `PresumeGiven`, `TrainingSession.Complete` and `FeedbackSurvey.Open` |
 | A timer, once a day at `ParticipantRetention:HourUtc`, 02:00 UTC unless configured otherwise | `ParticipantRetentionWorker`, through `ParticipantRetentionBatch` | `AttendanceSheet.RemoveExpiredData`, `Enrollment.RemoveExpiredRefusalMotive`, and `Enrollment.UnlinkExpiredParticipant` with `FeedbackAnswer.UnlinkAuthor` in the same save (ENR-114), only when `ReportOnly` is off |
 
@@ -843,6 +846,7 @@ And the notices are written by consumers of Scheduling's own facts, after the co
 | `TrainingOccurrenceVenueChangedIntegrationEvent` | `NotifyParticipantsWhenTrainingOccurrenceVenueChangedIntegrationEventHandler`, `NotifyTrainersWhenTrainingOccurrenceVenueChangedIntegrationEventHandler` |
 | `NewDateReminderDueIntegrationEvent` | `RemindTrainerWhenNewDateReminderDueIntegrationEventHandler` |
 | `NewDateEscalationDueIntegrationEvent` | `AlertAdministrationWhenNewDateEscalationDueIntegrationEventHandler` |
+| `FeedbackReminderDueIntegrationEvent` | `RemindParticipantWhenFeedbackReminderDueIntegrationEventHandler` |
 | `TrainingSessionRemoteAccessChangedIntegrationEvent` | `NotifyRemoteParticipantsWhenTrainingSessionRemoteAccessChangedIntegrationEventHandler` |
 | `ParticipantEnrolledIntegrationEvent` | `AlertTrainerWhenParticipantEnrolledIntegrationEventHandler`, `NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler`, `NotifyTrainerWhenParticipantEnrolledIntegrationEventHandler` |
 | `SeatOfferedIntegrationEvent` | `InviteMemberWhenSeatOfferedIntegrationEventHandler` |

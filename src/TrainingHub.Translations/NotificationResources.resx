@@ -606,6 +606,24 @@
   <data name="SessionCompletedNext" xml:space="preserve">
     <value>Explore other training opportunities at {0}</value>
   </data>
+  <data name="FeedbackReminderSubject" xml:space="preserve">
+    <value>Last day to give your opinion on “{0}”</value>
+  </data>
+  <data name="FeedbackReminderSubjectUntitled" xml:space="preserve">
+    <value>Last day to give your opinion on your training</value>
+  </data>
+  <data name="FeedbackReminderBody" xml:space="preserve">
+    <value>You attended “{0}”, and we do not have your opinion yet. Rate the trainer and the training from 1 to 5 stars, with a comment if you wish.</value>
+  </data>
+  <data name="FeedbackReminderBodyUntitled" xml:space="preserve">
+    <value>You attended a training with TrainingHub, and we do not have your opinion yet. Rate the trainer and the training from 1 to 5 stars, with a comment if you wish.</value>
+  </data>
+  <data name="FeedbackReminderDeadline" xml:space="preserve">
+    <value>Your answer is accepted before {0} at {1}, Brussels time.</value>
+  </data>
+  <data name="FeedbackReminderNext" xml:space="preserve">
+    <value>You are free not to answer. This is the only reminder we send for this survey.</value>
+  </data>
   <data name="RescheduleText" xml:space="preserve">
     <value>TrainingHub: Do not travel or connect at {0}. New start: {1} (Brussels time). Check your email.</value>
   </data>

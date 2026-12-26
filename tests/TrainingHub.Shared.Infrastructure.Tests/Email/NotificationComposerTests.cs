@@ -364,6 +364,43 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
+    /// The reminder of a survey names the training, gives the deadline in Brussels time and links to the page that asks.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "Last day to give your opinion on “Advanced C#”", "You attended “Advanced C#”,",
+        "Your answer is accepted before Wednesday, July 14, 2027 at 9:00", "Give your opinion here: ")]
+    [InlineData("fr", "Dernier jour pour donner votre avis sur « Advanced C# »", "Vous avez suivi « Advanced C# »",
+        "Votre réponse est acceptée avant le mercredi 14 juillet 2027 à 09:00", "Donnez votre avis ici : ")]
+    [InlineData("ru", "Последний день, чтобы оставить отзыв о тренинге «Advanced C#»", "Вы посетили тренинг «Advanced C#»,",
+        "Срок ответа: среда, 14 июля 2027", "Поделиться мнением можно здесь: ")]
+    public void FeedbackReminder_NamesTheTrainingTheDeadlineAndThePage(
+        string language, string subject, string attended, string deadline, string link)
+    {
+        var enrollment = Guid.CreateVersion7();
+
+        var notice = _sut.FeedbackReminder(language, Recipient, "Advanced C#",
+            new FeedbackNotice(enrollment, new DateTimeOffset(2027, 7, 14, 7, 0, 0, TimeSpan.Zero)));
+
+        notice.Subject.Should().Be(subject);
+        var paragraphs = notice.Body.Replace('\u202f', ' ').Split("\n\n");
+        paragraphs.Should().HaveCount(6);
+        paragraphs[1].Should().StartWith(attended);
+        paragraphs[2].Should().Contain(deadline);
+        paragraphs[3].Should().Be($"{link}https://web.test/account/enrollments/{enrollment}/feedback");
+    }
+
+    /// <summary>Without its title, the reminder still reads as whole sentences.</summary>
+    [Fact]
+    public void FeedbackReminder_WithoutATitle_LeavesNoHole()
+    {
+        var notice = _sut.FeedbackReminder("en", Recipient, null, new FeedbackNotice(Guid.CreateVersion7(), DateTimeOffset.UnixEpoch));
+
+        notice.Subject.Should().Be("Last day to give your opinion on your training");
+        notice.Body.Should().Contain("You attended a training with TrainingHub, and we do not have your opinion yet.")
+            .And.NotContain("“");
+    }
+
+    /// <summary>
     /// Verification link, the default culture, writes the english subject and body around the link.
     /// </summary>
     [Fact]

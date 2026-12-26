@@ -159,8 +159,6 @@ postponement alert (USR-07, NOT-27, NOT-32).
 The pages carry these as *Decided* or *Open*, so that a reader does not take them for features:
 
 - payment processing;
-- an email the day before a survey closes, to whoever has not answered
-  ([#471](https://github.com/maxime-poulain/TrainingHub/issues/471));
 - reporting an insulting or discriminatory comment, removing it, and the administration's recorded search for its
   author ([#471](https://github.com/maxime-poulain/TrainingHub/issues/471));
 - the ratings and comments on the public pages of a trainer and of a training (#471).

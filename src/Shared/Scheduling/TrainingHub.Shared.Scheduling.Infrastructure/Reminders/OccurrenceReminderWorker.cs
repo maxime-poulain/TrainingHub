@@ -57,6 +57,7 @@ public sealed class OccurrenceReminderWorker(
 
                 await InviteAsync(settings.BatchSize, stoppingToken);
                 await FollowUpAsync(settings.BatchSize, stoppingToken);
+                await RemindOfSurveysAsync(settings.BatchSize, stoppingToken);
                 await timer.WaitForNextTickAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -111,6 +112,30 @@ public sealed class OccurrenceReminderWorker(
         catch (Exception exception) when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
         {
             logger.LogError(exception, "Following up on the classes without a new date failed. The next poll retries.");
+        }
+    }
+
+    // The surveys about to close, on the same timer (ADR 0221).
+    private async Task RemindOfSurveysAsync(int count, CancellationToken stoppingToken)
+    {
+        try
+        {
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                using var scope = scopeFactory.CreateScope();
+                if (await scope.ServiceProvider.GetRequiredService<FeedbackReminders>().StageDueAsync(count, stoppingToken) < count)
+                {
+                    return;
+                }
+            }
+        }
+        catch (UniqueConstraintViolationException exception)
+        {
+            logger.LogInformation(exception, "Another host reminded of these surveys first. The next poll rechecks them.");
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
+        {
+            logger.LogError(exception, "Staging the survey reminders failed. The next poll retries.");
         }
     }
 

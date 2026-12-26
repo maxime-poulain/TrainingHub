@@ -319,7 +319,7 @@ verification, the account's language, account erasure.
 - **Language:** `EmailMessage` — a recipient, a subject, a body. Deliberately primitive: the port
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
-- **Status:** real. `IEmailSender` is declared in the application layer beside its forty-six consumers
+- **Status:** real. `IEmailSender` is declared in the application layer beside its forty-seven consumers
   and implemented by `SmtpEmailSender` over MailKit, at whatever relay the `Smtp` section names
   ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md),
   [ADR 0217](../adr/0217-name-a-relay-and-ship-no-mail-server.md)). The
@@ -344,9 +344,9 @@ verification, the account's language, account erasure.
   `ParticipationBreakRequestedIntegrationEvent`, `ParticipationBreakDecidedIntegrationEvent`, `ParticipantReturnedFromBreakIntegrationEvent`,
   `MakeUpChangedIntegrationEvent`, `RoomClosureAffectedSessionIntegrationEvent`,
   `NewDateReminderDueIntegrationEvent`, `NewDateEscalationDueIntegrationEvent`,
-  `EnrollmentReconfirmationDueIntegrationEvent`, `TrainingSessionRemoteAccessChangedIntegrationEvent` and
-  `TrainingOccurrenceReminderDueIntegrationEvent` with the change itself, or for the last with the
-  ledger line that settles it (ADR 0002, ADR 0024,
+  `EnrollmentReconfirmationDueIntegrationEvent`, `TrainingSessionRemoteAccessChangedIntegrationEvent`,
+  `TrainingOccurrenceReminderDueIntegrationEvent` and `FeedbackReminderDueIntegrationEvent` with the change itself, or for the last two with the
+  ledger line that settles them (ADR 0002, ADR 0024,
   ADR 0056, ADR 0082, ADR 0084, ADR 0085, ADR 0090, ADR 0132, ADR 0136, ADR 0139, ADR 0140, ADR 0143, ADR 0155), and the delivery worker hands each fact to the consumer
   that composes its `EmailMessage` — after the commit, at-least-once (ADR 0025). The three
   sanction notices go to the account's address rather than the published contact address, resolved
@@ -1006,7 +1006,9 @@ says nothing about individual attendance or the outcome of an occurrence (NOT-29
 session also deletes the accommodation requests of its participants
 ([ADR 0202](../adr/0202-keep-a-participants-practical-needs-on-their-enrollment-alone.md)) and opens its
 `FeedbackSurvey`, to which the thank-you invites those who attended (NOT-49,
-[ADR 0220](../adr/0220-keep-the-author-of-every-answer-and-never-show-them.md)).
+[ADR 0220](../adr/0220-keep-the-author-of-every-answer-and-never-show-them.md)). The day before it closes, whoever
+has not answered is reminded once (NOT-56,
+[ADR 0221](../adr/0221-remind-of-a-survey-once-the-day-before-it-closes.md)).
 
 **Teaching choices (NOT-33).** The trainer who teaches the occurrence, including a
 replacement, can adapt the methods, technologies and modules without prior approval.

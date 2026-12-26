@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
 using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Application.Reminders;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Infrastructure.Reminders;
@@ -15,7 +16,7 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Reminders;
 
 /// <summary>
 /// The loop of the worker that stages reminders: it survives everything except the host's shutdown,
-/// whichever of the three steps of a poll is under way (NOT-26, ADR 0140, ADR 0197).
+/// whichever of the four steps of a poll is under way (NOT-26, ADR 0140, ADR 0197, ADR 0221).
 /// </summary>
 /// <remarks>
 /// The question each step asks first is where these tests time out or wait. What a step stages is
@@ -26,6 +27,7 @@ public sealed class OccurrenceReminderWorkerTests
     private const string Reminders = "reminders";
     private const string Invitations = "invitations";
     private const string PostponedClasses = "postponed classes";
+    private const string ClosingSurveys = "closing surveys";
 
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
@@ -42,6 +44,7 @@ public sealed class OccurrenceReminderWorkerTests
     [InlineData(Reminders, "Staging the occurrence reminders failed; the next poll retries.")]
     [InlineData(Invitations, "Staging reconfirmation invitations failed. The next poll retries.")]
     [InlineData(PostponedClasses, "Following up on the classes without a new date failed. The next poll retries.")]
+    [InlineData(ClosingSurveys, "Staging the survey reminders failed. The next poll retries.")]
     public async Task AStepThatTimesOut_WhileTheHostRuns_IsLogged_AndTheRestStillRuns(string timedOut, string message)
     {
         var askedAgain = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -67,7 +70,7 @@ public sealed class OccurrenceReminderWorkerTests
 
         await askAgain.Should().NotThrowAsync("a timeout is not a shutdown, so the next tick polls again");
         await worker.StopAsync(CancellationToken.None);
-        _asked.Take(3).Should().Equal(Reminders, Invitations, PostponedClasses);
+        _asked.Take(4).Should().Equal(Reminders, Invitations, PostponedClasses, ClosingSurveys);
         var errors = _log.Lines.Where(line => line.Level == LogLevel.Error).ToList();
         errors.Should().NotBeEmpty().And.OnlyContain(line => line.Message == message);
         errors.Select(line => line.Exception).Should().AllBeOfType<TaskCanceledException>();
@@ -81,6 +84,7 @@ public sealed class OccurrenceReminderWorkerTests
     [InlineData(Reminders)]
     [InlineData(Invitations)]
     [InlineData(PostponedClasses)]
+    [InlineData(ClosingSurveys)]
     public async Task StoppingTheHost_DuringAStep_EndsTheWorker_WithoutAnError(string underWay)
     {
         var polling = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -109,7 +113,7 @@ public sealed class OccurrenceReminderWorkerTests
             TimeProvider.System,
             _log);
 
-    // The three real batches, each asking a port that owes nothing once the step was let through.
+    // The four real batches, each asking a port that owes nothing once the step was let through.
     private ServiceProvider Services(Func<string, CancellationToken, Task> ask)
     {
         var reminders = new Mock<IOccurrenceReminderLedger>();
@@ -138,17 +142,29 @@ public sealed class OccurrenceReminderWorkerTests
                 await AskAsync(PostponedClasses, stopping);
                 return [];
             });
+        var closingSurveys = new Mock<IFeedbackReminderLedger>();
+        closingSurveys
+            .Setup(ledger => ledger.GetDueAsync(
+                It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Returns(async (DateTimeOffset _, DateTimeOffset _, int _, CancellationToken stopping) =>
+            {
+                await AskAsync(ClosingSurveys, stopping);
+                return [];
+            });
 
         return new ServiceCollection()
             .AddSingleton(TimeProvider.System)
             .AddScoped(_ => reminders.Object)
             .AddScoped(_ => invitations.Object)
             .AddScoped(_ => postponedClasses.Object)
+            .AddScoped(_ => closingSurveys.Object)
+            .AddScoped(_ => Mock.Of<IFeedbackInvitationQuery>())
             .AddScoped(_ => Mock.Of<IIntegrationEventPublisher<ISchedulingUnitOfWork>>())
             .AddScoped(_ => Mock.Of<ISchedulingUnitOfWork>())
             .AddScoped<OccurrenceReminders>()
             .AddScoped<ReconfirmationInvitations>()
             .AddScoped<PendingDates>()
+            .AddScoped<FeedbackReminders>()
             .BuildServiceProvider(validateScopes: true);
 
         Task AskAsync(string step, CancellationToken stopping)
