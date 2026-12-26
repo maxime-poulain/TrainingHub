@@ -68,12 +68,12 @@ name in the code; that is the point of a ubiquitous language.
 | **Bio** | A trainer's own description of themselves | Optional; at most 500 characters, and blank is a refusal rather than an empty bio |
 | **TrainerPhoto** | The portrait a trainer publishes | At most 5 MiB; PNG, JPEG or WebP, recognized by reading the bytes rather than trusting the caller |
 | **TrainingTitle** | What a training is called | 5 to 100 characters, and unique **per trainer** |
-| **TrainingDescription** | What the training covers | Required, at most 500 characters |
-| **TrainingPrerequisites** | What a participant needs beforehand | Required, at most 500 characters |
-| **AcquiredSkills** | What a participant leaves with | Required, at most 500 characters |
+| **TrainingDescription** | What the training covers | At most 500 characters; a draft may have none, a published training has one (TRG-14, TRG-15) |
+| **TrainingPrerequisites** | What a participant needs beforehand | The same |
+| **AcquiredSkills** | What a participant leaves with | The same |
 | **IndicativePrice** | What a training usually costs, as its trainer suggests it | Optional; an amount excluding VAT, from 0 to 100,000 euros, to the cent, and a Belgian rate of 0, 6, 12 or 21 %. Never what a participant pays: a new session starts from it and keeps its own price ([ADR 0125](../adr/0125-start-a-session-from-the-price-its-training-suggests.md)) |
 | **Topic** | What a training is filed under | A **closed set of sixteen**: Programming, Design, Marketing, Business, Personal Development, Leadership, Software Architecture, Cloud Computing, DevOps, Databases, Security, Web Development, Data and Analytics, Testing and Quality, Project Management, Agile Practices — each a subject, never a product (ADR 0079) |
-| **TrainingStatus** | Whether a training is offered to the public, withdrawn by its owner, or kept back by the administration | `Published`, `Unpublished` or `Withheld`; born published, and only the owner's two states are the owner's to leave |
+| **TrainingStatus** | Whether a training is kept by its owner, offered to the public, or kept back by the administration | `Draft`, `Published` or `Withheld`; created as a draft or published at once, and only the owner's two states are the owner's to leave ([ADR 0226](../adr/0226-keep-a-training-as-a-draft-until-its-trainer-publishes-it.md)) |
 | **TrainerStatus** | Whether a trainer is in good standing or under sanction | `Active` or `Suspended`; the whole of a suspension is this one field and its reason |
 | **WithholdingReason** | Why the administration kept a training back, in its own words | Required, at most 500 characters; present if and only if the training is `Withheld` |
 | **SuspensionReason** | Why a trainer was suspended, in the administration's own words | Required, at most 500 characters; present if and only if the trainer is `Suspended` |
@@ -120,33 +120,43 @@ holds a `Trainer` instance.
 ### Invariants
 
 - A training's title is unique among the trainings of the same trainer.
-- A trainer publishes at most ten **published** trainings (`Training.MaximumPerTrainer`); the
-  eleventh is refused, both at creation and when a withdrawn training is published again. A
-  training its trainer unpublished holds no place in the quota — otherwise ten of them would end a
-  trainer's catalog for ever — while a training the administration withheld still holds one
-  (`TrainingCountsTowardTheQuotaSpecification`, ADR 0052); and checking only at creation would
-  leave the limit bypassable in three moves: unpublish one, create a replacement, publish the
+- A draft needs a title and nothing else. A published training is complete: a description,
+  prerequisites, acquired skills and at least one topic. `Training` holds it at all three doors, the
+  creation of a published training, a publication and an edit made while published, and names
+  everything missing at once (`Training.Incomplete`, TRG-14, TRG-15,
+  [ADR 0226](../adr/0226-keep-a-training-as-a-draft-until-its-trainer-publishes-it.md)).
+- A trainer has at most ten trainings published or withheld (`Training.MaximumPerTrainer`); the
+  eleventh is refused each time a training is published, whether it is created that way, published
+  from the list or published by an edit (QUO-01, QUO-03). A draft holds no place in the quota, so a
+  trainer writes as many as they like (QUO-04), while a training the administration withheld still
+  holds one (`TrainingCountsTowardTheQuotaSpecification`, ADR 0052); and checking only at creation
+  would leave the limit bypassable in three moves: unpublish one, create a replacement, publish the
   first back. A transfer asks the recipient's quota too (`Training.RecipientCatalogFull`).
+- The first publication of a training is dated once, on `Training.FirstPublishedOn`, and the catalog's
+  newest trainings are sorted by it. Taken back to a draft and published again, it is
+  back, not new (DSC-07).
+- Saving a training and moving it between draft and published is one operation, refused or accepted
+  whole, in one order for both stacks: `TrainingEdition` (STA-09).
 - A training always belongs to a trainer; there is no orphan training.
 - A training changes hands only to a trainer who could have published it themselves: room under the
   ten, no training of theirs already carrying that title, an address proved, and neither side
-  suspended. Even an unpublished training needs room in the recipient's quota. A trainer cannot
+  suspended. Even a draft needs room in the recipient's quota. A trainer cannot
   transfer a training to themselves or transfer a withheld training. Both trainers receive a notice
   after the transfer (ADRs 0151 and 0155).
-- A trainer whose account has not proved its address creates no training and receives none: creation
+- A trainer whose account has not proved its address creates no training, not even a draft, and receives none: creation
   and transfer ask `ITrainerVerification`, and the refusal names the missing proof (ADR 0090).
 - Every value object is valid by construction — an aggregate never holds a malformed field, because
   it never accepts a raw `string`.
-- Owners can delete only their unpublished trainings. Erasing a trainer's account deletes every
+- Owners can delete only their drafts. Erasing a trainer's account deletes every
   training they own, including withheld ones (ADR 0151).
-- A training moves between `Published` and `Unpublished`, and each move announces itself. A
+- A training moves between `Draft` and `Published`, and each move announces itself. A
   transition to the state it is already in is refused rather than ignored: a change that changes
   nothing must not raise a fact. Deleting announces itself too, on all three paths that delete a
   training — the everyday one on each stack, and the cascade that removes a departing trainer's
   catalog, which was the last one still silent. It did not before, and the
   absence is why a deleted training used to stay in the search index for ever.
-- A withdrawn training keeps its title, and the title stays taken. It is taken by something its
-  owner can see in their own listing and can republish, rename or delete, so the refusal names
+- A draft keeps its title, and the title stays taken. It is taken by something its
+  owner can see in their own listing and can publish, rename or delete, so the refusal names
   something actionable rather than something invisible.
 - A suspended trainer may not increase their public footprint: creating, publishing and
   transferring — giving and receiving alike — are refused by the domain. Every other write, editing
@@ -184,7 +194,8 @@ on data it is not shown. That is the whole of what one trainer may learn about a
 - Become a trainer, from a member's account (ADR 0126).
 - Maintain a trainer profile (name, contact address, bio).
 - Publish and withdraw a portrait.
-- Author a training: create, edit, publish, unpublish, delete, with the price it suggests.
+- Author a training: start it as a draft, edit it, publish it, take it back to a draft, delete it,
+  with the price it suggests.
 - Hand a training to another trainer, when their catalog can take it.
 - Consult one's own catalog.
 - Offer the public catalog to anybody: search it, read a training and its trainer's page.
@@ -207,12 +218,12 @@ Every one of them exists twice — once per application style. See the
 | Publish or replace a portrait | Trainer | `Trainer` |
 | Remove a portrait | Trainer | `Trainer` |
 | View a trainer's portrait | Trainer | `Trainer` |
-| Create a training | Trainer | `Training` |
-| Edit a training | Trainer | `Training` |
+| Create a training, as a draft or published | Trainer | `Training` |
+| Edit a training, and publish it or take it back to a draft with the same save | Trainer | `Training` |
 | Delete a training | Trainer | `Training` |
 | Transfer a training | Trainer | `Training` (and the recipient's catalog) |
 | Publish a training | Trainer | `Training` |
-| Unpublish a training | Trainer | `Training` |
+| Take a training back to a draft | Trainer | `Training` |
 | Read one own training | Trainer | `Training` |
 | List own trainings | Trainer | `Training` |
 | Suspend a trainer | Administrator | `Trainer` |

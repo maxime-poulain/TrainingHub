@@ -17,7 +17,7 @@ partial class TrainingContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218164951_DeclareTheTitlesCollation";
+    public override string LastMigrationId => "20261226230255_KeepUnfinishedTrainingsAsDrafts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -140,7 +140,6 @@ partial class TrainingContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("AcquiredSkills")
-                    .IsRequired()
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
 
@@ -149,16 +148,18 @@ partial class TrainingContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2(7)");
 
                 b.Property<string>("Description")
-                    .IsRequired()
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
+
+                b.Property<DateTimeOffset?>("FirstPublishedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
 
                 b.Property<DateTime?>("ModifiedOn")
                     .HasPrecision(7)
                     .HasColumnType("datetime2(7)");
 
                 b.Property<string>("Prerequisites")
-                    .IsRequired()
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
 
@@ -234,7 +235,7 @@ partial class TrainingContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("TrainingId")
                     .HasColumnType("uniqueidentifier");
 
-                b.Property<DateTime>("CreatedOnUtc")
+                b.Property<DateTime?>("FirstPublishedOnUtc")
                     .HasPrecision(7)
                     .HasColumnType("datetime2(7)");
 
@@ -256,7 +257,7 @@ partial class TrainingContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("TrainerId");
 
-                b.HasIndex("IsPublished", "IsTrainerHidden", "CreatedOnUtc", "TrainingId")
+                b.HasIndex("IsPublished", "IsTrainerHidden", "FirstPublishedOnUtc", "TrainingId")
                     .IsDescending(false, false, true, false)
                     .HasDatabaseName("IX_TrainingSearchEntry_OfferedNewest");
 

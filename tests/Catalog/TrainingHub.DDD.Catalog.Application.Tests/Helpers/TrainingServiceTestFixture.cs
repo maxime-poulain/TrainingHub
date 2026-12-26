@@ -21,7 +21,14 @@ public sealed class TrainingServiceTestFixture
         TrainingRepository
             .Setup(repository => repository.LockQuotaAsync(It.IsAny<TrainerId>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Quota.Object);
+        Clock.Setup(clock => clock.GetUtcNow()).Returns(Now);
     }
+
+    /// <summary>The instant every use case reads, so that a first publication can be recognized.</summary>
+    public static DateTimeOffset Now { get; } = new(2026, 6, 1, 9, 0, 0, TimeSpan.Zero);
+
+    /// <summary>The clock answering <see cref="Now"/>.</summary>
+    public Mock<TimeProvider> Clock { get; } = new();
 
     /// <summary>
     /// Trainer repository.
@@ -118,5 +125,6 @@ public sealed class TrainingServiceTestFixture
         TrainerVerification.Object,
         TrainingRepository.Object,
         CurrentUserService.Object,
+        Clock.Object,
         UnitOfWork.Object);
 }

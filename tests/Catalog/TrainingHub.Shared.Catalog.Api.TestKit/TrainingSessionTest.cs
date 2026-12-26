@@ -685,10 +685,14 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
 
     /// <summary>
     /// Unpublishing the training keeps one session for its participants and cancels the empty one.
-    /// Both decisions reach Scheduling in the same commit (ADR 0174).
+    /// Both decisions reach Scheduling in the same commit (ADR 0174), whether the training goes back
+    /// to a draft by its own route or by an edition that also empties a text (ADR 0226).
     /// </summary>
-    [Fact]
-    public async Task UnpublishingATraining_KeepsTheOccupiedSessionAndCancelsTheEmptyOne()
+    /// <param name="byEdition">Whether the trainer goes through the edition.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UnpublishingATraining_KeepsTheOccupiedSessionAndCancelsTheEmptyOne(bool byEdition)
     {
         var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
         var occupied = await SessionJourneys.APublishedSessionOfAsync(trainer);
@@ -707,8 +711,13 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         await DescribeAsync(trainer, url, AnEnrollmentPeriod);
         (await trainer.PostAsync($"{url}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        (await trainer.PostAsync($"/Training/{trainingId}/unpublish", content: null))
-            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var takenBack = byEdition
+            ? await trainer.PutWithIfMatchAsync(
+                $"/Training/{trainingId}",
+                TrainingRequests.ValidEdition("A training to enroll in", prerequisites: null, status: "Draft"),
+                await trainer.GetETagAsync($"/Training/{trainingId}"))
+            : await trainer.PostAsync($"/Training/{trainingId}/unpublish", content: null);
+        takenBack.IsSuccessStatusCode.Should().BeTrue();
 
         (await StatusOnceSettledAsync(trainer, empty, "Canceled")).Should().Be("Canceled");
         var canceled = await trainer.GetFromJsonAsync<JsonElement>(url);

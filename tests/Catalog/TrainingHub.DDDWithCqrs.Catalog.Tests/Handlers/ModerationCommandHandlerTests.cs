@@ -232,10 +232,10 @@ public sealed class ModerationCommandHandlerTests
     }
 
     /// <summary>
-    /// Handle, releasing a withheld training, lands it on unpublished and commits once.
+    /// Handle, releasing a withheld training, makes it a draft again and commits once.
     /// </summary>
     [Fact]
-    public async Task Handle_ReleaseAWithheldTraining_LandsItOnUnpublishedAndCommitsOnce()
+    public async Task Handle_ReleaseAWithheldTraining_IsADraftAgainAndCommitsOnce()
     {
         var training = await new TrainingBuilder().BuildValidAsync();
         training.Withhold(WithholdingReason.Create(Motive).ShouldBeSuccess()).ShouldBeSuccess();
@@ -245,7 +245,7 @@ public sealed class ModerationCommandHandlerTests
             .Handle(new ReleaseTrainingCommand(training.Id.Value), CancellationToken.None);
 
         result.ShouldBeSuccess();
-        training.Status.Should().Be(TrainingStatus.Unpublished);
+        training.Status.Should().Be(TrainingStatus.Draft);
         training.WithholdingReason.Should().BeNull();
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }

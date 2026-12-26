@@ -157,7 +157,7 @@
     <value>Vérifiez votre adresse e-mail</value>
   </data>
   <data name="VerifyYourEmailBody" xml:space="preserve">
-    <value>Nous avons envoyé un lien de vérification à l'adresse de votre compte. Vous ne pourrez publier de formation qu'après avoir ouvert ce lien.</value>
+    <value>Nous avons envoyé un lien de vérification à l'adresse de votre compte. Vous ne pourrez créer de formation, même en brouillon, qu'après avoir ouvert ce lien.</value>
   </data>
   <data name="ChangeMyPassword" xml:space="preserve">
     <value>Changer mon mot de passe</value>

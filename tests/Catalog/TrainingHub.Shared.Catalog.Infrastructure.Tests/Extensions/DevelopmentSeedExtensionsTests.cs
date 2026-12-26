@@ -284,6 +284,38 @@ public sealed class DevelopmentSeedExtensionsTests
     }
 
     /// <summary>
+    /// Every training but an unfinished draft, was first published the day it was created.
+    /// </summary>
+    /// <remarks>
+    /// What the public catalog sorts its newest trainings by (ADR 0226): dated by the clock instead,
+    /// the whole seeded catalog would be as new as the run that created it.
+    /// </remarks>
+    [Fact]
+    public async Task EveryTrainingButAnUnfinishedDraft_WasFirstPublishedTheDayItWasCreated()
+    {
+        await using var world = await World.CreateAsync();
+
+        await world.Host.EnsureDevelopmentCatalogAsync();
+
+        var planned = Dataset
+            .SelectMany(trainer => trainer.Trainings)
+            .Select(training => (
+                training.Title,
+                training.CreatedOnUtc,
+                FirstPublishedOn: training.IsUnfinishedDraft
+                    ? (DateTimeOffset?)null
+                    : new DateTimeOffset(training.CreatedOnUtc)));
+
+        var stored = (await world.TrainingsAsync())
+            .Select(training => (
+                Title: training.Title.Value,
+                CreatedOnUtc: training.CreatedOn,
+                training.FirstPublishedOn));
+
+        stored.Should().BeEquivalentTo(planned);
+    }
+
+    /// <summary>
     /// Every training, suggests the price the dataset drew for it.
     /// </summary>
     /// <remarks>
@@ -332,8 +364,11 @@ public sealed class DevelopmentSeedExtensionsTests
         var trainings = await world.TrainingsAsync();
 
         trainings.Should().Contain(
-            training => training.Status == TrainingStatus.Unpublished,
-            "a training its owner took down");
+            training => training.Status == TrainingStatus.Draft && training.FirstPublishedOn != null,
+            "a training its owner took back to a draft");
+        trainings.Should().Contain(
+            training => training.Status == TrainingStatus.Draft && training.FirstPublishedOn == null,
+            "a draft its owner never finished");
         trainings.Should().Contain(
             training => training.Status == TrainingStatus.Withheld && training.WithholdingReason != null,
             "a training the administration withheld, with the reason beside it");

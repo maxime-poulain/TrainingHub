@@ -34,6 +34,8 @@ public abstract class SearchIndexTest : IAsyncLifetime
 {
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
+    private DateTimeOffset _lastPublication = new(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+
     /// <summary>The session every fact in these suites reads and writes through.</summary>
     protected TrainingContext Context { get; private set; } = null!;
 
@@ -49,8 +51,8 @@ public abstract class SearchIndexTest : IAsyncLifetime
             .UseSqlite(_connection)
             .ReplaceService<IModelCustomizer, RowVersionWrittenByTheTest>()
             // The production interceptor, on a clock that moves a full second per reading: every
-            // training carries its own CreatedOn, so the facts about the "newest" order (ADR 0071)
-            // order real instants rather than a table of year-one defaults.
+            // training carries its own CreatedOn, so a fact about the first publication cannot pass
+            // by reading the creation instead (ADR 0226).
             .AddInterceptors(new AuditableEntitiesInterceptor(new SteppingClock()))
             .Options);
 
@@ -88,18 +90,23 @@ public abstract class SearchIndexTest : IAsyncLifetime
 
     /// <summary>Adds a training under that trainer, on offer unless asked otherwise.</summary>
     /// <remarks>
-    /// A training is born published, which the aggregate states in its initializer, so the
-    /// interesting direction is the other one: withdrawing it is what this helper has to do work for.
+    /// Published at once, a second after the one before it unless an instant is given, so that the
+    /// "newest" order (ADR 0071) has distinct dates to sort. One that is not on offer was taken back
+    /// to a draft, and <see cref="GivenDraftAsync"/> adds the one nobody ever published.
     /// </remarks>
     protected async Task<Training> GivenTrainingAsync(
         Trainer owner,
         string title,
         bool published = true,
-        string[]? topics = null)
+        string[]? topics = null,
+        DateTimeOffset? publishedOn = null)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
+        _lastPublication = publishedOn ?? _lastPublication.AddSeconds(1);
+
         var builder = new TrainingBuilder()
+            .At(_lastPublication)
             .WithTitle(title)
             .WithTrainerId(owner.Id.Value);
 
@@ -121,6 +128,38 @@ public abstract class SearchIndexTest : IAsyncLifetime
         return training;
     }
 
+    /// <summary>Adds a draft that holds a title and nothing else.</summary>
+    protected async Task<Training> GivenDraftAsync(Trainer owner, string title)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+
+        var training = await new TrainingBuilder()
+            .WithTitle(title)
+            .WithTrainerId(owner.Id.Value)
+            .BuildDraftAsync();
+
+        Context.Trainings.Add(training);
+        await Context.SaveChangesAsync();
+
+        return training;
+    }
+
+    /// <summary>Gives a stored draft everything a publication asks for.</summary>
+    protected Task CompleteAsync(Training training) =>
+        ChangeAsync(training, async stored =>
+        {
+            var complete = await new TrainingBuilder().BuildValidAsync();
+
+            return await stored.EditAsync(
+                stored.Title,
+                complete.Description,
+                complete.Prerequisites,
+                complete.AcquiredSkills,
+                complete.Topics,
+                complete.IndicativePrice,
+                new TrainingBuilder().CreateTitleCheckerMock().Object);
+        });
+
     /// <summary>Changes a stored training through its own behavior, and commits it.</summary>
     /// <remarks>
     /// The index follows the write model, so a fact about it starts by moving the write model. The
@@ -137,12 +176,13 @@ public abstract class SearchIndexTest : IAsyncLifetime
         await Context.SaveChangesAsync();
     }
 
-    /// <summary>Publishes a stored training again, for a trainer with room and in good standing.</summary>
-    protected Task PublishAsync(Training training)
+    /// <summary>Publishes a stored draft, for a trainer with room and in good standing.</summary>
+    protected Task PublishAsync(Training training, DateTimeOffset? on = null)
     {
         var builder = new TrainingBuilder();
 
         return ChangeAsync(training, stored => stored.PublishAsync(
+            on ?? DateTimeOffset.UtcNow,
             builder.CreateTrainerStandingMock().Object,
             builder.CreateTrainingCounterMock().Object));
     }

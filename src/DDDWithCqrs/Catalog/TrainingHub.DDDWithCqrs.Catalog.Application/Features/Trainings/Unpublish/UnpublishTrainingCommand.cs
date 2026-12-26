@@ -7,7 +7,7 @@ using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 namespace TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainings.Unpublish;
 
 /// <summary>
-/// Asks that a training be unpublished (ADR 0050).
+/// Asks that a published training go back to a draft (ADR 0050, ADR 0226).
 /// </summary>
 public sealed class UnpublishTrainingCommand(Guid trainingId) : ICommand<Result>
 {

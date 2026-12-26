@@ -36,9 +36,9 @@ public static class TrainingProjections
         Title = training.Title.Value,
         TrainerId = training.TrainerId.Value,
         Topics = training.Topics.Select(topic => topic.Name).ToList(),
-        Description = training.Description.Value,
-        Prerequisites = training.Prerequisites.Value,
-        AcquiredSkills = training.AcquiredSkills.Value,
+        Description = training.Description == null ? null : training.Description.Value,
+        Prerequisites = training.Prerequisites == null ? null : training.Prerequisites.Value,
+        AcquiredSkills = training.AcquiredSkills == null ? null : training.AcquiredSkills.Value,
         IndicativePrice = training.IndicativePrice.ToIndicativePriceDto(),
         Status = training.Status.Name,
         WithholdingReason = training.WithholdingReason == null ? null : training.WithholdingReason.Value

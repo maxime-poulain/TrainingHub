@@ -157,11 +157,11 @@ doors.
 
 ```mermaid
 flowchart LR
-    A(["👤 Trainer"]) --> C1["🔵 Create a training"]
-    A --> C2["🔵 Edit a training"]
+    A(["👤 Trainer"]) --> C1["🔵 Create a training,<br/>as a draft or published"]
+    A --> C2["🔵 Edit a training,<br/>and move it with the same save"]
     A --> C3["🔵 Delete a training"]
     A --> C4["🔵 Transfer a training"]
-    A --> C5["🔵 Unpublish a training"]
+    A --> C5["🔵 Take a training<br/>back to a draft"]
     A --> C6["🔵 Publish a training"]
     B(["👤 Recipient trainer"]) -.->|"receives"| C4
 
@@ -175,14 +175,17 @@ flowchart LR
 
     AG --> INV{{"⚠ A title is unique<br/>per trainer"}}
     DS --> INV2{{"⚠ Training is not withheld;<br/>neither side is suspended;<br/>the recipient has proved their address,<br/>has room and is free of the title"}}
-    AG --> INV3{{"⚠ The owner is not suspended,<br/>has room under the quota<br/>and, to create, has proved their address"}}
+    AG --> INV4{{"⚠ To create, draft included:<br/>the owner is not suspended<br/>and has proved their address"}}
+    AG --> INV3{{"⚠ To publish: the owner is not suspended,<br/>has room under the quota<br/>and nothing is missing"}}
     INV --> E1["🟠 TrainingCreatedDomainEvent"]
-    INV3 --> E1
+    INV4 --> E1
+    INV3 -->|"created published"| E1
+    INV3 -->|"edited while published"| E2
     INV --> E2["🟠 TrainingEditedDomainEvent"]
     INV2 --> E4["🟠 TrainingTransferredDomainEvent"]
     INV3 --> E5["🟠 TrainingPublishedDomainEvent"]
     AG --> E6["🟠 TrainingUnpublishedDomainEvent"]
-    AG -->|"unpublished or trainer erased"| E7["🟠 TrainingDeletedDomainEvent"]
+    AG -->|"a draft, or its trainer erased"| E7["🟠 TrainingDeletedDomainEvent"]
 
     E1 --> P1["🟣 Publish TrainingCreatedIntegrationEvent"]
     E2 --> P2["🟣 Publish TrainingEditedIntegrationEvent"]
@@ -239,9 +242,20 @@ flowchart LR
 
 **One rule guards both writes.** Creating and editing go through the same private method, and it
 checks the same thing: a trainer may not list the same title twice. Creation is edition applied to
-an empty draft — which is why `Training.CreateAsync` is asynchronous while `Trainer.Create` is not.
+a training with nothing in it yet — which is why `Training.CreateAsync` is asynchronous while `Trainer.Create` is not.
 The trainer aggregate has no rule it cannot answer alone; the training aggregate has several — the
 title, the quota, its trainer's standing and its trainer's proved address — and asks a port for each.
+
+**A draft is where a training waits, and publishing is where it is judged.** A trainer starts with a
+title and comes back as often as they like: nothing else is required, no place in the quota is taken
+and nobody else sees it (TRG-14, QUO-04). `Training` asks for the rest when the training reaches the
+public, and at every edit while it stays there (TRG-15). The save and the move are one command:
+taken back to a draft, a training leaves the catalog before its content is judged, and published, it
+enters with the content just saved (STA-09,
+[ADR 0226](../adr/0226-keep-a-training-as-a-draft-until-its-trainer-publishes-it.md)). Such a save raises both facts, the edit and the
+move, in one commit. A draft raises `TrainingCreatedDomainEvent` and `TrainingEditedDomainEvent` like
+any other training. The index follows the training as it stands and offers a published one alone, so
+no reader has to tell the drafts apart.
 
 **One fact behind no aggregate at all.** `TrainerContactedIntegrationEvent` is the exception this
 board could not have shown before ADR 0082: a visitor writing to a trainer changes nothing about
@@ -284,13 +298,13 @@ deletion and a transfer withdraw a training for good while an unpublication and 
 withdraw it for now. A final withdrawal discards only drafts without enrollment history
 (ADR 0118, ADR 0165). The notices hear three more, to tell an owner what the administration decided (ADR 0056).
 
-**Publication and withdrawal both update the index.** An owner can delete a training only after
-withdrawing it. The list offers deletion in that state (ADR 0144) and the aggregate enforces it
+**Publication and withdrawal both update the index.** An owner can delete only a draft,
+finished or not. The list offers deletion in that state (ADR 0144) and the aggregate enforces it
 (ADR 0151). Erasing the owner's account removes their entire catalog, whatever the status of each
 training. A transfer reindexes the training and notifies both trainers (ADR 0155).
 
 **Only the administration can release a withheld training.** The owner cannot publish, unpublish,
-delete or transfer it. `Release` returns it to `Unpublished` (ADRs 0052 and 0151). It is also why the board now has a second actor issuing commands rather
+delete or transfer it. `Release` makes it a `Draft` (ADRs 0052, 0151 and 0226). It is also why the board now has a second actor issuing commands rather
 than a second aggregate — the administration acts on `Training` through the same aggregate, with a
 permission the trainer does not hold (ADR 0051).
 
@@ -656,14 +670,14 @@ it preserves the draft without announcing a cancellation
 | Edit own profile | `Trainer` | — | `TrainerContactEmailChangedDomainEvent` | Commit `TrainerContactEmailChangedIntegrationEvent` to the outbox; the worker warns the old address after the commit | `PublishIntegrationEventWhenTrainerContactEmailChangedDomainEventHandler` |
 | Erase the account | `Trainer` | The caller's own password is correct *(Identity)* | `TrainerDeletedDomainEvent` | Delete their trainings | `DeleteTrainingWhenTrainerDeletedDomainEventHandler` |
 | Erase the account | `Trainer` | — | `TrainerDeletedDomainEvent` | Commit `TrainerDeletedIntegrationEvent` to the outbox; after the commit the worker collects the portrait's bytes and Scheduling withdraws the trainer from their sessions | `PublishIntegrationEventWhenTrainerDeletedDomainEventHandler` |
-| Create a training | `Training` | Title unique per trainer; the trainer is not suspended, has proved their address and publishes fewer than ten | `TrainingCreatedDomainEvent` | Commit `TrainingCreatedIntegrationEvent` to the outbox; the worker indexes after the commit | `PublishIntegrationEventWhenTrainingCreatedDomainEventHandler` |
-| Edit a training | `Training` | Title unique per trainer | `TrainingEditedDomainEvent` | Commit `TrainingEditedIntegrationEvent` to the outbox; the worker reindexes after the commit | `PublishIntegrationEventWhenTrainingEditedDomainEventHandler` |
+| Create a training, as a draft or published | `Training` | Title unique per trainer; the trainer is not suspended and has proved their address. Published at once: they publish fewer than ten and nothing is missing (TRG-15) | `TrainingCreatedDomainEvent` | Commit `TrainingCreatedIntegrationEvent` to the outbox; the worker indexes after the commit | `PublishIntegrationEventWhenTrainingCreatedDomainEventHandler` |
+| Edit a training | `Training`, moved with the same save by `TrainingEdition` | Title unique per trainer; nothing missing while it is published. A move asks what publishing or taking back asks | `TrainingEditedDomainEvent`, and `TrainingPublishedDomainEvent` or `TrainingUnpublishedDomainEvent` when it moves | Commit `TrainingEditedIntegrationEvent` to the outbox; the worker reindexes after the commit | `PublishIntegrationEventWhenTrainingEditedDomainEventHandler` |
 | Transfer a training | `Training`, decided by `TrainingTransferDomainService` | The training is not withheld. The trainers are different and active. The recipient has proved their address, has room under the quota and is free of the title. | `TrainingTransferredDomainEvent` | Commit `TrainingTransferredIntegrationEvent` to the outbox; after the commit the worker reindexes under the new owner, Notification tells both trainers and Scheduling withdraws the training from the former owner's sessions | `PublishIntegrationEventWhenTrainingTransferredDomainEventHandler` |
 | Publish a portrait | `Trainer` | ≤ 5 MiB, PNG/JPEG/WebP, content matches the declared type | *(none, deliberately)* | — | — |
 | Remove a portrait | `Trainer` | — | *(none, deliberately)* | — | — |
-| Delete a training | `Training` | Caller owns it and it is unpublished | `TrainingDeletedDomainEvent` | Commit `TrainingDeletedIntegrationEvent` to the outbox; after the commit the worker removes it from the index and Scheduling withdraws it from its sessions | `PublishIntegrationEventWhenTrainingDeletedDomainEventHandler` |
-| Unpublish a training | `Training` | It is published: neither already withdrawn nor withheld | `TrainingUnpublishedDomainEvent` | Commit `TrainingUnpublishedIntegrationEvent` to the outbox; after the commit the worker removes it from the index and Scheduling withdraws it from its sessions | `PublishIntegrationEventWhenTrainingUnpublishedDomainEventHandler` |
-| Publish a training | `Training` | It is withdrawn and not withheld; the owner is not suspended and publishes fewer than ten | `TrainingPublishedDomainEvent` | Commit `TrainingPublishedIntegrationEvent` to the outbox; the worker indexes it after the commit | `PublishIntegrationEventWhenTrainingPublishedDomainEventHandler` |
+| Delete a training | `Training` | Caller owns it and it is a draft | `TrainingDeletedDomainEvent` | Commit `TrainingDeletedIntegrationEvent` to the outbox; after the commit the worker removes it from the index and Scheduling withdraws it from its sessions | `PublishIntegrationEventWhenTrainingDeletedDomainEventHandler` |
+| Take a training back to a draft | `Training` | It is published: neither already a draft nor withheld | `TrainingUnpublishedDomainEvent` | Commit `TrainingUnpublishedIntegrationEvent` to the outbox; after the commit the worker removes it from the index and Scheduling withdraws it from its sessions | `PublishIntegrationEventWhenTrainingUnpublishedDomainEventHandler` |
+| Publish a training | `Training` | It is a draft; the owner is not suspended and publishes fewer than ten; nothing is missing, named all at once. The first publication is dated | `TrainingPublishedDomainEvent` | Commit `TrainingPublishedIntegrationEvent` to the outbox; the worker indexes it after the commit | `PublishIntegrationEventWhenTrainingPublishedDomainEventHandler` |
 | Suspend a trainer | `Trainer` | The trainer is not already suspended | `TrainerSuspendedDomainEvent` | Record the sanction | `AuditWhenTrainerSuspendedDomainEventHandler` |
 | Suspend a trainer | `Trainer` | — | `TrainerSuspendedDomainEvent` | Commit `TrainerSuspendedIntegrationEvent` to the outbox; after the commit the worker notifies the account and hides the catalog, and Scheduling cancels the trainer's published sessions | `PublishIntegrationEventWhenTrainerSuspendedDomainEventHandler` |
 | Reinstate a trainer | `Trainer` | The trainer is suspended | `TrainerReinstatedDomainEvent` | Record the lifting | `AuditWhenTrainerReinstatedDomainEventHandler` |
@@ -690,7 +704,7 @@ the index that has to stop offering what was taken down.
 
 **One of the four will never earn one, and that is a decision rather than a delay.** Withholding has
 consumers waiting — the owner to notify, the index entry to drop. Releasing has none: the training
-lands on `Unpublished`, where it was not indexed and where nobody was listening. Same test, opposite
+is a `Draft` again, where it was not indexed and where nobody was listening. Same test, opposite
 answer (ADR 0052).
 
 ## Design level — Scheduling

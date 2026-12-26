@@ -1,6 +1,6 @@
 # 0052 — Make an administrative removal a state of its own
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0226](0226-keep-a-training-as-a-draft-until-its-trainer-publishes-it.md): `Unpublished` becomes `Draft`, so a withheld training is released as a draft, and a draft can be withheld before it was ever published
 - **Date:** 2026-08-07
 
 **This record was `Proposed` until the commit that built it**, the treatment ADR 0050 and ADR 0051

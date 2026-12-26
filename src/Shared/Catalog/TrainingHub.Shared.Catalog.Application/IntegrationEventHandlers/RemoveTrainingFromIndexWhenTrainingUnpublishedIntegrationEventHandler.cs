@@ -4,10 +4,11 @@ using TrainingHub.Shared.Catalog.Application.Search;
 namespace TrainingHub.Shared.Catalog.Application.IntegrationEventHandlers;
 
 /// <summary>
-/// Takes a withdrawn training out of the read-side search index, from the committed fact.
+/// Takes a training that went back to a draft out of the read-side search index, from the committed
+/// fact.
 /// </summary>
 /// <remarks>
-/// This is what makes withdrawing observable to anybody but its owner. Without it the status would
+/// This is what makes the draft observable to anybody but its owner. Without it the status would
 /// be a field the write side respects and every reader ignores — which is precisely the soft delete
 /// ADR 0050 refuses to be. Removing an entry that is not there is not an error, so a redelivered
 /// message is harmless (ADR 0034).

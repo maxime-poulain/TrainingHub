@@ -7,7 +7,7 @@ namespace TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.DomainE
 /// Raised when the administration has lifted the interdiction on a <see cref="Training"/>.
 /// </summary>
 /// <remarks>
-/// The training lands on <see cref="ValueObjects.TrainingStatus.Unpublished"/>, never straight back
+/// The training lands on <see cref="ValueObjects.TrainingStatus.Draft"/>, never straight back
 /// on offer: the administration lifts an interdiction, it does not decide to put a training back in
 /// the window. Publishing is the owner's call again (ADR 0052).
 /// <para>

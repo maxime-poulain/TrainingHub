@@ -26,37 +26,44 @@ public sealed class CreateTrainingHttpRequest
 
     /// <summary>
     /// Names of the topics the training covers, resolved against the closed set by the
-    /// application layer — which is also what rejects a name that matches nothing. Only the
-    /// presence of at least one is a question about the message.
+    /// application layer — which is also what rejects a name that matches nothing. A draft may have
+    /// none yet; publishing asks for at least one, and that is the domain's question (ADR 0226).
     /// </summary>
     [Required]
-    [MinLength(1)]
     public List<string> Topics { get; init; } = [];
 
     /// <summary>
-    /// The training's description, as the caller sent it.
+    /// The training's description, or <see langword="null"/> while a draft has none.
     /// </summary>
-    [Required]
     [StringLength(500)]
-    public string Description { get; init; } = null!;
+    public string? Description { get; init; }
 
     /// <summary>
-    /// What a participant needs beforehand, as the caller sent it.
+    /// What a participant needs beforehand, or <see langword="null"/> while a draft does not say.
     /// </summary>
-    [Required]
     [StringLength(500)]
-    public string Prerequisites { get; init; } = null!;
+    public string? Prerequisites { get; init; }
 
     /// <summary>
-    /// What a participant leaves with, as the caller sent it.
+    /// What a participant leaves with, or <see langword="null"/> while a draft does not say.
     /// </summary>
-    [Required]
     [StringLength(500)]
-    public string AcquiredSkills { get; init; } = null!;
+    public string? AcquiredSkills { get; init; }
 
     /// <summary>
     /// What the training usually costs, as the trainer suggests it, or <see langword="null"/> to
     /// suggest nothing.
     /// </summary>
     public IndicativePriceHttpRequest? IndicativePrice { get; init; }
+
+    /// <summary>
+    /// Where the training starts: <c>Draft</c>, which needs a title alone, or <c>Published</c>,
+    /// which is also what an absent status means.
+    /// </summary>
+    /// <remarks>
+    /// The two states a trainer chooses between. <c>Withheld</c> is the administration's word, so
+    /// it is refused here with every other name (ADR 0052, ADR 0226).
+    /// </remarks>
+    [AllowedValues(null, "Draft", "Published")]
+    public string? Status { get; init; }
 }

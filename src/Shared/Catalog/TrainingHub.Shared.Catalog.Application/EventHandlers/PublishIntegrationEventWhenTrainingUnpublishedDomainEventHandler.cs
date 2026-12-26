@@ -5,7 +5,7 @@ using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.DomainEvent
 namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 
 /// <summary>
-/// Announces a training's withdrawal outside the bounded context: translates the domain event into
+/// Announces a training's return to a draft outside the bounded context: translates the domain event into
 /// <see cref="TrainingUnpublishedIntegrationEvent"/> and stages it in the outbox.
 /// </summary>
 public sealed class PublishIntegrationEventWhenTrainingUnpublishedDomainEventHandler(IIntegrationEventPublisher<IUnitOfWork> publisher)

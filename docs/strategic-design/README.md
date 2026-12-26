@@ -15,7 +15,8 @@ A **member** signs up and, by choice, becomes a **trainer**
 professional profile — a name, a contact address, a bio, a portrait — and publish the **trainings**
 they teach. A training has a title, a description, what a
 participant needs beforehand, what they leave with, and one or more **topics** drawn from a closed
-set of sixteen.
+set of sixteen. It stays a draft, with a title alone if need be, until its trainer publishes it
+([ADR 0226](../adr/0226-keep-a-training-as-a-draft-until-its-trainer-publishes-it.md)).
 
 A trainer then plans a **training session** for one of those trainings — the occurrences it is
 made of, each on its day — and a **calendar** per trainer refuses to commit them to two at once.

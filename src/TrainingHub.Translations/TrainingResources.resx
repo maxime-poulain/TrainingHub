@@ -30,9 +30,6 @@
   <data name="CreateTraining" xml:space="preserve">
     <value>Create Training</value>
   </data>
-  <data name="Creating" xml:space="preserve">
-    <value>Creating...</value>
-  </data>
   <data name="DescriptionLabel" xml:space="preserve">
     <value>Description</value>
   </data>
@@ -41,6 +38,24 @@
   </data>
   <data name="DescriptionTooLong" xml:space="preserve">
     <value>Description cannot exceed {0} characters</value>
+  </data>
+  <data name="CompleteTheDraft" xml:space="preserve">
+    <value>Complete the draft</value>
+  </data>
+  <data name="DraftBadge" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="DraftIncomplete" xml:space="preserve">
+    <value>This draft is not ready to be published.</value>
+  </data>
+  <data name="DraftNeedsOnlyATitle" xml:space="preserve">
+    <value>A draft needs only a title. To publish, fill in everything but the indicative price.</value>
+  </data>
+  <data name="DraftNotSavedRetry" xml:space="preserve">
+    <value>The draft could not be saved. Try again in a moment.</value>
+  </data>
+  <data name="DraftSaved" xml:space="preserve">
+    <value>Draft saved.</value>
   </data>
   <data name="EditConflict" xml:space="preserve">
     <value>Someone else changed this training since you opened it. Your changes were not saved — copy them, then reload the page to see the current version.</value>
@@ -78,8 +93,23 @@
   <data name="PrerequisitesTooLong" xml:space="preserve">
     <value>Prerequisites cannot exceed {0} characters</value>
   </data>
+  <data name="Publish" xml:space="preserve">
+    <value>Publish</value>
+  </data>
+  <data name="PublishedBadge" xml:space="preserve">
+    <value>Published</value>
+  </data>
+  <data name="Publishing" xml:space="preserve">
+    <value>Publishing...</value>
+  </data>
+  <data name="SaveAsDraft" xml:space="preserve">
+    <value>Save as draft</value>
+  </data>
   <data name="SaveChanges" xml:space="preserve">
-    <value>Save Changes</value>
+    <value>Save changes</value>
+  </data>
+  <data name="SaveDraft" xml:space="preserve">
+    <value>Save draft</value>
   </data>
   <data name="Saving" xml:space="preserve">
     <value>Saving...</value>
@@ -111,9 +141,6 @@
   <data name="TrainingBelongsToAnother" xml:space="preserve">
     <value>That training belongs to another trainer.</value>
   </data>
-  <data name="TrainingCreated" xml:space="preserve">
-    <value>Training created successfully!</value>
-  </data>
   <data name="TrainingGone" xml:space="preserve">
     <value>That training no longer exists.</value>
   </data>
@@ -123,20 +150,17 @@
   <data name="TrainingLoadFailedWrong" xml:space="preserve">
     <value>Something went wrong loading the training.</value>
   </data>
-  <data name="TrainingNotCreatedRetry" xml:space="preserve">
-    <value>The training could not be created. Try again in a moment.</value>
-  </data>
   <data name="TrainingNotPublishedRetry" xml:space="preserve">
     <value>The training could not be published. Try again in a moment.</value>
   </data>
   <data name="TrainingNotPublishedWrong" xml:space="preserve">
     <value>Something went wrong; the training was not published.</value>
   </data>
-  <data name="TrainingNotUnpublishedRetry" xml:space="preserve">
-    <value>The training could not be unpublished. Try again in a moment.</value>
+  <data name="TrainingNotTakenBackRetry" xml:space="preserve">
+    <value>The training could not be taken back to draft. Try again in a moment.</value>
   </data>
-  <data name="TrainingNotUnpublishedWrong" xml:space="preserve">
-    <value>Something went wrong; the training was not unpublished.</value>
+  <data name="TrainingNotTakenBackWrong" xml:space="preserve">
+    <value>Something went wrong; the training was not taken back to draft.</value>
   </data>
   <data name="TrainingNotUpdatedRetry" xml:space="preserve">
     <value>The training could not be updated. Try again in a moment.</value>
@@ -147,8 +171,8 @@
   <data name="TrainingSaveFailedWrong" xml:space="preserve">
     <value>Something went wrong saving the training.</value>
   </data>
-  <data name="TrainingUnpublished" xml:space="preserve">
-    <value>Training unpublished. It stays in your list and can be published again.</value>
+  <data name="TrainingTakenBackToDraft" xml:space="preserve">
+    <value>Training taken back to draft. It stays in your list and can be published again.</value>
   </data>
   <data name="TrainingUpdated" xml:space="preserve">
     <value>Training updated successfully!</value>
@@ -162,14 +186,11 @@
   <data name="TrainingsLoadFailedRetry" xml:space="preserve">
     <value>The trainings could not be loaded. Try again in a moment.</value>
   </data>
-  <data name="Unpublish" xml:space="preserve">
-    <value>Unpublish</value>
+  <data name="TakeBackToDraft" xml:space="preserve">
+    <value>Take back to draft</value>
   </data>
-  <data name="UnpublishTrainingTitle" xml:space="preserve">
-    <value>Unpublish training</value>
-  </data>
-  <data name="UnpublishedBadge" xml:space="preserve">
-    <value>Unpublished</value>
+  <data name="TakeBackToDraftTitle" xml:space="preserve">
+    <value>Take the training back to draft</value>
   </data>
   <data name="VatRateLabel" xml:space="preserve">
     <value>VAT rate</value>
@@ -177,14 +198,20 @@
   <data name="VatRatePercent" xml:space="preserve">
     <value>{0}%</value>
   </data>
-  <data name="UnpublishExplanation" xml:space="preserve">
-    <value>It stays in your own list, keeps its title, and you can publish it again at any time.</value>
+  <data name="TakeBackExplanation" xml:space="preserve">
+    <value>It leaves the public catalog. It stays in your own list, keeps its title, and you can publish it again at any time.</value>
   </data>
-  <data name="UnpublishTitleEnd" xml:space="preserve">
-    <value>’?</value>
+  <data name="TakeBackSavesTheChanges" xml:space="preserve">
+    <value>Your changes in progress are saved in the draft.</value>
   </data>
-  <data name="UnpublishTitleStart" xml:space="preserve">
-    <value>Unpublish ‘</value>
+  <data name="TakeBackSessionsExplanation" xml:space="preserve">
+    <value>Its published sessions without a participant are canceled. Those with participants are kept, but accept nobody new, even if you publish the training again.</value>
+  </data>
+  <data name="TakeBackQuestionEnd" xml:space="preserve">
+    <value>’ back to draft?</value>
+  </data>
+  <data name="TakeBackQuestionStart" xml:space="preserve">
+    <value>Take ‘</value>
   </data>
   <data name="WithheldBadge" xml:space="preserve">
     <value>Withheld</value>

@@ -110,7 +110,7 @@ public sealed class TrainingsTests : ComponentTest
         var page = Render<Trainings>();
 
         // Assert
-        page.Markup.Should().NotContain("Unpublished");
+        page.FindAll(".mud-chip.th-training-status").Should().BeEmpty();
         page.Markup.Should().Contain(Icons.Material.Filled.VisibilityOff);
     }
 
@@ -134,7 +134,7 @@ public sealed class TrainingsTests : ComponentTest
         var page = Render<Trainings>();
 
         // Assert
-        page.Markup.Should().Contain("Unpublished");
+        page.Find(".mud-chip.th-training-status").TextContent.Trim().Should().Be("Draft");
         page.Markup.Should().Contain(Icons.Material.Filled.Visibility);
     }
 
@@ -160,20 +160,20 @@ public sealed class TrainingsTests : ComponentTest
         var page = Render<Trainings>();
 
         // Assert
-        page.Find("div.mud-card").ClassList.Should().NotContain(RecessedSurface);
+        page.Find("div.mud-card").ClassList.Should().NotContain(RecessedSurface).And.NotContain(DraftSurface);
     }
 
     /// <summary>
-    /// Renders, a withdrawn training, sets its card back on the theme's recessed surface.
+    /// Renders, a draft, sets its card on a light brass of its own.
     /// </summary>
     /// <remarks>
-    /// Asserted on the theme's class rather than on a color, because that is what the page is
-    /// allowed to say: there is no stylesheet in this project and the layout toggles dark mode, so
-    /// a test that pinned a hex would pin the wrong one half the time. Color is not the only
+    /// Asserted on the class rather than on a color, because that is what the page is allowed to
+    /// say: the layout toggles dark mode and the stylesheet holds one mix per theme, so a test that
+    /// pinned a hex would pin the wrong one half the time. Color is not the only
     /// signal — the sibling fact above checks the word is on the card too.
     /// </remarks>
     [Fact]
-    public void Renders_AWithdrawnTraining_SetsItsCardBackOnTheRecessedSurface()
+    public void Renders_ADraft_SetsItsCardOnALightBrassOfItsOwn()
     {
         // Arrange
         _trainings
@@ -185,7 +185,7 @@ public sealed class TrainingsTests : ComponentTest
         var page = Render<Trainings>();
 
         // Assert
-        page.Find("div.mud-card").ClassList.Should().Contain(RecessedSurface);
+        page.Find("div.mud-card").ClassList.Should().Contain(DraftSurface).And.NotContain(RecessedSurface);
     }
 
     /// <summary>
@@ -212,8 +212,8 @@ public sealed class TrainingsTests : ComponentTest
         // Assert
         var cards = page.FindAll("div.mud-card");
         cards.Should().HaveCount(2);
-        cards[0].ClassList.Should().NotContain(RecessedSurface);
-        cards[1].ClassList.Should().Contain(RecessedSurface);
+        cards[0].ClassList.Should().NotContain(DraftSurface);
+        cards[1].ClassList.Should().Contain(DraftSurface);
     }
 
     /// <summary>
@@ -705,7 +705,7 @@ public sealed class TrainingsTests : ComponentTest
     /// <remarks>
     /// The one lifecycle transition this page confirms, because withdrawing takes a training away
     /// from the people it was on offer to. The fact worth holding is the order: the dialog is
-    /// raised, and the API hears nothing until it comes back — a button that unpublished first and
+    /// raised, and the API hears nothing until it comes back — a button that acted first and
     /// asked afterwards would pass every other test in this file. The options it is raised with say
     /// Escape closes it (ADR 0093), which is the way out no test here can press.
     /// </remarks>
@@ -728,6 +728,171 @@ public sealed class TrainingsTests : ComponentTest
             Times.Never,
             "the training stays on offer until somebody confirms in the dialog");
     }
+
+    /// <summary>
+    /// Every card, says its status in words, a published one to a screen reader alone.
+    /// </summary>
+    /// <remarks>
+    /// The backgrounds tell the three apart for the eye. A published card keeps its present look
+    /// and wears no badge, so its word is hidden from the eye and not from the ear.
+    /// </remarks>
+    /// <param name="status">The status the API answers.</param>
+    /// <param name="word">What the card says.</param>
+    /// <param name="aloudOnly">Whether only a screen reader meets the word.</param>
+    [Theory]
+    [InlineData("Draft", "Draft", false)]
+    [InlineData("Published", "Published", true)]
+    [InlineData("Withheld", "Withheld", false)]
+    public void EveryCard_SaysItsStatusInWords(string status, string word, bool aloudOnly)
+    {
+        // Arrange
+        ListAnswers(WithStatus("Public speaking", status, []));
+
+        // Act
+        var page = Render<Trainings>();
+
+        // Assert
+        var said = page.FindAll(".th-training-status").Should().ContainSingle().Which;
+        said.TextContent.Trim().Should().Be(word);
+        said.ClassList.Contains("th-visually-hidden").Should().Be(aloudOnly);
+    }
+
+    /// <summary>
+    /// The badge of a draft, is brass, whose ink the theme chooses.
+    /// </summary>
+    [Fact]
+    public void TheBadgeOfADraft_IsBrass()
+    {
+        ListAnswers(WithdrawnTraining("Public speaking"));
+
+        var page = Render<Trainings>();
+
+        page.Find(".th-training-status").ClassList.Should()
+            .Contain("mud-chip-color-secondary").And.Contain("mud-chip-filled");
+    }
+
+    /// <summary>
+    /// Every icon of a card, is named, for a screen reader and on hover.
+    /// </summary>
+    /// <param name="status">The status the API answers.</param>
+    /// <param name="icon">The class of the button.</param>
+    /// <param name="name">Its name.</param>
+    [Theory]
+    [InlineData("Draft", ".th-training-edit", "Edit Training")]
+    [InlineData("Draft", ".th-training-publish", "Publish")]
+    [InlineData("Draft", ".th-training-delete", "Delete this training")]
+    [InlineData("Published", ".th-training-unpublish", "Take back to draft")]
+    public void EveryIcon_IsNamed(string status, string icon, string name)
+    {
+        ListAnswers(WithStatus("Public speaking", status, []));
+
+        var page = Render<Trainings>();
+
+        page.Find(icon).GetAttribute("aria-label").Should().Be(name);
+        page.Find(icon).GetAttribute("title").Should().Be(name);
+    }
+
+    /// <summary>
+    /// Publishing an incomplete draft, shows everything it lacks on its own card, with the way to
+    /// the form.
+    /// </summary>
+    /// <remarks>
+    /// The API names every missing part at once, in the reader's language. The list is not read
+    /// again: the draft is what it was, and the button that was pressed keeps the focus.
+    /// </remarks>
+    [Fact]
+    public void Publishing_AnIncompleteDraft_ShowsEverythingItLacksWithTheWayToTheForm()
+    {
+        // Arrange
+        var draft = WithdrawnTraining("Docker basics");
+        ListAnswers(Training("Domain-Driven Design"), draft);
+        _trainings
+            .Setup(client => client.PublishTrainingAsync(draft.Id))
+            .ThrowsAsync(ApiExceptions.TrainingIncomplete());
+        var page = Render<Trainings>();
+
+        // Act
+        ClickPublish(page);
+
+        // Assert
+        page.WaitForAssertion(() => page.FindAll(".th-training-incomplete li").Select(item => item.TextContent)
+            .Should().Equal(ApiExceptions.EverythingATrainingMayLack));
+        page.FindAll("div.mud-card")[1].QuerySelector(".th-training-incomplete")!.GetAttribute("role").Should().Be("alert");
+        page.Find(".th-training-complete").GetAttribute("href").Should().Be($"/trainings/edit/{draft.Id}");
+        Shown().Should().BeEmpty("a toast would leave before a list is read");
+        _trainings.Verify(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()), Times.Once);
+    }
+
+    /// <summary>
+    /// Publishing again, once the draft was completed elsewhere, takes the refusal away.
+    /// </summary>
+    [Fact]
+    public void Publishing_AfterARefusal_TakesTheRefusalAway()
+    {
+        // Arrange
+        ListAnswers(WithdrawnTraining("Docker basics"));
+        _trainings
+            .SetupSequence(client => client.PublishTrainingAsync(It.IsAny<Guid>()))
+            .ThrowsAsync(ApiExceptions.TrainingIncomplete())
+            .Returns(Task.CompletedTask);
+        var page = Render<Trainings>();
+        ClickPublish(page);
+        page.WaitForElement(".th-training-incomplete");
+
+        // Act
+        ClickPublish(page);
+
+        // Assert
+        page.WaitForAssertion(() => page.FindAll(".th-training-incomplete").Should().BeEmpty());
+        Shown().Should().ContainSingle().Which.Message.Should().Be("Training published.");
+    }
+
+    /// <summary>
+    /// Taking a training back, once confirmed, tells the API and says so in the button's words.
+    /// </summary>
+    /// <remarks>
+    /// Through the real dialog, which the list raises without promising to save anything: there is
+    /// nothing in progress here.
+    /// </remarks>
+    [Fact]
+    public void TakingBack_Confirmed_TellsTheApiAndSaysSo()
+    {
+        // Arrange
+        var training = Training("Domain-Driven Design");
+        ListAnswers(training);
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Trainings>();
+
+        // Act
+        page.Find(".th-training-unpublish").Click();
+        dialogs.WaitForElement(".th-unpublish-confirm");
+        dialogs.FindAll(".th-unpublish-changes").Should().BeEmpty();
+        dialogs.Find(".th-unpublish-confirm").Click();
+
+        // Assert
+        page.WaitForAssertion(() => Shown().Should().ContainSingle().Which.Message.Should().Be(
+            "Training taken back to draft. It stays in your list and can be published again."));
+        _trainings.Verify(client => client.UnpublishTrainingAsync(training.Id), Times.Once);
+    }
+
+    /// <summary>
+    /// The stylesheet, mixes a draft's brass from the theme and holds the dark share under the
+    /// green's floor.
+    /// </summary>
+    /// <remarks>
+    /// 14% is computed: the green text reads at 4.64:1 on it, and one more step falls under 4.5:1.
+    /// </remarks>
+    [Fact]
+    public void TheStylesheet_MixesTheBrassOfADraftFromTheTheme()
+    {
+        Stylesheet.ShareOfBrass(".th-training-draft").Should().Be(18);
+        Stylesheet.ShareOfBrass(":root[data-theme=\"dark\"] .th-training-draft").Should().BeInRange(1, 14);
+    }
+
+    private void ListAnswers(params TrainingHttpResponse[] trainings) =>
+        _trainings
+            .Setup(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(Page(page: 1, totalPages: 1, totalCount: trainings.Length, trainings));
 
     private static PagedHttpResponseOfTrainingHttpResponse Page(
         int page,
@@ -787,8 +952,8 @@ public sealed class TrainingsTests : ComponentTest
     /// Renders, a withheld training, names the state and the reason for it.
     /// </summary>
     /// <remarks>
-    /// The state ADR 0052 created and left mute on this surface. Rendered as "Unpublished" it told
-    /// its owner that something had happened and not what, and the two are not the same thing:
+    /// The state ADR 0052 created and left mute on this surface. Rendered as a draft it would tell
+    /// its owner that something happened and not what, and the two are not the same thing:
     /// withdrawn is a decision they took, withheld is one taken from them.
     /// </remarks>
     [Fact]
@@ -805,7 +970,8 @@ public sealed class TrainingsTests : ComponentTest
 
         // Assert
         page.Markup.Should().Contain("Withheld").And.Contain("Plagiarized material.");
-        page.Markup.Should().NotContain("Unpublished");
+        page.Find(".th-training-status").TextContent.Trim().Should().Be("Withheld");
+        page.Find("div.mud-card").ClassList.Should().Contain(RecessedSurface).And.NotContain(DraftSurface);
     }
 
     /// <summary>
@@ -842,11 +1008,14 @@ public sealed class TrainingsTests : ComponentTest
     // once so the page and its tests cannot drift onto two different words for one decision.
     private const string RecessedSurface = "mud-background-gray";
 
+    // The light brass of a draft, which app.css mixes from the theme's own variables (ADR 0226).
+    private const string DraftSurface = "th-training-draft";
+
     private static TrainingHttpResponse Training(string title, params string[] topics) =>
         WithStatus(title, "Published", topics);
 
     private static TrainingHttpResponse WithdrawnTraining(string title, params string[] topics) =>
-        WithStatus(title, "Unpublished", topics);
+        WithStatus(title, "Draft", topics);
 
     // Its own builder rather than a status passed in, for the reason the comment below gives about
     // overload resolution — and because a withheld training without its reason is not a case this
@@ -861,7 +1030,7 @@ public sealed class TrainingsTests : ComponentTest
 
     // Not an overload of Training: two methods differing only by a leading string let overload
     // resolution bind the first topic as the status, and the test that caught it did so by
-    // rendering an "Unpublished" badge on a training nobody had withdrawn.
+    // rendering a "Draft" badge on a training nobody had withdrawn.
     private static TrainingHttpResponse WithStatus(string title, string status, string[] topics) =>
         new()
         {

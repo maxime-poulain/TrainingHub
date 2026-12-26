@@ -157,7 +157,7 @@
     <value>Verify your email address</value>
   </data>
   <data name="VerifyYourEmailBody" xml:space="preserve">
-    <value>We sent a verification link to your account&apos;s address. Publishing a training stays closed until you open it.</value>
+    <value>We sent a verification link to your account's address. You cannot create a training, not even a draft, until you open it.</value>
   </data>
   <data name="ChangeMyPassword" xml:space="preserve">
     <value>Change my password</value>

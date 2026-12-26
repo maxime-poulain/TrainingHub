@@ -22,6 +22,29 @@ internal static class ApiExceptions
     /// <summary>What an organizer reads when a colleague already teaches a class of their selection.</summary>
     internal const string ClassHeldByAColleague = "A colleague already agreed to teach at least one of the selected classes.";
 
+    /// <summary>Every part a training may lack, in the words and the order of the domain.</summary>
+    internal static readonly string[] EverythingATrainingMayLack =
+    [
+        "A published training needs a description.",
+        "A published training needs prerequisites.",
+        "A published training needs acquired skills.",
+        "A published training needs at least one topic."
+    ];
+
+    /// <summary>The refusal to publish an unfinished training, with one error per missing part.</summary>
+    public static ApiException<ProblemDetails> TrainingIncomplete()
+    {
+        var exception = Refused(400, EverythingATrainingMayLack[0]);
+        exception.Result.AdditionalProperties["domainErrors"] = JsonSerializer.SerializeToElement(
+            EverythingATrainingMayLack.Select(sentence => new { errorCode = "Training.Incomplete", errorMessage = sentence }));
+        return exception;
+    }
+
+    /// <summary>The 409 of a title another training of the same trainer already carries.</summary>
+    /// <param name="sentence">The sentence in the reader's language.</param>
+    public static ApiException<ProblemDetails> DuplicateTitle(string sentence) =>
+        Named(409, "Training.DuplicateTitle", sentence);
+
     /// <summary>A private trip that can be acknowledged by its current reference.</summary>
     public static ApiException<ProblemDetails> TravelWarning(string reference)
     {

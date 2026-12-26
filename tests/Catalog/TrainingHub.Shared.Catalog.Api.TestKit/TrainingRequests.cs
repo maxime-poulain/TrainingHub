@@ -42,16 +42,29 @@ public static class TrainingRequests
         => new() { AmountExcludingVat = 450m, VatRate = vatRate };
 
     /// <summary>
+    /// The least a trainer can save: a title, kept as a draft (ADR 0226).
+    /// </summary>
+    /// <param name="title">The title, the one part a draft cannot leave out.</param>
+    public static CreateTrainingHttpRequest Draft(string title = "Docker basics")
+        => new() { Title = title, Status = "Draft" };
+
+    /// <summary>
     /// An edition request that passes every data annotation and every domain rule.
     /// </summary>
+    /// <param name="title">The title.</param>
+    /// <param name="prerequisites">The prerequisites, or none, which only a draft may leave out.</param>
+    /// <param name="status">The status to leave the training in, or none to keep the one it has.</param>
     public static EditTrainingHttpRequest ValidEdition(
-        string title = "Edited training title", string prerequisites = "Basic programming knowledge required")
+        string title = "Edited training title",
+        string? prerequisites = "Basic programming knowledge required",
+        string? status = null)
         => new()
         {
             Title = title,
             Description = "An edited training description for integration testing",
             Prerequisites = prerequisites,
             AcquiredSkills = "Advanced design patterns mastery",
-            Topics = ["Programming"]
+            Topics = ["Programming"],
+            Status = status
         };
 }

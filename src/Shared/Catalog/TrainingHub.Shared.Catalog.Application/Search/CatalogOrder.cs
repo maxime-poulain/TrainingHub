@@ -14,6 +14,8 @@ public enum CatalogOrder
     /// <summary>Alphabetically by title — what a visitor scans.</summary>
     Title,
 
-    /// <summary>Newest training first, by the training's own age, and the default (ADR 0071).</summary>
+    /// <summary>
+    /// Newest training first, by its first publication, and the default (ADR 0071, ADR 0226).
+    /// </summary>
     Newest
 }

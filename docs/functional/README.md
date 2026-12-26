@@ -54,10 +54,12 @@ the 12-month alert window (OPEN-25).
    is welcomed by email. A trainer keeps a profile and a portrait, and needs a proven address to
    create a training.
 4. **A trainer writes trainings**: a title unique among their own, a description, prerequisites,
-   acquired skills, topics from a closed set and, if they wish, an indicative price. A training is
-   born published. The owner can withdraw it, publish it again or transfer it unless it is withheld.
-   Both hosts allow owner deletion only when it is unpublished. Account erasure removes all the
-   trainer's trainings in any state. Creation, publication and transfer check the ten-training quota.
+   acquired skills, topics from a closed set and, if they wish, an indicative price. A training is a
+   draft for as long as its trainer keeps it to themselves, and a draft needs a title alone. A
+   published training has every part but the price. The owner can publish it, take it back to a draft
+   or transfer it unless it is withheld. Both hosts allow owner deletion only of a draft. Account
+   erasure removes all the trainer's trainings in any state. Publication and transfer check the
+   ten-training quota, which drafts do not count toward.
 5. **A trainer creates sessions** for their own trainings and plans each occurrence in Brussels time. They set how the
    session is delivered — in a room with its capacity, in a remote room, or both; when it can be
    enrolled in; the fewest participants worth delivering it to; and its price, which starts from

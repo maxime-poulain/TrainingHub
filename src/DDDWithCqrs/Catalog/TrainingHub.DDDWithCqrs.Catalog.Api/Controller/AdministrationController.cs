@@ -198,7 +198,7 @@ public sealed class AdministrationController(
     }
 
     /// <summary>
-    /// Lifts the interdiction on a withheld training, which lands on unpublished (ADR 0052).
+    /// Lifts the interdiction on a withheld training, which is a draft again (ADR 0052).
     /// </summary>
     /// <param name="trainingId">The training the route names.</param>
     /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>

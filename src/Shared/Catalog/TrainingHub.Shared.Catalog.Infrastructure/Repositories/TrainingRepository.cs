@@ -79,13 +79,14 @@ public sealed class TrainingRepository(TrainingContext trainingContext)
 
     /// <summary>
     /// Counts the trainings that hold a place in the given trainer's quota — the data half of the
-    /// catalog-capacity rule, whose decision stays in <see cref="Training.CreateAsync"/>.
+    /// catalog-capacity rule, whose decision stays in <see cref="Training.CreateAsync"/> and
+    /// <see cref="Training.PublishAsync"/>.
     /// </summary>
     /// <remarks>
     /// Two clauses that are not the same kind of thing, and are written apart for it: the
     /// <c>Where</c> scopes the rows to one trainer, which states no rule, while the count carries
-    /// <see cref="TrainingCountsTowardTheQuotaSpecification"/>, which states one — only a training
-    /// its owner withdrew frees a slot (ADR 0028, ADR 0050, ADR 0052).
+    /// <see cref="TrainingCountsTowardTheQuotaSpecification"/>, which states one — only a draft
+    /// holds no slot (ADR 0028, ADR 0050, ADR 0052, ADR 0226).
     /// </remarks>
     public async Task<int> CountForTrainerAsync(
         TrainerId trainerId,
@@ -154,12 +155,12 @@ public sealed class TrainingRepository(TrainingContext trainingContext)
     }
 
     /// <summary>
-    /// Reads one page of a trainer's trainings, newest first.
+    /// Reads one page of a trainer's trainings, the one changed last first.
     /// </summary>
     /// <remarks>
-    /// The same order every paged read uses — <c>NewestFirst</c> is the only way to obtain the
-    /// <see cref="IOrderedQueryable{T}"/> the paging extension demands, so this read cannot page
-    /// inconsistently with the CQRS host's. What differs is the bill: this one materializes the
+    /// The order is <see cref="TrainingOrderingExtensions.LastChangedFirst"/>, which the CQRS host's
+    /// handler calls too, so the two hosts cannot page the same trainings differently. What differs
+    /// is the bill: this one materializes the
     /// aggregates whole, topics included, because handing back aggregates is what a repository is
     /// for; the query handlers project the same page into columns. See ADR 0029.
     /// </remarks>
@@ -170,7 +171,7 @@ public sealed class TrainingRepository(TrainingContext trainingContext)
     {
         return await trainingContext.Trainings
             .Where(training => training.TrainerId == trainerId)
-            .NewestFirst<Training, TrainingId>()
+            .LastChangedFirst()
             .ToPagedResultAsync(paging, cancellationToken)
             .ConfigureAwait(false);
     }

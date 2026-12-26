@@ -146,9 +146,12 @@ given in the README, because its `__Host-` cookie is never stored over plain HTT
   found (ADR 0122, `NoUseCase_LoadsASessionPastTheOwnershipGuard`). A training's ownership is decided
   at the boundary by `TrainingOwnerPolicy`, whose refusal is answered as not found too: a requirement
   of ownership carries `IOwnershipRequirement` (ADR 0152, `EveryRequirementOfOwnership_IsAnsweredAsNotFound`).
-- **An owner deletes only a training they have withdrawn**, through `Training.MarkForDeletion`; only
+- **An owner deletes only a draft**, through `Training.MarkForDeletion`; only
   the erasure of its trainer calls `Training.EraseWithItsTrainer`, which refuses nothing (ADR 0151,
-  `NoCode_ErasesATrainingButTheErasureOfItsTrainer`).
+  ADR 0226, `NoCode_ErasesATrainingButTheErasureOfItsTrainer`).
+- **A draft needs a title alone and a published training is complete.** `Training` asks what is missing in
+  every behavior that publishes it or edits it while published, never the contract. A save that also moves
+  the training goes through `TrainingEdition` in both stacks (ADR 0226, `TrainingDraftRules`).
 
 ## HTTP boundary
 

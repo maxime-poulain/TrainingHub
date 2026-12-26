@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace TrainingHub.Blazor.Client.Tests.Infrastructure;
@@ -14,4 +15,21 @@ internal static class Stylesheet
         $@"{Regex.Escape($"{selector}:focus-visible")}\s*(,[^{{}}]*)?\{{\s*outline: 2px solid var\(--mud-palette-secondary\);",
         RegexOptions.None,
         TimeSpan.FromSeconds(5));
+
+    /// <summary>
+    /// The percentage of brass a rule mixes over the surface to paint its background, or
+    /// <see langword="null"/> when it does not.
+    /// </summary>
+    /// <param name="selector">The whole selector of the rule.</param>
+    public static int? ShareOfBrass(string selector)
+    {
+        var rule = Regex.Match(
+            Rules,
+            $@"^{Regex.Escape(selector)}\s*\{{\s*background-color: color-mix\(in srgb, "
+            + @"var\(--mud-palette-secondary\) (?<share>\d+)%, var\(--mud-palette-surface\)\);",
+            RegexOptions.Multiline,
+            TimeSpan.FromSeconds(5));
+
+        return rule.Success ? int.Parse(rule.Groups["share"].Value, CultureInfo.InvariantCulture) : null;
+    }
 }

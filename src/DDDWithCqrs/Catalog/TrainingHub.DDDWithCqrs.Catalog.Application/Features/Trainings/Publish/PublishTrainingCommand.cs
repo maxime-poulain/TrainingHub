@@ -7,7 +7,7 @@ using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 namespace TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainings.Publish;
 
 /// <summary>
-/// Asks that an unpublished training be offered to the public again (ADR 0050).
+/// Asks that a draft be offered to the public (ADR 0050, ADR 0226).
 /// </summary>
 public sealed class PublishTrainingCommand(Guid trainingId) : ICommand<Result>
 {
@@ -21,7 +21,7 @@ public sealed class PublishTrainingCommand(Guid trainingId) : ICommand<Result>
 /// Runs <see cref="PublishTrainingCommand"/>.
 /// </summary>
 /// <remarks>
-/// Every rule is the aggregate's — already published, owner suspended, catalog full — so this
+/// Every rule is the aggregate's — already published, suspended, full, incomplete — so this
 /// handler loads, asks, and saves. It answers a bare <see cref="Result"/> like every command: what
 /// the training now looks like is read back with a query.
 /// </remarks>
@@ -29,6 +29,7 @@ public sealed class PublishTrainingCommandHandler(
     ITrainingRepository trainingRepository,
     ITrainerStanding trainerStanding,
     ITrainingCounter trainingCounter,
+    TimeProvider timeProvider,
     IUnitOfWork unitOfWork)
     : ICommandHandler<PublishTrainingCommand, Result>
 {
@@ -45,7 +46,8 @@ public sealed class PublishTrainingCommandHandler(
         }
 
         await using var quota = await trainingRepository.LockQuotaAsync(training.TrainerId, cancellationToken);
-        var result = await training.PublishAsync(trainerStanding, trainingCounter, cancellationToken);
+        var result = await training.PublishAsync(
+            timeProvider.GetUtcNow(), trainerStanding, trainingCounter, cancellationToken);
 
         return await result.MatchAsync(
             onSuccess: async () =>

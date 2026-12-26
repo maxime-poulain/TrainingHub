@@ -109,7 +109,8 @@ public static class HttpToApplicationMappings
             Description = request.Description,
             Prerequisites = request.Prerequisites,
             AcquiredSkills = request.AcquiredSkills,
-            IndicativePrice = request.IndicativePrice.ToParts()
+            IndicativePrice = request.IndicativePrice.ToParts(),
+            Status = request.Status
         };
     }
 
@@ -135,7 +136,8 @@ public static class HttpToApplicationMappings
             Description = request.Description,
             Prerequisites = request.Prerequisites,
             AcquiredSkills = request.AcquiredSkills,
-            IndicativePrice = request.IndicativePrice.ToParts()
+            IndicativePrice = request.IndicativePrice.ToParts(),
+            Status = request.Status
         };
     }
 
@@ -150,10 +152,10 @@ public static class HttpToApplicationMappings
         return new TransferTrainingCommand(trainingId, request.RecipientTrainerId);
     }
 
-    /// <summary>Builds the command offering a withdrawn training to the public again (ADR 0050).</summary>
+    /// <summary>Builds the command offering a draft to the public (ADR 0050).</summary>
     public static PublishTrainingCommand ToPublishTrainingCommand(Guid trainingId) => new(trainingId);
 
-    /// <summary>Builds the command withdrawing a training from public view (ADR 0050).</summary>
+    /// <summary>Builds the command taking a published training back to a draft (ADR 0050).</summary>
     public static UnpublishTrainingCommand ToUnpublishTrainingCommand(Guid trainingId) => new(trainingId);
 
     /// <summary>Builds the command placing a trainer under sanction (ADR 0052).</summary>

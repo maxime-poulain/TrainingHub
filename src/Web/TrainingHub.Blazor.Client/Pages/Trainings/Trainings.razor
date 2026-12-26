@@ -58,34 +58,40 @@
             {
                 <MudItem xs="12" sm="6" md="4">
                     @* The card's own surface carries the status, so a trainer reads their
-                       catalog at a glance instead of card by card. An unpublished one sits on the
-                       theme's recessed surface — the same one MudBlazor gives a data grid's group
-                       rows — while a published one keeps the default and is not touched. *@
+                       catalog at a glance instead of card by card. A draft sits on a light brass
+                       and a withheld training on the theme's recessed surface, while a published
+                       one keeps the default and is not touched (ADR 0226). *@
                     <MudCard Elevation="3" Class="@CardClass(training)">
                         <MudCardContent>
                             <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Start" Class="mb-2">
                                 <MudText Typo="Typo.h6">@training.Title</MudText>
-                                @* Published is what a training is unless something happened to it,
-                                   so it wears no badge: one on every card would make the badge that
-                                   matters harder to see. The other two are not the same thing and
-                                   are not shown as one — unpublishing is a decision its owner took,
-                                   withheld is one taken from them (ADR 0052). *@
+                                @* Published is what the catalog shows, so it wears no badge: one on
+                                   every card would make the badge that matters harder to see. A
+                                   reader who cannot see the backgrounds still hears it. The other
+                                   two are not the same thing and are not shown as one — a draft is
+                                   its owner's decision, withheld is one taken from them (ADR 0052). *@
                                 @if (IsWithheld(training))
                                 {
                                     <MudChip T="string"
                                              Size="Size.Small"
                                              Color="Color.Error"
-                                             Variant="Variant.Filled">
+                                             Variant="Variant.Filled"
+                                             Class="th-training-status">
                                         @L["WithheldBadge"]
                                     </MudChip>
                                 }
-                                else if (!IsPublished(training))
+                                else if (IsPublished(training))
+                                {
+                                    <span class="th-visually-hidden th-training-status">@L["PublishedBadge"]</span>
+                                }
+                                else
                                 {
                                     <MudChip T="string"
                                              Size="Size.Small"
-                                             Color="Color.Warning"
-                                             Variant="Variant.Filled">
-                                        @L["UnpublishedBadge"]
+                                             Color="Color.Secondary"
+                                             Variant="Variant.Filled"
+                                             Class="th-training-status">
+                                        @L["DraftBadge"]
                                     </MudChip>
                                 }
                             </MudStack>
@@ -112,8 +118,31 @@
                                     </MudChip>
                                 }
                             </MudStack>
+                            @* A refused publication, on the card it concerns: everything the draft
+                               still lacks and the way to the form that completes it. A toast would
+                               leave before a list of four is read. *@
+                            @if (_refused is { } refused && refused.TrainingId == training.Id)
+                            {
+                                <div class="th-training-incomplete mt-3" role="alert">
+                                    <MudText Typo="Typo.body2">@L["DraftIncomplete"]</MudText>
+                                    <ul>
+                                        @foreach (var missing in refused.Missing)
+                                        {
+                                            <li>@missing</li>
+                                        }
+                                    </ul>
+                                    <MudLink Href="@($"/trainings/edit/{training.Id}")"
+                                             Typo="Typo.body2"
+                                             Underline="Underline.Always"
+                                             Class="th-training-complete">
+                                        @L["CompleteTheDraft"]
+                                    </MudLink>
+                                </div>
+                            }
                         </MudCardContent>
-                        <MudCardActions>
+                        <MudCardActions Class="th-training-actions">
+                            @* An icon says nothing to a screen reader and little to anybody else,
+                               so each one here is named, and the name is shown on hover. *@
                             @* Only a training's owner may edit or unpublish it — the API enforces
                                that with TrainingOwnerPolicy. This page used to load every training
                                and hide the buttons on the ones belonging to somebody else, which
@@ -123,6 +152,9 @@
                             <MudIconButton Icon="@Icons.Material.Filled.Edit"
                                            Color="Color.Primary"
                                            Href="@($"/trainings/edit/{training.Id}")"
+                                           Class="th-training-edit"
+                                           aria-label="@L["EditTraining"]"
+                                           title="@L["EditTraining"]"
                                            Disabled="@_standing.IsSuspended" />
                             @* The way to the sessions this training is delivered in, which are
                                planned and read from the training they deliver. Offered on every
@@ -135,10 +167,10 @@
                                        Class="th-training-sessions">
                                 @L["Sessions"]
                             </MudButton>
-                            @* Unpublishing is the everyday act (ADR 0050), and deleting is not
-                               the button a trainer reaches for to stop offering a course: it is
-                               offered further down, only for a training already unpublished, and
-                               only behind a dialog that says what it takes away (ADR 0144). *@
+                            @* Taking a training back to a draft is the everyday act (ADR 0050),
+                               and deleting is not the button a trainer reaches for to stop offering
+                               a course: it is offered further down, only for a draft, and only
+                               behind a dialog that says what it takes away (ADR 0144). *@
                             @* A withheld training is offered no lifecycle button at all. Both doors
                                are shut on the aggregate — PublishAsync and Unpublish each refuse it
                                by name (ADR 0052) — so a button here could only ever answer 400.
@@ -156,18 +188,23 @@
                                                Disabled="@_standing.IsSuspended"
                                                Color="Color.Warning"
                                                Class="th-training-unpublish"
-                                               aria-label="@L["Unpublish"]"
+                                               aria-label="@L["TakeBackToDraft"]"
+                                               title="@L["TakeBackToDraft"]"
                                                OnClick="@(() => OpenUnpublishDialog(training))" />
                             }
                             else
                             {
+                                @* The primary green rather than the brighter one of a success,
+                                   which reads at 1.83:1 on the light brass of a draft. *@
                                 <MudIconButton Icon="@Icons.Material.Filled.Visibility"
                                                Disabled="@_standing.IsSuspended"
-                                               Color="Color.Success"
+                                               Color="Color.Primary"
                                                Class="th-training-publish"
+                                               aria-label="@L["Publish"]"
+                                               title="@L["Publish"]"
                                                OnClick="@(() => PublishTraining(training.Id))" />
-                                @* The second step of two: a training on offer is unpublished first,
-                                   so nothing a visitor can see is one click from gone, and the
+                                @* The second step of two: a training on offer is taken back to a
+                                   draft first, so nothing a visitor can see is one click from gone, and the
                                    irreversible button sits apart from the everyday ones, at the far
                                    end of the card (ADR 0144). *@
                                 <MudSpacer />
@@ -176,6 +213,7 @@
                                                Color="Color.Error"
                                                Class="th-training-delete"
                                                aria-label="@L["DeleteTraining"]"
+                                               title="@L["DeleteTraining"]"
                                                OnClick="@(() => OpenDeleteDialog(training))" />
                             }
                         </MudCardActions>
@@ -215,21 +253,28 @@
         => string.Equals(training.Status, WithheldStatus, StringComparison.Ordinal);
 
     /// <remarks>
-    /// A MudBlazor utility class rather than a color of our own. There is no stylesheet in this
-    /// project and no <c>MudTheme</c> override — every color on screen comes from the theme — and
-    /// the layout carries a dark mode toggle, so a literal would be right in one of the two themes
-    /// and wrong in the other. <c>mud-background-gray</c> resolves to
-    /// <c>--mud-palette-background-gray</c>, which the theme provider sets per mode; it is the
-    /// surface MudBlazor itself uses for a data grid's group rows, which is the same idea — content
-    /// that is present but set back.
+    /// Classes rather than colors: the draft's brass is written once in <c>app.css</c> from the
+    /// theme's variables, and the withheld card keeps MudBlazor's recessed surface, so both follow
+    /// the dark mode toggle.
     /// <para>
     /// Published returns the class it already had, so a training on offer looks exactly as it did.
-    /// Color is never the only signal either: the unpublished card still carries the word
-    /// <em>Unpublished</em> in its chip, for a reader who cannot see the difference in tone.
+    /// Color is never the only signal either: every card says its status in words, aloud at least.
     /// </para>
     /// </remarks>
     private static string CardClass(TrainingHttpResponse training)
-        => IsPublished(training) ? "h-100" : "h-100 mud-background-gray";
+        => training.Status switch
+        {
+            PublishedStatus => "h-100",
+            WithheldStatus => "h-100 mud-background-gray",
+            _ => "h-100 th-training-draft"
+        };
+
+    // The code the domain gives every part a training still lacks before it can be published.
+    private const string IncompleteCode = "Training.Incomplete";
+
+    // The last draft whose publication was refused, with what it lacks. Forgotten as soon as the
+    // list is read again, because the sentences describe the training as it was then.
+    private (Guid TrainingId, IReadOnlyList<string> Missing)? _refused;
 
     private PagedHttpResponseOfTrainingHttpResponse? _page;
     private int _currentPage = 1;
@@ -250,6 +295,7 @@
     private async Task LoadTrainings()
     {
         _isLoading = true;
+        _refused = null;
         try
         {
             // The caller's own trainings, chosen by the server from the token. This used to be
@@ -262,7 +308,7 @@
             // rules, and the cap is the server's to hold.
             _page = await TrainingClient.GetMineAsync(_currentPage, null);
 
-            // A page can still fall past the end — unpublishing keeps the row, but the list is
+            // A page can still fall past the end — a draft keeps its row, but the list is
             // read again after every action and the server decides how many pages there are.
             if (_currentPage > _page.TotalPages)
             {
@@ -300,14 +346,18 @@
 
     private async Task OpenUnpublishDialog(TrainingHttpResponse training)
     {
-        var parameters = new DialogParameters<UnpublishTrainingDialog>
+        // Confirmed by a dialog, unlike publishing: this takes something away from the people the
+        // training was on offer to, and that is worth one click of hesitation. Putting it back
+        // takes nothing away from anybody.
+        if (await UnpublishDialogs.AskAsync(
+                DialogService, L["TakeBackToDraftTitle"], training.Title, savesChanges: false))
         {
-            { x => x.TrainingTitle, training.Title }
-        };
-
-        if (await ConfirmedAsync(L["UnpublishTrainingTitle"], parameters))
-        {
-            await UnpublishTraining(training.Id);
+            await RunTransition(
+                training.Id,
+                () => TrainingClient.UnpublishTrainingAsync(training.Id),
+                L["TrainingTakenBackToDraft"],
+                L["TrainingNotTakenBackRetry"],
+                L["TrainingNotTakenBackWrong"]);
         }
     }
 
@@ -318,26 +368,6 @@
             { x => x.TrainingTitle, training.Title }
         };
 
-        if (await ConfirmedAsync(L["DeleteTrainingTitle"], parameters))
-        {
-            // The one transition here nothing undoes, so the one that never runs unasked. A
-            // training somebody else deleted meanwhile answers 404, which the shared body below
-            // already reads as "gone" and not as a failure.
-            await RunTransition(
-                () => TrainingClient.DeleteTrainingAsync(training.Id),
-                L["TrainingDeleted"],
-                L["TrainingNotDeletedRetry"],
-                L["TrainingNotDeletedWrong"]);
-        }
-    }
-
-    /// <remarks>
-    /// Both dialogs of this page ask one question about one training and answer yes or no, so they
-    /// are raised the same way and read the same way: anything but a confirmation is a no.
-    /// </remarks>
-    private async Task<bool> ConfirmedAsync<TDialog>(string title, DialogParameters<TDialog> parameters)
-        where TDialog : IComponent
-    {
         var options = new DialogOptions
         {
             CloseButton = true,
@@ -349,26 +379,25 @@
             FullWidth = true
         };
 
-        var dialog = await DialogService.ShowAsync<TDialog>(title, parameters, options);
-        var result = await dialog.Result;
+        var dialog = await DialogService.ShowAsync<DeleteTrainingDialog>(L["DeleteTrainingTitle"], parameters, options);
 
-        return result is { Canceled: false };
-    }
-
-    private async Task UnpublishTraining(Guid trainingId)
-    {
-        // Confirmed by a dialog, unlike publishing: unpublishing takes something away from the
-        // people the training was on offer to, and that is worth one click of hesitation. Putting
-        // it back takes nothing away from anybody.
-        await RunTransition(
-            () => TrainingClient.UnpublishTrainingAsync(trainingId),
-            L["TrainingUnpublished"],
-            L["TrainingNotUnpublishedRetry"],
-            L["TrainingNotUnpublishedWrong"]);
+        if (await dialog.Result is { Canceled: false })
+        {
+            // The one transition here nothing undoes, so the one that never runs unasked. A
+            // training somebody else deleted meanwhile answers 404, which the shared body below
+            // already reads as "gone" and not as a failure.
+            await RunTransition(
+                training.Id,
+                () => TrainingClient.DeleteTrainingAsync(training.Id),
+                L["TrainingDeleted"],
+                L["TrainingNotDeletedRetry"],
+                L["TrainingNotDeletedWrong"]);
+        }
     }
 
     private async Task PublishTraining(Guid trainingId)
         => await RunTransition(
+            trainingId,
             () => TrainingClient.PublishTrainingAsync(trainingId),
             L["TrainingPublished"],
             L["TrainingNotPublishedRetry"],
@@ -381,8 +410,10 @@
     /// that genuinely differs, and each caller hands them over as whole localized sentences —
     /// a verb slot spliced into a template survives no language but this one.
     /// </remarks>
-    private async Task RunTransition(Func<Task> transition, string success, string couldNot, string wentWrong)
+    private async Task RunTransition(
+        Guid trainingId, Func<Task> transition, string success, string couldNot, string wentWrong)
     {
+        _refused = null;
         try
         {
             await transition();
@@ -395,6 +426,13 @@
             // Not an error the user caused, and the list is simply stale.
             Snackbar.Add(L["TrainingGone"], Severity.Info);
             await LoadTrainings();
+        }
+        catch (ApiException<ProblemDetails> ex)
+            when (ProblemDetailsMessages.Names(ex.Result, IncompleteCode))
+        {
+            // The draft is still what the list shows, so the list is not read again: the cards stay
+            // in place, and so does the focus on the button that asked (ADR 0226).
+            _refused = (trainingId, [.. ProblemDetailsMessages.Read(ex.Result, Common["RequestRejected"])]);
         }
         catch (ApiException<ProblemDetails> ex)
         {

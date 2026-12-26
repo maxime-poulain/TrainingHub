@@ -21,7 +21,7 @@ public sealed class ReleaseTrainingCommand(Guid trainingId) : ICommand<Result>
 /// Runs <see cref="ReleaseTrainingCommand"/>.
 /// </summary>
 /// <remarks>
-/// The training lands on <c>Unpublished</c>, never back on <c>Published</c>: lifting an interdiction
+/// The training is a draft again, never back on <c>Published</c>: lifting an interdiction
 /// is not deciding to put a training back in the window, and publishing becomes the owner's call
 /// again. The reason is cleared by the aggregate, which is the half of ADR 0052's invariant that
 /// forbids an orphan reason.

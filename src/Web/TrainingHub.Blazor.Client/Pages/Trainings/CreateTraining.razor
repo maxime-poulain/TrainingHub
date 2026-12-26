@@ -8,6 +8,7 @@
 @using TrainingHub.Blazor.Client.Infrastructure
 @inject ISnackbar Snackbar
 @inject ITrainerStandingSource StandingSource
+@inject IDialogService DialogService
 @inject IStringLocalizer<TrainingResources> L
 @inject IStringLocalizer<CommonResources> Common
 @inject IStringLocalizer<TopicResources> Topics
@@ -24,77 +25,109 @@
         else
         {
             <MudStack Spacing="4">
-                <MudText Typo="Typo.h4">@(IsEditMode ? L["EditTraining"] : L["CreateTraining"])</MudText>
+                <div>
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3" Wrap="Wrap.Wrap">
+                        <MudText Typo="Typo.h4">@(IsEditMode ? L["EditTraining"] : L["CreateTraining"])</MudText>
+                        @if (IsEditMode)
+                        {
+                            <MudChip T="string" Color="@StatusColor" Class="th-training-status">@StatusName</MudChip>
+                        }
+                    </MudStack>
+                    @if (IsDraft)
+                    {
+                        <MudText Typo="Typo.body1" Class="mt-1 mud-text-secondary th-draft-help">
+                            @L["DraftNeedsOnlyATitle"]
+                        </MudText>
+                    }
+                </div>
 
-                <MudForm @ref="_form" @bind-IsValid="_isValid">
-                    <MudTextField @bind-Value="_title"
+                <MudForm @ref="_form" Class="th-training-form">
+                    <MudTextField @ref="_titleField"
+                                  @bind-Value="_title"
                                   Label="@L["TitleLabel"]"
                                   Variant="Variant.Outlined"
                                   Required="true"
                                   RequiredError="@L["TitleRequired"]"
-                                  Validation="@(new Func<string, string?>(ValidateTitle))"
+                                  Validation="@(new Func<string?, string?>(ValidateTitle))"
                                   Immediate="true"
                                   Counter="TitleMaxLength"
                                   MaxLength="TitleMaxLength"
-                                  Disabled="_isLoading"
+                                  Disabled="IsBusy"
                                   HelperText="@L["BetweenCharacters", TitleMinLength, TitleMaxLength]" />
 
-                    <MudText Typo="Typo.subtitle1" Class="mt-6 mb-2">@L["Topics"]</MudText>
-                    <MudChipSet T="string"
-                                SelectionMode="SelectionMode.MultiSelection"
-                                @bind-SelectedValues="_selectedTopics"
-                                Variant="Variant.Outlined"
-                                Color="Color.Primary"
-                                CheckMark="true">
-                        @foreach (var topic in Topic.All)
+                    @* A group the focus can be sent to: the chips are not one field, and a refusal
+                       that names the topics has to take its reader to them. *@
+                    <div @ref="_topicsGroup"
+                         class="th-topics mt-6"
+                         role="group"
+                         tabindex="-1"
+                         aria-labelledby="th-topics-label"
+                         aria-describedby="@(LacksTopics ? "th-topics-error" : null)">
+                        <MudText Typo="Typo.subtitle1" Class="mb-2" id="th-topics-label">@L["Topics"]</MudText>
+                        <MudChipSet T="string"
+                                    SelectionMode="SelectionMode.MultiSelection"
+                                    @bind-SelectedValues="_selectedTopics"
+                                    Variant="Variant.Outlined"
+                                    Color="Color.Primary"
+                                    CheckMark="true">
+                            @foreach (var topic in Topic.All)
+                            {
+                                <MudChip Text="@Topics[TopicNames.Key(topic)]"
+                                         Value="@topic"
+                                         Disabled="IsBusy" />
+                            }
+                        </MudChipSet>
+                        @if (LacksTopics)
                         {
-                            <MudChip Text="@Topics[TopicNames.Key(topic)]"
-                                     Value="@topic"
-                                     Disabled="_isLoading" />
+                            <MudText Color="Color.Error"
+                                     Typo="Typo.body2"
+                                     Class="mt-1 th-topics-error"
+                                     id="th-topics-error">
+                                @L["SelectATopic"]
+                            </MudText>
                         }
-                    </MudChipSet>
-                    @if (_topicsError is not null)
-                    {
-                        <MudText Color="Color.Error" Typo="Typo.caption" Class="mt-1">@_topicsError</MudText>
-                    }
+                    </div>
 
-                    <MudTextField @bind-Value="_description"
+                    <MudTextField @ref="_descriptionField"
+                                  @bind-Value="_description"
                                   Label="@L["DescriptionLabel"]"
                                   Variant="Variant.Outlined"
-                                  Required="true"
+                                  Required="_asksForEverything"
                                   RequiredError="@L["DescriptionRequired"]"
-                                  Validation="@(new Func<string, string?>(ValidateDescription))"
+                                  Validation="@(new Func<string?, string?>(ValidateDescription))"
                                   Immediate="true"
                                   Lines="4"
                                   Counter="DescriptionMaxLength"
                                   MaxLength="DescriptionMaxLength"
-                                  Disabled="_isLoading"
+                                  Disabled="IsBusy"
                                   Class="mt-4" />
 
-                    <MudTextField @bind-Value="_prerequisites"
+                    <MudTextField @ref="_prerequisitesField"
+                                  @bind-Value="_prerequisites"
                                   Label="@L["PrerequisitesLabel"]"
                                   Variant="Variant.Outlined"
-                                  Required="true"
+                                  Required="_asksForEverything"
                                   RequiredError="@L["PrerequisitesRequired"]"
-                                  Validation="@(new Func<string, string?>(ValidatePrerequisites))"
+                                  Validation="@(new Func<string?, string?>(ValidatePrerequisites))"
                                   Immediate="true"
                                   Lines="4"
                                   Counter="PrerequisitesMaxLength"
                                   MaxLength="PrerequisitesMaxLength"
-                                  Disabled="_isLoading"
+                                  Disabled="IsBusy"
                                   Class="mt-4" />
 
-                    <MudTextField @bind-Value="_acquiredSkills"
+                    <MudTextField @ref="_acquiredSkillsField"
+                                  @bind-Value="_acquiredSkills"
                                   Label="@L["AcquiredSkillsLabel"]"
                                   Variant="Variant.Outlined"
-                                  Required="true"
+                                  Required="_asksForEverything"
                                   RequiredError="@L["AcquiredSkillsRequired"]"
-                                  Validation="@(new Func<string, string?>(ValidateAcquiredSkills))"
+                                  Validation="@(new Func<string?, string?>(ValidateAcquiredSkills))"
                                   Immediate="true"
                                   Lines="4"
                                   Counter="AcquiredSkillsMaxLength"
                                   MaxLength="AcquiredSkillsMaxLength"
-                                  Disabled="_isLoading"
+                                  Disabled="IsBusy"
                                   Class="mt-4" />
 
                     @* Optional, and sent whole or not at all: an empty amount suggests no price
@@ -103,7 +136,8 @@
                     <MudText Typo="Typo.subtitle1" Class="mt-6 mb-1">@L["IndicativePrice"]</MudText>
                     <MudText Typo="Typo.body2" Class="mb-2">@L["IndicativePriceHelp"]</MudText>
                     <MudStack Row="true" Spacing="3">
-                        <MudNumericField T="double?"
+                        <MudNumericField @ref="_amountField"
+                                         T="double?"
                                          @bind-Value="_indicativeAmount"
                                          Label="@L["AmountExcludingVatLabel"]"
                                          Variant="Variant.Outlined"
@@ -114,12 +148,12 @@
                                          HideSpinButtons="true"
                                          Adornment="Adornment.End"
                                          AdornmentIcon="@Icons.Material.Filled.Euro"
-                                         Disabled="_isLoading" />
+                                         Disabled="IsBusy" />
                         <MudSelect T="int"
                                    @bind-Value="_vatRate"
                                    Label="@L["VatRateLabel"]"
                                    Variant="Variant.Outlined"
-                                   Disabled="@(_isLoading || _indicativeAmount is null)">
+                                   Disabled="@(IsBusy || _indicativeAmount is null)">
                             @foreach (var rate in BelgianVatRates)
                             {
                                 <MudSelectItem Value="@rate">@L["VatRatePercent", rate]</MudSelectItem>
@@ -128,29 +162,58 @@
                     </MudStack>
                 </MudForm>
 
-                <MudStack Row="true" Justify="Justify.FlexEnd" Class="mt-4">
+                @* What the row offers follows from where the training stands. The button that puts it
+                   on offer, or keeps it there, is the filled one and comes last. None of them is
+                   disabled for a missing field: a click says everything that is missing, which a
+                   gray button never does (ADR 0226). *@
+                <div class="th-form-actions">
                     <MudButton Variant="Variant.Text"
                                Color="Color.Default"
                                Href="/trainings"
-                               Disabled="_isLoading">
+                               Disabled="IsBusy"
+                               Class="th-training-cancel">
                         @Common["Cancel"]
                     </MudButton>
-                    <MudButton Variant="Variant.Filled"
-                               Color="Color.Primary"
-                               Disabled="@(!_isValid || !HasSelectedTopics || _isLoading || _standing.IsSuspended
-                                           || (!IsEditMode && !_standing.IsEmailVerified))"
-                               OnClick="HandleSubmit">
-                        @if (_isLoading)
+                    @if (IsDraft)
+                    {
+                        <MudButton Variant="Variant.Outlined"
+                                   Color="Color.Primary"
+                                   Disabled="CannotSave"
+                                   OnClick="SaveDraftAsync"
+                                   Class="th-training-save-draft">
+                            @Words(FormAction.SaveDraft, IsEditMode ? L["SaveDraft"] : L["SaveAsDraft"], L["Saving"])
+                        </MudButton>
+                        <MudButton Variant="Variant.Filled"
+                                   Color="Color.Primary"
+                                   Disabled="CannotSave"
+                                   OnClick="PublishAsync"
+                                   Class="th-training-publish">
+                            @Words(FormAction.Publish, L["Publish"], L["Publishing"])
+                        </MudButton>
+                    }
+                    else
+                    {
+                        @* A withheld training is offered nothing but its own content to correct:
+                           both doors are shut on the aggregate (ADR 0052). *@
+                        @if (IsPublished)
                         {
-                            <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
-                            <span>@(IsEditMode ? L["Saving"] : L["Creating"])</span>
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Primary"
+                                       Disabled="CannotSave"
+                                       OnClick="TakeBackAsync"
+                                       Class="th-training-unpublish">
+                                @Words(FormAction.TakeBack, L["TakeBackToDraft"], L["Saving"])
+                            </MudButton>
                         }
-                        else
-                        {
-                            <span>@(IsEditMode ? L["SaveChanges"] : L["CreateTraining"])</span>
-                        }
-                    </MudButton>
-                </MudStack>
+                        <MudButton Variant="Variant.Filled"
+                                   Color="Color.Primary"
+                                   Disabled="CannotSave"
+                                   OnClick="SaveChangesAsync"
+                                   Class="th-training-save">
+                            @Words(FormAction.SaveChanges, L["SaveChanges"], L["Saving"])
+                        </MudButton>
+                    }
+                </div>
             </MudStack>
         }
     </MudPaper>
@@ -161,9 +224,29 @@
     // disagree about the same sanction (ADR 0057).
     private TrainerStanding _standing = TrainerStanding.Active;
 
-    /// <summary>412, as the API answers an edit based on a version that is no longer current.</summary>
+    private const int StatusForbidden = 403;
     private const int StatusNotFound = 404;
+
+    /// <summary>412, as the API answers an edit based on a version that is no longer current.</summary>
     private const int StatusPreconditionFailed = 412;
+
+    // The words the API publishes for where a training stands, which are the domain's own
+    // (ADR 0226). Protocol values, compared ordinally and never shown.
+    private const string DraftStatus = "Draft";
+    private const string PublishedStatus = "Published";
+    private const string WithheldStatus = "Withheld";
+
+    // The refusal that concerns one field, and therefore belongs beside it.
+    private const string DuplicateTitleCode = "Training.DuplicateTitle";
+
+    /// <summary>What the trainer asks of the form, one per button that sends something.</summary>
+    private enum FormAction
+    {
+        SaveDraft,
+        Publish,
+        SaveChanges,
+        TakeBack
+    }
 
     // The bounds the API publishes, and nothing tighter. They were 5 to 30 here while the contract,
     // the OpenAPI document and the generated client all said 5 to 100, so this page refused titles
@@ -186,17 +269,52 @@
 
     private bool IsEditMode => Id != Guid.Empty;
 
+    // Where the training stands. One that does not exist yet has everything of a draft but a row.
+    private string _status = DraftStatus;
+
+    private bool IsPublished => string.Equals(_status, PublishedStatus, StringComparison.Ordinal);
+
+    private bool IsWithheld => string.Equals(_status, WithheldStatus, StringComparison.Ordinal);
+
+    private bool IsDraft => !IsPublished && !IsWithheld;
+
     private MudForm _form = null!;
-    private bool _isValid;
-    private bool _isLoading;
+    private MudTextField<string> _titleField = null!;
+    private ElementReference _topicsGroup;
+    private MudTextField<string> _descriptionField = null!;
+    private MudTextField<string> _prerequisitesField = null!;
+    private MudTextField<string> _acquiredSkillsField = null!;
+    private MudNumericField<double?> _amountField = null!;
     private bool _isLoadingData;
+
+    // What is being sent, so the button that was pressed is the one that says so.
+    private FormAction? _running;
+
+    private bool IsBusy => _running is not null;
+
+    // Suspended, a trainer writes nothing (ADR 0053). Unverified, they create nothing, a draft
+    // included, and still work on what they already have (ADR 0090).
+    private bool CannotSave => IsBusy || _standing.IsSuspended || (!IsEditMode && !_standing.IsEmailVerified);
+
+    /// <summary>
+    /// Whether the form asks for everything a published training needs, or for a title alone.
+    /// </summary>
+    /// <remarks>
+    /// The question belongs to the button rather than to the training: the same draft is saved
+    /// unfinished and refused publication a second later. So each action states it before it
+    /// validates, and saving a draft withdraws whatever a refused publication left on screen. A
+    /// published training starts by asking for everything, because it cannot be saved without.
+    /// </remarks>
+    private bool _asksForEverything;
+
+    // A title the server refused, with its sentence, so the field says so until the title changes.
+    private (string Title, string Message)? _refusedTitle;
 
     private string _title = string.Empty;
     private string _description = string.Empty;
     private string _prerequisites = string.Empty;
     private string _acquiredSkills = string.Empty;
     private IReadOnlyCollection<string> _selectedTopics = [];
-    private string? _topicsError;
     private double? _indicativeAmount;
     private int _vatRate = StandardVatRate;
 
@@ -211,7 +329,22 @@
     /// </remarks>
     private string? _version;
 
-    private bool HasSelectedTopics => _selectedTopics.Count > 0;
+    private bool LacksTopics => _asksForEverything && _selectedTopics.Count == 0;
+
+    private string StatusName => _status switch
+    {
+        PublishedStatus => L["PublishedBadge"],
+        WithheldStatus => L["WithheldBadge"],
+        _ => L["DraftBadge"]
+    };
+
+    // The colors the same words wear in the list of trainings.
+    private Color StatusColor => _status switch
+    {
+        PublishedStatus => Color.Primary,
+        WithheldStatus => Color.Error,
+        _ => Color.Secondary
+    };
 
     protected override async Task OnInitializedAsync()
     {
@@ -226,10 +359,12 @@
             _version = read.Headers.TryGetValue("ETag", out var etag) ? etag.FirstOrDefault() : null;
 
             var training = read.Result;
+            _status = training.Status;
+            _asksForEverything = IsPublished;
             _title = training.Title;
-            _description = training.Description;
-            _prerequisites = training.Prerequisites;
-            _acquiredSkills = training.AcquiredSkills;
+            _description = training.Description ?? string.Empty;
+            _prerequisites = training.Prerequisites ?? string.Empty;
+            _acquiredSkills = training.AcquiredSkills ?? string.Empty;
             _selectedTopics = training.Topics.ToList();
             _indicativeAmount = training.IndicativePrice?.AmountExcludingVat;
             _vatRate = training.IndicativePrice?.VatRate ?? StandardVatRate;
@@ -273,7 +408,7 @@
         }
     }
 
-    private string? ValidateTitle(string value)
+    private string? ValidateTitle(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
             return L["TitleRequired"];
@@ -285,40 +420,27 @@
         if (trimmed.Length > TitleMaxLength)
             return L["TitleTooLong", TitleMaxLength];
 
-        return null;
+        return _refusedTitle is { } refused && string.Equals(refused.Title, trimmed, StringComparison.Ordinal)
+            ? refused.Message
+            : null;
     }
 
-    private string? ValidateDescription(string value)
+    private string? ValidateDescription(string? value) =>
+        ValidateText(value, "DescriptionRequired", "DescriptionTooLong", DescriptionMaxLength);
+
+    private string? ValidatePrerequisites(string? value) =>
+        ValidateText(value, "PrerequisitesRequired", "PrerequisitesTooLong", PrerequisitesMaxLength);
+
+    private string? ValidateAcquiredSkills(string? value) =>
+        ValidateText(value, "AcquiredSkillsRequired", "AcquiredSkillsTooLong", AcquiredSkillsMaxLength);
+
+    // Missing is a refusal only when everything is asked for. Too long always is one.
+    private string? ValidateText(string? value, string required, string tooLong, int maxLength)
     {
         if (string.IsNullOrWhiteSpace(value))
-            return L["DescriptionRequired"];
+            return _asksForEverything ? L[required].Value : null;
 
-        if (value.Length > DescriptionMaxLength)
-            return L["DescriptionTooLong", DescriptionMaxLength];
-
-        return null;
-    }
-
-    private string? ValidatePrerequisites(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return L["PrerequisitesRequired"];
-
-        if (value.Length > PrerequisitesMaxLength)
-            return L["PrerequisitesTooLong", PrerequisitesMaxLength];
-
-        return null;
-    }
-
-    private string? ValidateAcquiredSkills(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return L["AcquiredSkillsRequired"];
-
-        if (value.Length > AcquiredSkillsMaxLength)
-            return L["AcquiredSkillsTooLong", AcquiredSkillsMaxLength];
-
-        return null;
+        return value.Length > maxLength ? L[tooLong, maxLength].Value : null;
     }
 
     private string? ValidateIndicativeAmount(double? value)
@@ -330,56 +452,160 @@
             ? null
             : new IndicativePriceHttpRequest { AmountExcludingVat = _indicativeAmount, VatRate = _vatRate };
 
-    private void ValidateTopics()
+    private async Task SaveDraftAsync()
     {
-        _topicsError = _selectedTopics.Count == 0 ? L["SelectATopic"].Value : null;
+        if (await HoldsAsync(everything: false))
+        {
+            await SendAsync(FormAction.SaveDraft);
+        }
     }
 
-    private async Task HandleSubmit()
+    private async Task PublishAsync()
     {
+        if (await HoldsAsync(everything: true))
+        {
+            await SendAsync(FormAction.Publish);
+        }
+    }
+
+    private async Task SaveChangesAsync()
+    {
+        // A withheld training is off the catalog, so it may be saved unfinished like a draft.
+        if (await HoldsAsync(everything: IsPublished))
+        {
+            await SendAsync(FormAction.SaveChanges);
+        }
+    }
+
+    private async Task TakeBackAsync()
+    {
+        // What it becomes is a draft, so a draft's rules are the ones its content has to hold. They
+        // are read first: nobody should confirm something the form then refuses.
+        if (!await HoldsAsync(everything: false))
+        {
+            return;
+        }
+
+        if (await UnpublishDialogs.AskAsync(
+                DialogService, L["TakeBackToDraftTitle"], _title.Trim(), savesChanges: true))
+        {
+            await SendAsync(FormAction.TakeBack);
+            return;
+        }
+
+        // Still published, so it asks for everything again. Nothing was sent and nothing was lost.
+        await AskForAsync(everything: true);
+    }
+
+    /// <summary>
+    /// Whether the form holds what the action needs. When it does not, everything that is wrong is
+    /// on screen and the focus is on the first of it.
+    /// </summary>
+    private async Task<bool> HoldsAsync(bool everything)
+    {
+        // A title the server refused may be free by now, and only the server can say.
+        _refusedTitle = null;
+        await AskForAsync(everything);
+
+        if (_form.IsValid && !LacksTopics)
+        {
+            return true;
+        }
+
+        await FocusFirstRefusalAsync();
+        return false;
+    }
+
+    private async Task AskForAsync(bool everything)
+    {
+        _asksForEverything = everything;
+
+        // The fields learn what is required of them by rendering, and a render asked from an event
+        // handler waits for the handler to yield.
+        StateHasChanged();
+        await Task.Yield();
         await _form.ValidateAsync();
-        ValidateTopics();
+    }
 
-        if (!_isValid || !HasSelectedTopics) return;
+    // In the order the form is read.
+    private async Task FocusFirstRefusalAsync()
+    {
+        if (_titleField.HasErrors)
+        {
+            await _titleField.FocusAsync();
+        }
+        else if (LacksTopics)
+        {
+            await _topicsGroup.FocusAsync();
+        }
+        else if (_descriptionField.HasErrors)
+        {
+            await _descriptionField.FocusAsync();
+        }
+        else if (_prerequisitesField.HasErrors)
+        {
+            await _prerequisitesField.FocusAsync();
+        }
+        else if (_acquiredSkillsField.HasErrors)
+        {
+            await _acquiredSkillsField.FocusAsync();
+        }
+        else
+        {
+            await _amountField.FocusAsync();
+        }
+    }
 
-        _isLoading = true;
+    // Absent rather than empty: a draft that says nothing yet holds nothing.
+    private static string? Written(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
+
+    // Null leaves the training where it stands, which is what saving means.
+    private static string? StatusAskedBy(FormAction action) => action switch
+    {
+        FormAction.Publish => PublishedStatus,
+        FormAction.TakeBack => DraftStatus,
+        _ => null
+    };
+
+    private Task SaveAsync(FormAction action) =>
+        IsEditMode
+            // The version read when the page loaded. The API refuses an edit that does not
+            // state which version it replaces — see ADR 0010.
+            ? TrainingClient.UpdateTrainingAsync(Id, _version, new EditTrainingHttpRequest
+            {
+                Title = _title.Trim(),
+                Topics = _selectedTopics.ToList(),
+                Description = Written(_description),
+                Prerequisites = Written(_prerequisites),
+                AcquiredSkills = Written(_acquiredSkills),
+                IndicativePrice = IndicativePriceRequest(),
+                Status = StatusAskedBy(action)
+            })
+            : TrainingClient.CreateTrainingAsync(new CreateTrainingHttpRequest
+            {
+                Title = _title.Trim(),
+                Topics = _selectedTopics.ToList(),
+                Description = Written(_description),
+                Prerequisites = Written(_prerequisites),
+                AcquiredSkills = Written(_acquiredSkills),
+                IndicativePrice = IndicativePriceRequest(),
+                // Said outright: without a status, the API publishes what it creates.
+                Status = StatusAskedBy(action) ?? DraftStatus
+            });
+
+    private async Task SendAsync(FormAction action)
+    {
+        if (IsBusy) return;
+
+        _running = action;
+
+        // Asked for here because validating already yielded: nothing else renders the button that
+        // is waiting, nor holds the others, before the answer comes back.
+        StateHasChanged();
         try
         {
-            if (IsEditMode)
-            {
-                // The identifier travels in the route now, not in the body: the request contract
-                // carries only what a caller actually sends.
-                var request = new EditTrainingHttpRequest
-                {
-                    Title = _title.Trim(),
-                    Topics = _selectedTopics.ToList(),
-                    Description = _description,
-                    Prerequisites = _prerequisites,
-                    AcquiredSkills = _acquiredSkills,
-                    IndicativePrice = IndicativePriceRequest()
-                };
-
-                // The version read when the page loaded. The API refuses an edit that does not
-                // state which version it replaces — see ADR 0010.
-                await TrainingClient.UpdateTrainingAsync(Id, _version, request);
-                Snackbar.Add(L["TrainingUpdated"], Severity.Success);
-            }
-            else
-            {
-                var request = new CreateTrainingHttpRequest
-                {
-                    Title = _title.Trim(),
-                    Topics = _selectedTopics.ToList(),
-                    Description = _description,
-                    Prerequisites = _prerequisites,
-                    AcquiredSkills = _acquiredSkills,
-                    IndicativePrice = IndicativePriceRequest()
-                };
-
-                await TrainingClient.CreateTrainingAsync(request);
-                Snackbar.Add(L["TrainingCreated"], Severity.Success);
-            }
-
+            await SaveAsync(action);
+            Snackbar.Add(Done(action), Severity.Success);
             NavigationManager.NavigateTo("/trainings");
         }
         catch (ApiException<ProblemDetails> ex) when (ex.StatusCode == StatusPreconditionFailed)
@@ -398,19 +624,31 @@
         {
             // One RFC 7807 document rather than a bare array of errors: the messages travel under
             // `errors` or `domainErrors`, and the shared reader speaks both envelopes. See ADR 0004.
-            foreach (var message in ProblemDetailsMessages.Read(ex.Result, Common["RequestRejected"]))
+            var messages = ProblemDetailsMessages.Read(ex.Result, Common["RequestRejected"]).ToList();
+            foreach (var message in messages)
             {
                 Snackbar.Add(message, Severity.Error);
             }
+
+            if (ProblemDetailsMessages.Names(ex.Result, DuplicateTitleCode))
+            {
+                _refusedTitle = (_title.Trim(), messages[0]);
+            }
+        }
+        catch (ApiException ex) when (ex.StatusCode == StatusForbidden)
+        {
+            // A 403 carries no body, so the reason is read back from the caller's own standing,
+            // which also raises the banner that explains it (ADR 0053, ADR 0090). The buttons then
+            // follow, and what was typed stays to be copied.
+            _standing = await StandingSource.RefreshAsync();
+            Snackbar.Add(Forbidden(action), Severity.Error);
         }
         catch (ApiException ex)
         {
             // ex.Message here is the generator's own sentence — "The HTTP status code of the
             // response was not expected (503)." It belongs in the console, not on screen.
             Console.Error.WriteLine(ex);
-            Snackbar.Add(
-                IsEditMode ? L["TrainingNotUpdatedRetry"] : L["TrainingNotCreatedRetry"],
-                Severity.Error);
+            Snackbar.Add(CouldNot(action), Severity.Error);
         }
         catch (Exception ex)
         {
@@ -420,7 +658,53 @@
         }
         finally
         {
-            _isLoading = false;
+            _running = null;
+        }
+
+        if (_refusedTitle is not null)
+        {
+            // The toast leaves before the title is changed. The sentence stays under the field, and
+            // the focus goes there, once the render has given the field back.
+            await AskForAsync(_asksForEverything);
+            await _titleField.FocusAsync();
         }
     }
+
+    // Each button answers with its own word, so the person reads back what they asked for.
+    private string Done(FormAction action) => action switch
+    {
+        FormAction.SaveDraft => L["DraftSaved"],
+        FormAction.Publish => L["TrainingPublished"],
+        FormAction.TakeBack => L["TrainingTakenBackToDraft"],
+        _ => L["TrainingUpdated"]
+    };
+
+    private string CouldNot(FormAction action) => action switch
+    {
+        FormAction.SaveDraft => L["DraftNotSavedRetry"],
+        FormAction.Publish => L["TrainingNotPublishedRetry"],
+        FormAction.TakeBack => L["TrainingNotTakenBackRetry"],
+        _ => L["TrainingNotUpdatedRetry"]
+    };
+
+    private string Forbidden(FormAction action)
+    {
+        if (_standing.IsSuspended)
+            return Common["SuspendedCannotChange"];
+
+        return IsEditMode || _standing.IsEmailVerified ? CouldNot(action) : Common["VerifyYourEmailBody"];
+    }
+
+    private RenderFragment Words(FormAction action, string atRest, string running) =>
+        @<text>
+            @if (_running == action)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                <span>@running</span>
+            }
+            else
+            {
+                <span>@atRest</span>
+            }
+        </text>;
 }

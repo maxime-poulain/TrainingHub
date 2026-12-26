@@ -164,6 +164,7 @@ public abstract class DomainEventPipelineTest<TFactory>(TFactory factory) : Inte
                 Required(AcquiredSkills.Create("Advanced design patterns mastery")),
                 [Topic.Programming],
                 null,
+                DateTimeOffset.UtcNow,
                 titleChecker,
                 trainingCounter,
                 trainerStanding,

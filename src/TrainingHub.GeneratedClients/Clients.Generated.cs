@@ -26855,7 +26855,7 @@ namespace TrainingHub.GeneratedClients
         public string Title { get; set; } = default!;
 
         /// <summary>
-        /// `Published`, `Unpublished` or `Withheld`.
+        /// `Draft`, `Published` or `Withheld`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("status")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -28768,40 +28768,43 @@ namespace TrainingHub.GeneratedClients
 
         /// <summary>
         /// Names of the topics the training covers, resolved against the closed set by the
-        /// <br/>application layer — which is also what rejects a name that matches nothing. Only the
-        /// <br/>presence of at least one is a question about the message.
+        /// <br/>application layer — which is also what rejects a name that matches nothing. A draft may have
+        /// <br/>none yet; publishing asks for at least one, and that is the domain's question (ADR 0226).
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("topics")]
         [System.ComponentModel.DataAnnotations.Required]
-        [System.ComponentModel.DataAnnotations.MinLength(1)]
         public System.Collections.Generic.List<string> Topics { get; set; } = new System.Collections.Generic.List<string>();
 
         /// <summary>
-        /// The training's description, as the caller sent it.
+        /// The training's description, or `null` while a draft has none.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("description")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         [System.ComponentModel.DataAnnotations.StringLength(500)]
-        public string Description { get; set; } = default!;
+        public string? Description { get; set; } = default!;
 
         /// <summary>
-        /// What a participant needs beforehand, as the caller sent it.
+        /// What a participant needs beforehand, or `null` while a draft does not say.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("prerequisites")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         [System.ComponentModel.DataAnnotations.StringLength(500)]
-        public string Prerequisites { get; set; } = default!;
+        public string? Prerequisites { get; set; } = default!;
 
         /// <summary>
-        /// What a participant leaves with, as the caller sent it.
+        /// What a participant leaves with, or `null` while a draft does not say.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("acquiredSkills")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         [System.ComponentModel.DataAnnotations.StringLength(500)]
-        public string AcquiredSkills { get; set; } = default!;
+        public string? AcquiredSkills { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("indicativePrice")]
         public IndicativePriceHttpRequest? IndicativePrice { get; set; } = default!;
+
+        /// <summary>
+        /// Where the training starts: `Draft`, which needs a title alone, or `Published`,
+        /// <br/>which is also what an absent status means.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        public string? Status { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -29331,39 +29334,43 @@ namespace TrainingHub.GeneratedClients
         public string Title { get; set; } = default!;
 
         /// <summary>
-        /// The complete set of topics after the edit: topics are replaced, not merged.
+        /// The complete set of topics after the edit: topics are replaced, not merged. A draft may have
+        /// <br/>none.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("topics")]
         [System.ComponentModel.DataAnnotations.Required]
-        [System.ComponentModel.DataAnnotations.MinLength(1)]
         public System.Collections.Generic.List<string> Topics { get; set; } = new System.Collections.Generic.List<string>();
 
         /// <summary>
-        /// The training's description, as the caller sent it.
+        /// The training's description, or `null` while a draft has none.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("description")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         [System.ComponentModel.DataAnnotations.StringLength(500)]
-        public string Description { get; set; } = default!;
+        public string? Description { get; set; } = default!;
 
         /// <summary>
-        /// What a participant needs beforehand, as the caller sent it.
+        /// What a participant needs beforehand, or `null` while a draft does not say.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("prerequisites")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         [System.ComponentModel.DataAnnotations.StringLength(500)]
-        public string Prerequisites { get; set; } = default!;
+        public string? Prerequisites { get; set; } = default!;
 
         /// <summary>
-        /// What a participant leaves with, as the caller sent it.
+        /// What a participant leaves with, or `null` while a draft does not say.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("acquiredSkills")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         [System.ComponentModel.DataAnnotations.StringLength(500)]
-        public string AcquiredSkills { get; set; } = default!;
+        public string? AcquiredSkills { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("indicativePrice")]
         public IndicativePriceHttpRequest? IndicativePrice { get; set; } = default!;
+
+        /// <summary>
+        /// Where the training stands once it is saved: `Draft`, `Published`, or where it
+        /// <br/>already stands when the status is absent.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        public string? Status { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -35617,31 +35624,28 @@ namespace TrainingHub.GeneratedClients
         public System.Collections.Generic.List<string> Topics { get; set; } = new System.Collections.Generic.List<string>();
 
         /// <summary>
-        /// The training's description.
+        /// The training's description, or `null` while a draft has none.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("description")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Description { get; set; } = default!;
+        public string? Description { get; set; } = default!;
 
         /// <summary>
-        /// What a participant needs beforehand.
+        /// What a participant needs beforehand, or `null` while a draft does not say.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("prerequisites")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string Prerequisites { get; set; } = default!;
+        public string? Prerequisites { get; set; } = default!;
 
         /// <summary>
-        /// What a participant leaves with.
+        /// What a participant leaves with, or `null` while a draft does not say.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("acquiredSkills")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string AcquiredSkills { get; set; } = default!;
+        public string? AcquiredSkills { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("indicativePrice")]
         public IndicativePriceHttpResponse? IndicativePrice { get; set; } = default!;
 
         /// <summary>
-        /// Where the training stands: `Published`, `Unpublished`, or `Withheld` when the
+        /// Where the training stands: `Draft`, `Published`, or `Withheld` when the
         /// <br/>administration has taken it out of its owner's hands (ADR 0052).
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("status")]

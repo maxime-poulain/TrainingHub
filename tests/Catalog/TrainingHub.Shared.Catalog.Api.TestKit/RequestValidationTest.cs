@@ -1,6 +1,7 @@
 using System.Net;
 using AwesomeAssertions;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainers;
+using TrainingHub.Shared.Catalog.Api.Contracts.Trainings;
 using Microsoft.AspNetCore.Mvc;
 using Xunit;
 
@@ -50,6 +51,44 @@ public abstract class RequestValidationTest<TFactory>(TFactory factory) : Integr
         problem!.Errors.Should().ContainKeys(
             nameof(EditTrainerHttpRequest.Firstname),
             nameof(EditTrainerHttpRequest.Lastname));
+    }
+
+    /// <summary>
+    /// A status a trainer cannot choose, is refused naming the field, on a creation and on an edition
+    /// alike, and nothing is saved.
+    /// </summary>
+    /// <remarks>
+    /// <c>Withheld</c> is the administration's to give (ADR 0052), and <c>Unpublished</c> is the word
+    /// a draft had before ADR 0226, which an old client could still send.
+    /// </remarks>
+    /// <param name="status">The status sent.</param>
+    [Theory]
+    [InlineData("Withheld")]
+    [InlineData("Unpublished")]
+    [InlineData("Archived")]
+    [InlineData("draft")]
+    [InlineData("")]
+    public async Task AStatusATrainerCannotChoose_IsRefused_NamingTheField(string status)
+    {
+        var client = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var created = await client.PostAsJsonAsync("/Training", TrainingRequests.Valid("Kept as it was"));
+        var trainingUrl = $"/Training/{await created.Content.ReadFromJsonAsync<Guid>()}";
+        var entityTag = await client.GetETagAsync(trainingUrl);
+
+        var creation = await client.PostAsJsonAsync(
+            "/Training", new CreateTrainingHttpRequest { Title = "Never created", Status = status });
+        var edition = await client.PutWithIfMatchAsync(
+            trainingUrl, TrainingRequests.ValidEdition("Never renamed", status: status), entityTag);
+
+        foreach (var response in new[] { creation, edition })
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+            problem!.Errors.Should().ContainKey(nameof(CreateTrainingHttpRequest.Status));
+        }
+
+        (await client.GetETagAsync(trainingUrl)).Should().Be(entityTag, "a refusal saves nothing");
+        (await client.GetStringAsync("/Training/my-trainings")).Should().NotContain("Never created");
     }
 
     /// <summary>

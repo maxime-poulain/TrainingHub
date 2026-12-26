@@ -1,6 +1,6 @@
 # 0029 — Answer a list the same way on both hosts
 
-- **Status:** Accepted — amended by [0071](0071-give-the-catalog-a-second-published-order.md): the shared list contract gains a sort parameter — the same closed set of orders on both hosts
+- **Status:** Accepted — amended by [0071](0071-give-the-catalog-a-second-published-order.md): the shared list contract gains a sort parameter — the same closed set of orders on both hosts; amended by [0226](0226-keep-a-training-as-a-draft-until-its-trainer-publishes-it.md): the named question about a trainer's own trainings answers them last changed first
 - **Amends:** [0001](0001-paginate-on-the-query-side-over-a-total-order.md)
 - **Date:** 2026-08-04
 

@@ -106,10 +106,10 @@ public sealed class TrainingModerationServiceTests
     }
 
     /// <summary>
-    /// Release async, a withheld training, lands it on unpublished and commits once.
+    /// Release async, a withheld training, is a draft again and commits once.
     /// </summary>
     [Fact]
-    public async Task ReleaseAsync_AWithheldTraining_LandsItOnUnpublishedAndCommitsOnce()
+    public async Task ReleaseAsync_AWithheldTraining_IsADraftAgainAndCommitsOnce()
     {
         var training = await new TrainingBuilder().BuildValidAsync();
         training.Withhold(WithholdingReason.Create(Motive).ShouldBeSuccess()).ShouldBeSuccess();
@@ -118,10 +118,29 @@ public sealed class TrainingModerationServiceTests
         var result = await _fixture.CreateSut().ReleaseAsync(training.Id.Value);
 
         result.ShouldBeSuccess();
-        training.Status.Should().Be(TrainingStatus.Unpublished);
+        training.Status.Should().Be(TrainingStatus.Draft);
         training.WithholdingReason.Should().BeNull();
         _fixture.UnitOfWork.Verify(
             unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>
+    /// Withhold async then release async, an unfinished draft, is withheld and then a draft again,
+    /// still unfinished (SAN-05, ADR 0226).
+    /// </summary>
+    [Fact]
+    public async Task WithholdThenRelease_AnUnfinishedDraft_IsADraftAgain()
+    {
+        var training = await GivenTrainingAsync(await new TrainingBuilder().BuildDraftAsync());
+
+        (await _fixture.CreateSut().WithholdAsync(training.Id.Value, Motive)).ShouldBeSuccess();
+        training.Status.Should().Be(TrainingStatus.Withheld);
+        (await _fixture.CreateSut().ReleaseAsync(training.Id.Value)).ShouldBeSuccess();
+
+        training.Status.Should().Be(TrainingStatus.Draft);
+        training.Description.Should().BeNull();
+        _fixture.UnitOfWork.Verify(
+            unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
     /// <summary>

@@ -8,6 +8,7 @@ using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Infrastructure.Pagination;
+using TrainingHub.Shared.Catalog.Infrastructure.Repositories;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Configurations;
 
@@ -25,6 +26,10 @@ namespace TrainingHub.DDDWithCqrs.Catalog.Infrastructure.Features.Trainings.GetB
 /// count and the page agree on the same set. Filtering a materialized page instead would page over
 /// everybody's trainings and then remove most of them — a caller would receive a short page, a
 /// wrong total, and rows that were read before being discarded.
+/// </para>
+/// <para>
+/// The training changed last comes first, by the one order the layered host's repository calls too
+/// (ADR 0226).
 /// </para>
 /// </remarks>
 public sealed class GetTrainingsByCurrentTrainerQueryHandler(
@@ -47,7 +52,7 @@ public sealed class GetTrainingsByCurrentTrainerQueryHandler(
 
         return await trainingContext.Trainings
             .Where(training => training.TrainerId == trainerId)
-            .NewestFirst<Training, TrainingId>()
+            .LastChangedFirst()
             .ToPagedResultAsync(ToDto, request.Paging, cancellationToken);
     }
 }

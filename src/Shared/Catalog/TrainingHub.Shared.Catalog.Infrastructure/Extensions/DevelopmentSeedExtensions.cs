@@ -304,6 +304,11 @@ public static class DevelopmentSeedExtensions
     /// written yet — which is exactly why the dataset guarantees distinct titles per trainer
     /// rather than relying on the checker to notice. The verification question is the reason the
     /// trainer's own row is saved before this method first runs (ADR 0090).
+    /// <para>
+    /// A training is published on the instant the dataset dates it at, so its first publication and
+    /// its creation agree, as they do for one a trainer publishes at once. An unfinished draft was
+    /// never published and carries no such date (ADR 0226).
+    /// </para>
     /// </remarks>
     private static async Task<Training?> CreateTrainingAsync(
         IServiceProvider services,
@@ -311,20 +316,45 @@ public static class DevelopmentSeedExtensions
         SeededTraining planned,
         CancellationToken cancellationToken)
     {
-        var creationResult = await Training.CreateAsync(
-            TrainingId.Generate(),
-            trainerId,
-            Value(TrainingTitle.Create(planned.Title)),
-            Value(TrainingDescription.Create(planned.Description)),
-            Value(TrainingPrerequisites.Create(planned.Prerequisites)),
-            Value(AcquiredSkills.Create(planned.AcquiredSkills)),
-            [.. planned.Topics.Select(Filed)],
-            Value(IndicativePrice.Create(planned.IndicativeAmountExcludingVat, planned.IndicativeVatRate)),
-            services.GetRequiredService<IUniquenessTitleChecker>(),
-            services.GetRequiredService<ITrainingCounter>(),
-            services.GetRequiredService<ITrainerStanding>(),
-            services.GetRequiredService<ITrainerVerification>(),
-            cancellationToken);
+        var title = Value(TrainingTitle.Create(planned.Title));
+        var description = Written(planned.Description, TrainingDescription.Create);
+        var prerequisites = Written(planned.Prerequisites, TrainingPrerequisites.Create);
+        var acquiredSkills = Written(planned.AcquiredSkills, AcquiredSkills.Create);
+        IReadOnlyCollection<Topic> topics = [.. planned.Topics.Select(Filed)];
+        var price = Value(IndicativePrice.Create(planned.IndicativeAmountExcludingVat, planned.IndicativeVatRate));
+        var titleChecker = services.GetRequiredService<IUniquenessTitleChecker>();
+        var standing = services.GetRequiredService<ITrainerStanding>();
+        var verification = services.GetRequiredService<ITrainerVerification>();
+
+        var creationResult = planned.IsUnfinishedDraft
+            ? await Training.CreateDraftAsync(
+                TrainingId.Generate(),
+                trainerId,
+                title,
+                description,
+                prerequisites,
+                acquiredSkills,
+                topics,
+                price,
+                titleChecker,
+                standing,
+                verification,
+                cancellationToken)
+            : await Training.CreateAsync(
+                TrainingId.Generate(),
+                trainerId,
+                title,
+                description,
+                prerequisites,
+                acquiredSkills,
+                topics,
+                price,
+                new DateTimeOffset(DateTime.SpecifyKind(planned.CreatedOnUtc, DateTimeKind.Utc)),
+                titleChecker,
+                services.GetRequiredService<ITrainingCounter>(),
+                standing,
+                verification,
+                cancellationToken);
 
         return creationResult.Match<Training?>(
             training =>
@@ -423,6 +453,13 @@ public static class DevelopmentSeedExtensions
             ? topic
             : throw new InvalidOperationException(
                 $"The development corpus files a training under '{name}', which the domain does not admit.");
+
+    /// <summary>
+    /// The value a text makes, or none where a draft leaves it out.
+    /// </summary>
+    private static TValue? Written<TValue>(string? text, Func<string, Result<TValue>> create)
+        where TValue : class =>
+        text is null ? null : Value(create(text));
 
     /// <summary>
     /// The value a factory answered, or an exception naming what it refused.

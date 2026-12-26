@@ -324,6 +324,74 @@
     text-transform: uppercase;
 }
 
+/* ---------------------------------------------------------------- the drafts */
+
+/* A draft on its trainer's desk: the card takes a light brass, the color of what is set aside, while
+   a training on offer keeps the plain paper of the catalog (ADR 0226). Mixed over the surface, so it
+   stays opaque and follows the theme. At 18% by day the ink reads at 12.92:1 and the green of its
+   actions at 7.69:1. By night the share stops at 14%, where the green text still reads at 4.64:1:
+   one step more and it falls under the 4.5:1 a text owes its reader. */
+.th-training-draft {
+    background-color: color-mix(in srgb, var(--mud-palette-secondary) 18%, var(--mud-palette-surface));
+}
+
+:root[data-theme="dark"] .th-training-draft {
+    background-color: color-mix(in srgb, var(--mud-palette-secondary) 14%, var(--mud-palette-surface));
+}
+
+/* The controls of a card under the keyboard. Green rather than the brass the rest of the site draws
+   its focus in: brass over the brass of a draft reads at 2.62:1, under the 3:1 a mark owes. */
+.th-training-actions .mud-button-root:focus-visible,
+.th-training-complete:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
+}
+
+/* What a draft still lacks, after its publication was refused: a note in its margin, under the same
+   brass line as the day ticket's corrections. */
+.th-training-incomplete {
+    padding-inline-start: 12px;
+    border-inline-start: 2px solid var(--mud-palette-secondary);
+}
+
+.th-training-incomplete ul {
+    margin-block: 4px 8px;
+    padding-inline-start: 20px;
+    list-style: disc;
+    font-size: 0.875rem;
+}
+
+/* The buttons that close a form, the one that commits last. On a phone their words are longer than
+   the screen, so they stand one under the other, each as wide as the form. */
+.th-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+@media (max-width: 600px) {
+    .th-form-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+/* A refusal sends the focus to the first field to correct, above the buttons that were pressed. The
+   browser scrolls it to the edge of the window, which the bar of the site covers, so on this page the
+   edge is under the bar and the label of a field. */
+html:has(.th-training-form) {
+    scroll-padding-top: 112px;
+}
+
+/* The topics are many chips and one question, so a refusal sends the focus to the group. */
+.th-topics:focus-visible {
+    outline: 2px solid var(--mud-palette-secondary);
+    outline-offset: 6px;
+    border-radius: var(--mud-default-borderradius);
+}
+
 /* ---------------------------------------------------------------- the calendar */
 
 /* A day a session is delivered on, as a sheet torn from a desk calendar: the trainer reads a

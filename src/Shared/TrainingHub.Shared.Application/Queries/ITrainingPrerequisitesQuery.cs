@@ -18,7 +18,7 @@ public interface ITrainingPrerequisitesQuery
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>
     /// The text, in the language its trainer wrote it in, or <see langword="null"/> when the
-    /// training no longer exists.
+    /// training states none, as a draft may (ADR 0226), or no longer exists.
     /// </returns>
     Task<string?> FindPrerequisitesAsync(Guid trainingId, CancellationToken cancellationToken = default);
 }

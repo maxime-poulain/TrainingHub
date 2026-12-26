@@ -25,7 +25,7 @@
                        Dense="true"
                        Style="max-width: 16rem;">
                 <MudSelectItem T="string" Value="@PublishedStatus">@L["PublishedFilter"]</MudSelectItem>
-                <MudSelectItem T="string" Value="@UnpublishedStatus">@L["UnpublishedFilter"]</MudSelectItem>
+                <MudSelectItem T="string" Value="@DraftStatus">@L["DraftFilter"]</MudSelectItem>
                 <MudSelectItem T="string" Value="@WithheldStatus">@L["WithheldFilter"]</MudSelectItem>
             </MudSelect>
 
@@ -93,11 +93,11 @@
                     }
                     else if (!IsPublished(context))
                     {
-                        @* Withdrawn by its owner, which is a different thing from taken from them
+                        @* Kept back by its owner, which is a different thing from taken from them
                            (ADR 0052) — so it is shown differently rather than merged into one
-                           "not on offer" badge. *@
-                        <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Filled">
-                            @L["UnpublishedBadge"]
+                           "not on offer" badge, in the brass its owner sees it in (ADR 0226). *@
+                        <MudChip T="string" Size="Size.Small" Color="Color.Secondary" Variant="Variant.Filled">
+                            @L["DraftBadge"]
                         </MudChip>
                     }
                 </MudTd>
@@ -141,7 +141,7 @@
 @code {
     // The three words the domain publishes (ADR 0052), compared ordinally.
     private const string PublishedStatus = "Published";
-    private const string UnpublishedStatus = "Unpublished";
+    private const string DraftStatus = "Draft";
     private const string WithheldStatus = "Withheld";
 
     // The bound the contract publishes. Typing past it would be answered 400 by the server, so the
@@ -237,8 +237,8 @@
     }
 
     private async Task Release(AdministrationTrainingHttpResponse training) =>
-        // No dialog: lifting an interdiction takes nothing away from anybody. The training lands on
-        // Unpublished rather than back on offer — putting it in the window again is its owner's
+        // No dialog: lifting an interdiction takes nothing away from anybody. The training is a
+        // draft again rather than back on offer — putting it in the window again is its owner's
         // call, not the administration's (ADR 0052).
         await RunAsync(
             () => AdministrationClient.ReleaseTrainingAsync(training.Id),

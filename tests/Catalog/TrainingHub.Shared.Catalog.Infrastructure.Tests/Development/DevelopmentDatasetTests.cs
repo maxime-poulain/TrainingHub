@@ -236,8 +236,8 @@ public sealed class DevelopmentDatasetTests
     /// </summary>
     /// <remarks>
     /// Both directions matter. A dataset where everything is published never shows a reader what a
-    /// withheld training looks like in the administration; a training that is both withdrawn and
-    /// withheld is a state the domain has no way to represent, and the seeder would either drop one
+    /// withheld training looks like in the administration; a training that is in two of the three at
+    /// once is a state the domain has no way to represent, and the seeder would either drop one
     /// of the two silently or fail on the second transition.
     /// </remarks>
     [Fact]
@@ -250,8 +250,38 @@ public sealed class DevelopmentDatasetTests
         trainings.Where(training => training.IsPublished).Should().HaveCountGreaterThan(trainings.Length / 2);
 
         trainings
-            .Where(training => training.IsWithdrawnByOwner && training.WithholdingReason is not null)
+            .Where(training => new[]
+            {
+                training.IsUnfinishedDraft, training.IsWithdrawnByOwner, training.WithholdingReason is not null
+            }.Count(state => state) > 1)
             .Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Build, the unfinished drafts, are a few and lack what a publication asks for, while every
+    /// other training is complete.
+    /// </summary>
+    /// <remarks>
+    /// Some hold a title alone and some a description too, so that the two ways of leaving a
+    /// training half written are both on a page (ADR 0226).
+    /// </remarks>
+    [Fact]
+    public void Build_TheUnfinishedDrafts_AreAFewAndLackWhatAPublicationAsksFor()
+    {
+        var trainings = Trainings();
+        var drafts = trainings.Where(training => training.IsUnfinishedDraft).ToArray();
+
+        drafts.Length.Should().BeInRange(5, trainings.Length / 10);
+        drafts.Should().OnlyContain(draft =>
+            draft.Prerequisites == null && draft.AcquiredSkills == null && draft.Topics.Count == 0);
+        drafts.Should().Contain(draft => draft.Description == null);
+        drafts.Should().Contain(draft => draft.Description != null);
+
+        trainings.Except(drafts).Should().OnlyContain(training =>
+            training.Description != null
+            && training.Prerequisites != null
+            && training.AcquiredSkills != null
+            && training.Topics.Count > 0);
     }
 
     /// <summary>

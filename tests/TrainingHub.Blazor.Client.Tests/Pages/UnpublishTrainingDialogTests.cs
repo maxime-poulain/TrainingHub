@@ -9,13 +9,12 @@ using Xunit;
 namespace TrainingHub.Blazor.Client.Tests.Pages;
 
 /// <summary>
-/// Behavior covered for the dialog that unpublishes a training.
+/// Behavior covered for the dialog that takes a published training back to a draft.
 /// </summary>
 /// <remarks>
-/// The trainings page substitutes <see cref="IDialogService"/> and pins what it does with the two
-/// answers; until here nobody rendered the dialog itself, so its copy — rewritten by ADR 0050 to
-/// stop calling a reversible act irreversible — and the two results it may close with were held by
-/// nothing. Rendered through <see cref="MudDialogProvider"/>, because that is the only place a
+/// The list of trainings and the form raise the same dialog and read the same two answers; its
+/// words are held here. They stopped calling a reversible act irreversible with ADR 0050, and say
+/// what becomes of the sessions since ADR 0226. Rendered through <see cref="MudDialogProvider"/>, because that is the only place a
 /// MudBlazor dialog exists.
 /// </remarks>
 public sealed class UnpublishTrainingDialogTests : ComponentTest
@@ -46,9 +45,9 @@ public sealed class UnpublishTrainingDialogTests : ComponentTest
 
     /// <summary>The question and action use the owner's verb in every language.</summary>
     [Theory]
-    [InlineData("en", "Unpublish ‘Project Management’?", "Unpublish")]
-    [InlineData("fr", "Dépublier « Project Management » ?", "Dépublier")]
-    [InlineData("ru", "Снять «Project Management» с публикации?", "Снять с публикации")]
+    [InlineData("en", "Take ‘Project Management’ back to draft?", "Take back to draft")]
+    [InlineData("fr", "Repasser « Project Management » en brouillon ?", "Repasser en brouillon")]
+    [InlineData("ru", "Вернуть «Project Management» в черновик?", "Вернуть в черновик")]
     public async Task Unpublishing_NamesTheTrainingAndTheAction(string culture, string question, string action)
     {
         var previous = CultureInfo.CurrentUICulture;
@@ -67,6 +66,42 @@ public sealed class UnpublishTrainingDialogTests : ComponentTest
     }
 
     /// <summary>
+    /// Rendered, says what becomes of the sessions, which publishing again does not bring back.
+    /// </summary>
+    /// <remarks>
+    /// The two halves of INT-03, and the permanence of INT-11: an empty published session is
+    /// canceled, and one with participants is kept and never opens again.
+    /// </remarks>
+    [Fact]
+    public async Task Rendered_SaysWhatBecomesOfTheSessions()
+    {
+        // Act
+        var (dialog, _) = await OpenAsync();
+
+        // Assert
+        dialog.Find(".th-unpublish-sessions").TextContent.Trim().Should().Be(
+            "Its published sessions without a participant are canceled. Those with participants are kept, " +
+            "but accept nobody new, even if you publish the training again.");
+    }
+
+    /// <summary>
+    /// Rendered, promises to save the changes in progress only where there are some.
+    /// </summary>
+    /// <param name="savesChanges">Whether the form raised the dialog, rather than the list.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Rendered_PromisesToSaveTheChanges_OnlyFromTheForm(bool savesChanges)
+    {
+        // Act
+        var (dialog, _) = await OpenAsync(savesChanges);
+
+        // Assert
+        dialog.FindAll(".th-unpublish-changes").Select(sentence => sentence.TextContent.Trim())
+            .Should().Equal(savesChanges ? ["Your changes in progress are saved in the draft."] : []);
+    }
+
+    /// <summary>
     /// Confirming, closes with an affirmative answer.
     /// </summary>
     [Fact]
@@ -76,7 +111,7 @@ public sealed class UnpublishTrainingDialogTests : ComponentTest
         var (dialog, reference) = await OpenAsync();
 
         // Act
-        dialog.FindAll("button").Single(button => button.TextContent.Trim() == "Unpublish").Click();
+        dialog.FindAll("button").Single(button => button.TextContent.Trim() == "Take back to draft").Click();
 
         // Assert
         var result = await ClosedAsync(dialog, reference);
@@ -103,18 +138,20 @@ public sealed class UnpublishTrainingDialogTests : ComponentTest
         result.Canceled.Should().BeTrue("backing out must not read as permission");
     }
 
-    private async Task<(IRenderedComponent<MudDialogProvider> Dialog, IDialogReference Reference)> OpenAsync()
+    private async Task<(IRenderedComponent<MudDialogProvider> Dialog, IDialogReference Reference)> OpenAsync(
+        bool savesChanges = false)
     {
         var dialog = Render<MudDialogProvider>();
         var dialogService = Services.GetRequiredService<IDialogService>();
 
         var parameters = new DialogParameters<UnpublishTrainingDialog>
         {
-            { component => component.TrainingTitle, Title }
+            { component => component.TrainingTitle, Title },
+            { component => component.SavesChanges, savesChanges }
         };
 
         var reference = await dialog.InvokeAsync(
-            () => dialogService.ShowAsync<UnpublishTrainingDialog>("Unpublish training", parameters));
+            () => dialogService.ShowAsync<UnpublishTrainingDialog>("Take the training back to draft", parameters));
 
         return (dialog, reference);
     }

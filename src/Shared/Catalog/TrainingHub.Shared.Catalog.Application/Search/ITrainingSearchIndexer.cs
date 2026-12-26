@@ -36,9 +36,9 @@ public interface ITrainingSearchIndexer
     /// <remarks>
     /// The operation this port went without, and whose absence meant a training that had been
     /// indexed stayed indexed after it was deleted — for ever, since nothing announced the
-    /// deletion either. Withdrawing a training calls it too: an unpublished training is one the
-    /// public must not be offered, and an index that still serves it makes the state a lie
-    /// (ADR 0050).
+    /// deletion either. Taking a training back to a draft calls it too: a draft is one the public
+    /// must not be offered, and an index that still serves it makes the state a lie (ADR 0050,
+    /// ADR 0226).
     /// <para>
     /// Removing an entry that is not there is not an error. The caller is a consumer reading a
     /// committed fact, which may be delivered again after a lapsed lease, so this has to be safe

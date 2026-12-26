@@ -17,8 +17,8 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.Development;
 /// a container anywhere (ADR 0079).
 /// <para>
 /// <b>Deterministic by construction.</b> Everything derives from the anchor the caller passes and
-/// from two <see cref="Random"/> built on constants, <see cref="Seed"/> and <see cref="PriceSeed"/>,
-/// so two runs with the same arguments produce the same people, the same trainings, the same prices
+/// from three <see cref="Random"/> built on constants, <see cref="Seed"/>, <see cref="PriceSeed"/>
+/// and <see cref="DraftSeed"/>, so two runs with the same arguments produce the same people, the same trainings, the same prices
 /// and the same states. The anchor is a parameter
 /// rather than a call to a clock for exactly that reason — and because the data should look recent
 /// whenever it is seeded, rather than frozen at whatever date this file was written.
@@ -27,7 +27,7 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.Development;
 public static class DevelopmentDataset
 {
     /// <summary>
-    /// The seed every draw derives from, the suggested prices excepted.
+    /// The seed every draw derives from, the suggested prices and the unfinished drafts excepted.
     /// </summary>
     /// <remarks>
     /// A date, so that it is obviously arbitrary rather than obviously meaningful. Changing it
@@ -44,6 +44,15 @@ public static class DevelopmentDataset
     /// seeded would create them all beside the first ones (ADR 0219).
     /// </remarks>
     public const int PriceSeed = 20261225;
+
+    /// <summary>
+    /// The seed that decides which trainings their owner never finished.
+    /// </summary>
+    /// <remarks>
+    /// A generator of its own for the reason the prices have one: the same count keeps answering the
+    /// same people, so a second run on a database already seeded still finds them all (ADR 0219).
+    /// </remarks>
+    public const int DraftSeed = 20261226;
 
     /// <summary>
     /// The lowest amount excluding VAT a seeded training suggests, in euros.
@@ -94,9 +103,18 @@ public static class DevelopmentDataset
     public static readonly TimeSpan Window = TimeSpan.FromDays(548);
 
     /// <summary>
-    /// How often a training is taken off the catalog by its owner.
+    /// How often a training is taken back to a draft by its owner.
     /// </summary>
     private const double UnpublishedShare = 0.08;
+
+    /// <summary>
+    /// How often a training that would be on offer is left as a draft its owner never finished.
+    /// </summary>
+    /// <remarks>
+    /// A few, so that a trainer's own list shows what an unfinished draft looks like and publishing
+    /// one meets the refusal that names everything it lacks (ADR 0226), without emptying the catalog.
+    /// </remarks>
+    private const double UnfinishedShare = 0.04;
 
     /// <summary>
     /// How often a training is kept back by the administration.
@@ -172,6 +190,7 @@ public static class DevelopmentDataset
 
         var random = new Random(Seed);
         var prices = new Random(PriceSeed);
+        var drafts = new Random(DraftSeed);
 
         var sizes = DrawSizes(trainings, random);
         var schedule = Schedule(trainings, anchorUtc, random);
@@ -193,7 +212,7 @@ public static class DevelopmentDataset
 
             foreach (var blueprint in Choose(area.Blueprints, sizes[index], random))
             {
-                owned.Add(Place(blueprint, schedule[placed++], random, prices));
+                owned.Add(Place(blueprint, schedule[placed++], random, prices, drafts));
             }
 
             trainers.Add(new SeededTrainer(
@@ -290,23 +309,35 @@ public static class DevelopmentDataset
     /// <summary>
     /// Gives a blueprint its instant, its state and the price it suggests.
     /// </summary>
+    /// <remarks>
+    /// An unfinished draft keeps the title, and about half of them the description too: the two
+    /// points at which somebody stops writing. It keeps its price, since every training of this catalog
+    /// suggests one (ADR 0219).
+    /// </remarks>
     private static SeededTraining Place(
-        TrainingBlueprint blueprint, DateTime createdOnUtc, Random random, Random prices)
+        TrainingBlueprint blueprint, DateTime createdOnUtc, Random random, Random prices, Random drafts)
     {
         var draw = random.NextDouble();
 
         var withdrawn = draw < UnpublishedShare;
         var withheld = !withdrawn && draw < UnpublishedShare + WithheldShare;
 
+        // Both draws are made for every training, used or not, so that what one training becomes
+        // never decides what the next one does.
+        var unfinishedDraw = drafts.NextDouble();
+        var isDescribed = drafts.Next(2) == 0;
+        var unfinished = !withdrawn && !withheld && unfinishedDraw < UnfinishedShare;
+
         return new SeededTraining(
             blueprint.Title,
-            blueprint.Description,
-            blueprint.Prerequisites,
-            blueprint.AcquiredSkills,
-            blueprint.Topics,
+            unfinished && !isDescribed ? null : blueprint.Description,
+            unfinished ? null : blueprint.Prerequisites,
+            unfinished ? null : blueprint.AcquiredSkills,
+            unfinished ? [] : blueprint.Topics,
             prices.Next(LowestPrice / PriceStep, (HighestPrice / PriceStep) + 1) * PriceStep,
             Pick(IndicativePrice.BelgianVatRates, prices),
             createdOnUtc,
+            unfinished,
             withdrawn,
             withheld ? Pick(WithholdingReasons, random) : null);
     }

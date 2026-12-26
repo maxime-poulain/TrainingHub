@@ -15,7 +15,8 @@ context. What is here is what only the CQRS stack has.
   `ICatalogDetailQuery`, the search and its topics ask `ITrainingSearchQuery`, and the poisoned
   messages ask `IOutboxOperations`. No repository is involved, because a repository's job is to hand
   back aggregates and a screen does not need one.
-  The paged reads ride `NewestFirst` and `ToPagedResultAsync` from
+  The paged reads ride `ToPagedResultAsync` and, but for a trainer's own trainings, which come in
+  the order of `LastChangedFirst`, the `NewestFirst` of
   `TrainingHub.Shared.Infrastructure/Pagination` — shared with the layered repository since
   [ADR 0029](../../../../docs/adr/0029-answer-a-list-the-same-way-on-both-hosts.md); the order and
   the envelope are [ADR 0001](../../../../docs/adr/0001-paginate-on-the-query-side-over-a-total-order.md)'s.

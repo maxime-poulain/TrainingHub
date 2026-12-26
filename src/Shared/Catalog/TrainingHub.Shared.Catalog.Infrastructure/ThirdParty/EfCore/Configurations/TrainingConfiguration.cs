@@ -51,26 +51,26 @@ public sealed class TrainingConfiguration : AggregateRootTypeConfiguration<Train
                 .IsRequired();
         });
 
+        // The three texts are nullable because a draft may say none of them yet. That a published
+        // training has all three is the aggregate's rule: the withheld training a draft became may
+        // lack them too, and the status alone decides (ADR 0226).
         builder.Property(training => training.Description)
             .HasConversion(
-                description => description.Value,
+                description => description!.Value,
                 value => StoredValue.Read(TrainingDescription.Create(value), "Description"))
-            .HasMaxLength(500)
-            .IsRequired();
+            .HasMaxLength(500);
 
         builder.Property(training => training.Prerequisites)
             .HasConversion(
-                prerequisites => prerequisites.Value,
+                prerequisites => prerequisites!.Value,
                 value => StoredValue.Read(TrainingPrerequisites.Create(value), "Prerequisites"))
-            .HasMaxLength(500)
-            .IsRequired();
+            .HasMaxLength(500);
 
         builder.Property(training => training.AcquiredSkills)
             .HasConversion(
-                acquiredSkills => acquiredSkills.Value,
+                acquiredSkills => acquiredSkills!.Value,
                 value => StoredValue.Read(AcquiredSkills.Create(value), "AcquiredSkills"))
-            .HasMaxLength(500)
-            .IsRequired();
+            .HasMaxLength(500);
 
         // Two columns flattened on the training's row, and optional: a trainer who suggests no price
         // leaves both null. Amount and rate are null together because the aggregate only ever sets
@@ -96,6 +96,11 @@ public sealed class TrainingConfiguration : AggregateRootTypeConfiguration<Train
                 value => TrainingStatus.FromName(value))
             .HasMaxLength(20)
             .IsRequired();
+
+        // Null for as long as the training was never on offer, and written once after that. The
+        // offset is always zero, since the instant comes from the application's clock in UTC.
+        builder.Property(training => training.FirstPublishedOn)
+            .HasPrecision(7);
 
         // Flattened beside the status it belongs to, and optional: a training nobody withheld has a
         // null here. The pair carries an invariant the database cannot state — the reason is present

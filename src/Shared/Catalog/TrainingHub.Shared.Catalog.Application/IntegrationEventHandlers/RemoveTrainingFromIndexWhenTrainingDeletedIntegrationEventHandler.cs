@@ -10,7 +10,7 @@ namespace TrainingHub.Shared.Catalog.Application.IntegrationEventHandlers;
 /// The consumer that closes the hotspot the event storming boards carried from the day they were
 /// written: a training created, indexed and then deleted used to stay in the index for ever,
 /// because deleting announced nothing and the port could not express a removal. A separate consumer
-/// from the withdrawal's, though both call the same operation — they answer different facts, and
+/// from the one of a return to a draft, though both call the same operation — they answer different facts, and
 /// merging them would mean one delivery ledger entry for two things that can happen to the same
 /// training.
 /// </remarks>

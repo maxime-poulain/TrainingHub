@@ -35,11 +35,11 @@ public sealed class TrainingSearchEntryConfiguration : IEntityTypeConfiguration<
             .IsRequired()
             .HasMaxLength(100);
 
-        // The same precision every audit column carries. The value is the training's own CreatedOn,
+        // The same precision the training's own column carries. The value is its first publication,
         // read back with the title, so a replay rewrites the same instant rather than a new one.
-        builder.Property(entry => entry.CreatedOnUtc)
-            .HasPrecision(7)
-            .IsRequired();
+        // Nullable for the draft nobody has published yet, whose entry is never served (ADR 0226).
+        builder.Property(entry => entry.FirstPublishedOnUtc)
+            .HasPrecision(7);
 
         builder.Property(entry => entry.IsPublished)
             .IsRequired();
@@ -74,12 +74,12 @@ public sealed class TrainingSearchEntryConfiguration : IEntityTypeConfiguration<
 
         // The second order's index, shaped exactly like the first one's: visibility leads, the
         // order follows, so a "newest" page is a seek and a walk too (ADR 0071). Descending on the
-        // age because that is the only direction this order is read in.
+        // first publication because that is the only direction this order is read in.
         builder.HasIndex(entry => new
         {
             entry.IsPublished,
             entry.IsTrainerHidden,
-            entry.CreatedOnUtc,
+            entry.FirstPublishedOnUtc,
             entry.TrainingId
         })
             .IsDescending(false, false, true, false)

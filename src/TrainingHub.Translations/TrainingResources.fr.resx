@@ -30,9 +30,6 @@
   <data name="CreateTraining" xml:space="preserve">
     <value>Créer une formation</value>
   </data>
-  <data name="Creating" xml:space="preserve">
-    <value>Création...</value>
-  </data>
   <data name="DescriptionLabel" xml:space="preserve">
     <value>Description</value>
   </data>
@@ -41,6 +38,24 @@
   </data>
   <data name="DescriptionTooLong" xml:space="preserve">
     <value>La description ne peut pas dépasser {0} caractères</value>
+  </data>
+  <data name="CompleteTheDraft" xml:space="preserve">
+    <value>Compléter le brouillon</value>
+  </data>
+  <data name="DraftBadge" xml:space="preserve">
+    <value>Brouillon</value>
+  </data>
+  <data name="DraftIncomplete" xml:space="preserve">
+    <value>Ce brouillon n'est pas prêt à être publié.</value>
+  </data>
+  <data name="DraftNeedsOnlyATitle" xml:space="preserve">
+    <value>Un brouillon n'a besoin que d'un titre. Pour publier, remplissez tout sauf le prix indicatif.</value>
+  </data>
+  <data name="DraftNotSavedRetry" xml:space="preserve">
+    <value>Le brouillon n'a pas pu être enregistré. Réessayez dans un instant.</value>
+  </data>
+  <data name="DraftSaved" xml:space="preserve">
+    <value>Brouillon enregistré.</value>
   </data>
   <data name="EditConflict" xml:space="preserve">
     <value>Quelqu'un d'autre a modifié cette formation depuis que vous l'avez ouverte. Vos changements n'ont pas été enregistrés — copiez-les, puis rechargez la page pour voir la version actuelle.</value>
@@ -78,8 +93,23 @@
   <data name="PrerequisitesTooLong" xml:space="preserve">
     <value>Les prérequis ne peuvent pas dépasser {0} caractères</value>
   </data>
+  <data name="Publish" xml:space="preserve">
+    <value>Publier</value>
+  </data>
+  <data name="PublishedBadge" xml:space="preserve">
+    <value>Publiée</value>
+  </data>
+  <data name="Publishing" xml:space="preserve">
+    <value>Publication...</value>
+  </data>
+  <data name="SaveAsDraft" xml:space="preserve">
+    <value>Enregistrer comme brouillon</value>
+  </data>
   <data name="SaveChanges" xml:space="preserve">
     <value>Enregistrer les modifications</value>
+  </data>
+  <data name="SaveDraft" xml:space="preserve">
+    <value>Enregistrer le brouillon</value>
   </data>
   <data name="Saving" xml:space="preserve">
     <value>Enregistrement...</value>
@@ -111,9 +141,6 @@
   <data name="TrainingBelongsToAnother" xml:space="preserve">
     <value>Cette formation appartient à un autre formateur.</value>
   </data>
-  <data name="TrainingCreated" xml:space="preserve">
-    <value>Formation créée !</value>
-  </data>
   <data name="TrainingGone" xml:space="preserve">
     <value>Cette formation n'existe plus.</value>
   </data>
@@ -123,20 +150,17 @@
   <data name="TrainingLoadFailedWrong" xml:space="preserve">
     <value>Un problème est survenu au chargement de la formation.</value>
   </data>
-  <data name="TrainingNotCreatedRetry" xml:space="preserve">
-    <value>La formation n'a pas pu être créée. Réessayez dans un instant.</value>
-  </data>
   <data name="TrainingNotPublishedRetry" xml:space="preserve">
     <value>La formation n'a pas pu être publiée. Réessayez dans un instant.</value>
   </data>
   <data name="TrainingNotPublishedWrong" xml:space="preserve">
     <value>Un problème est survenu ; la formation n'a pas été publiée.</value>
   </data>
-  <data name="TrainingNotUnpublishedRetry" xml:space="preserve">
-    <value>La formation n’a pas pu être dépubliée. Réessayez dans un instant.</value>
+  <data name="TrainingNotTakenBackRetry" xml:space="preserve">
+    <value>La formation n'a pas pu repasser en brouillon. Réessayez dans un instant.</value>
   </data>
-  <data name="TrainingNotUnpublishedWrong" xml:space="preserve">
-    <value>Une erreur a empêché la dépublication de la formation.</value>
+  <data name="TrainingNotTakenBackWrong" xml:space="preserve">
+    <value>Un problème est survenu ; la formation n'est pas repassée en brouillon.</value>
   </data>
   <data name="TrainingNotUpdatedRetry" xml:space="preserve">
     <value>La formation n'a pas pu être mise à jour. Réessayez dans un instant.</value>
@@ -147,8 +171,8 @@
   <data name="TrainingSaveFailedWrong" xml:space="preserve">
     <value>Un problème est survenu à l'enregistrement de la formation.</value>
   </data>
-  <data name="TrainingUnpublished" xml:space="preserve">
-    <value>Formation dépubliée. Elle reste dans votre liste et peut être publiée à nouveau.</value>
+  <data name="TrainingTakenBackToDraft" xml:space="preserve">
+    <value>Formation repassée en brouillon. Elle reste dans votre liste et peut être publiée à nouveau.</value>
   </data>
   <data name="TrainingUpdated" xml:space="preserve">
     <value>Formation mise à jour !</value>
@@ -162,14 +186,11 @@
   <data name="TrainingsLoadFailedRetry" xml:space="preserve">
     <value>Les formations n'ont pas pu être chargées. Réessayez dans un instant.</value>
   </data>
-  <data name="Unpublish" xml:space="preserve">
-    <value>Dépublier</value>
+  <data name="TakeBackToDraft" xml:space="preserve">
+    <value>Repasser en brouillon</value>
   </data>
-  <data name="UnpublishTrainingTitle" xml:space="preserve">
-    <value>Dépublier la formation</value>
-  </data>
-  <data name="UnpublishedBadge" xml:space="preserve">
-    <value>Dépubliée</value>
+  <data name="TakeBackToDraftTitle" xml:space="preserve">
+    <value>Repasser la formation en brouillon</value>
   </data>
   <data name="VatRateLabel" xml:space="preserve">
     <value>Taux de TVA</value>
@@ -177,14 +198,20 @@
   <data name="VatRatePercent" xml:space="preserve">
     <value>{0} %</value>
   </data>
-  <data name="UnpublishExplanation" xml:space="preserve">
-    <value>Elle reste dans votre propre liste, garde son titre, et vous pouvez la publier à nouveau à tout moment.</value>
+  <data name="TakeBackExplanation" xml:space="preserve">
+    <value>Elle quitte le catalogue public. Elle reste dans votre propre liste, garde son titre, et vous pouvez la publier à nouveau à tout moment.</value>
   </data>
-  <data name="UnpublishTitleEnd" xml:space="preserve">
-    <value> » ?</value>
+  <data name="TakeBackSavesTheChanges" xml:space="preserve">
+    <value>Vos modifications en cours sont enregistrées dans le brouillon.</value>
   </data>
-  <data name="UnpublishTitleStart" xml:space="preserve">
-    <value>Dépublier « </value>
+  <data name="TakeBackSessionsExplanation" xml:space="preserve">
+    <value>Ses sessions publiées sans participant sont annulées. Celles qui ont des participants sont maintenues, mais n'acceptent plus personne, même si vous publiez à nouveau la formation.</value>
+  </data>
+  <data name="TakeBackQuestionEnd" xml:space="preserve">
+    <value> » en brouillon ?</value>
+  </data>
+  <data name="TakeBackQuestionStart" xml:space="preserve">
+    <value>Repasser « </value>
   </data>
   <data name="WithheldBadge" xml:space="preserve">
     <value>Bloquée</value>

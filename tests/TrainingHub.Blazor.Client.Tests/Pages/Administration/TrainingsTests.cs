@@ -17,7 +17,7 @@ namespace TrainingHub.Blazor.Client.Tests.Pages.Administration;
 /// <remarks>
 /// The screen a moderator decides on, so what it shows about a row is as much the subject as what
 /// it sends: an owner named by a GUID answers "whose is this?" with a value nobody can read, and a
-/// withheld training that looked merely unpublished would hide the one state ADR 0052 gave a
+/// withheld training that looked like a mere draft would hide the one state ADR 0052 gave a
 /// reason to.
 /// </remarks>
 public sealed class TrainingsTests : ComponentTest
@@ -148,6 +148,53 @@ public sealed class TrainingsTests : ComponentTest
         // Assert
         page.WaitForAssertion(() =>
             _administration.Verify(client => client.GetTrainingsAsync("Withheld", null, 1, null), Times.Once));
+    }
+
+    /// <summary>
+    /// The filter, offers the drafts under their name, and under the API's own word for them.
+    /// </summary>
+    /// <remarks>
+    /// The value travels to a server that knows three words and answers any other with a 400, the
+    /// one a draft carried before it was called a draft included (ADR 0226).
+    /// </remarks>
+    [Fact]
+    public void TheFilter_OffersTheDraftsUnderTheirName()
+    {
+        // Arrange
+        var popovers = Render<MudPopoverProvider>();
+        var page = Render<Trainings>();
+
+        // Act
+        page.Find(".mud-select .mud-input-control").MouseDown();
+
+        // Assert
+        popovers.WaitForAssertion(() => popovers.FindComponents<MudSelectItem<string>>()
+            .Select(item => (item.Instance.Value, item.Find(".mud-list-item").TextContent.Trim()))
+            .Should().Equal(("Published", "Published"), ("Draft", "Draft"), ("Withheld", "Withheld")));
+    }
+
+    /// <summary>
+    /// Renders, a draft, says so in the brass its owner sees it in, and can still be withheld.
+    /// </summary>
+    [Fact]
+    public void Renders_ADraft_SaysSoAndCanStillBeWithheld()
+    {
+        // Arrange
+        var draft = Published("Domain-Driven Design", "Ada Lovelace");
+        draft.Status = "Draft";
+        _administration
+            .Setup(client => client.GetTrainingsAsync(
+                It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(Page(1, 1, 1, draft));
+
+        // Act
+        var page = Render<Trainings>();
+
+        // Assert
+        var badge = page.Find(".mud-table .mud-chip");
+        badge.TextContent.Trim().Should().Be("Draft");
+        badge.ClassList.Should().Contain("mud-chip-color-secondary");
+        page.FindAll("button").Should().ContainSingle(button => button.TextContent.Trim() == "Withhold");
     }
 
     /// <summary>

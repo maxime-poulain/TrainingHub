@@ -70,6 +70,9 @@ Every list is one page of a total order (ADR 0001, ADR 0029, `NoAction_AnswersAB
 - `ToPagedResultAsync` takes an `IOrderedQueryable<T>`, and `NewestFirst` is what produces one for
   an aggregate: `CreatedOn` descending, ties broken by identifier. The tie-break is required,
   because `CreatedOn` is not unique. Write both type arguments out; C# cannot infer the identifier.
+- **A trainer's own trainings use a different order.** Both `TrainingRepository.GetPageByTrainerIdAsync`
+  and `GetTrainingsByCurrentTrainerQueryHandler` use `LastChangedFirst`, the training changed last
+  first, ties broken by identifier (ADR 0226).
 - **Public offers use a different order.** Both `TrainingSessionRepository.GetOfferedPageByTrainingAsync`
   and `GetOfferedSessionsByTrainingIdQueryHandler` use `OfferedFor` (ADR 0128). The earliest
   enrollment close comes first, with the session ID breaking ties. Test two pages with equal

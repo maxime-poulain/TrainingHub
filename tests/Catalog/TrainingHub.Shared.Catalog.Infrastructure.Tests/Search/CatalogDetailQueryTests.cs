@@ -88,7 +88,9 @@ public sealed class CatalogDetailQueryTests : IAsyncLifetime
         offered.Id.Should().Be(training.Id.Value);
         offered.Title.Should().Be("Domain Driven Design");
         offered.TrainerName.Should().Be("Ada Lovelace");
-        offered.Description.Should().NotBeNullOrWhiteSpace();
+        offered.Description.Should().Be(training.Description!.Value);
+        offered.Prerequisites.Should().Be(training.Prerequisites!.Value);
+        offered.AcquiredSkills.Should().Be(training.AcquiredSkills!.Value);
         offered.Topics.Should().NotBeEmpty();
     }
 
@@ -167,6 +169,42 @@ public sealed class CatalogDetailQueryTests : IAsyncLifetime
         var trainer = await GivenTrainerAsync("Ada", "Lovelace");
         var training = await GivenTrainingAsync(trainer, "Domain Driven Design");
         await GivenIndexEntryAsync(training, trainer, isPublished: true, isTrainerHidden: true);
+
+        var offered = await _detail.FindOfferedAsync(training.Id.Value);
+
+        offered.Should().BeNull();
+    }
+
+    /// <summary>
+    /// Find offered async, an entry the write model has left behind, answers nothing when one of
+    /// the texts is gone.
+    /// </summary>
+    /// <remarks>
+    /// A trainer takes the training back to a draft and empties a text in the same save, and the
+    /// entry says "on offer" until the fact is delivered (ADR 0226). The page would have a hole in
+    /// it, so the visitor reads what they will read a moment later. Each text is emptied alone,
+    /// because a page missing any one of them is not the training that was offered.
+    /// </remarks>
+    [Theory]
+    [InlineData("Description")]
+    [InlineData("Prerequisites")]
+    [InlineData("AcquiredSkills")]
+    public async Task FindOfferedAsync_AStaleEntryOfATrainingThatLostAText_AnswersNothing(string emptied)
+    {
+        var trainer = await GivenTrainerAsync("Ada", "Lovelace");
+        var training = await GivenTrainingAsync(trainer, "Domain Driven Design");
+        await GivenIndexEntryAsync(training, trainer, isPublished: true, isTrainerHidden: false);
+
+        training.Unpublish().ShouldBeSuccess();
+        (await training.EditAsync(
+            training.Title,
+            emptied == "Description" ? null : training.Description,
+            emptied == "Prerequisites" ? null : training.Prerequisites,
+            emptied == "AcquiredSkills" ? null : training.AcquiredSkills,
+            training.Topics,
+            training.IndicativePrice,
+            new TrainingBuilder().CreateTitleCheckerMock().Object)).ShouldBeSuccess();
+        await _context.SaveChangesAsync();
 
         var offered = await _detail.FindOfferedAsync(training.Id.Value);
 
@@ -809,7 +847,7 @@ public sealed class CatalogDetailQueryTests : IAsyncLifetime
     {
         var entry = new TrainingSearchEntry(training.Id.Value);
         entry.Describe(
-            owner.Id.Value, training.Title.Value, training.CreatedOn, isPublished, isTrainerHidden, [], []);
+            owner.Id.Value, training.Title.Value, training.FirstPublishedOn?.UtcDateTime, isPublished, isTrainerHidden, [], []);
 
         _context.Set<TrainingSearchEntry>().Add(entry);
         await _context.SaveChangesAsync();

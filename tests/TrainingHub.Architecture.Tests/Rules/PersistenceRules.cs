@@ -432,11 +432,11 @@ public sealed partial class PersistenceRules
 
     /// <summary>
     /// Whether a member name is one of the moments this model stores: the audit pair every
-    /// aggregate carries, the outbox's own instants, and the instants the Scheduling domain names
-    /// for what they bound — <c>StartsAt</c>, <c>EndsAt</c>, <c>OpensAt</c>, <c>ClosesAt</c>.
+    /// aggregate carries and the first publication of a training (ADR 0226), the outbox's own
+    /// instants, and the instants the Scheduling domain names for what they bound — <c>StartsAt</c>, <c>EndsAt</c>, <c>OpensAt</c>, <c>ClosesAt</c>.
     /// </summary>
     private static bool IsAMoment(string member) =>
-        member is "CreatedOn" or "ModifiedOn"
+        member is "CreatedOn" or "ModifiedOn" or "FirstPublishedOn"
         || member.EndsWith("OnUtc", StringComparison.Ordinal)
         || member.EndsWith("Until", StringComparison.Ordinal)
         || member.EndsWith("At", StringComparison.Ordinal);

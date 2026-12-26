@@ -185,8 +185,9 @@ different bill underneath.
 Pages also need an order no two rows can tie on, or `OFFSET`/`FETCH` lets the server put a row on
 two pages and another on none. `ToPagedResultAsync` therefore takes an `IOrderedQueryable`, which
 only an explicit order produces — `NewestFirst` for an aggregate's list, or an order argued in a
-record of its own, as the search index's (ADR 0071) and the sessions on offer's (ADR 0128) are — so
-nobody can page without ordering first: the mistake is unwritable rather than discouraged. The order, the bounds and the envelope are recorded in
+record of its own, as the search index's (ADR 0071), the sessions on offer's (ADR 0128) and a trainer's
+own trainings' (ADR 0226) are — so nobody can page without ordering first: the mistake is
+unwritable rather than discouraged. The order, the bounds and the envelope are recorded in
 [ADR 0001](docs/adr/0001-paginate-on-the-query-side-over-a-total-order.md); the parity, and what
 it displaced, in [ADR 0029](docs/adr/0029-answer-a-list-the-same-way-on-both-hosts.md).
 
@@ -423,16 +424,18 @@ reads `Photo` before the call. See ADR 0021.
 ```csharp
 public static Task<Result<Training>> CreateAsync(
     TrainingId trainingId, TrainerId trainerId,
-    TrainingTitle title, TrainingDescription description,
-    TrainingPrerequisites prerequisites, AcquiredSkills acquiredSkills,
-    IReadOnlyCollection<Topic> topics, IndicativePrice? indicativePrice,
+    TrainingTitle title, TrainingDescription? description,
+    TrainingPrerequisites? prerequisites, AcquiredSkills? acquiredSkills,
+    IReadOnlyCollection<Topic> topics, IndicativePrice? indicativePrice, DateTimeOffset now,
     IUniquenessTitleChecker titleChecker, ITrainingCounter trainingCounter,
     ITrainerStanding trainerStanding, ITrainerVerification trainerVerification,
     CancellationToken cancellationToken = default);
 
-public Task<Result> EditAsync(/* the same, with the title checker as its only port */);
+public static Task<Result<Training>> CreateDraftAsync(/* the same, without the instant and the counter */);
+
+public Task<Result> EditAsync(/* the content alone, with the title checker as its only port */);
 public Task<Result> PublishAsync(
-    ITrainerStanding trainerStanding, ITrainingCounter trainingCounter,
+    DateTimeOffset now, ITrainerStanding trainerStanding, ITrainingCounter trainingCounter,
     CancellationToken cancellationToken = default);
 public Result Unpublish();
 public Result Withhold(WithholdingReason reason);
@@ -445,12 +448,18 @@ Here the result **is** a `Result`, for the rules the aggregate cannot settle on 
 one a fact in rows it cannot see, brought to the factory through a port named after its question
 (ADR 0030). A title must be unique among the trainings of the same trainer, asked through
 `IUniquenessTitleChecker`. Published and withheld trainings count toward the trainer's quota
-of ten (`Training.MaximumPerTrainer`). Unpublished trainings do not count. Creation and
-republication ask `ITrainingCounter` for the count and return `Training.CatalogFull` at or
-above the quota. Editing leaves the count unchanged and skips this check.
+of ten (`Training.MaximumPerTrainer`). Drafts do not count. Every publication, that of a training
+created published included, asks `ITrainingCounter` for the count and returns `Training.CatalogFull`
+at or above the quota. Creating a draft and editing leave the count unchanged and skip this check.
 
-Creation and republication also check `ITrainerStanding` and return `Training.TrainerSuspended`
-for a suspended owner (ADR 0053). Creation checks `ITrainerVerification` and returns
+A draft needs a title alone. A published training also has a description, prerequisites, acquired
+skills and at least one topic: `CreateAsync`, `PublishAsync` and an edit of a published training answer
+one `Training.Incomplete` for each part that is missing
+([ADR 0226](docs/adr/0226-keep-a-training-as-a-draft-until-its-trainer-publishes-it.md)). The first publication is
+dated on `FirstPublishedOn` and never moves, which is what the catalog's newest trainings are sorted by.
+
+Creation and publication also check `ITrainerStanding` and return `Training.TrainerSuspended`
+for a suspended owner (ADR 0053). Creation, of a draft too, checks `ITrainerVerification` and returns
 `Training.TrainerUnverified` if the owner has yet to verify their account email
 ([ADR 0090](docs/adr/0090-prove-the-address-before-the-catalog-grows.md)). Creation and
 edition share a private `ApplyEditionAsync` that checks the title rule first and **mutates
@@ -467,6 +476,10 @@ quota and answers `Training.RecipientCatalogFull` when it is full
 Neither creation nor edition raises its event from that shared path: each public entry point
 raises the event matching its own intent, and only on success.
 
+A trainer who edits a training can publish it or take it back to a draft with the same save.
+`TrainingEdition` in the shared application layer holds the order for both stacks: a training leaves the
+catalog before its content is judged, enters it after, and a refusal at any step saves nothing.
+
 `IsOwnedBy` is the one question the aggregate answers, and the exception that proves the
 no-reading-through-aggregates rule rather than eroding it: it wears
 `TrainingOwnedBySpecification` — a named domain rule, not a state read — and the rule that bans
@@ -474,17 +487,18 @@ data-returning methods pins it by name, so the next question has to arrive with 
 own. See ADR 0028.
 
 Both aggregates carry a lifecycle
-([ADR 0050](docs/adr/0050-retire-a-training-rather-than-delete-it.md)). A training is `Published`,
-`Unpublished` or — by the administration's hand, with the reason written beside the state —
+([ADR 0050](docs/adr/0050-retire-a-training-rather-than-delete-it.md)). A training is a `Draft`,
+`Published` or — by the administration's hand, with the reason written beside the state —
 `Withheld` ([ADR 0052](docs/adr/0052-make-an-administrative-removal-a-state-of-its-own.md)); a
 trainer is `Active` or `Suspended`; and public visibility is composed from trainer and training
 rather than stored — so suspending a trainer writes one column and touches none of their
 trainings, which is what makes the sanction liftable. Every move announces itself, which is what
 separates this from a soft delete wearing an enum; a rule holds that part. The owner's pair runs
 in both directions, while `Withheld` is one-way for its owner — only the administration releases
-what it withheld. Deleting survives and changes role: withdrawing is the everyday act, and
+what it withheld, and what it releases is a draft. Deleting survives and changes role: taking a
+training back to a draft is the everyday act, and
 `DELETE` answers the training created by mistake and a trainer's right to have their data removed.
-The list of a trainer's own trainings offers it only for a training already withdrawn, behind a
+The list of a trainer's own trainings offers it only for a draft, behind a
 dialog that says the deletion is final and what becomes of the training's sessions
 ([ADR 0144](docs/adr/0144-offer-the-deletion-of-a-training-only-once-it-is-withdrawn.md)).
 
@@ -775,11 +789,11 @@ nothing to refuse.
 | `Email` | Non-empty, valid format via `EmailValidation` | `InvalidEmail` |
 | `Bio` | Non-empty, at most 500 characters once trimmed | `BioEmpty`, `BioExceeds500Characters` |
 | `TrainingTitle` | Non-empty, 5–100 characters once trimmed | `InvalidTitle` |
-| `TrainingDescription` | Non-empty, at most 500 characters | `InvalidDescription` |
-| `TrainingPrerequisites` | Non-empty, at most 500 characters | `InvalidPrerequisites` |
-| `AcquiredSkills` | Non-empty, at most 500 characters | `InvalidAcquiredSkills` |
+| `TrainingDescription` | Non-empty, at most 500 characters; none on a draft that has yet to say it | `InvalidDescription` |
+| `TrainingPrerequisites` | Non-empty, at most 500 characters; none on a draft that has yet to say them | `InvalidPrerequisites` |
+| `AcquiredSkills` | Non-empty, at most 500 characters; none on a draft that has yet to say them | `InvalidAcquiredSkills` |
 | `Topic` | Closed set of sixteen values, resolved by name | `InvalidTopic` |
-| `TrainingStatus` | Closed set of three: `Published`, `Unpublished`, `Withheld` | — |
+| `TrainingStatus` | Closed set of three: `Draft`, `Published`, `Withheld` | — |
 | `TrainerStatus` | Closed set of two: `Active`, `Suspended` | — |
 | `TrainerPhoto` | Non-empty, at most 5 MiB, PNG/JPEG/WebP — and the bytes must be what the content type declares | `PhotoEmpty`, `PhotoTooLarge`, `PhotoFormatNotSupported`, `PhotoContentMismatch` |
 | `IndicativePrice` | An amount excluding VAT from 0 to 100,000 euros, to the cent, with a Belgian VAT rate of 0, 6, 12 or 21; **both errors accumulate** | `InvalidIndicativePrice`, `UnknownVatRate` |
@@ -836,13 +850,13 @@ Events carry value objects and typed identifiers, not primitives.
 | `TrainerSuspendedDomainEvent` | `TrainerId`, `SuspensionReason` | The administration suspends a trainer (ADR 0050) |
 | `TrainerReinstatedDomainEvent` | `TrainerId` | The administration lifts the suspension |
 | `TrainerDeletedDomainEvent` | `TrainerId`, `PhotoId?` | A trainer is marked for deletion — the account erasing itself (ADR 0085). The photo's identity rides along because the post-commit collector runs after the rows are gone |
-| `TrainingCreatedDomainEvent` | `TrainingId`, `TrainerId` | A training is successfully created |
+| `TrainingCreatedDomainEvent` | `TrainingId`, `TrainerId` | A training is successfully created, as a draft or published |
 | `TrainingEditedDomainEvent` | `TrainingId`, `TrainerId` | A training is successfully edited |
 | `TrainingTransferredDomainEvent` | `TrainingId`, former `TrainerId`, new `TrainerId` | A training changes hands — decided by `TrainingTransferDomainService` (ADR 0036) |
-| `TrainingPublishedDomainEvent` | `TrainingId`, `TrainerId` | Its owner offers an unpublished training again |
-| `TrainingUnpublishedDomainEvent` | `TrainingId`, `TrainerId` | Its owner withdraws a training from public view |
+| `TrainingPublishedDomainEvent` | `TrainingId`, `TrainerId` | Its owner publishes a draft, for the first time or again |
+| `TrainingUnpublishedDomainEvent` | `TrainingId`, `TrainerId` | Its owner takes a published training back to a draft |
 | `TrainingWithheldDomainEvent` | `TrainingId`, `TrainerId`, `TrainingTitle`, `WithholdingReason` | The administration withholds a training (ADR 0052) |
-| `TrainingReleasedDomainEvent` | `TrainingId`, `TrainerId` | The administration lifts a withholding; the training lands `Unpublished` |
+| `TrainingReleasedDomainEvent` | `TrainingId`, `TrainerId` | The administration lifts a withholding; the training is a `Draft` again |
 | `TrainingDeletedDomainEvent` | `TrainingId`, `TrainerId` | A training is marked for deletion — by its owner, or with its trainer |
 
 Events carry the facts their consumers need rather than just an identifier, because they are
@@ -968,7 +982,7 @@ new starts. For a postponement without a new date, both consumers accept
 `TrainingOccurrencePostponedIntegrationEvent` even at the scheduled start. The
 Scheduling workflow in #256 supplies this fact once postponement is certain,
 including a trainer or administrator declaring it without a replacement request.
-When an unpublished or withheld training leaves a session in place, Scheduling commits
+When a training taken back to a draft or withheld leaves a session in place, Scheduling commits
 `TrainingSessionMaintainedIntegrationEvent` with that decision. Confirmed participants
 receive an email only, as they do for a thank-you at administrative completion even if
 no class was given. It reads the same for both causes and never says why the
@@ -1051,14 +1065,14 @@ its call sites rather than the message
 | Publish or replace a portrait | `TrainerApplicationService.SetPhotoAsync` | `SetCurrentTrainerPhotoCommand` | Application |
 | Remove a portrait | `TrainerApplicationService.RemovePhotoAsync` | `RemoveCurrentTrainerPhotoCommand` | Application |
 | View own portrait | `TrainerApplicationService.GetPhotoAsync` | `GetTrainerPhotoByTrainerIdQuery` | Infrastructure |
-| Create training | `TrainingApplicationService.CreateAsync` | `CreateTrainingCommand` | Application |
+| Create a training, as a draft or published | `TrainingApplicationService.CreateAsync` | `CreateTrainingCommand` | Application |
 | Edit training | `TrainingApplicationService.EditAsync` | `EditTrainingCommand` | Application |
 | Delete training | `TrainingApplicationService.DeleteAsync` | `DeleteTrainingCommand` | Application |
 | Transfer training | `TrainingApplicationService.TransferAsync` | `TransferTrainingCommand` | Application |
 | Read one own training | `TrainingApplicationService.GetByIdAsync` | `GetTrainingByIdQuery` | Infrastructure |
 | List own trainings | `TrainingApplicationService.GetByCurrentTrainerAsync` | `GetTrainingsByCurrentTrainerQuery` | Infrastructure |
-| Publish a training again | `TrainingApplicationService.PublishAsync` | `PublishTrainingCommand` | Application |
-| Unpublish a training | `TrainingApplicationService.UnpublishAsync` | `UnpublishTrainingCommand` | Application |
+| Publish a training | `TrainingApplicationService.PublishAsync` | `PublishTrainingCommand` | Application |
+| Take a training back to a draft | `TrainingApplicationService.UnpublishAsync` | `UnpublishTrainingCommand` | Application |
 | Withhold a training | `TrainingApplicationService.WithholdAsync` | `WithholdTrainingCommand` | Application |
 | Release a training | `TrainingApplicationService.ReleaseAsync` | `ReleaseTrainingCommand` | Application |
 | List trainings by status | `TrainingApplicationService.GetAdministeredPageAsync` | `GetTrainingsByStatusQuery` | Infrastructure |
@@ -1315,7 +1329,7 @@ broken, and carries that aggregate's name.
 | Holder | Codes |
 |---|---|
 | `ErrorCodes` (kernel) | `Unspecified`, `NotFound`, `ConcurrencyConflict`, `Validation` |
-| `TrainingErrorCodes` | `Training.InvalidTitle`, `Training.DuplicateTitle`, `Training.InvalidDescription`, `Training.InvalidPrerequisites`, `Training.InvalidAcquiredSkills`, `Training.InvalidTopic`, `Training.CatalogFull`, `Training.TransferToSelf`, `Training.RecipientCatalogFull`, `Training.UnknownRecipient`, `Training.AlreadyPublished`, `Training.AlreadyUnpublished`, `Training.TrainerSuspended`, `Training.RecipientSuspended`, `Training.TrainerUnverified`, `Training.RecipientUnverified`, `Training.AlreadyWithheld`, `Training.NotWithheld`, `Training.Withheld`, `Training.StillPublished`, `Training.WithholdingReasonEmpty`, `Training.WithholdingReasonTooLong`, `Training.InvalidIndicativePrice`, `Training.UnknownVatRate` |
+| `TrainingErrorCodes` | `Training.InvalidTitle`, `Training.DuplicateTitle`, `Training.InvalidDescription`, `Training.InvalidPrerequisites`, `Training.InvalidAcquiredSkills`, `Training.InvalidTopic`, `Training.Incomplete`, `Training.CatalogFull`, `Training.TransferToSelf`, `Training.RecipientCatalogFull`, `Training.UnknownRecipient`, `Training.AlreadyPublished`, `Training.AlreadyUnpublished`, `Training.TrainerSuspended`, `Training.RecipientSuspended`, `Training.TrainerUnverified`, `Training.RecipientUnverified`, `Training.AlreadyWithheld`, `Training.NotWithheld`, `Training.Withheld`, `Training.StillPublished`, `Training.WithholdingReasonEmpty`, `Training.WithholdingReasonTooLong`, `Training.InvalidIndicativePrice`, `Training.UnknownVatRate` |
 | `TrainerErrorCodes` | `Trainer.InvalidEmail`, `Trainer.InvalidFirstname`, `Trainer.InvalidLastname`, `Trainer.BioEmpty`, `Trainer.BioExceeds500Characters`, `Trainer.PhotoEmpty`, `Trainer.PhotoTooLarge`, `Trainer.PhotoFormatNotSupported`, `Trainer.PhotoContentMismatch`, `Trainer.PhotoUnreadable`, `Trainer.AlreadySuspended`, `Trainer.NotSuspended`, `Trainer.SuspensionReasonEmpty`, `Trainer.SuspensionReasonTooLong` |
 | `TrainingSessionErrorCodes` | `TrainingSession.OccurrenceBegun`, `TrainingSession.TrainerSettled`, `TrainingSession.AlreadyInvited`, `TrainingSession.LastOccurrence`, `TrainingSession.InvalidVenueChangeReason`, `TrainingSession.VenueUnchanged`, `TrainingSession.NoVenueToChange`, `TrainingSession.VenueChangeTooLate`, `TrainingSession.OccurrenceAwaitsNewDate`, `TrainingSession.CommitmentConflict`, `TrainingSession.TravelWarning`, `TrainingSession.InvalidRoomCode`, `TrainingSession.RoomUnavailable`, `TrainingSession.InvalidReplacement`, `TrainingSession.HeldByAColleague`, `TrainingSession.OccurrenceEndsBeforeItStarts`, `TrainingSession.OccurrenceEndsAfterMidnight`, `TrainingSession.OccurrenceDayUnavailable`, `TrainingSession.InvalidRepetition`, `TrainingSession.LocalTimeDoesNotExist`, `TrainingSession.LocalTimeIsAmbiguous`, `TrainingSession.OccurrenceInThePast`, `TrainingSession.OccurrencesOverlap`, `TrainingSession.DuplicateOccurrence`, `TrainingSession.UnknownOccurrence`, `TrainingSession.NoOccurrence`, `TrainingSession.NoDelivery`, `TrainingSession.NoEnrollmentPeriod`, `TrainingSession.EnrollmentClosesBeforeItOpens`, `TrainingSession.EnrollmentClosesAfterFirstOccurrence`, `TrainingSession.EnrollmentAlreadyClosed`, `TrainingSession.InvalidPrice`, `TrainingSession.UnknownVatRate`, `TrainingSession.NoPrice`, `TrainingSession.PriceFrozen`, `TrainingSession.UnknownCancellationCause`, `TrainingSession.InvalidCancellationNote`, `TrainingSession.NoMinimumParticipants`, `TrainingSession.InvalidCapacity`, `TrainingSession.InvalidMinimumParticipants`, `TrainingSession.MinimumAboveCapacity`, `TrainingSession.GuestsLeaveTooFewSeats`, `TrainingSession.InvalidAddress`, `TrainingSession.InvalidVenueName`, `TrainingSession.InvalidInstructions`, `TrainingSession.InvalidRemoteAccessUrl`, `TrainingSession.InvalidDelivery`, `TrainingSession.UnknownDeliveryMode`, `TrainingSession.UnknownSeat`, `TrainingSession.InvalidRescheduleNote`, `TrainingSession.NotDraft`, `TrainingSession.NotPublished`, `TrainingSession.Canceled`, `TrainingSession.Completed`, `TrainingSession.AlreadyOver`, `TrainingSession.AlreadyStarted`, `TrainingSession.TrainingWithdrawn`, `TrainingSession.TrainingNotOnOffer`, `TrainingSession.HasParticipants`, `TrainingSession.EnrollmentHasBegun`, `TrainingSession.ScheduleFrozen`, `TrainingSession.DeliveryFrozen`, `TrainingSession.EnrollmentPeriodFrozen`, `TrainingSession.MinimumParticipantsFrozen`, `TrainingSession.CapacityBelowOccupancy`, `TrainingSession.RescheduleNoticeTooShort`, `TrainingSession.OccurrenceAlreadyOver`, `TrainingSession.RescheduleMovesNothing`, `TrainingSession.RescheduleChangesDuration`, `TrainingSession.UnknownRescheduleReason`, `TrainingSession.EnrollmentNotOpen`, `TrainingSession.EnrollmentClosed`, `TrainingSession.SeatNotOffered`, `TrainingSession.SeatsExhausted`, `TrainingSession.RoomAvailable`, `TrainingSession.OfferExpired`, `TrainingSession.LateAdmissionUnavailable`, `TrainingSession.WaitingPriority`, `TrainingSession.NobodyWaiting`, `TrainingSession.SeatsHeldForPriority`, `TrainingSession.NoSeatToRelease`, `TrainingSession.OccurrenceStarted`, `TrainingSession.SeatChangeTooLate` |
 | `TrainerCalendarErrorCodes` | `TrainerCalendar.Overlap`, `TrainerCalendar.AlreadyReserved`, `TrainerCalendar.Unavailable`, `TrainerCalendar.InsufficientTravelTime`, `TrainerCalendar.InvalidUnavailability` |
@@ -1712,6 +1726,7 @@ The Catalog's migrations, applied through `TrainingContext`:
 | `SuggestAnIndicativePrice` | `IndicativePriceExcludingVat` and `IndicativeVatRate` on `Training`, null when it suggests no price |
 | `OneTrainerPerAccount` | A unique index on `Trainer.UserId`: one trainer per account, settled by the database when two requests race |
 | `DeclareTheTitlesCollation` | The case-insensitive collation of `Training.Title`, declared rather than inherited from the server, with the unique title index rebuilt around it ([ADR 0154](docs/adr/0154-compare-a-trainings-title-without-regard-to-case-in-the-database-too.md)) |
+| `KeepUnfinishedTrainingsAsDrafts` | `Unpublished` becomes `Draft`; `Description`, `Prerequisites` and `AcquiredSkills` on `Training` accept null; `FirstPublishedOn` is added, filled with the creation of every training stored before, and replaces `CreatedOnUtc` on the search entry ([ADR 0226](docs/adr/0226-keep-a-training-as-a-draft-until-its-trainer-publishes-it.md)) |
 
 Scheduling's migrations, applied through `SchedulingDbContext` into the `scheduling` schema:
 
@@ -1947,14 +1962,14 @@ A missing duration stays null, distinct from a verified zero (ATT-32).
 | `GET` | `/Trainer/{id}/photo` | The caller's own portrait ([ADR 0153](docs/adr/0153-open-the-catalogs-doors-only-to-what-the-catalog-shows.md)), with a strong `ETag` and a year-long `max-age`. Not `immutable`: this address does not name the photo, so its bytes change when the owner replaces it and a stale cache has to revalidate (ADR 0063). `200`, `304`, `404` |
 | `PUT` | `/Trainer/me/photo` | `multipart/form-data`. Publishes **and** replaces. An active trainer only. `200` with the updated profile, `400`, `403` when suspended, `404`, `409` |
 | `DELETE` | `/Trainer/me/photo` | An active trainer only. `204`, `403` when suspended, `404`, `409` |
-| `POST` | `/Training` | An active trainer whose address is proven (ADR 0090). The body may carry an `indicativePrice` — an `amountExcludingVat` and a `vatRate` of 0, 6, 12 or 21 — that the catalog shows and a new session starts from; without one the training suggests no price ([ADR 0125](docs/adr/0125-start-a-session-from-the-price-its-training-suggests.md)). `201` with the new identifier, `409` on a duplicate title, `400` when the trainer already has ten or more published and withheld trainings in total (`Training.CatalogFull`, [QUO-01–02](docs/functional/catalog-rules.md#5-catalog-quota-quo)) or the content is invalid (`Training.InvalidIndicativePrice`, `Training.UnknownVatRate` among others), `403` when the trainer is suspended or the address unproven |
-| `GET` | `/Training/my-trainings` | The caller's own trainings, newest first. Takes no identifier. One page on either host: `?page=` and `?pageSize=` (default 20, maximum 100), answered as `{ items, page, pageSize, totalCount, totalPages, hasNextPage, hasPreviousPage }`. `200`, `400` |
+| `POST` | `/Training` | An active trainer whose address is proven (ADR 0090). `status` says whether the training is a `Draft`, which needs a `title` alone, or `Published`, which is what an absent one means ([ADR 0226](docs/adr/0226-keep-a-training-as-a-draft-until-its-trainer-publishes-it.md)). The body may carry an `indicativePrice` — an `amountExcludingVat` and a `vatRate` of 0, 6, 12 or 21 — that the catalog shows and a new session starts from; without one the training suggests no price ([ADR 0125](docs/adr/0125-start-a-session-from-the-price-its-training-suggests.md)). `201` with the new identifier, `409` on a duplicate title, `400` when a training to publish lacks a part (`Training.Incomplete`, one error each) or its trainer already has ten or more published and withheld trainings in total (`Training.CatalogFull`, [QUO-01–02](docs/functional/catalog-rules.md#5-catalog-quota-quo)), when the `status` is another word, or when the content is invalid (`Training.InvalidIndicativePrice`, `Training.UnknownVatRate` among others), `403` when the trainer is suspended or the address unproven |
+| `GET` | `/Training/my-trainings` | The caller's own trainings, every status included, the one changed last first (ADR 0226). Takes no identifier. One page on either host: `?page=` and `?pageSize=` (default 20, maximum 100), answered as `{ items, page, pageSize, totalCount, totalPages, hasNextPage, hasPreviousPage }`. `200`, `400` |
 | `GET` | `/Training/{trainingId}` | Owner only. `200` with an `ETag`, `400` on a malformed identifier, or `404` — including when the training exists but belongs to somebody else |
-| `PUT` | `/Training/{trainingId}` | Owner only, and an active one. Requires `If-Match`. The whole training, its `indicativePrice` included: an edit sending none withdraws the suggestion. `200` with the updated training and its new `ETag`, `400`, `403`, `404`, `409`, `412`, `428` |
-| `DELETE` | `/Training/{trainingId}` | Owner only, and an active one. Deletes a training its owner has withdrawn ([ADR 0151](docs/adr/0151-delete-a-training-only-once-its-owner-has-withdrawn-it.md)). `204`, `400` when it is still published (`Training.StillPublished`) or withheld (`Training.Withheld`), `403` when suspended, `404` for a training that does not exist or is somebody else's, `409` on a competing save |
+| `PUT` | `/Training/{trainingId}` | Owner only, and an active one. Requires `If-Match`. The whole training, its `indicativePrice` included: an edit sending none withdraws the suggestion. An optional `status` publishes the training or takes it back to a `Draft` with the same save, and an absent one leaves it as it is; a published training is saved complete or not at all (ADR 0226). `200` with the updated training and its new `ETag`, `400`, `403`, `404`, `409`, `412`, `428` |
+| `DELETE` | `/Training/{trainingId}` | Owner only, and an active one. Deletes a draft, finished or not ([ADR 0151](docs/adr/0151-delete-a-training-only-once-its-owner-has-withdrawn-it.md)). `204`, `400` when it is still published (`Training.StillPublished`) or withheld (`Training.Withheld`), `403` when suspended, `404` for a training that does not exist or is somebody else's, `409` on a competing save |
 | `POST` | `/Training/{trainingId}/transfer` | Owner only, and an active one. Hands the training to the recipient the body names when their catalog allows it (ADR 0036). Both trainers receive a notice after commit (ADR 0155). `204`, `400` (self, unknown, full, suspended or unverified **recipient**, or a withheld training — the giver's own suspension is a `403` at the boundary), `403`, `404` for a training that does not exist or is somebody else's, `409` on the recipient's duplicate title |
-| `POST` | `/Training/{trainingId}/unpublish` | Owner only, and an active one. Withdraws the training from public view; it stays in the owner's own listing (ADR 0050). No body, no `If-Match`. `204`, `400`, `403`, `404`, `409` when it was already withdrawn |
-| `POST` | `/Training/{trainingId}/publish` | Owner only, and an active one. Offers a withdrawn training again. `204`, `400` when their catalog is full, `403` when suspended, `404` for a training that does not exist or is somebody else's, `409` when it was already published |
+| `POST` | `/Training/{trainingId}/unpublish` | Owner only, and an active one. Takes the training back to a draft: it leaves public view and stays in the owner's own listing (ADR 0050, ADR 0226). No body, no `If-Match`. `204`, `400`, `403`, `404`, `409` when it was already a draft |
+| `POST` | `/Training/{trainingId}/publish` | Owner only, and an active one. Offers a draft, for the first time or again. `204`, `400` when their catalog is full or when it lacks a part (`Training.Incomplete`, one error each), `403` when suspended, `404` for a training that does not exist or is somebody else's, `409` when it was already published |
 | `GET` | `/TrainerReplacement` | Paged duties and invitations for the signed-in trainer. |
 | `GET` | `/TrainerReplacement/{trainingSessionId}/accommodations` | One page of the practical needs shared for a published session, oldest first, for the classes the caller is responsible for or teaches as a replacement, that are not over and that the participant does not miss on break. The request of a guest who makes up a class there is not among them. Each class says whether its place changed since the request. `200`, `400`, `404` for anybody else's session. |
 | `POST` | `/TrainerReplacement/postpone` | The principal confirms that an occurrence cannot take place. Supply the session ID, occurrence ID and expected start. The new date can be set later in Planning. |
@@ -2076,15 +2091,15 @@ A missing duration stays null, distinct from a verified zero (ATT-32).
 | `POST` | `/Administration/trainers/{trainerId}/suspend` | Administrator only. The body carries the reason. `204`, `400` when the reason is empty or over 500 characters, `404`, `409` when the trainer was already suspended |
 | `POST` | `/Administration/trainers/{trainerId}/reinstate` | Administrator only. No body. `204`, `400`, `404`, `409` when the trainer was not under sanction |
 | `POST` | `/Administration/trainings/{trainingId}/withhold` | Administrator only. The body carries the reason. Takes the training out of public view where its owner cannot put it back (ADR 0052). `204`, `400`, `404`, `409` when it was already withheld |
-| `POST` | `/Administration/trainings/{trainingId}/release` | Administrator only. No body. Lifts the interdiction; the training lands on *unpublished*, and publishing is the owner's call again. `204`, `400`, `404`, `409` when it was not withheld |
+| `POST` | `/Administration/trainings/{trainingId}/release` | Administrator only. No body. Lifts the interdiction; the training is a draft again, and publishing is the owner's call again. `204`, `400`, `404`, `409` when it was not withheld |
 | `GET` | `/Administration/attendance/teaching-times` | Administrator only. Find reviewable teaching time by Brussels date (`day`, YYYY-MM-DD). The page lists titles, schedules and current durations without participant details. |
 | `POST` | `/Administration/attendance/occurrences/{trainingOccurrenceId}/taught-minutes/corrections` | Administrator only. Send `expectedMinutes` (null for a presumption), corrected `minutes` and a private `reason` (1–500 trimmed characters). Returns `204`, `400` for an invalid correction, `404` for a missing sheet or `409` for a stale value or concurrent write. |
 | `GET` | `/Administration/attendance/participants` | Administrator only. Find participants with recorded marks by exact `firstname` and `lastname`. Email distinguishes namesakes. |
 | `GET` | `/Administration/attendance/participants/{participantId}/marks` | Administrator only. One page of recorded marks with training title and occurrence times. |
 | `POST` | `/Administration/attendance/occurrences/{trainingOccurrenceId}/enrollments/{enrollmentId}/corrections` | Administrator only. Send `expectedMark`, a different `mark` and a private `reason` (1–500 trimmed characters). Returns `204`, `400` for invalid corrections, `404` for a missing sheet or entry, `409` for a stale mark or concurrent write. |
 | `GET` | `/Administration/trainers` | Administrator only. One page of trainers, newest first. `?status=` (`Active`, `Suspended`), `?search=` on the name or the contact address, `?page=`, `?pageSize=`. `200`, `400` when the status names nothing or the page is out of range |
-| `GET` | `/Administration/trainings` | Administrator only. One page of trainings across every trainer, newest first. `?status=` (`Published`, `Unpublished`, `Withheld`), `?search=` on the title, `?page=`, `?pageSize=`. The term is a `LIKE '%term%'` over the write model, which the title had to stop being a value-converted column to allow ([ADR 0060](docs/adr/0060-look-inside-the-column-a-search-has-to-read.md)); the search that seeks is the catalog's, and it cannot answer this one. `200`, `400` when the status names nothing, the term is too long, or the page is out of range |
-| `GET` | `/Catalog/trainings` | **Anonymous.** One page of the offered catalog, by title and shelf. `?term=` matched against the words of a title, each by prefix, through the search index rather than the trainings table — every word must match; `?topic=` naming a shelf and repeatable, `?topic=Design&topic=Programming` answering whatever sits on **at least one** of them, each refused when the domain does not spell it (ADR 0069, ADR 0080); `?sort=` choosing one of the two published orders — `newest`, the training's own age and the default since the catalog became the front door, or `title` (ADR 0071, ADR 0074); `?page=`, `?pageSize=`. `200`, `400` when the term is longer than a title, a topic or the sort is unknown, or the page is out of range (ADR 0059) |
+| `GET` | `/Administration/trainings` | Administrator only. One page of trainings across every trainer, newest first. `?status=` (`Draft`, `Published`, `Withheld`), `?search=` on the title, `?page=`, `?pageSize=`. The term is a `LIKE '%term%'` over the write model, which the title had to stop being a value-converted column to allow ([ADR 0060](docs/adr/0060-look-inside-the-column-a-search-has-to-read.md)); the search that seeks is the catalog's, and it cannot answer this one. `200`, `400` when the status names nothing, the term is too long, or the page is out of range |
+| `GET` | `/Catalog/trainings` | **Anonymous.** One page of the offered catalog, by title and shelf. `?term=` matched against the words of a title, each by prefix, through the search index rather than the trainings table — every word must match; `?topic=` naming a shelf and repeatable, `?topic=Design&topic=Programming` answering whatever sits on **at least one** of them, each refused when the domain does not spell it (ADR 0069, ADR 0080); `?sort=` choosing one of the two published orders — `newest`, by the first publication and the default since the catalog became the front door, or `title` (ADR 0071, ADR 0074, ADR 0226); `?page=`, `?pageSize=`. `200`, `400` when the term is longer than a title, a topic or the sort is unknown, or the page is out of range (ADR 0059) |
 | `GET` | `/Catalog/trainings/{trainingId:guid}` | **Anonymous.** One offered training in full: its title, its topics, its description, its prerequisites, its acquired skills, the price its trainer suggests with and without VAT when there is one, and the trainer who offers it — named for printing, identified so the name links to their page (ADR 0070). Whether it may be shown comes from the search index; what it says comes from the write model, read now rather than copied — no fact carries a trainer's rename, so an indexed name would be one nothing refreshes. `200`, `400`, `404` for a training that does not exist **and** for one that is no longer on offer, which are deliberately the same answer ([ADR 0062](docs/adr/0062-let-the-proxy-forward-one-family-of-paths-without-a-token.md)) |
 | `GET` | `/Catalog/trainings/{trainingId:guid}/photo/{photoId:guid}` | **Anonymous.** The portrait of the trainer who offers this training. The address names a training and a photo and never a person, which is both what a visitor can have been given and what makes `immutable` true — a replacement mints a new photo identity, so these bytes never change. Four ways to answer `404` and they are one answer: no such training, none on offer, a photo that is not the owner's current one, and a portrait carrying no proof that the camera's metadata was ever stripped from it. `200`, `304`, `400`, `404` ([ADR 0063](docs/adr/0063-strip-the-metadata-before-the-bytes-are-stored.md)) |
 | `GET` | `/Administration/Outbox/poison` | Administrator only. One page of the integration events delivery gave up on, oldest fact first, each with its last error and the consumers a retry would skip. The payload is deliberately not published. `?page=`, `?pageSize=`. `200`, `400` when the page is out of range ([ADR 0061](docs/adr/0061-give-the-poison-a-url-and-an-operator-a-way-back-in.md)) |
@@ -2570,8 +2585,8 @@ DevelopmentData__Password=traininghub-dev   # what the committed Development fil
 It creates **exactly that many trainings**, across as many trainers as it takes to give each of them
 between one and five — about a hundred and sixty people, with names, biographies written for their
 area of expertise, generated portraits, and courses whose prerequisites match what their titles
-promise. Around eight percent of the trainings are unpublished by their owner, four percent withheld
-by the administration with a reason, and five percent of the trainers are under sanction, so every
+promise. Around eight percent of the trainings are drafts their owner took back, another four percent
+are drafts their owner never finished, four percent are withheld by the administration with a reason, and five percent of the trainers are under sanction, so every
 administrative filter has something to show. The creation dates are spread over eighteen months.
 Every training suggests a price drawn at random, from 200 to 3,000 euros excluding VAT at one of the
 four Belgian rates, so the public page shows it and a new session starts from it
@@ -2592,7 +2607,7 @@ Three things are worth knowing before running it
   database seeded before the prices therefore keeps its trainings without one: start from an empty
   database to get them.
 - **It builds the data with the domain.** Every trainer goes through `Trainer.Create`, every training
-  through `Training.CreateAsync` with the same four ports the application layer resolves, every
+  through `Training.CreateAsync`, or `CreateDraftAsync` for an unfinished one, with the ports the application layer resolves, every
   portrait through the sanitizer and the object store. Nothing is inserted behind the aggregates'
   backs except the audit stamp, which the interceptor makes unreachable any other way.
 - **About a hundred and sixty welcome emails are really sent**, and some twenty sanction notices

@@ -5,8 +5,8 @@ using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.DomainEvent
 namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 
 /// <summary>
-/// Announces a training's return to public view outside the bounded context: translates the domain
-/// event into <see cref="TrainingPublishedIntegrationEvent"/> and stages it in the outbox.
+/// Announces a draft's publication outside the bounded context: translates the domain event into
+/// <see cref="TrainingPublishedIntegrationEvent"/> and stages it in the outbox.
 /// </summary>
 public sealed class PublishIntegrationEventWhenTrainingPublishedDomainEventHandler(IIntegrationEventPublisher<IUnitOfWork> publisher)
     : IDomainEventHandler<TrainingPublishedDomainEvent>
