@@ -1613,7 +1613,11 @@ implementation that has to ask the database. `TrainingOwnedBySpecification` says
 answers to — worn by the aggregate as `Training.IsOwnedBy` — and
 `TrainingTitleExistsForTrainerSpecification` is the data half of the uniqueness invariant the
 `Training` aggregate enforces, and `TrainingCountsTowardTheQuotaSpecification` says which trainings
-count toward a trainer's catalog limit. In Scheduling, `EnrollmentHasDeclinedOrIsOnBreakForSpecification`
+count toward a trainer's catalog limit. `TrainingIsWithheldSpecification` identifies the administrative
+withholding that restricts the owner's lifecycle operations and that Scheduling may ask about without
+learning the reason.
+
+In Scheduling, `EnrollmentHasDeclinedOrIsOnBreakForSpecification`
 names the rule shared by attendance sheets, absence reports and accommodation requests: a declined
 occurrence or an approved participation break removes the expectation of attendance, without
 necessarily releasing the seat (ADRs 0196 and 0199). These decisions evaluate it in memory only.
