@@ -192,6 +192,9 @@
   <data name="FeedbackAnswer.InvalidRating" xml:space="preserve">
     <value>Donnez de 1 à 5 étoiles au formateur et à la formation.</value>
   </data>
+  <data name="FeedbackAnswer.NotRated" xml:space="preserve">
+    <value>Personne n’a encore donné de note.</value>
+  </data>
   <data name="FeedbackSurvey.Closed" xml:space="preserve">
     <value>Cette enquête est fermée. Les réponses étaient acceptées pendant 14 jours une fois la session marquée comme terminée.</value>
   </data>

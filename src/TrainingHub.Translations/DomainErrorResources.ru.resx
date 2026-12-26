@@ -192,6 +192,9 @@
   <data name="FeedbackAnswer.InvalidRating" xml:space="preserve">
     <value>Поставьте преподавателю и тренингу от 1 до 5 звёзд.</value>
   </data>
+  <data name="FeedbackAnswer.NotRated" xml:space="preserve">
+    <value>Пока никто не поставил оценку.</value>
+  </data>
   <data name="FeedbackSurvey.Closed" xml:space="preserve">
     <value>Опрос закрыт. Ответы принимались в течение 14 дней после завершения сессии.</value>
   </data>

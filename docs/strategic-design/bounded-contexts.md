@@ -450,7 +450,7 @@ trainer's profile.
 
 This context still does not exist as a context — it owns no store of its own, and what a visitor
 reads is served by Training Catalog over Search Indexing's index and, under a training, by
-Scheduling's offered sessions (ADR 0128). ADR 0062 made the reading exist at all, with two anonymous
+Scheduling's offered sessions (ADR 0128) and public reviews (ADR 0223). ADR 0062 made the reading exist at all, with two anonymous
 endpoints and two screens above them; the surface has grown since, as the list below says. A reader
 should know which of the things below were built for a context that may never be extracted:
 
@@ -527,6 +527,8 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **FeedbackAnswer** | What one participant thinks of the trainer and of the training | Aggregate root; one per enrollment, held by a unique index. It names its author and shows them to nobody. Its author changes it until the survey closes and deletes it at any time (ENR-110 to ENR-112) |
 | **SubjectReview** | One participant's review of the trainer or of the training | A whole number of stars from 1 to 5, required, and an optional comment of 1,000 characters at most (ENR-96, ENR-109) |
 | **FeedbackAverages** | What the trainer and the administration read | The mean stars of the trainer and of the training, to one decimal, from the first answer and while the survey is open too. It tells neither how many answered nor who (ENR-98) |
+| **PublicRating** | What anybody reads of the ratings of a trainer or of a training | The mean stars to one decimal, with their range. It exists from the first rating on ([ADR 0223](../adr/0223-publish-the-reviews-without-saying-who-when-or-how-many.md)) |
+| **RatingRange** | How many ratings stand behind a public average | Fewer than 5, 5 or more, 20 or more, or 100 or more. The exact number is never told (ENR-126) |
 | **OccurrenceEvaluation** | One revision of the trainer's assessment of an attendee | Grade, comment and conduct motives for one enrollment on one sheet. Only the latest eligible revision contributes to the session average (ADR 0167). |
 | **AttendanceEntry** | One participant's line on a sheet | The enrollment, the seat for that occurrence and one mark; every mark begins `NotRecorded` |
 | **AttendanceCorrection** | A change between recorded marks | The entry keeps both marks, the authenticated author and the instant (ATT-05) |
@@ -702,6 +704,10 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   survey closes, and deleted with the account that gave it. It loses its author in the save that unlinks its
   enrollment ([ENR-95 to ENR-114](../functional/scheduling-rules.md#feedback-after-a-session),
   [ADR 0220](../adr/0220-keep-the-author-of-every-answer-and-never-show-them.md)).
+- Anybody reads the ratings and comments of a training or of a trainer while its page is public. They follow the
+  session they are about, so a training that moves keeps its own, and its former trainer keeps theirs
+  ([ENR-125 to ENR-128](../functional/scheduling-rules.md#feedback-after-a-session),
+  [ADR 0223](../adr/0223-publish-the-reviews-without-saying-who-when-or-how-many.md)).
 - A guest who makes up a missed class holds a place on that date alone, taken after the waiting
   list. The host session counts them in the room of that occurrence, and nowhere else. The absence
   stays recorded, and is made up once at most
@@ -844,15 +850,15 @@ needs from the catalog, and of an account, arrives through the layers no context
 | File | What it does |
 |---|---|
 | `Shared.Application/Queries/ITrainingOwnerQuery.cs` | Answers which trainer owns a training, as the catalog's trainer, or that there is none. Declared where both contexts reach it, answered by the catalog's infrastructure |
-| `Shared.Application/Queries/ITrainingOfferQuery.cs` | Answers whether a training is on offer — published, and its trainer not suspended — from the catalog's write model, about one training, such as that of a cancellation notice (NOT-18), or about those of a page of a member's enrollments ([ADR 0185](../adr/0185-keep-on-each-enrollment-the-title-its-training-carried-when-the-seat-was-taken.md)). It also names which trainings of such a page the administration withholds, as identifiers and never the reason ([ADR 0187](../adr/0187-tell-a-participant-that-their-training-is-withheld-never-why.md)) |
+| `Shared.Application/Queries/ITrainingOfferQuery.cs` | Answers whether a training is on offer — published, and its trainer not suspended — from the catalog's write model, about one training, such as that of a cancellation notice (NOT-18) or that whose reviews a visitor asks for (ENR-128), or about those of a page of a member's enrollments ([ADR 0185](../adr/0185-keep-on-each-enrollment-the-title-its-training-carried-when-the-seat-was-taken.md)). It also names which trainings of such a page the administration withholds, as identifiers and never the reason ([ADR 0187](../adr/0187-tell-a-participant-that-their-training-is-withheld-never-why.md)) |
 | `Shared.Scheduling.Domain/…/ITrainingOffer.cs` and `Shared.Scheduling.Infrastructure/Queries/TrainingOffer.cs` | The port a session asks at publication, about its own training, and the adapter that passes the question to the one above ([ADR 0119](../adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)) |
 | `Shared.Application/Queries/ITrainingIndicativePriceQuery.cs` | Answers the price a training suggests, in plain numbers, or none. Asked once, when a session is created, through `StartingPriceFactory`; the session keeps its own price afterwards ([ADR 0125](../adr/0125-start-a-session-from-the-price-its-training-suggests.md)) |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy that refuses a suspended trainer. Scheduling's writes carry it; the catalog decides it |
 | `Shared.Scheduling.Domain/TrainingId.cs` and `TrainerId.cs` | Scheduling's own identifiers for a training and a trainer of the catalog, so the references cross the boundary as values and never as types. A trainer is never named by the account behind them ([ADR 0120](../adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)) |
 | `Shared.Application/Queries/ITrainingTitleQuery.cs` | Answers what some trainings are called, in one question for a page of a member's enrollments and for every notice Scheduling writes, from the catalog's write model. Read when asked ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)). One answer is copied: the title an enrollment keeps from the moment its seat is taken, through `AgreedTitleFactory` ([ADR 0185](../adr/0185-keep-on-each-enrollment-the-title-its-training-carried-when-the-seat-was-taken.md)) |
 | `Shared.Application/Queries/ITrainingPrerequisitesQuery.cs` | Answers what a training asks its participants to know, or nothing, from the catalog's write model. Asked when a member reads the text and again when they ask for the seat, through `StatedPrerequisitesFactory`. The enrollment keeps the text its participant confirmed ([ADR 0203](../adr/0203-ask-a-member-to-confirm-the-prerequisites-before-they-take-a-seat.md)) |
-| `Shared.Application/Queries/ITrainerPublicPageQuery.cs` | Answers which of some trainers have a public page, from the search index and through the adapter that serves the page. Asked when a refusal is emailed and when a refused enrollment is read, before either links to the trainer (ENR-107, [ADR 0208](../adr/0208-link-a-refused-participant-to-the-trainer-only-while-they-have-a-public-page.md)) |
-| `Shared.Api/Controllers/AnonymousControllerBase.cs` | The one open base, declared where no context owns it: the catalog's base narrows it, and Scheduling's offered sessions derive from it, so the proxy forwards without a token exactly what a controller deriving from it serves ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
+| `Shared.Application/Queries/ITrainerPublicPageQuery.cs` | Answers which of some trainers have a public page, from the search index and through the adapter that serves the page. Asked when a refusal is emailed and when a refused enrollment is read, before either links to the trainer (ENR-107), and before a trainer's reviews are published (ENR-128, [ADR 0208](../adr/0208-link-a-refused-participant-to-the-trainer-only-while-they-have-a-public-page.md)) |
+| `Shared.Api/Controllers/AnonymousControllerBase.cs` | The one open base, declared where no context owns it: the catalog's base narrows it, and Scheduling's offered sessions and public reviews derive from it, so the proxy forwards without a token exactly what a controller deriving from it serves ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 | `Shared.Application/Queries/ITrainerAccountQuery.cs` | Answers where a notice to a session's trainer goes: the account behind the catalog's trainer, its address and its language, answered by the catalog when the notice is written |
 | `Shared.Application/Accounts/IAccountNameStore.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantVerification.cs` | What Scheduling reads of an account: the name a roster and an attendance sheet show, read when either is read, and whether a member proved their address before enrolling, asked through `IAccountVerificationQuery`. Neither is copied onto an enrollment |
 | `Shared.Scheduling.Application/Queries/IParticipantAccountQuery.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantAccountQuery.cs` | Where a participant's notice goes and in which language: the account's address, name and language, read from the Identity store when the notice is written and never copied onto an enrollment (ADR 0091, ADR 0132) |
@@ -952,6 +958,7 @@ Every one of them exists twice, once per application style.
 | Read the requests that await an answer | Trainer | `MakeUp`, for the trainings of their published sessions, each participant named by their account |
 | Read one own enrollment, or a page of them | Member | `Enrollment`, with the title it keeps and its session, whose training's present title, place on the offer and withholding are asked of the Catalog through `ITrainingTitleQuery` and `ITrainingOfferQuery` (ENR-50). A refused one names the trainer to write to only while `ITrainerPublicPageQuery` says they have a public page (ENR-107) |
 | Read a training's offered sessions | Anybody | `TrainingSession`, published, open to newcomers, enrollment not closed, closing soonest first |
+| Read the public reviews of a training or of a trainer | Anybody | The `FeedbackAnswer`s of its sessions, as a `PublicRating` and the text of the comments, while the Catalog says that the page is public (ENR-125 to ENR-128) |
 
 And six reactions, written once for both stacks, each run by the outbox after the fact it
 answers was committed. A session canceled or discarded by any of them gives its trainer's hours

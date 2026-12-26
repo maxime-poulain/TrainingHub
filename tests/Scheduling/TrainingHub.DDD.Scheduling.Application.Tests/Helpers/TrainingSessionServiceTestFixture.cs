@@ -7,6 +7,7 @@ using TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
 using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 using TrainingHub.DDD.Scheduling.Application.Services.FeedbackServices;
 using TrainingHub.DDD.Scheduling.Application.Services.OfferedSessionServices;
+using TrainingHub.DDD.Scheduling.Application.Services.ReviewServices;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainingSessionServices;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Application.Queries;
@@ -396,6 +397,24 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new FixedClock(Now),
             unitOfWork));
     }
+
+    /// <summary>Runs one read of the public reviews, as anybody would (ADR 0223).</summary>
+    public async Task<TResult> RunReviewsAsync<TResult>(Func<IReviewApplicationService, Task<TResult>> read)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+
+        await using var context = _store.OpenSession();
+
+        return await read(new ReviewApplicationService(
+            new FeedbackAnswerRepository(context),
+            new TrainingOffers(_trainingTitles, _trainingsOffTheOffer, _withheldTrainings),
+            new TrainerPages(_trainersWithoutAPage)));
+    }
+
+    /// <summary>Stores a participant's answer, 5 stars for the trainer and 3 for the training, with these comments.</summary>
+    public Task<FeedbackAnswer> AnAnswerAsync(
+        SurveyedSession surveyed, Enrollment enrollment, string? onTheTrainer = null, string? onTheTraining = null)
+        => PublishedSessions.AnswerAsync(_store, surveyed, enrollment, Now, onTheTrainer, trainingComment: onTheTraining);
 
     /// <summary>A completed session of <see cref="Caller"/> with its survey open, and one participant who missed the class.</summary>
     public Task<SurveyedSession> ASurveyedSessionAsync(int present, DateTimeOffset completedAt)

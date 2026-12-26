@@ -1,4 +1,5 @@
 @page "/catalog/trainers/{TrainerId:guid}"
+@using TrainingHub.Blazor.Client.Components
 @using TrainingHub.Blazor.Client.Infrastructure
 @using TrainingHub.GeneratedClients
 @implements IDisposable
@@ -141,6 +142,9 @@
                 }
             </ul>
         </MudPaper>
+
+        @* What participants think of the trainer, whatever they taught (ADR 0223). *@
+        <Reviews @key="TrainerId" TrainerId="@TrainerId" />
     }
 </MudContainer>
 

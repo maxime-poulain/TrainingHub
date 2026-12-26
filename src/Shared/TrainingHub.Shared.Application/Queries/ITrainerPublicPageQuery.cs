@@ -8,7 +8,8 @@ namespace TrainingHub.Shared.Application.Queries;
 /// One more question of the shape ADR 0116 gives: a fact, declared here because no context is named
 /// here, and answered by the Training Catalog. A participant a trainer refused is given the way to
 /// write to that trainer, which is their public page. It is Scheduling that tells them, and the page
-/// is the Catalog's (ADR 0208).
+/// is the Catalog's (ADR 0208). Scheduling asks it too before it answers a visitor what participants think of
+/// that trainer, so that those reviews leave with the page (ADR 0223).
 /// </para>
 /// <para>
 /// A trainer has a public page while something of theirs is on offer (ADR 0070). The answer is the

@@ -17,8 +17,8 @@ public static class Surveys
 
     /// <summary>An answer the survey admits, with one rating for the trainer and one for the training.</summary>
     public static FeedbackAnswer Answered(FeedbackSurvey survey, Enrollment enrollment, IReadOnlyCollection<AttendanceSheet> sheets,
-        DateTimeOffset now, int trainerStars = 5, int trainingStars = 3, string? comment = null)
-        => FeedbackAnswer.Give(survey, enrollment, sheets, Review(trainerStars, comment), Review(trainingStars), now).ShouldBeSuccess();
+        DateTimeOffset now, int trainerStars = 5, int trainingStars = 3, string? comment = null, string? trainingComment = null)
+        => FeedbackAnswer.Give(survey, enrollment, sheets, Review(trainerStars, comment), Review(trainingStars, trainingComment), now).ShouldBeSuccess();
 
     /// <summary>The sheet of one class, attested as given, where every enrollment expected there has the same mark.</summary>
     public static AttendanceSheet GivenClass(TrainingSession session, int day, AttendanceMark mark, params Enrollment[] enrollments)

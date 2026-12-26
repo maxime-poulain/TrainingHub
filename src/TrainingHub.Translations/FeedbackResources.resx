@@ -87,6 +87,42 @@
   <data name="OpenUntil" xml:space="preserve">
     <value>The survey is open until {0} at {1}.</value>
   </data>
+  <data name="PublicComments" xml:space="preserve">
+    <value>Comments</value>
+  </data>
+  <data name="PublicFewerThanFive" xml:space="preserve">
+    <value>Fewer than 5 ratings</value>
+  </data>
+  <data name="PublicFiveOrMore" xml:space="preserve">
+    <value>5 ratings or more</value>
+  </data>
+  <data name="PublicHundredOrMore" xml:space="preserve">
+    <value>100 ratings or more</value>
+  </data>
+  <data name="PublicLoadFailed" xml:space="preserve">
+    <value>The ratings and comments could not be loaded. Try again in a moment.</value>
+  </data>
+  <data name="PublicNoComments" xml:space="preserve">
+    <value>Nobody has written a comment yet.</value>
+  </data>
+  <data name="PublicNoRatings" xml:space="preserve">
+    <value>No ratings yet. Participants can give one when a session ends.</value>
+  </data>
+  <data name="PublicOrder" xml:space="preserve">
+    <value>The latest first, without the name of their author.</value>
+  </data>
+  <data name="PublicPages" xml:space="preserve">
+    <value>Pages of comments</value>
+  </data>
+  <data name="PublicTrainerTitle" xml:space="preserve">
+    <value>What participants think of this trainer</value>
+  </data>
+  <data name="PublicTrainingTitle" xml:space="preserve">
+    <value>What participants think of this training</value>
+  </data>
+  <data name="PublicTwentyOrMore" xml:space="preserve">
+    <value>20 ratings or more</value>
+  </data>
   <data name="ResultsIntro" xml:space="preserve">
     <value>These are the averages of the stars participants gave, from 1 to 5. Each answer counts as soon as it is sent. Participants can change theirs until the survey closes, and delete it at any time.</value>
   </data>

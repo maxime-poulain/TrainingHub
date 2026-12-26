@@ -1,5 +1,6 @@
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate.ValueObjects;
 
@@ -32,10 +33,7 @@ public sealed class FeedbackAverages : ValueObject
     public static Result<FeedbackAverages> Create(int answers, int trainerStars, int trainingStars) => answers == 0
         ? Result<FeedbackAverages>.Failure(FeedbackSurveyErrorCodes.NoAnswers, "Nobody has answered this survey.")
         : Result<FeedbackAverages>.Success(
-            new FeedbackAverages(Average(trainerStars, answers), Average(trainingStars, answers)));
-
-    private static decimal Average(int stars, int answers)
-        => Math.Round((decimal)stars / answers, 1, MidpointRounding.AwayFromZero);
+            new FeedbackAverages(SubjectReview.AverageOf(trainerStars, answers), SubjectReview.AverageOf(trainingStars, answers)));
 
     /// <inheritdoc />
     protected override IEnumerable<object?> GetEqualityComponents()

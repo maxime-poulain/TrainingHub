@@ -724,3 +724,32 @@
 .th-feedback-average {
     white-space: nowrap;
 }
+
+/* The visitors' book of a public page: one average, then the comments one under the other, each closed by a
+   ruled line as a reader leaves it before the next one writes. Lines stay short enough to read. */
+.th-reviews {
+    max-width: 44rem;
+}
+
+.th-public-rating {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+}
+
+.th-public-comments {
+    list-style: none;
+    margin: 0.5rem 0 1rem;
+    padding: 0;
+}
+
+.th-public-comment {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
+.th-public-comments-title:focus-visible {
+    outline: 2px solid var(--mud-palette-secondary);
+    outline-offset: 3px;
+}

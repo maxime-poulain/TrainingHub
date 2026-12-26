@@ -6,6 +6,7 @@ using TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
 using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 using TrainingHub.DDD.Scheduling.Application.Services.FeedbackServices;
 using TrainingHub.DDD.Scheduling.Application.Services.OfferedSessionServices;
+using TrainingHub.DDD.Scheduling.Application.Services.ReviewServices;
 using TrainingHub.DDD.Scheduling.Application.Services.RoomClosureServices;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainerCalendarServices;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainingSessionServices;
@@ -42,6 +43,7 @@ public static class SchedulingApplicationServiceCollectionExtensions
         services.AddTransient<IAttendanceApplicationService, AttendanceApplicationService>();
         services.AddTransient<IAttendanceCorrectionApplicationService, AttendanceCorrectionApplicationService>();
         services.AddTransient<IFeedbackApplicationService, FeedbackApplicationService>();
+        services.AddTransient<IReviewApplicationService, ReviewApplicationService>();
         services.AddTransient<IParticipantHistoryApplicationService, ParticipantHistoryApplicationService>();
         services.AddTransient<IAttendanceLookupApplicationService, AttendanceLookupApplicationService>();
 

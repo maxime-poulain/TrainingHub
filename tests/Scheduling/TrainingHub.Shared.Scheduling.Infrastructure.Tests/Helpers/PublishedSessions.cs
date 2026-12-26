@@ -116,10 +116,11 @@ public static class PublishedSessions
     /// <summary>A published session whose only occurrence starts in the given number of days.</summary>
     /// <param name="calendar">The calendar of the trainer who delivers it.</param>
     /// <param name="days">How many days from now its occurrence starts.</param>
+    /// <param name="training">Its training, or one of its own.</param>
     /// <returns>The session, published on offer.</returns>
-    public static TrainingSession Planned(TrainerCalendar calendar, int days)
+    public static TrainingSession Planned(TrainerCalendar calendar, int days, TrainingId? training = null)
     {
-        var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), calendar.Id, null);
+        var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), training ?? TrainingId.Generate(), calendar.Id, null);
         TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days), Moments.Now)
             .ShouldBeSuccess();
@@ -525,12 +526,13 @@ public static class PublishedSessions
     /// <param name="present">How many participants were present.</param>
     /// <param name="completedAt">When the session became completed.</param>
     /// <param name="first">The account of the first participant, or anybody's.</param>
+    /// <param name="training">Its training, or one of its own.</param>
     /// <returns>What was stored.</returns>
-    public static async Task<SurveyedSession> SurveyedAsync(
-        SchedulingStore store, TrainerId trainer, int present, DateTimeOffset completedAt, UserId? first = null)
+    public static async Task<SurveyedSession> SurveyedAsync(SchedulingStore store, TrainerId trainer, int present,
+        DateTimeOffset completedAt, UserId? first = null, TrainingId? training = null)
     {
         ArgumentNullException.ThrowIfNull(store);
-        var session = Planned(TrainerCalendar.OpenFor(trainer), days: 30);
+        var session = Planned(TrainerCalendar.OpenFor(trainer), days: 30, training);
         var enrollments = Enumerable.Range(0, present + 1)
             .Select(rank => Enroll(session, rank == 0 && first is not null ? first : UserId.Generate())).ToArray();
         var sheet = Surveys.GivenClass(session, 0, AttendanceMark.Present, enrollments);
@@ -576,16 +578,17 @@ public static class PublishedSessions
     /// <param name="comment">The comment on the trainer.</param>
     /// <param name="trainerStars">The stars for the trainer.</param>
     /// <param name="trainingStars">The stars for the training.</param>
+    /// <param name="trainingComment">The comment on the training.</param>
     /// <returns>The answer stored.</returns>
     public static async Task<FeedbackAnswer> AnswerAsync(SchedulingStore store, SurveyedSession surveyed, Enrollment enrollment,
-        DateTimeOffset now, string? comment = null, int trainerStars = 5, int trainingStars = 3)
+        DateTimeOffset now, string? comment = null, int trainerStars = 5, int trainingStars = 3, string? trainingComment = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(surveyed);
         await using var context = store.OpenSession();
         var survey = (await new FeedbackSurveyRepository(context).GetBySessionAsync(surveyed.Session.Id))!;
         var sheets = await new AttendanceSheetRepository(context).GetBySessionAsync(surveyed.Session.Id);
-        var answer = Surveys.Answered(survey, enrollment, sheets, now, trainerStars, trainingStars, comment);
+        var answer = Surveys.Answered(survey, enrollment, sheets, now, trainerStars, trainingStars, comment, trainingComment);
         new FeedbackAnswerRepository(context).Add(answer);
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
         return answer;

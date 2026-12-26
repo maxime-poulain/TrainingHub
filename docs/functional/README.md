@@ -97,7 +97,8 @@ the 12-month alert window (OPEN-25).
    without a statement of attendance (NOT-29). Those who attended a class are invited in it to rate the trainer and
    the training within 14 days, with a comment on each if they wish. An answer counts at once in the averages
    the trainer and the administration read. The platform keeps who wrote it and shows them to nobody, and its
-   author can change or delete it (ENR-95 to ENR-114). From Planning the trainer accesses available
+   author can change or delete it (ENR-95 to ENR-114). Anybody reads the ratings and comments on the public pages
+   of the trainer and of the training (ENR-125 to ENR-128). From Planning the trainer accesses available
    sheets for started occurrences. The page saves individual marks immediately. The trainer confirms
    delivery or gives a reason for an occurrence that did not take place (ATT-24).
    The trainer can correct a mark and add a private observation without grading, even for
@@ -160,8 +161,7 @@ The pages carry these as *Decided* or *Open*, so that a reader does not take the
 
 - payment processing;
 - reporting an insulting or discriminatory comment, removing it, and the administration's recorded search for its
-  author ([#471](https://github.com/maxime-poulain/TrainingHub/issues/471));
-- the ratings and comments on the public pages of a trainer and of a training (#471).
+  author ([#471](https://github.com/maxime-poulain/TrainingHub/issues/471)).
 
 ## Where else to look
 

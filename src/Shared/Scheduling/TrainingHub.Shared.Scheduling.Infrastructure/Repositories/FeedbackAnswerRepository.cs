@@ -1,7 +1,12 @@
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Infrastructure.Pagination;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure.Reviews;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
@@ -41,6 +46,28 @@ public sealed class FeedbackAnswerRepository(SchedulingDbContext schedulingDbCon
             .AsNoTracking()
             .Where(answer => trainingSessionIds.Contains(answer.TrainingSessionId))
             .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public Task<PublicRating?> GetTrainingRatingAsync(TrainingId trainingId, CancellationToken cancellationToken = default)
+        => PublishedReviews.GetTrainingRatingAsync(schedulingDbContext, trainingId, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<PublicRating?> GetTrainerRatingAsync(TrainerId trainerId, CancellationToken cancellationToken = default)
+        => PublishedReviews.GetTrainerRatingAsync(schedulingDbContext, trainerId, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<PagedResult<FeedbackAnswer>> GetTrainingCommentsPageAsync(
+        TrainingId trainingId, PageRequest paging, CancellationToken cancellationToken = default)
+        => await schedulingDbContext.CommentsOn(trainingId)
+            .ToPagedResultAsync(paging, cancellationToken)
+            .ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<PagedResult<FeedbackAnswer>> GetTrainerCommentsPageAsync(
+        TrainerId trainerId, PageRequest paging, CancellationToken cancellationToken = default)
+        => await schedulingDbContext.CommentsOn(trainerId)
+            .ToPagedResultAsync(paging, cancellationToken)
             .ConfigureAwait(false);
 
     /// <inheritdoc />

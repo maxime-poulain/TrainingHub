@@ -64,6 +64,13 @@ public sealed class SubjectReview : ValueObject
             : Result<SubjectReview>.Success(new SubjectReview(stars, written));
     }
 
+    /// <summary>Averages stars to one decimal, the only precision anybody reads them at.</summary>
+    /// <param name="stars">The stars of the reviews, added up.</param>
+    /// <param name="reviews">How many reviews there are, one at least.</param>
+    /// <returns>The average, a half rounded up.</returns>
+    internal static decimal AverageOf(int stars, int reviews)
+        => Math.Round((decimal)stars / reviews, 1, MidpointRounding.AwayFromZero);
+
     /// <inheritdoc />
     protected override IEnumerable<object?> GetEqualityComponents()
     {

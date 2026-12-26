@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
@@ -46,6 +47,23 @@ public static class FeedbackProjections
             survey.ClosesAt,
             survey.AcceptsAnswersAt(now).Match(() => true, _ => false));
     }
+
+    /// <summary>What anybody reads about a trainer or a training.</summary>
+    /// <param name="rating">The rating, or <see langword="null"/> while nobody has given one.</param>
+    /// <param name="comments">One page of the comments.</param>
+    /// <returns>The read model.</returns>
+    public static PublicReviewsDto ToPublicReviewsDto(PublicRating? rating, PagedResult<PublicCommentDto> comments)
+        => new(rating is null ? null : new PublicRatingDto(rating.Average, rating.Range.Name), comments);
+
+    /// <summary>What anybody reads of an answer that comments on the training.</summary>
+    /// <returns>A projection that selects the comment alone.</returns>
+    public static Expression<Func<FeedbackAnswer, PublicCommentDto>> ToTrainingCommentExpression()
+        => answer => new PublicCommentDto(answer.TrainingReview.Comment!);
+
+    /// <summary>What anybody reads of an answer that comments on the trainer.</summary>
+    /// <returns>A projection that selects the comment alone.</returns>
+    public static Expression<Func<FeedbackAnswer, PublicCommentDto>> ToTrainerCommentExpression()
+        => answer => new PublicCommentDto(answer.TrainerReview.Comment!);
 
     /// <summary>Joins each surveyed session to what the Catalog calls its training.</summary>
     /// <param name="page">The sessions, as read.</param>

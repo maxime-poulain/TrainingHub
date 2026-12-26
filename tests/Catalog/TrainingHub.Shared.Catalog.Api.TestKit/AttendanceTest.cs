@@ -399,15 +399,17 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         await ShouldReadAveragesAsync(null, null);
         (await member.PutAsJsonAsync(answer, reviews)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        Factory.Clock.Advance(TimeSpan.FromDays(14));
-        await ShouldBeRefusedWithAsync(await member.PutAsJsonAsync(answer, reviews), HttpStatusCode.BadRequest, "FeedbackSurvey.Closed");
-        await ShouldReadBackAsync(5, comment, canChange: false);
-        await ShouldReadAveragesAsync(5m, 3m);
+        // Read before the clock moves on: the outbox sweeps what it delivered over thirty seconds ago by that clock.
         var facts = await FactsAsync();
         facts.Should().Contain(fact => fact.Contains(sessionId.ToString(), StringComparison.OrdinalIgnoreCase), "the completion left as a fact");
         facts.Should().NotContain(fact => fact.Contains("feedback", StringComparison.OrdinalIgnoreCase)
             || fact.Contains("survey", StringComparison.OrdinalIgnoreCase)
             || fact.Contains(comment, StringComparison.Ordinal), "no fact says that somebody answered");
+
+        Factory.Clock.Advance(TimeSpan.FromDays(14));
+        await ShouldBeRefusedWithAsync(await member.PutAsJsonAsync(answer, reviews), HttpStatusCode.BadRequest, "FeedbackSurvey.Closed");
+        await ShouldReadBackAsync(5, comment, canChange: false);
+        await ShouldReadAveragesAsync(5m, 3m);
 
         (await member.PostAsJsonAsync("/Auth/erase-account", new { password = AuthHelper.MemberPassword }))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -459,6 +461,103 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         }
 
         async Task<decimal?> TrainersAverageAsync() => AverageOf(await trainer.GetFromJsonAsync<JsonElement>(results), "trainer");
+    }
+
+    /// <summary>
+    /// AC-ENR-110, AC-ENR-111, AC-ENR-112, AC-ENR-114 and AC-ENR-119. Anybody reads the only answer about a training and its
+    /// trainer as soon as it is written, and nothing says who wrote it, when, about which session or how many answered. The
+    /// reviews go with the public page and come back with it.
+    /// </summary>
+    [Fact]
+    public async Task TheReviews_AreReadByAnybody_AsLongAsThePageIsPublic()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
+        var trainingId = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}")).GetProperty("trainingId").GetGuid();
+        var trainerId = (await trainer.GetFromJsonAsync<JsonElement>("/Trainer/me")).GetProperty("id").GetGuid();
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
+        var sheet = Sheet(sessionId, dayId);
+        (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "Present" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PostAsync($"{sheet}/close", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBecomeCompletedAsync(trainer, sessionId);
+        var visitor = Factory.CreateClient();
+        var ofTheTraining = $"/Review/trainings/{trainingId}";
+        var ofTheTrainer = $"/Review/trainers/{trainerId}";
+        await ShouldReadAsync(ofTheTraining, null, []);
+        await ShouldReadAsync(ofTheTrainer, null, []);
+
+        var answer = $"/Enrollment/{enrollmentId}/feedback";
+        (await member.PutAsJsonAsync(answer, new
+        {
+            trainer = new { stars = 5, comment = "Attentive, answers every question." },
+            training = new { stars = 3, comment = "Too short." }
+        })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        await ShouldReadAsync(ofTheTraining, 3m, ["Too short."]);
+        await ShouldReadAsync(ofTheTrainer, 5m, ["Attentive, answers every question."]);
+
+        (await member.PutAsJsonAsync(answer, new { trainer = new { stars = 4 }, training = new { stars = 2, comment = "Much too short." } }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldReadAsync(ofTheTraining, 2m, ["Much too short."]);
+        await ShouldReadAsync(ofTheTrainer, 4m, []);
+
+        var admin = await AuthHelper.SignInAsAdministratorAsync(Factory);
+        await AdministerAsync($"trainings/{trainingId}/withhold");
+        await ShouldNotBeFoundAsync(ofTheTraining);
+        await ShouldNotBeFoundAsync(ofTheTrainer, "nothing else of theirs is on offer");
+        await AdministerAsync($"trainings/{trainingId}/release");
+        (await trainer.PostAsync($"/Training/{trainingId}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldReadAsync(ofTheTraining, 2m, ["Much too short."]);
+
+        await AdministerAsync($"trainers/{trainerId}/suspend");
+        await ShouldNotBeFoundAsync(ofTheTraining);
+        await ShouldNotBeFoundAsync(ofTheTrainer);
+        await AdministerAsync($"trainers/{trainerId}/reinstate");
+        await ShouldReadAsync(ofTheTrainer, 4m, []);
+        await ShouldNotBeFoundAsync($"/Review/trainings/{Guid.NewGuid()}");
+        await ShouldNotBeFoundAsync($"/Review/trainers/{Guid.NewGuid()}");
+        (await visitor.GetAsync($"{ofTheTraining}?pageSize=0")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await visitor.GetAsync($"/Review/trainers/{Guid.Empty}")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        async Task ShouldReadAsync(string address, decimal? average, string[] comments)
+        {
+            await ShouldAnswerAsync(address, HttpStatusCode.OK);
+            var read = await visitor.GetFromJsonAsync<JsonElement>($"{address}?page=1&pageSize=5");
+            read.EnumerateObject().Select(field => field.Name).Except(["rating"]).Should().Equal("comments");
+            if (average is null)
+            {
+                (read.TryGetProperty("rating", out var none) && none.ValueKind != JsonValueKind.Null).Should().BeFalse();
+            }
+            else
+            {
+                read.GetProperty("rating").EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo("average", "range");
+                read.GetProperty("rating").GetProperty("average").GetDecimal().Should().Be(average);
+                read.GetProperty("rating").GetProperty("range").GetString().Should().Be("FewerThanFive");
+            }
+
+            var page = read.GetProperty("comments");
+            page.GetProperty("totalCount").GetInt32().Should().Be(comments.Length);
+            page.GetProperty("items").EnumerateArray().SelectMany(comment => comment.EnumerateObject())
+                .Select(field => (field.Name, field.Value.GetString())).Should().Equal(comments.Select(text => ("text", (string?)text)));
+        }
+
+        Task ShouldNotBeFoundAsync(string address, string because = "") => ShouldAnswerAsync(address, HttpStatusCode.NotFound, because);
+
+        // A trainer's public page follows the catalog's index, which learns of a sanction after the commit (ADR 0070).
+        async Task ShouldAnswerAsync(string address, HttpStatusCode expected, string because = "")
+        {
+            for (var attempt = 0; attempt < 40 && (await visitor.GetAsync(address)).StatusCode != expected; attempt++)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(250));
+            }
+
+            (await visitor.GetAsync(address)).StatusCode.Should().Be(expected, because);
+        }
+
+        async Task AdministerAsync(string action)
+            => (await admin.PostAsJsonAsync($"/Administration/{action}", new { reason = "Under review" }))
+                .StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
     private static decimal? AverageOf(JsonElement feedback, string subject)

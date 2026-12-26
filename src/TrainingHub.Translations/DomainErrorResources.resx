@@ -192,6 +192,9 @@
   <data name="FeedbackAnswer.InvalidRating" xml:space="preserve">
     <value>Give the trainer and the training from 1 to 5 stars each.</value>
   </data>
+  <data name="FeedbackAnswer.NotRated" xml:space="preserve">
+    <value>Nobody has rated this yet.</value>
+  </data>
   <data name="FeedbackSurvey.Closed" xml:space="preserve">
     <value>This survey is closed. Answers were accepted for 14 days after the session was completed.</value>
   </data>

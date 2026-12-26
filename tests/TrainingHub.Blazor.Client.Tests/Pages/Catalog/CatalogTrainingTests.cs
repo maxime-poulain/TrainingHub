@@ -26,6 +26,8 @@ public sealed class CatalogTrainingTests : ComponentTest
 
     private readonly Mock<IDialogService> _dialogs = new();
 
+    private readonly Mock<IReviewClient> _reviews = new();
+
     /// <summary>Catalog training tests.</summary>
     public CatalogTrainingTests()
     {
@@ -40,7 +42,34 @@ public sealed class CatalogTrainingTests : ComponentTest
             .ReturnsAsync(new PagedHttpResponseOfOfferedSessionHttpResponse());
         Services.AddSingleton(sessions.Object);
         Services.AddSingleton(new Mock<IEnrollmentClient>().Object);
+
+        // The reviews under the sessions ask then too, and nobody has rated anything by default (ADR 0223).
+        _reviews
+            .Setup(client => client.GetReviewsByTrainingAsync(It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(ReviewSamples.Nothing());
+        Services.AddSingleton(_reviews.Object);
         AddAuthorization();
+    }
+
+    /// <summary>
+    /// Renders, shows the reviews of the training the route names, and none beside a training that is not on offer.
+    /// </summary>
+    [Fact]
+    public void Renders_ShowsTheReviewsOfTheTraining_AndNoneOnceItIsNotOnOffer()
+    {
+        var trainingId = Guid.CreateVersion7();
+        _catalog
+            .SetupSequence(client => client.GetOfferedTrainingAsync(It.IsAny<Guid>()))
+            .ReturnsAsync(Offered())
+            .ThrowsAsync(ApiExceptions.NotFound());
+
+        var offered = Render<CatalogTraining>(parameters => parameters.Add(detail => detail.TrainingId, trainingId));
+        var withdrawn = Render<CatalogTraining>(parameters => parameters.Add(detail => detail.TrainingId, Guid.CreateVersion7()));
+
+        offered.WaitForAssertion(() => offered.Find(".th-public-no-ratings").TextContent.Trim().Should().StartWith("No ratings yet."));
+        withdrawn.FindAll(".th-reviews").Should().BeEmpty();
+        _reviews.Verify(client => client.GetReviewsByTrainingAsync(trainingId, 1, 5), Times.Once);
+        _reviews.VerifyNoOtherCalls();
     }
 
     /// <summary>

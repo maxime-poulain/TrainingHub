@@ -86,6 +86,8 @@ builder.Services.AddHttpClient<ICatalogClient, CatalogClient>(BffEndpoints.ApiCl
 // Resolved because the catalog's training page renders the offered sessions and prerenders here;
 // never called during the prerendered pass, because the list asks once the runtime attaches (ADR 0128).
 builder.Services.AddHttpClient<IOfferedSessionClient, OfferedSessionClient>(BffEndpoints.ApiClientName);
+// The ratings and comments under the same page and under the trainer's, for the same reasons (ADR 0223).
+builder.Services.AddHttpClient<IReviewClient, ReviewClient>(BffEndpoints.ApiClientName);
 builder.Services.AddHttpClient<IEnrollmentClient, EnrollmentClient>(BffEndpoints.ApiClientName);
 builder.Services.AddHttpClient<ITrainerClient, TrainerClient>(BffEndpoints.ApiClientName);
 builder.Services.AddHttpClient<IAuthClient, AuthClient>(BffEndpoints.ApiClientName);
