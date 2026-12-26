@@ -195,6 +195,33 @@
   <data name="FeedbackAnswer.NotRated" xml:space="preserve">
     <value>Пока никто не поставил оценку.</value>
   </data>
+  <data name="FeedbackAnswer.CommentNotAllowed" xml:space="preserve">
+    <value>Вы больше не можете писать комментарии, потому что администраторы трижды удаляли ваши комментарии. Вы по-прежнему можете ставить звёзды.</value>
+  </data>
+  <data name="FeedbackAnswer.Removed" xml:space="preserve">
+    <value>Администратор удалил ваш ответ, поэтому ответить по этой сессии больше нельзя.</value>
+  </data>
+  <data name="FeedbackAnswer.UnknownGround" xml:space="preserve">
+    <value>Укажите, является ли комментарий оскорбительным или дискриминационным. Низкая оценка не повод для жалобы.</value>
+  </data>
+  <data name="FeedbackAnswer.CommentKept" xml:space="preserve">
+    <value>Администратор уже прочитал этот комментарий и решил его оставить.</value>
+  </data>
+  <data name="FeedbackAnswer.UnknownDecision" xml:space="preserve">
+    <value>Решите, оставить комментарий или удалить его.</value>
+  </data>
+  <data name="FeedbackAnswer.ReportAlreadyDecided" xml:space="preserve">
+    <value>Администратор уже принял решение по этому комментарию.</value>
+  </data>
+  <data name="AuthorSearch.InvalidReason" xml:space="preserve">
+    <value>Укажите, зачем вы ищете автора, не более {0} символов.</value>
+  </data>
+  <data name="AuthorSearch.CommentNotRemoved" xml:space="preserve">
+    <value>Узнать автора можно только у удалённого комментария.</value>
+  </data>
+  <data name="AuthorSearch.AuthorForgotten" xml:space="preserve">
+    <value>TrainingHub больше не знает, кто написал этот комментарий.</value>
+  </data>
   <data name="FeedbackSurvey.Closed" xml:space="preserve">
     <value>Опрос закрыт. Ответы принимались в течение 14 дней после завершения сессии.</value>
   </data>
@@ -716,6 +743,9 @@
   <data name="ConcurrencyConflict.AnswerToSurvey" xml:space="preserve">
     <value>Ваш ответ изменился в это же время, поэтому запрос не был сохранён. Откройте свой ответ снова и повторите попытку.</value>
   </data>
+  <data name="ConcurrencyConflict.Comment" xml:space="preserve">
+    <value>Комментарий изменился в тот же момент, поэтому запрос не сохранён. Прочитайте комментарий ещё раз и повторите попытку.</value>
+  </data>
   <data name="ConcurrencyConflict.Resource" xml:space="preserve">
     <value>Эти данные изменил другой запрос. Обновите их и повторите попытку.</value>
   </data>
@@ -847,6 +877,12 @@
   </data>
   <data name="NotFound.ClassOrMakeUp" xml:space="preserve">
     <value>Занятие или отработка не найдены.</value>
+  </data>
+  <data name="NotFound.Comment" xml:space="preserve">
+    <value>Этого комментария больше нет.</value>
+  </data>
+  <data name="NotFound.CommentReport" xml:space="preserve">
+    <value>Этой жалобы больше нет.</value>
   </data>
   <data name="NotFound.Enrollment" xml:space="preserve">
     <value>Запись с идентификатором `{0}` не найдена.</value>

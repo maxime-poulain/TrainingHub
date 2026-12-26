@@ -161,7 +161,7 @@ holds a `Trainer` instance.
 | **Trainer** | Everything in this context, and only to their own data | Implemented — `ICurrentUserService.TrainerId` |
 | **Visitor** | Browse the public catalog, write to a trainer through it, register, then sign in | Implemented — the reading needs no account (ADR 0062, ADR 0070, ADR 0082) |
 | **Member** | Become a trainer, once, with a name and a contact address | Implemented — `POST /Auth/become-trainer`, which writes the catalog and nothing else (ADR 0126) |
-| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks and attendance times, review attendance challenges, absence justification requests and disputed teaching minutes, exclude a participant and correct an exclusion, arrange temporary teaching cover, read the practical needs shared for a session, hold one occurrence elsewhere or cancel it, read what participants think of each completed session, close rooms and open them again | Implemented — thirty-seven endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
+| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks and attendance times, review attendance challenges, absence justification requests and disputed teaching minutes, exclude a participant and correct an exclusion, arrange temporary teaching cover, read the practical needs shared for a session, hold one occurrence elsewhere or cancel it, read what participants think of each completed session, keep a reported comment or remove its answer, look for the author of a removed one, close rooms and open them again | Implemented — forty-two endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
 
 The administrator's row has said three different things in three commits, and the sequence is the point. It
 began by saying the permission was absent — no role was ever granted, so the rules it named could
@@ -319,7 +319,7 @@ verification, the account's language, account erasure.
 - **Language:** `EmailMessage` — a recipient, a subject, a body. Deliberately primitive: the port
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
-- **Status:** real. `IEmailSender` is declared in the application layer beside its forty-seven consumers
+- **Status:** real. `IEmailSender` is declared in the application layer beside its forty-eight consumers
   and implemented by `SmtpEmailSender` over MailKit, at whatever relay the `Smtp` section names
   ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md),
   [ADR 0217](../adr/0217-name-a-relay-and-ship-no-mail-server.md)). The
@@ -342,7 +342,7 @@ verification, the account's language, account erasure.
   `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `ParticipantLeftIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `TrainerReplacementChangedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
   `ParticipantChangedSeatIntegrationEvent`, `ParticipantDeclinedOccurrenceIntegrationEvent`,
   `ParticipationBreakRequestedIntegrationEvent`, `ParticipationBreakDecidedIntegrationEvent`, `ParticipantReturnedFromBreakIntegrationEvent`,
-  `MakeUpChangedIntegrationEvent`, `RoomClosureAffectedSessionIntegrationEvent`,
+  `MakeUpChangedIntegrationEvent`, `RoomClosureAffectedSessionIntegrationEvent`, `AnswerRemovedIntegrationEvent`,
   `NewDateReminderDueIntegrationEvent`, `NewDateEscalationDueIntegrationEvent`,
   `EnrollmentReconfirmationDueIntegrationEvent`, `TrainingSessionRemoteAccessChangedIntegrationEvent`,
   `TrainingOccurrenceReminderDueIntegrationEvent` and `FeedbackReminderDueIntegrationEvent` with the change itself, or for the last two with the
@@ -525,6 +525,12 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **EvaluationScore** | A grade for one attendee | Integer from 0 to 10. A grade below 6 requires an explanation. Below 3 it is negative. |
 | **FeedbackSurvey** | Who may give an opinion of one completed session, and until when | Aggregate root; one per completed session, open for 14 days. It invites the confirmed participants present or late at one class or more, and holds no answer ([ADR 0220](../adr/0220-keep-the-author-of-every-answer-and-never-show-them.md)) |
 | **FeedbackAnswer** | What one participant thinks of the trainer and of the training | Aggregate root; one per enrollment, held by a unique index. It names its author and shows them to nobody. Its author changes it until the survey closes and deletes it at any time (ENR-110 to ENR-112) |
+| **ReviewSubject** | Which of the two comments is meant | `Trainer` or `Training` |
+| **ReportGround** | Why a comment is reported | `Insulting` or `Discriminatory`. A low rating is no ground |
+| **ReportStatus** | Where the report of a comment stands | `Pending`, `Kept` or `Removed`. The `CommentReport` belongs to the answer, one per comment at most, and never says who reported (ENR-115 to ENR-117) |
+| **RemovedAnswer** | An answer the administration removed, which is also a warning to its author | Aggregate root. It replaces the answer in the same save and has its reviews, its author and the number of the warning. The third one ends the right to comment ([ADR 0222](../adr/0222-remove-the-whole-answer-and-count-it-as-a-warning.md)) |
+| **AuthorSearch** | Who looked for the author of a removed comment, when and why | Aggregate root. It never says whom it found (ENR-121) |
+| **SearchReason** | Why an administrator looks for an author | From 1 to 500 characters, read by the administration alone |
 | **SubjectReview** | One participant's review of the trainer or of the training | A whole number of stars from 1 to 5, required, and an optional comment of 1,000 characters at most (ENR-96, ENR-109) |
 | **FeedbackAverages** | What the trainer and the administration read | The mean stars of the trainer and of the training, to one decimal, from the first answer and while the survey is open too. It tells neither how many answered nor who (ENR-98) |
 | **PublicRating** | What anybody reads of the ratings of a trainer or of a training | The mean stars to one decimal, with their range. It exists from the first rating on ([ADR 0223](../adr/0223-publish-the-reviews-without-saying-who-when-or-how-many.md)) |
@@ -652,7 +658,10 @@ onward.
 - `Enrollment` — one member's seat in one session, and what became of it.
 - `AttendanceSheet` — what was recorded of one occurrence of a session, and whether it was given.
 - `FeedbackSurvey` — who may give an opinion of one completed session, and until when.
-- `FeedbackAnswer` — what one participant thinks of the trainer and of the training, and who they are.
+- `FeedbackAnswer` — what one participant thinks of the trainer and of the training, who they are, and the reports of
+  their comments.
+- `RemovedAnswer` — an answer the administration removed, and which warning of its author it is.
+- `AuthorSearch` — who looked for the author of a removed comment, when and why.
 - `MakeUp` — one missed class to follow in another session, and what became of the request.
 - `RoomClosure` — the rooms closed for a period, by whom, and whether they were reopened.
 
@@ -704,6 +713,9 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   survey closes, and deleted with the account that gave it. It loses its author in the save that unlinks its
   enrollment ([ENR-95 to ENR-114](../functional/scheduling-rules.md#feedback-after-a-session),
   [ADR 0220](../adr/0220-keep-the-author-of-every-answer-and-never-show-them.md)).
+- An answer the administration removed is one warning to its author, even when both comments are at fault. No two warnings of
+  a member have the same number. From the third one on they give stars alone. A removed answer is never given again for
+  the same enrollment ([ENR-115 to ENR-122](../functional/scheduling-rules.md#feedback-after-a-session), [ADR 0222](../adr/0222-remove-the-whole-answer-and-count-it-as-a-warning.md)).
 - Anybody reads the ratings and comments of a training or of a trainer while its page is public. They follow the
   session they are about, so a training that moves keeps its own, and its former trainer keeps theirs
   ([ENR-125 to ENR-128](../functional/scheduling-rules.md#feedback-after-a-session),
@@ -884,6 +896,7 @@ needs from the catalog, and of an account, arrives through the layers no context
 - Answer what the Catalog does to a training or a trainer, give back an erased account's seats and delete its
   answers to surveys.
 - Ask those who attended a completed session to rate its trainer and its training, and show the averages (ADR 0220).
+- Remove an insulting or discriminatory comment with its answer, and warn its author (ADR 0222).
 - Take the attendance sheet of each occurrence, attest it or declare it not given, presume the occurrences nobody
   attested and complete the sessions whose every occurrence has an outcome (ADR 0145, ADR 0149).
 - Tell the participants and the trainer what changed, and remind each participant a day before
@@ -934,7 +947,10 @@ Every one of them exists twice, once per application style.
 | Close the attendance sheet of one own occurrence | Trainer | `AttendanceSheet`, once the occurrence has ended; the occurrence is `Given` |
 | Declare an occurrence not given | Trainer | `AttendanceSheet`, once the occurrence has ended, with a cause and an optional note |
 | Answer the survey of a completed session, or change the answer | Participant | `FeedbackSurvey` admits the enrollment within 14 days of the completion, after one class or more attended. `FeedbackAnswer` holds the two ratings and the comments, and keeps its author (ENR-95, ENR-96, ENR-109 to ENR-111) |
-| Read one own answer, or delete it | Participant | `FeedbackAnswer`, at any time. Deleting it takes its stars out of the averages (ENR-110, ENR-112) |
+| Read one own answer, or delete it | Participant | `FeedbackAnswer`, at any time. Deleting it takes its stars out of the averages (ENR-110, ENR-112). Not once the administration removed it (ENR-120) |
+| Report a comment | Anybody, without an account | `FeedbackAnswer`, as insulting or discriminatory. The comment stays readable (ENR-115, ENR-116) |
+| Keep a reported comment, or remove its answer | Administrator | `FeedbackAnswer`, on the version read. A removal leaves a `RemovedAnswer` (ENR-117) |
+| Look for the author of a removed comment | Administrator | `AuthorSearch`, recorded with its reason before it answers a member ID (ENR-121) |
 | Read the averages of a survey | Session trainer or administrator | The `FeedbackAnswer`s of the session, from the first one and while the survey is open too, without their comments or authors (ENR-98) |
 | Close rooms for a period | Administrator | `RoomClosure`, under the lock of each room; the classes already booked are shown and their trainers told (SES-30 to SES-32) |
 | Reopen the rooms of a closure | Administrator | `RoomClosure`, once, until its last day ends (SES-33) |
@@ -985,7 +1001,7 @@ And one reaction to a fact no context owns: `AccountErased` gives back the accou
 sessions that have not begun, through `EnrollmentDomainService`, and keeps its enrollments as
 history, without the accommodation requests they held (ENR-88). It also closes the account's open
 make-ups and gives back the places not used yet (ENR-84). A second consumer of the same fact deletes
-every `FeedbackAnswer` of the account (ENR-113).
+every `FeedbackAnswer` and every `RemovedAnswer` of the account (ENR-113, ENR-119).
 
 Each host periodically settles published sessions still awaiting a verdict after enrollment
 closes. Cancellation below the minimum releases the trainer's hours

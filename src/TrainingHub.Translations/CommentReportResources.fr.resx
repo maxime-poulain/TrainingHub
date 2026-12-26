@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AboutTrainer" xml:space="preserve">
+    <value>Sur le formateur de : {0}</value>
+  </data>
+  <data name="AboutTraining" xml:space="preserve">
+    <value>Sur la formation : {0}</value>
+  </data>
+  <data name="AlreadyDecided" xml:space="preserve">
+    <value>Un autre administrateur a déjà pris une décision au sujet de ce commentaire.</value>
+  </data>
+  <data name="CouldNotDecide" xml:space="preserve">
+    <value>Impossible de savoir si votre décision a été enregistrée. Vérifiez la liste avant de réessayer.</value>
+  </data>
+  <data name="CouldNotSearch" xml:space="preserve">
+    <value>Impossible de savoir si votre recherche a été enregistrée. Vérifiez le signalement avant de réessayer.</value>
+  </data>
+  <data name="Discriminatory" xml:space="preserve">
+    <value>Signalé comme discriminatoire le {0} à {1}</value>
+  </data>
+  <data name="Found" xml:space="preserve">
+    <value>Identifiant de membre de l’auteur : {0}</value>
+  </data>
+  <data name="FoundNotShown" xml:space="preserve">
+    <value>Votre recherche est enregistrée, mais l’identifiant n’a pas pu être lu. Recommencez la recherche pour le voir.</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>Ce commentaire n’existe plus : il n’y a plus rien à décider ni à rechercher.</value>
+  </data>
+  <data name="Insulting" xml:space="preserve">
+    <value>Signalé comme injurieux le {0} à {1}</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Tout le monde peut signaler un commentaire injurieux ou discriminatoire. Il reste sur les pages publiques jusqu’à votre décision. Une note basse n’est pas une raison de retirer un commentaire.</value>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Garder le commentaire</value>
+  </data>
+  <data name="KeepExplanation" xml:space="preserve">
+    <value>« {0} » reste sur les pages publiques. Personne ne peut le signaler à nouveau, sauf si son auteur le réécrit.</value>
+  </data>
+  <data name="KeepTitle" xml:space="preserve">
+    <value>Garder ce commentaire ?</value>
+  </data>
+  <data name="Kept" xml:space="preserve">
+    <value>Gardés</value>
+  </data>
+  <data name="KeptBy" xml:space="preserve">
+    <value>Gardé par {0} le {1} à {2}</value>
+  </data>
+  <data name="KeptNow" xml:space="preserve">
+    <value>Le commentaire reste sur les pages publiques.</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>Les signalements n’ont pas pu être chargés.</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>Il n’y a aucun signalement ici.</value>
+  </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>Votre compte ne permet plus de modérer les commentaires.</value>
+  </data>
+  <data name="OtherComment" xml:space="preserve">
+    <value>La même réponse dit aussi : « {0} »</value>
+  </data>
+  <data name="Pending" xml:space="preserve">
+    <value>En attente d’une décision</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>Votre décision n’a pas été enregistrée.</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Retirer le commentaire</value>
+  </data>
+  <data name="Removed" xml:space="preserve">
+    <value>Retirés</value>
+  </data>
+  <data name="RemovedBy" xml:space="preserve">
+    <value>Retiré par {0} le {1} à {2}</value>
+  </data>
+  <data name="RemovedNow" xml:space="preserve">
+    <value>La réponse a été retirée.</value>
+  </data>
+  <data name="RemoveExplanation" xml:space="preserve">
+    <value>« {0} » disparaît immédiatement des pages publiques, avec l’autre commentaire de la même réponse et toutes ses étoiles. Son auteur reçoit un avertissement par email et, après trois avertissements, ne peut plus écrire de commentaire.</value>
+  </data>
+  <data name="RemoveTitle" xml:space="preserve">
+    <value>Retirer ce commentaire ?</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Retrouver l’auteur</value>
+  </data>
+  <data name="SearchConsequence" xml:space="preserve">
+    <value>Votre nom, la date et votre motif sont enregistrés avec le signalement. Vous seul lisez l’identifiant de membre.</value>
+  </data>
+  <data name="SearchedBy" xml:space="preserve">
+    <value>{0}, le {1} à {2} : {3}</value>
+  </data>
+  <data name="Searches" xml:space="preserve">
+    <value>Recherches de l’auteur</value>
+  </data>
+  <data name="SearchHelper" xml:space="preserve">
+    <value>Tous les administrateurs peuvent lire ce motif.</value>
+  </data>
+  <data name="SearchPrompt" xml:space="preserve">
+    <value>Rechercher l’auteur du commentaire sur</value>
+  </data>
+  <data name="SearchRecorded" xml:space="preserve">
+    <value>Votre recherche est enregistrée.</value>
+  </data>
+  <data name="SearchRefused" xml:space="preserve">
+    <value>Votre recherche n’a pas été enregistrée.</value>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>Afficher</value>
+  </data>
+  <data name="UnknownPerson" xml:space="preserve">
+    <value>un administrateur</value>
+  </data>
+  <data name="UnknownTraining" xml:space="preserve">
+    <value>une formation qui n’est plus connue</value>
+  </data>
+</root>

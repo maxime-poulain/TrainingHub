@@ -11,6 +11,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.DDD.Scheduling.Application.Services.FeedbackServices;
@@ -19,6 +20,7 @@ namespace TrainingHub.DDD.Scheduling.Application.Services.FeedbackServices;
 public sealed class FeedbackApplicationService(
     IFeedbackSurveyRepository surveys,
     IFeedbackAnswerRepository answers,
+    IRemovedAnswerRepository removedAnswers,
     IEnrollmentRepository enrollments,
     IAttendanceSheetRepository sheets,
     ITrainingSessionRepository sessions,
@@ -30,7 +32,7 @@ public sealed class FeedbackApplicationService(
 {
     /// <inheritdoc />
     public Task<Result> GiveAsync(Guid enrollmentId, FeedbackRequest request, CancellationToken cancellationToken = default)
-        => FeedbackChange.GiveAsync(enrollments, sheets, surveys, answers, unitOfWork, enrollmentId,
+        => FeedbackChange.GiveAsync(enrollments, sheets, surveys, answers, removedAnswers, unitOfWork, enrollmentId,
             UserId.Create(currentUserService.UserId), request, timeProvider.GetUtcNow(), cancellationToken);
 
     /// <inheritdoc />

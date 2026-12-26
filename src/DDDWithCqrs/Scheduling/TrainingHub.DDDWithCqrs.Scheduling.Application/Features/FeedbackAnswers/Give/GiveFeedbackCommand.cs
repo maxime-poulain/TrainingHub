@@ -7,6 +7,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.Give;
 
@@ -28,6 +29,7 @@ public sealed class GiveFeedbackCommand : ICommand<Result>
 public sealed class GiveFeedbackCommandHandler(
     IFeedbackSurveyRepository surveys,
     IFeedbackAnswerRepository answers,
+    IRemovedAnswerRepository removedAnswers,
     IEnrollmentRepository enrollments,
     IAttendanceSheetRepository sheets,
     ICurrentUserService currentUserService,
@@ -45,7 +47,7 @@ public sealed class GiveFeedbackCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return await FeedbackChange.GiveAsync(enrollments, sheets, surveys, answers, unitOfWork, request.EnrollmentId,
+        return await FeedbackChange.GiveAsync(enrollments, sheets, surveys, answers, removedAnswers, unitOfWork, request.EnrollmentId,
             UserId.Create(currentUserService.UserId), request.Reviews, timeProvider.GetUtcNow(), cancellationToken);
     }
 }

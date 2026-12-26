@@ -2,10 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 using TrainingHub.Shared.Scheduling.Infrastructure.Reminders;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AuthorSearchAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.RoomClosureAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -59,6 +61,16 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
     /// The answers to feedback surveys: one per enrollment that answered (ADR 0220).
     /// </summary>
     public DbSet<FeedbackAnswer> FeedbackAnswers { get; set; } = null!;
+
+    /// <summary>
+    /// The answers the administration removed, each a warning to its author.
+    /// </summary>
+    public DbSet<RemovedAnswer> RemovedAnswers { get; set; } = null!;
+
+    /// <summary>
+    /// Who searched for the author of a removed comment, and why (ADR 0222).
+    /// </summary>
+    public DbSet<AuthorSearch> AuthorSearches { get; set; } = null!;
 
     /// <summary>
     /// The classes participants make up in another session (ADR 0200).

@@ -71,6 +71,9 @@ public sealed class SubjectReview : ValueObject
     internal static decimal AverageOf(int stars, int reviews)
         => Math.Round((decimal)stars / reviews, 1, MidpointRounding.AwayFromZero);
 
+    // EF Core tracks a complex value by the instance its owner holds, so two aggregates never share one.
+    internal static SubjectReview CopyOf(SubjectReview review) => new(review.Stars, review.Comment);
+
     /// <inheritdoc />
     protected override IEnumerable<object?> GetEqualityComponents()
     {

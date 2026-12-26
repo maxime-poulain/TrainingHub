@@ -14,6 +14,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -592,6 +593,28 @@ public static class PublishedSessions
         new FeedbackAnswerRepository(context).Add(answer);
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
         return answer;
+    }
+
+    /// <summary>
+    /// Has an administrator remove the answer of a participant for its comment on the trainer, which warns them once more.
+    /// </summary>
+    /// <param name="store">The store that holds the answer.</param>
+    /// <param name="enrollment">The enrollment that answered.</param>
+    /// <param name="now">When the administrator decides.</param>
+    /// <returns>The answer removed.</returns>
+    public static async Task<RemovedAnswer> RemoveAnswerAsync(SchedulingStore store, Enrollment enrollment, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(enrollment);
+        await using var context = store.OpenSession();
+        var answers = new FeedbackAnswerRepository(context);
+        var removedAnswers = new RemovedAnswerRepository(context);
+        var answer = (await answers.GetOwnAsync(enrollment.Id, enrollment.Participant))!;
+        var removed = Surveys.Removed(answer, now, [.. await removedAnswers.GetByMemberAsync(enrollment.Participant)]);
+        answers.Delete(answer);
+        removedAnswers.Add(removed);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        return removed;
     }
 
     private static void MarkAbsent(AttendanceSheet sheet, Enrollment enrollment, DateTimeOffset now)

@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226054645_RemindOfClosingSurveys";
+    public override string LastMigrationId => "20261226062434_ModerateFeedbackComments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -182,6 +182,54 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TrainingSessionId");
 
                 b.ToTable("AttendanceSheet", "scheduling");
+            });
+
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.AuthorSearchAggregate.AuthorSearch", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime>("CreatedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<Guid>("RemovedAnswerId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("RequestedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<Guid>("RequestedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Reason", "TrainingHub.Shared.Scheduling.Domain.Aggregates.AuthorSearchAggregate.AuthorSearch.Reason#SearchReason", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Value")
+                            .IsRequired()
+                            .HasMaxLength(500)
+                            .HasColumnType("nvarchar(500)")
+                            .HasColumnName("Reason");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("RemovedAnswerId");
+
+                b.ToTable("AuthorSearch", "scheduling");
             });
 
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Enrollment", b =>
@@ -395,6 +443,58 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Enrollment", "scheduling");
             });
 
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.CommentReport", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime>("CreatedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<DateTimeOffset?>("DecidedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<Guid?>("DecidedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("FeedbackAnswerId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Ground")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<DateTimeOffset>("ReportedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("FeedbackAnswerId", "Subject")
+                    .IsUnique();
+
+                b.HasIndex("Status", "ReportedAt");
+
+                b.ToTable("CommentReport", "scheduling");
+            });
+
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.FeedbackAnswer", b =>
             {
                 b.Property<Guid>("Id")
@@ -420,6 +520,12 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .ValueGeneratedOnAddOrUpdate()
                     .HasColumnType("rowversion");
+
+                b.Property<Guid>("TrainerCommentId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("TrainingCommentId")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<Guid>("TrainingSessionId")
                     .HasColumnType("uniqueidentifier");
@@ -459,6 +565,12 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("EnrollmentId")
                     .IsUnique()
                     .HasDatabaseName("IX_FeedbackAnswer_OnePerEnrollment");
+
+                b.HasIndex("TrainerCommentId")
+                    .IsUnique();
+
+                b.HasIndex("TrainingCommentId")
+                    .IsUnique();
 
                 b.HasIndex("TrainingSessionId");
 
@@ -604,6 +716,103 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TrainingId", "Status");
 
                 b.ToTable("MakeUp", "scheduling");
+            });
+
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate.RemovedAnswer", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid?>("Author")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime>("CreatedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<Guid?>("EnrollmentId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Ground")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<DateTimeOffset>("RemovedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<Guid>("RemovedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("ReportedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<Guid?>("TrainingSessionId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int?>("WarningNumber")
+                    .HasColumnType("int");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "TrainerReview", "TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate.RemovedAnswer.TrainerReview#SubjectReview", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Comment")
+                            .HasMaxLength(1000)
+                            .HasColumnType("nvarchar(1000)")
+                            .HasColumnName("TrainerComment");
+
+                        b1.Property<int>("Stars")
+                            .HasColumnType("int")
+                            .HasColumnName("TrainerStars");
+                    });
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "TrainingReview", "TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate.RemovedAnswer.TrainingReview#SubjectReview", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Comment")
+                            .HasMaxLength(1000)
+                            .HasColumnType("nvarchar(1000)")
+                            .HasColumnName("TrainingComment");
+
+                        b1.Property<int>("Stars")
+                            .HasColumnType("int")
+                            .HasColumnName("TrainingStars");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("EnrollmentId")
+                    .IsUnique()
+                    .HasFilter("[EnrollmentId] IS NOT NULL");
+
+                b.HasIndex("RemovedAt");
+
+                b.HasIndex("Author", "WarningNumber")
+                    .IsUnique()
+                    .HasDatabaseName("IX_RemovedAnswer_OneNumberPerWarning")
+                    .HasFilter("[Author] IS NOT NULL AND [WarningNumber] IS NOT NULL");
+
+                b.ToTable("RemovedAnswer", "scheduling");
             });
 
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.RoomClosureAggregate.RoomClosure", b =>
@@ -1166,6 +1375,15 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.CommentReport", b =>
+            {
+                b.HasOne("TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.FeedbackAnswer", null)
+                    .WithMany("Reports")
+                    .HasForeignKey("FeedbackAnswerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.LateApproval", b =>
             {
                 b.HasOne("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingSession", null)
@@ -1200,6 +1418,11 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("TrainingSessionId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.FeedbackAnswer", b =>
+            {
+                b.Navigation("Reports");
             });
 
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingSession", b =>

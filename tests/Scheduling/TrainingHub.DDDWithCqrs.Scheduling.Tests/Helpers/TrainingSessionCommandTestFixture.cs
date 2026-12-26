@@ -450,8 +450,8 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(notGiven, CancellationToken.None),
             GiveFeedbackCommand feedback => await new GiveFeedbackCommandHandler(
-                new FeedbackSurveyRepository(context), new FeedbackAnswerRepository(context), new EnrollmentRepository(context),
-                new AttendanceSheetRepository(context), member, new FixedClock(Now), unitOfWork)
+                new FeedbackSurveyRepository(context), new FeedbackAnswerRepository(context), new RemovedAnswerRepository(context),
+                new EnrollmentRepository(context), new AttendanceSheetRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(feedback, CancellationToken.None),
             DeleteFeedbackCommand deletion => await new DeleteFeedbackCommandHandler(
                 new FeedbackAnswerRepository(context), member, unitOfWork)
@@ -558,8 +558,11 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         => PublishedSessions.AnswerAsync(_store, surveyed, enrollment, Now, onTheTrainer, trainingComment: onTheTraining);
 
     /// <summary>A completed session of <see cref="Caller"/> with its survey open, and one participant who missed the class.</summary>
-    public Task<SurveyedSession> ASurveyedSessionAsync(int present, DateTimeOffset completedAt)
-        => PublishedSessions.SurveyedAsync(_store, Caller, present, completedAt);
+    public Task<SurveyedSession> ASurveyedSessionAsync(int present, DateTimeOffset completedAt, UserId? first = null)
+        => PublishedSessions.SurveyedAsync(_store, Caller, present, completedAt, first);
+
+    /// <summary>Has an administrator remove the answer of a participant for its comment on the trainer.</summary>
+    public Task RemoveAnswerAsync(Enrollment enrollment) => PublishedSessions.RemoveAnswerAsync(_store, enrollment, Now);
 
     /// <summary>A completed session followed by two participants on break for one class, only one of whom attended another.</summary>
     public Task<SurveyedSession> ASurveyedSessionAfterABreakAsync(DateTimeOffset completedAt)

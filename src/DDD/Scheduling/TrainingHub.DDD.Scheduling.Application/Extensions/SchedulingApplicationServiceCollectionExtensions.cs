@@ -3,6 +3,7 @@ using TrainingHub.DDD.Scheduling.Application.Services.PersonalCalendarServices;
 using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainerReplacementServices;
 using TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
+using TrainingHub.DDD.Scheduling.Application.Services.CommentReportServices;
 using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 using TrainingHub.DDD.Scheduling.Application.Services.FeedbackServices;
 using TrainingHub.DDD.Scheduling.Application.Services.OfferedSessionServices;
@@ -44,6 +45,7 @@ public static class SchedulingApplicationServiceCollectionExtensions
         services.AddTransient<IAttendanceCorrectionApplicationService, AttendanceCorrectionApplicationService>();
         services.AddTransient<IFeedbackApplicationService, FeedbackApplicationService>();
         services.AddTransient<IReviewApplicationService, ReviewApplicationService>();
+        services.AddTransient<ICommentReportApplicationService, CommentReportApplicationService>();
         services.AddTransient<IParticipantHistoryApplicationService, ParticipantHistoryApplicationService>();
         services.AddTransient<IAttendanceLookupApplicationService, AttendanceLookupApplicationService>();
 

@@ -108,6 +108,9 @@
   <data name="Profile" xml:space="preserve">
     <value>Profile</value>
   </data>
+  <data name="ReportedComments" xml:space="preserve">
+    <value>Reported comments</value>
+  </data>
   <data name="RequestIdentifier" xml:space="preserve">
     <value>Request identifier</value>
   </data>

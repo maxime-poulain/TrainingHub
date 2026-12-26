@@ -26,7 +26,7 @@
                           Lines="3"
                           Counter="ReasonMaxLength"
                           MaxLength="ReasonMaxLength"
-                          HelperText="@L["ReasonHelper"]" />
+                          HelperText="@(Helper ?? L["ReasonHelper"])" />
         </MudForm>
     </DialogContent>
     <DialogActions>
@@ -42,7 +42,8 @@
 
 @code {
     // The bound the two contracts publish, and nothing tighter: SuspendTrainerHttpRequest and
-    // WithholdTrainingHttpRequest both declare StringLength(500, MinimumLength = 1). A page that
+    // WithholdTrainingHttpRequest both declare StringLength(500, MinimumLength = 1), and the domain holds the search for
+    // the author of a comment to the same length. A page that
     // refused what the server accepts is the one direction of that mistake nobody reports, because
     // it never produces an error to read.
     private const int ReasonMaxLength = 500;
@@ -62,6 +63,10 @@
     /// <summary>What this does and what it does not, in the second line.</summary>
     [Parameter]
     public string Consequence { get; set; } = string.Empty;
+
+    /// <summary>Who reads the reason, when it is not the trainer.</summary>
+    [Parameter]
+    public string? Helper { get; set; }
 
     /// <summary>The confirming button's label.</summary>
     [Parameter]

@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AboutTrainer" xml:space="preserve">
+    <value>О преподавателе тренинга: {0}</value>
+  </data>
+  <data name="AboutTraining" xml:space="preserve">
+    <value>О тренинге: {0}</value>
+  </data>
+  <data name="AlreadyDecided" xml:space="preserve">
+    <value>Другой администратор уже принял решение по этому комментарию.</value>
+  </data>
+  <data name="CouldNotDecide" xml:space="preserve">
+    <value>Не удалось узнать, сохранено ли ваше решение. Проверьте список, прежде чем пробовать снова.</value>
+  </data>
+  <data name="CouldNotSearch" xml:space="preserve">
+    <value>Не удалось узнать, сохранён ли ваш поиск. Проверьте жалобу, прежде чем пробовать снова.</value>
+  </data>
+  <data name="Discriminatory" xml:space="preserve">
+    <value>Жалоба на дискриминацию: {0}, {1}</value>
+  </data>
+  <data name="Found" xml:space="preserve">
+    <value>Идентификатор автора: {0}</value>
+  </data>
+  <data name="FoundNotShown" xml:space="preserve">
+    <value>Ваш поиск сохранён, но идентификатор не удалось прочитать. Повторите поиск, чтобы его увидеть.</value>
+  </data>
+  <data name="Gone" xml:space="preserve">
+    <value>Этого комментария больше нет, поэтому решать или искать больше нечего.</value>
+  </data>
+  <data name="Insulting" xml:space="preserve">
+    <value>Жалоба на оскорбление: {0}, {1}</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Любой может пожаловаться на оскорбительный или дискриминационный комментарий. Он остаётся на общедоступных страницах до вашего решения. Низкая оценка не повод удалять комментарий.</value>
+  </data>
+  <data name="Keep" xml:space="preserve">
+    <value>Оставить комментарий</value>
+  </data>
+  <data name="KeepExplanation" xml:space="preserve">
+    <value>«{0}» останется на общедоступных страницах. Пожаловаться на него снова можно, только если автор его перепишет.</value>
+  </data>
+  <data name="KeepTitle" xml:space="preserve">
+    <value>Оставить этот комментарий?</value>
+  </data>
+  <data name="Kept" xml:space="preserve">
+    <value>Оставленные</value>
+  </data>
+  <data name="KeptBy" xml:space="preserve">
+    <value>Комментарий оставлен: {0}, {1}, {2}</value>
+  </data>
+  <data name="KeptNow" xml:space="preserve">
+    <value>Комментарий остаётся на общедоступных страницах.</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить жалобы.</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>Здесь нет жалоб.</value>
+  </data>
+  <data name="NotAllowed" xml:space="preserve">
+    <value>Ваш аккаунт больше не позволяет модерировать комментарии.</value>
+  </data>
+  <data name="OtherComment" xml:space="preserve">
+    <value>В том же ответе также написано: «{0}»</value>
+  </data>
+  <data name="Pending" xml:space="preserve">
+    <value>Ждут решения</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>Ваше решение не сохранено.</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Удалить комментарий</value>
+  </data>
+  <data name="Removed" xml:space="preserve">
+    <value>Удалённые</value>
+  </data>
+  <data name="RemovedBy" xml:space="preserve">
+    <value>Комментарий удалён: {0}, {1}, {2}</value>
+  </data>
+  <data name="RemovedNow" xml:space="preserve">
+    <value>Ответ удалён.</value>
+  </data>
+  <data name="RemoveExplanation" xml:space="preserve">
+    <value>«{0}» сразу исчезнет с общедоступных страниц вместе со вторым комментарием того же ответа и всеми его звёздами. Автор получит предупреждение по электронной почте, а после трёх предупреждений больше не сможет писать комментарии.</value>
+  </data>
+  <data name="RemoveTitle" xml:space="preserve">
+    <value>Удалить этот комментарий?</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Узнать автора</value>
+  </data>
+  <data name="SearchConsequence" xml:space="preserve">
+    <value>Ваше имя, дата и причина сохраняются вместе с жалобой. Идентификатор увидите только вы.</value>
+  </data>
+  <data name="SearchedBy" xml:space="preserve">
+    <value>{0}, {1}, {2}: {3}</value>
+  </data>
+  <data name="Searches" xml:space="preserve">
+    <value>Поиски автора</value>
+  </data>
+  <data name="SearchHelper" xml:space="preserve">
+    <value>Эту причину могут прочитать все администраторы.</value>
+  </data>
+  <data name="SearchPrompt" xml:space="preserve">
+    <value>Узнать автора комментария о тренинге</value>
+  </data>
+  <data name="SearchRecorded" xml:space="preserve">
+    <value>Ваш поиск сохранён.</value>
+  </data>
+  <data name="SearchRefused" xml:space="preserve">
+    <value>Ваш поиск не сохранён.</value>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>Показать</value>
+  </data>
+  <data name="UnknownPerson" xml:space="preserve">
+    <value>администратор</value>
+  </data>
+  <data name="UnknownTraining" xml:space="preserve">
+    <value>тренинг, который больше не известен</value>
+  </data>
+</root>

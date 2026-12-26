@@ -22,12 +22,14 @@ public sealed class AdministrationHomeTests : ComponentTest
 {
     private readonly Mock<IAdministrationClient> _administration = new();
     private readonly Mock<IOutboxClient> _outbox = new();
+    private readonly Mock<ICommentReportAdministrationClient> _reports = new();
 
     /// <summary>Administration home tests.</summary>
     public AdministrationHomeTests()
     {
         Services.AddSingleton(_administration.Object);
         Services.AddSingleton(_outbox.Object);
+        Services.AddSingleton(_reports.Object);
 
         _administration
             .Setup(client => client.GetTrainersAsync(
@@ -40,6 +42,9 @@ public sealed class AdministrationHomeTests : ComponentTest
         _outbox
             .Setup(client => client.GetPoisonAsync(It.IsAny<int?>(), It.IsAny<int?>()))
             .ReturnsAsync(Poison(0));
+        _reports
+            .Setup(client => client.GetCommentReportsAsync(It.IsAny<string?>(), It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(Reports(0));
     }
 
     /// <summary>
@@ -78,6 +83,7 @@ public sealed class AdministrationHomeTests : ComponentTest
         // Assert
         _administration.Verify(client => client.GetTrainersAsync("Suspended", null, 1, 1), Times.Once);
         _administration.Verify(client => client.GetTrainingsAsync("Withheld", null, 1, 1), Times.Once);
+        _reports.Verify(client => client.GetCommentReportsAsync("Pending", 1, 1), Times.Once);
     }
 
     /// <summary>
@@ -96,17 +102,22 @@ public sealed class AdministrationHomeTests : ComponentTest
         _outbox
             .Setup(client => client.GetPoisonAsync(1, 1))
             .ReturnsAsync(Poison(3));
+        _reports
+            .Setup(client => client.GetCommentReportsAsync("Pending", 1, 1))
+            .ReturnsAsync(Reports(7));
 
         // Act
         var page = Render<AdministrationHome>();
 
         // Assert
-        page.WaitForAssertion(() => page.Markup.Should().Contain("12").And.Contain("48").And.Contain("3"));
+        page.WaitForAssertion(() => page.Markup.Should().Contain("12").And.Contain("48").And.Contain("3")
+            .And.Contain("7 waiting for a decision"));
 
         page.FindAll("a").Select(anchor => anchor.GetAttribute("href"))
             .Should().Contain("/administration/trainers")
             .And.Contain("/administration/trainings")
             .And.Contain("/administration/attendance")
+            .And.Contain("/administration/comment-reports")
             .And.Contain("/administration/outbox");
     }
 
@@ -179,4 +190,7 @@ public sealed class AdministrationHomeTests : ComponentTest
             HasNextPage = false,
             HasPreviousPage = false
         };
+
+    private static PagedHttpResponseOfCommentReportHttpResponse Reports(int totalCount) =>
+        new() { Items = [], Page = 1, PageSize = 1, TotalCount = totalCount, TotalPages = 1 };
 }

@@ -805,6 +805,10 @@ public sealed partial class HttpBoundaryRules
     /// The reason of a room closure is the sentence the administration wrote when it closed the room, and only
     /// the administration reads it (ADR 0205).
     /// </para>
+    /// <para>
+    /// A reported comment is read by the administration alone, which decides about it, and its <c>Ground</c> says why
+    /// it was reported. The reason of a search is the sentence the administrator who searched wrote (ADR 0222).
+    /// </para>
     /// </remarks>
     private static readonly string[] StatesTheirReaderChose =
     [
@@ -815,7 +819,9 @@ public sealed partial class HttpBoundaryRules
         "EnrollmentSessionHttpResponse",
         "MakeUpHttpResponse",
         "MakeUpRequestHttpResponse",
-        "RoomClosureHttpResponse"
+        "RoomClosureHttpResponse",
+        "CommentReportHttpResponse",
+        "AuthorSearchHttpResponse"
     ];
 
     /// <summary>The two ways the pairing breaks, stated apart because they read differently.</summary>

@@ -10,6 +10,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -425,6 +426,30 @@ public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// ENR-119. The same pass takes the session and the enrollment off an answer the administration removed. Its author
+    /// stays, so that their warnings still count. A held session keeps both.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Unlinking_LeavesTheWarningsOfAMember(bool held)
+    {
+        var completedAt = Moments.Now.AddDays(31);
+        var surveyed = await PublishedSessions.SurveyedAsync(_store, TrainerId.Generate(), 1, completedAt);
+        var enrollment = surveyed.Present[0];
+        await PublishedSessions.AnswerAsync(_store, surveyed, enrollment, completedAt, "Idiot.");
+        await PublishedSessions.RemoveAnswerAsync(_store, enrollment, completedAt);
+
+        await RunOnePassAsync(new ParticipantRetentionOptions { ReportOnly = false, HeldSessionIds = held ? [surveyed.Session.Id.Value] : [] });
+
+        await using var read = _store.OpenSession();
+        var warning = (await new RemovedAnswerRepository(read).GetByMemberAsync(enrollment.Participant)).Should().ContainSingle().Which;
+        warning.WarningNumber.Should().Be(1);
+        (warning.EnrollmentId?.Value).Should().Be(held ? enrollment.Id.Value : null);
+        (warning.TrainingSessionId?.Value).Should().Be(held ? surveyed.Session.Id.Value : null);
+    }
+
+    /// <summary>
     /// The enrollment leaves every list as its 24 months close, but keeps its participant through the
     /// 31 days that follow. The first pass at or after their end unlinks it (RET-01, RET-04).
     /// </summary>
@@ -535,6 +560,7 @@ public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
         services.AddScoped<IAttendanceSheetRepository, AttendanceSheetRepository>();
         services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
         services.AddScoped<IFeedbackAnswerRepository, FeedbackAnswerRepository>();
+        services.AddScoped<IRemovedAnswerRepository, RemovedAnswerRepository>();
         services.AddScoped<ISchedulingUnitOfWork, SchedulingUnitOfWork>();
         services.AddScoped<ParticipantRetentionBatch>();
         return services.BuildServiceProvider(validateScopes: true);

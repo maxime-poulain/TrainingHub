@@ -177,7 +177,8 @@ public sealed class ParticipantHistoryQueryTests
         {
             await using var context = store.OpenSession();
             var batch = new ParticipantRetentionBatch(context, new AttendanceSheetRepository(context),
-                new EnrollmentRepository(context), new FeedbackAnswerRepository(context), new SchedulingUnitOfWork(context));
+                new EnrollmentRepository(context), new FeedbackAnswerRepository(context),
+                new RemovedAnswerRepository(context), new SchedulingUnitOfWork(context));
             return await batch.ProcessRefusalsAsync(now, settings, await batch.RefusalIdsAsync());
         }
     }

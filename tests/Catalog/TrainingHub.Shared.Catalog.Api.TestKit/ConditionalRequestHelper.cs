@@ -23,8 +23,19 @@ public static class ConditionalRequestHelper
     /// </summary>
     public static Task<HttpResponseMessage> PutWithIfMatchAsync<TBody>(
         this HttpClient client, string url, TBody body, string entityTag)
+        => client.SendWithIfMatchAsync(HttpMethod.Put, url, body, entityTag);
+
+    /// <summary>
+    /// Sends a POST carrying the given <c>If-Match</c>.
+    /// </summary>
+    public static Task<HttpResponseMessage> PostWithIfMatchAsync<TBody>(
+        this HttpClient client, string url, TBody body, string entityTag)
+        => client.SendWithIfMatchAsync(HttpMethod.Post, url, body, entityTag);
+
+    private static Task<HttpResponseMessage> SendWithIfMatchAsync<TBody>(
+        this HttpClient client, HttpMethod method, string url, TBody body, string entityTag)
     {
-        var request = new HttpRequestMessage(HttpMethod.Put, url)
+        var request = new HttpRequestMessage(method, url)
         {
             Content = JsonContent.Create(body)
         };

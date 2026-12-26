@@ -1,6 +1,6 @@
 # 0220 — Keep the author of every answer and never show them
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0222](0222-remove-the-whole-answer-and-count-it-as-a-warning.md): the administration's search exists, for a removed answer alone, and an author can neither change nor delete an answer the administration removed, which keeps their account ID as long as the account
 - **Supersedes:** [0204](0204-add-up-anonymous-answers-and-never-store-one.md)
 - **Amends:** [0180](0180-thank-participants-when-a-session-completes.md)
 - **Date:** 2026-12-25

@@ -1,0 +1,215 @@
+@page "/administration/comment-reports"
+@attribute [Authorize(Roles = SessionRoles.Administrator)]
+@using TrainingHub.Blazor.Client.Components.Administration
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject ICommentReportAdministrationClient Client
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<CommentReportResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+<PageTitle>@Common["ReportedComments"] — TrainingHub</PageTitle>
+<MudContainer MaxWidth="MaxWidth.Medium" Class="my-4">
+    <MudStack Spacing="3">
+        <MudText Typo="Typo.h4" HtmlTag="h1">@Common["ReportedComments"]</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">@L["Intro"]</MudText>
+        <MudSelect T="string" Label="@L["Show"]" Value="_status" ValueChanged="ShowAsync" Variant="Variant.Outlined" Dense="true"
+                   Class="th-reports-status">
+            <MudSelectItem T="string" Value="@Pending">@L["Pending"]</MudSelectItem>
+            <MudSelectItem T="string" Value="@Kept">@L["Kept"]</MudSelectItem>
+            <MudSelectItem T="string" Value="@Removed">@L["Removed"]</MudSelectItem>
+        </MudSelect>
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Class="th-reports-loading" aria-label="@Common["ReportedComments"]" />
+        }
+        else if (_reports is null)
+        {
+            <MudAlert Severity="Severity.Error" Class="th-reports-failed">@L["LoadFailed"]</MudAlert>
+            <MudButton OnClick="@(() => LoadAsync(_page))" Class="th-reports-retry align-self-start">@Common["Retry"]</MudButton>
+        }
+        else if (_reports.Items.Count == 0)
+        {
+            <MudText role="status" Class="th-reports-none">@L["None"]</MudText>
+        }
+        else
+        {
+            @foreach (var report in _reports.Items)
+            {
+                <CommentReportCard @key="report.Id" Report="report" Busy="_busy" FoundMember="@(_found.TryGetValue(report.Id, out var member) ? member : null)"
+                                   OnKeep="@(chosen => DecideAsync(chosen, Kept))" OnRemove="@(chosen => DecideAsync(chosen, Removed))"
+                                   OnSearch="SearchAsync" />
+            }
+        }
+        @if (_reports is { TotalPages: > 1 } pages)
+        {
+            <MudPagination Count="pages.TotalPages" Selected="_page" SelectedChanged="LoadAsync" Class="th-reports-pages" />
+        }
+    </MudStack>
+</MudContainer>
+
+@code {
+    // The words the domain publishes, compared ordinally by the server (ADR 0050).
+    private const string Pending = "Pending";
+    private const string Kept = "Kept";
+    private const string Removed = "Removed";
+    private const int PageSize = 10;
+
+    // What this administrator's own searches answered, for as long as the page is open.
+    private readonly Dictionary<Guid, Guid?> _found = [];
+    private PagedHttpResponseOfCommentReportHttpResponse? _reports;
+    private string _status = Pending;
+    private int _page = 1;
+    private int _request;
+    private bool _loading;
+    private bool _busy;
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => LoadAsync(1);
+
+    private Task ShowAsync(string status)
+    {
+        _status = status;
+        return LoadAsync(1);
+    }
+
+    private async Task LoadAsync(int page)
+    {
+        var request = ++_request;
+        _page = page;
+        _loading = true;
+        PagedHttpResponseOfCommentReportHttpResponse? read = null;
+        try
+        {
+            read = await Client.GetCommentReportsAsync(_status, page, PageSize);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+        }
+
+        // An earlier page that arrives last is not the one asked for.
+        if (request != _request)
+        {
+            return;
+        }
+
+        _reports = read;
+        _loading = false;
+
+        // A decision empties the last page when it was about the only report there.
+        if (page > 1 && read is { Items.Count: 0 })
+        {
+            await LoadAsync(1);
+        }
+    }
+
+    // The author may have rewritten the comment since the list was read. The question quotes it as it now stands, and the
+    // version it was read with goes with the decision.
+    private Task DecideAsync(CommentReportHttpResponse report, string decision) => RunAsync(async () =>
+    {
+        if (await ReadAsync(report.Id) is not { } current)
+        {
+            return;
+        }
+
+        if (current.Result.Status != Pending)
+        {
+            Snackbar.Add(L["AlreadyDecided"], Severity.Info);
+            return;
+        }
+
+        var kept = decision == Kept;
+        var confirmed = await ConfirmationDialogs.AskAsync(
+            DialogService,
+            kept ? L["KeepTitle"] : L["RemoveTitle"],
+            kept ? L["KeepExplanation", current.Result.Comment] : L["RemoveExplanation", current.Result.Comment],
+            yesText: kept ? L["Keep"] : L["Remove"],
+            cancelText: Common["Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        await AdministrationFailures.RunAsync(
+            Snackbar,
+            () => Client.DecideCommentReportAsync(report.Id, VersionOf(current), new DecideCommentReportHttpRequest { Decision = decision }),
+            new AdministrationCopy(kept ? L["KeptNow"] : L["RemovedNow"], L["Gone"], L["Refused"], L["NotAllowed"], L["CouldNotDecide"], L["CouldNotDecide"]));
+    });
+
+    private static string? VersionOf(SwaggerResponse<CommentReportHttpResponse> read)
+        => read.Headers.TryGetValue("ETag", out var etag) ? etag.FirstOrDefault() : null;
+
+    private Task SearchAsync(CommentReportHttpResponse report) => RunAsync(async () =>
+    {
+        var reason = await ReasonDialogs.AskAsync(
+            DialogService, L["Search"], L["SearchPrompt"], report.TrainingTitle ?? L["UnknownTraining"], L["SearchConsequence"], L["Search"], L["SearchHelper"]);
+        if (reason is null)
+        {
+            return;
+        }
+
+        var search = Guid.Empty;
+        var outcome = await AdministrationFailures.RunAsync(
+            Snackbar,
+            async () => search = await Client.SearchCommentAuthorAsync(report.Id, new SearchCommentAuthorHttpRequest { Reason = reason }),
+            new AdministrationCopy(L["SearchRecorded"], L["Gone"], L["SearchRefused"], L["NotAllowed"], L["CouldNotSearch"], L["CouldNotSearch"]));
+        if (outcome == AdministrationOutcome.Done)
+        {
+            await ShowFoundAsync(report.Id, search);
+        }
+    });
+
+    private async Task ShowFoundAsync(Guid report, Guid search)
+    {
+        try
+        {
+            _found[report] = (await Client.GetFoundAuthorAsync(report, search)).MemberId;
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            Snackbar.Add(L["FoundNotShown"], Severity.Warning);
+        }
+    }
+
+    // Whatever the answer, another administrator or the author may have changed the list: it is read again.
+    private async Task RunAsync(Func<Task> action)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await action();
+            await LoadAsync(_page);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task<SwaggerResponse<CommentReportHttpResponse>?> ReadAsync(Guid report)
+    {
+        try
+        {
+            return await Client.GetCommentReportByIdAsync(report);
+        }
+        catch (ApiException exception) when (exception.StatusCode == 404)
+        {
+            Snackbar.Add(L["Gone"], Severity.Info);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            Snackbar.Add(L["LoadFailed"], Severity.Error);
+        }
+
+        return null;
+    }
+}

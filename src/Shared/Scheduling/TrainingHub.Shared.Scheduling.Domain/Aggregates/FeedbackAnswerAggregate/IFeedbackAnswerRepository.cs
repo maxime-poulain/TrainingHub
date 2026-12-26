@@ -86,6 +86,22 @@ public interface IFeedbackAnswerRepository
         TrainerId trainerId, PageRequest paging, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Finds the answer one of whose two comments has this identifier.
+    /// </summary>
+    /// <param name="commentId">The comment, as its readers know it.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The answer, or <see langword="null"/>.</returns>
+    Task<FeedbackAnswer?> GetByCommentAsync(FeedbackCommentId commentId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds the answer that holds a report.
+    /// </summary>
+    /// <param name="reportId">The report.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The answer, or <see langword="null"/> once its author deleted it.</returns>
+    Task<FeedbackAnswer?> GetByReportAsync(CommentReportId reportId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Stages a new answer.
     /// </summary>
     /// <param name="feedbackAnswer">The answer.</param>

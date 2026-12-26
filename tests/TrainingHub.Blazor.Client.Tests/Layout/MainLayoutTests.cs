@@ -199,6 +199,7 @@ public sealed class MainLayoutTests : ComponentTest
                 .And.Contain("/administration/outbox")
                 .And.Contain("/administration/attendance")
                 .And.Contain("/administration/feedback")
+                .And.Contain("/administration/comment-reports")
                 .And.Contain("/administration/room-closures")
                 .And.Contain("/password", "an administrator changes their own password too (ADR 0160)"));
 

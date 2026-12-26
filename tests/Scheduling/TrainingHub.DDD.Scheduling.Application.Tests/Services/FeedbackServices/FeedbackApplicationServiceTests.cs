@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using TrainingHub.DDD.Scheduling.Application.Tests.Helpers;
+using TrainingHub.Shared;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Pagination;
@@ -11,6 +12,7 @@ using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using Xunit;
 
@@ -253,6 +255,55 @@ public sealed class FeedbackApplicationServiceTests : IAsyncLifetime
         (await ReadAsync(surveyed.Session.Id.Value)).Should().Be(new SessionFeedbackDto { ClosesAt = ClosesAt, Trainer = 4.5m, Training = 3.5m });
     }
 
+    /// <summary>
+    /// ENR-120. The author of a removed answer reads that it was removed, has nothing left to read, change or delete, and
+    /// gives no other one for that session. The averages forget its stars.
+    /// </summary>
+    [Fact]
+    public async Task TheAuthorOfARemovedAnswer_CanNeitherDeleteNorReplaceIt()
+    {
+        var surveyed = await _fixture.ASurveyedSessionAsync(2, CompletedAt);
+        var (author, other) = (surveyed.Present[0], surveyed.Present[1]);
+        _fixture.SignInAs(other);
+        (await AnswerAsync(other, 5, 5)).ShouldBeSuccess();
+        _fixture.SignInAs(author);
+        (await AnswerAsync(author, 1, 3, "Idiot.")).ShouldBeSuccess();
+        (await ReadEnrollmentAsync(author)).Feedback.Should().BeEquivalentTo(new { Answered = true, Removed = false, CanComment = true });
+
+        await _fixture.RemoveAnswerAsync(author);
+
+        (await ReadEnrollmentAsync(author)).Feedback.Should().BeEquivalentTo(new { Answered = true, Removed = true, CanComment = true });
+        (await ReadAnswerAsync(author)).Should().BeNull();
+        (await DeleteAsync(author)).ShouldContainError(ErrorCodes.NotFound);
+        (await AnswerAsync(author, 5, 5)).ShouldContainError(FeedbackAnswerErrorCodes.Removed);
+        (await ReadAsync(surveyed.Session.Id.Value)).Should().Be(new SessionFeedbackDto { ClosesAt = ClosesAt, Trainer = 5m, Training = 5m });
+    }
+
+    /// <summary>
+    /// AC-ENR-100. Two warnings change nothing for the next session. After the third, the member gives stars and no
+    /// comment, and reads so before writing.
+    /// </summary>
+    [Fact]
+    public async Task TheThirdWarning_TakesTheRightToCommentAway()
+    {
+        var member = UserId.Generate();
+        for (var warning = 1; warning <= RemovedAnswer.MostWarnings; warning++)
+        {
+            var warned = (await _fixture.ASurveyedSessionAsync(1, CompletedAt, member)).Present[0];
+            _fixture.SignInAs(warned);
+            (await ReadEnrollmentAsync(warned)).Feedback!.CanComment.Should().BeTrue($"{warning - 1} warnings are not three");
+            (await AnswerAsync(warned, 1, 3, "Idiot.")).ShouldBeSuccess();
+            await _fixture.RemoveAnswerAsync(warned);
+        }
+
+        var next = await _fixture.ASurveyedSessionAsync(1, CompletedAt, member);
+        (await ReadEnrollmentAsync(next.Present[0])).Feedback.Should().BeEquivalentTo(new { Answered = false, Removed = false, CanComment = false });
+        (await AnswerAsync(next.Present[0], 5, 3, "Fine.")).ShouldContainError(FeedbackAnswerErrorCodes.CommentNotAllowed);
+        (await _fixture.ReadAnswersAsync(next.Session.Id)).Should().BeEmpty();
+        (await AnswerAsync(next.Present[0], 5, 3)).ShouldBeSuccess();
+        (await ReadAnswerAsync(next.Present[0]))!.Trainer.Should().Be(new SubjectReviewDto(5, null));
+    }
+
     /// <summary>Another trainer finds no survey, and neither does the trainer of a session that never had one.</summary>
     [Fact]
     public async Task AnotherTrainerOrASessionWithoutASurvey_FindsNothing()
@@ -325,7 +376,7 @@ public sealed class FeedbackApplicationServiceTests : IAsyncLifetime
     {
         var detail = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollment.Id.Value))).ShouldBeSuccess();
         var list = await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest()));
-        list.Items.Single().Feedback.Should().Be(detail.Feedback);
+        list.Items.Single(item => item.Id == enrollment.Id.Value).Feedback.Should().Be(detail.Feedback);
         return detail;
     }
 

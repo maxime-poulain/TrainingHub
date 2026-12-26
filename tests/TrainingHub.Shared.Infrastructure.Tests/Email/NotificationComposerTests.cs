@@ -401,6 +401,38 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
+    /// NOT-57. The warning says which comment was removed, that the whole answer went with it, which warning it is and what
+    /// the last one costs. It never quotes the comment.
+    /// </summary>
+    [Theory]
+    [InlineData("en", true, 1, "Your comment was removed", "your comment about the trainer of “Advanced C#”", "Your whole answer was removed", "This is warning 1 of 3.")]
+    [InlineData("en", false, 3, "Your comment was removed", "your comment about the training “Advanced C#”", "Your whole answer was removed", "This is warning number 3, so you can no longer write comments")]
+    [InlineData("fr", true, 2, "Votre commentaire a été retiré", "votre commentaire sur le formateur de « Advanced C# »", "Votre réponse entière a été retirée", "Ceci est l’avertissement 2 sur 3.")]
+    [InlineData("fr", false, 4, "Votre commentaire a été retiré", "votre commentaire sur la formation « Advanced C# »", "Votre réponse entière a été retirée", "Ceci est l’avertissement numéro 4 : vous ne pouvez plus écrire")]
+    [InlineData("ru", true, 1, "Ваш комментарий удалён", "о преподавателе тренинга «Advanced C#»", "удалён весь ваш ответ", "Это предупреждение 1 из 3.")]
+    [InlineData("ru", false, 3, "Ваш комментарий удалён", "о тренинге «Advanced C#»", "удалён весь ваш ответ", "Это предупреждение номер 3, поэтому вы больше не можете писать")]
+    public void CommentRemoved_SaysWhatWasRemovedAndWhichWarningItIs(
+        string language, bool aboutTheTrainer, int number, string subject, string removed, string answer, string warning)
+    {
+        var notice = _sut.CommentRemoved(language, Recipient, new CommentWarningNotice("Advanced C#", aboutTheTrainer, number, 3));
+
+        notice.Subject.Should().Be(subject);
+        var paragraphs = notice.Body.Replace('\u202f', ' ').Replace('\u00a0', ' ').Split("\n\n");
+        paragraphs.Should().HaveCount(5);
+        paragraphs[1].Should().Contain(removed);
+        paragraphs[2].Should().Contain(answer);
+        paragraphs[3].Should().StartWith(warning);
+    }
+
+    /// <summary>Without its title, the warning still reads as whole sentences.</summary>
+    [Theory]
+    [InlineData(true, "your comment about a trainer,")]
+    [InlineData(false, "your comment about a training,")]
+    public void CommentRemoved_WithoutATitle_LeavesNoHole(bool aboutTheTrainer, string removed)
+        => _sut.CommentRemoved("en", Recipient, new CommentWarningNotice(null, aboutTheTrainer, 1, 3)).Body
+            .Should().Contain(removed).And.NotContain("“");
+
+    /// <summary>
     /// Verification link, the default culture, writes the english subject and body around the link.
     /// </summary>
     [Fact]

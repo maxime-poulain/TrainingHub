@@ -78,7 +78,7 @@ public sealed class FeedbackSurveyStorageTests : IAsyncLifetime
             stored.TrainingReview.Should().Be(Surveys.Review(3));
 
             var survey = (await new FeedbackSurveyRepository(context).GetBySessionAsync(surveyed.Session.Id))!;
-            stored.Change(survey, Surveys.Review(4), Surveys.Review(2, "Too short."), CompletedAt).ShouldBeSuccess();
+            stored.Change(survey, Surveys.Review(4), Surveys.Review(2, "Too short."), [], CompletedAt).ShouldBeSuccess();
             repository.Update(stored);
             await new SchedulingUnitOfWork(context).SaveChangesAsync();
         }

@@ -6,6 +6,8 @@ using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
@@ -416,6 +418,29 @@ public sealed class ParticipantAccountQuery(
             .ConfigureAwait(false);
 
         return account with { SeatHasAPrice = agreedPrice is { IsFree: false } };
+    }
+
+    /// <inheritdoc />
+    public async Task<WarnedAuthorDto?> GetByRemovedAnswerIdAsync(
+        Guid removedAnswerId, CancellationToken cancellationToken = default)
+    {
+        var id = RemovedAnswerId.Create(removedAnswerId);
+        var removed = await schedulingDbContext.RemovedAnswers.AsNoTracking()
+            .FirstOrDefaultAsync(answer => answer.Id == id, cancellationToken)
+            .ConfigureAwait(false);
+        if (removed is not { Author: { } author, WarningNumber: { } number }
+            || await GetByParticipantIdAsync(author.Value, cancellationToken).ConfigureAwait(false) is not { } account)
+        {
+            return null;
+        }
+
+        var training = await schedulingDbContext.TrainingSessions.AsNoTracking()
+            .Where(session => session.Id == removed.TrainingSessionId)
+            .Select(session => session.TrainingId)
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return new WarnedAuthorDto(account, training?.Value, removed.Subject == ReviewSubject.Trainer, number);
     }
 
     // Each seat keeps the price agreed to when it was taken, which may not be its neighbor's.

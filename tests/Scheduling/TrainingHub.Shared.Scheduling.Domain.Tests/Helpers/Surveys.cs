@@ -5,6 +5,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueO
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -18,7 +19,16 @@ public static class Surveys
     /// <summary>An answer the survey admits, with one rating for the trainer and one for the training.</summary>
     public static FeedbackAnswer Answered(FeedbackSurvey survey, Enrollment enrollment, IReadOnlyCollection<AttendanceSheet> sheets,
         DateTimeOffset now, int trainerStars = 5, int trainingStars = 3, string? comment = null, string? trainingComment = null)
-        => FeedbackAnswer.Give(survey, enrollment, sheets, Review(trainerStars, comment), Review(trainingStars, trainingComment), now).ShouldBeSuccess();
+        => FeedbackAnswer.Give(survey, enrollment, sheets, Review(trainerStars, comment), Review(trainingStars, trainingComment), [], now).ShouldBeSuccess();
+
+    /// <summary>
+    /// The answer an administrator removed because somebody reported its comment on the trainer, after the ones already removed.
+    /// </summary>
+    public static RemovedAnswer Removed(FeedbackAnswer answer, DateTimeOffset now, params RemovedAnswer[] earlier)
+    {
+        answer.ReportComment(answer.TrainerCommentId, ReportGround.Insulting, now).ShouldBeSuccess();
+        return RemovedAnswer.Replace(answer, answer.Reports.Single().Id, earlier, UserId.Generate(), now).ShouldBeSuccess();
+    }
 
     /// <summary>The sheet of one class, attested as given, where every enrollment expected there has the same mark.</summary>
     public static AttendanceSheet GivenClass(TrainingSession session, int day, AttendanceMark mark, params Enrollment[] enrollments)

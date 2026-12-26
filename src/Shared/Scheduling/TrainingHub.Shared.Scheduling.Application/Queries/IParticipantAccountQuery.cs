@@ -53,6 +53,16 @@ public sealed record OverlappingCommitmentsDto(IReadOnlyList<Guid> Participants,
 }
 
 /// <summary>
+/// Whoever wrote an answer the administration removed, for the notice sent to them and to nobody else (ADR 0222).
+/// </summary>
+/// <param name="Account">Their account.</param>
+/// <param name="TrainingId">The training the answer was about, or <see langword="null"/> once it is forgotten.</param>
+/// <param name="AboutTheTrainer">Whether the comment that led to the removal was about the trainer.</param>
+/// <param name="WarningNumber">Which warning of theirs this is, from 1.</param>
+public sealed record WarnedAuthorDto(
+    ParticipantAccountDto Account, Guid? TrainingId, bool AboutTheTrainer, int WarningNumber);
+
+/// <summary>
 /// A class held in another place, and whom to tell (ADR 0195).
 /// </summary>
 /// <param name="Class">When it takes place, and where.</param>
@@ -195,4 +205,13 @@ public interface IParticipantAccountQuery
         Guid enrollmentId,
         Guid participantId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads whom to warn about an answer the administration removed. The fact does not say who that is: it is read here,
+    /// for the notice alone (ADR 0222).
+    /// </summary>
+    /// <param name="removedAnswerId">The answer removed.</param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    /// <returns>The warning and its reader, or <see langword="null"/> when nobody can be written to.</returns>
+    Task<WarnedAuthorDto?> GetByRemovedAnswerIdAsync(Guid removedAnswerId, CancellationToken cancellationToken = default);
 }

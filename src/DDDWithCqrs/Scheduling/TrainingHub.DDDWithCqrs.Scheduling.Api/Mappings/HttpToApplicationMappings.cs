@@ -1,3 +1,10 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.CommentReports.Decide;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.CommentReports.GetById;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.CommentReports.GetByStatus;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.CommentReports.GetFoundAuthor;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.CommentReports.Report;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.CommentReports.SearchAuthor;
+using TrainingHub.Shared.Scheduling.Api.Contracts.CommentReports;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.Delete;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.GetByEnrollmentId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackAnswers.Give;
@@ -1180,4 +1187,29 @@ public static class HttpToApplicationMappings
 
     /// <summary>Builds the reading of one room closure.</summary>
     public static GetRoomClosureByIdQuery ToRoomClosureByIdQuery(Guid roomClosureId) => new(roomClosureId);
+
+    /// <summary>Maps the report of a comment.</summary>
+    public static ReportCommentCommand ToCommand(this ReportCommentHttpRequest request, Guid commentId)
+        => new(commentId, request.Ground);
+
+    /// <summary>Maps a decision about a reported comment.</summary>
+    public static DecideCommentReportCommand ToCommand(
+        this DecideCommentReportHttpRequest request, Guid commentReportId, byte[] expectedVersion)
+        => new(commentReportId, request.Decision, expectedVersion);
+
+    /// <summary>Maps a search for the author of a removed comment, with the identifier the controller publishes.</summary>
+    public static SearchCommentAuthorCommand ToCommand(this SearchCommentAuthorHttpRequest request, Guid commentReportId)
+        => new(Guid.NewGuid(), commentReportId, request.Reason);
+
+    /// <summary>Maps the page of reported comments.</summary>
+    public static GetCommentReportsByStatusQuery ToQuery(
+        this CommentReportFilterHttpRequest? filter, PaginationHttpRequest? pagination)
+        => new(filter?.Status, pagination.ToPageRequest());
+
+    /// <summary>Builds the reading of one report.</summary>
+    public static GetCommentReportByIdQuery ToCommentReportByIdQuery(Guid commentReportId) => new(commentReportId);
+
+    /// <summary>Builds the reading of what a search found.</summary>
+    public static GetFoundAuthorBySearchQuery ToFoundAuthorQuery(Guid commentReportId, Guid authorSearchId)
+        => new(commentReportId, authorSearchId);
 }

@@ -3,9 +3,15 @@ using AwesomeAssertions;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Scheduling.Api.Contracts.CommentReports;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Feedback;
+using TrainingHub.Shared.Scheduling.Application.Dtos.CommentReports;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
+using TrainingHub.Shared.Scheduling.Application.Queries;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AuthorSearchAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RemovedAnswerAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 using TrainingHub.Shared.Scheduling.Infrastructure.Reviews;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Configurations;
@@ -14,7 +20,7 @@ using Xunit;
 namespace TrainingHub.Architecture.Tests.Rules;
 
 /// <summary>
-/// Who may learn who wrote an answer to a feedback survey (ADR 0220), and what anybody reads of it (ADR 0223).
+/// Who may learn who wrote an answer to a feedback survey (ADR 0220, ADR 0222), and what anybody reads of it (ADR 0223).
 /// </summary>
 /// <remarks>
 /// The answer names its author, because a published comment has to be changed, erased and answered for. Every
@@ -33,18 +39,34 @@ public sealed class FeedbackRules
     // What a visitor is told. The page of comments is the envelope of every list, and is not walked into.
     private static readonly string[] ToldToAnybody = ["Rating", "Comments", "Average", "Range", "Text"];
 
-    // The aggregate, the port's adapter that finds an account's own answers, and the mapping of the column.
+    private const string Removal = "Whoever wrote a removed answer is read for that member alone and for a search an "
+        + "administrator records first, and for nothing else.";
+
+    // The aggregate, the port's adapter that finds an account's own answers, the mapping of the column, and the removal,
+    // which keeps the author of the answer it replaces and counts their earlier ones.
     private static readonly string[] MayReadTheAuthor =
-        [typeof(FeedbackAnswer).FullName!, typeof(FeedbackAnswerRepository).FullName!, typeof(FeedbackAnswerConfiguration).FullName!];
+    [
+        typeof(FeedbackAnswer).FullName!, typeof(FeedbackAnswerRepository).FullName!, typeof(FeedbackAnswerConfiguration).FullName!,
+        typeof(RemovedAnswer).FullName!, typeof(RemovedAnswerRepository).FullName!
+    ];
+
+    // The mapping and the adapter that finds an account's own removed answers. The search, which only asks whether there is
+    // still somebody to find, and the query that answers it. The email to that member, and the page they answer from.
+    private static readonly string[] MayReadTheAuthorOfARemoval =
+    [
+        typeof(RemovedAnswer).FullName!, typeof(RemovedAnswerRepository).FullName!, typeof(RemovedAnswerConfiguration).FullName!,
+        typeof(AuthorSearch).FullName!, typeof(FoundAuthorQuery).FullName!,
+        typeof(ParticipantAccountQuery).FullName!, typeof(FeedbackInvitationQuery).FullName!
+    ];
 
     private static readonly string[] WordsForAParticipant = ["Author", "Participant", "Enrollment", "Member", "User", "Account", "Email"];
 
     /// <summary>
-    /// Only the answer and its repository read who gave it.
+    /// Only the answer, its repository and its removal read who gave it.
     /// </summary>
     /// <remarks>
-    /// A use case asks the repository for the caller's own answer and never needs the name itself. The search
-    /// the administration will have (#471) is a new reader, added here by the record that decides it.
+    /// A use case asks the repository for the caller's own answer and never needs the name itself. The search of the
+    /// administration reads the removed answer, never this one (ADR 0222).
     /// </remarks>
     [Fact]
     [ArchitectureRule("0220", Decision)]
@@ -57,27 +79,67 @@ public sealed class FeedbackRules
             .ShouldHold();
 
     /// <summary>
-    /// No read of a survey names a participant.
+    /// Only the warning and the recorded search read who wrote a removed answer.
+    /// </summary>
+    /// <remarks>
+    /// The page of the reports is the tempting place to show them, beside the comment and without a trace of who looked.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0222", Removal)]
+    public void OnlyTheWarningAndTheRecordedSearch_ReadWhoWroteARemovedAnswer() =>
+        CompiledCalls.To(Solution.Backend, nameof(RemovedAnswer), $"get_{nameof(RemovedAnswer.Author)}", inQueries: true)
+            .Selected("reader of the author of a removed answer")
+            .Where(reader => !MayReadTheAuthorOfARemoval.Contains(reader.Owner, StringComparer.Ordinal))
+            .Select(reader => $"{reader.Owner}.{reader.Name} reads RemovedAnswer.Author. An administrator learns who wrote a " +
+                "comment through IFoundAuthorQuery alone, once their search and its reason are recorded")
+            .ShouldHold();
+
+    /// <summary>
+    /// The search answers its author to whoever recorded it.
+    /// </summary>
+    /// <remarks>
+    /// The identifiers the query asks for are the guard: without a search and the administrator who made it, there is no
+    /// way to put the question.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0222", Removal)]
+    public void TheAuthorOfARemovedAnswer_IsAskedForThroughASearchAndWhoeverMadeIt() =>
+        typeof(IFoundAuthorQuery).GetMethods()
+            .Selected("question about the author of a removed answer")
+            .Where(question => !new[] { "authorSearchId", "requestedBy" }
+                .All(name => question.GetParameters().Any(parameter => parameter.Name == name)))
+            .Select(question => $"{nameof(IFoundAuthorQuery)}.{question.Name} names an author without a recorded search or " +
+                "without the administrator who made it")
+            .ShouldHold();
+
+    /// <summary>
+    /// No read of a survey or of a report names a participant.
     /// </summary>
     /// <remarks>
     /// The invitation alone names one, to its own holder: it says whom to thank and which enrollment may answer,
-    /// and nothing of what was answered.
+    /// and nothing of what was answered. What a recorded search answers names one, which is all it is for.
     /// </remarks>
     [Fact]
     [ArchitectureRule("0220", Decision)]
+    [ArchitectureRule("0222", Removal)]
     public void NoReadOfASurvey_NamesAParticipant() =>
         Solution.Backend
             .DeclaredTypes()
             .Where(type => type.Namespace == typeof(SessionFeedbackDto).Namespace
-                           || type.Namespace == typeof(SessionFeedbackHttpResponse).Namespace)
-            .Where(type => type != typeof(FeedbackInvitationDto))
+                           || type.Namespace == typeof(SessionFeedbackHttpResponse).Namespace
+                           || type.Namespace == typeof(CommentReportDto).Namespace
+                           || type.Namespace == typeof(CommentReportHttpResponse).Namespace)
+            .Where(type => type != typeof(FeedbackInvitationDto)
+                           && type != typeof(FoundAuthorDto)
+                           && type != typeof(FoundAuthorHttpResponse))
             .Selected("read model or contract of feedback")
             .SelectMany(type => type
                 .GetProperties(BindingFlags.Instance | BindingFlags.Public)
                 .Where(property => property.PropertyType == typeof(UserId)
                                    || WordsForAParticipant.Any(word => property.Name.Contains(word, StringComparison.OrdinalIgnoreCase)))
                 .Select(property => $"{type.Name}.{property.Name} names a participant beside what was answered. Whoever reads a " +
-                    "survey learns the averages, and its author alone reads an answer, which need not say it is theirs"))
+                    "survey learns the averages, whoever reads a report learns the comment, and its author alone reads an answer, " +
+                    "which need not say it is theirs"))
             .ShouldHold();
 
     /// <summary>
@@ -85,7 +147,8 @@ public sealed class FeedbackRules
     /// </summary>
     /// <remarks>
     /// An outbox row carries an instant and leaves in order. One per answer would say who answered and when. The
-    /// reminder of a survey is the one fact allowed here: it is staged for whoever has not answered (ADR 0221).
+    /// reminder of a survey is the one fact allowed here: it is staged for whoever has not answered (ADR 0221). The removal
+    /// of an answer is announced too, by the identifier of what the administration keeps and nothing else (ADR 0222).
     /// </remarks>
     [Fact]
     [ArchitectureRule("0220", Decision)]
@@ -154,4 +217,26 @@ public sealed class FeedbackRules
             .Where(held => held.Namespace == type.Namespace)
             .SelectMany(Reached)
             .Prepend(type);
+
+    /// <summary>
+    /// The removal of an answer is announced without its author.
+    /// </summary>
+    /// <remarks>
+    /// The outbox keeps a delivered message for days, and its operator reads what stopped. The consumer that writes to the
+    /// author asks who they are when it writes.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0222", Removal)]
+    public void TheRemovalOfAnAnswer_IsAnnouncedWithoutItsAuthor() =>
+        Solution.Backend
+            .DeclaredTypes()
+            .Where(type => type.Name.EndsWith("Event", StringComparison.Ordinal)
+                           && type.Name.StartsWith("AnswerRemoved", StringComparison.Ordinal))
+            .Selected("event of a removed answer")
+            .SelectMany(type => type
+                .GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+                .Where(property => property.Name != nameof(AnswerRemovedIntegrationEvent.RemovedAnswerId))
+                .Select(property => $"{type.Name}.{property.Name} leaves with the removal of an answer. Name the removed answer " +
+                    "alone, and let the notice ask who wrote it"))
+            .ShouldHold();
 }

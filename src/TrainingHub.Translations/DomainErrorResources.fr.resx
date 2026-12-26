@@ -195,6 +195,33 @@
   <data name="FeedbackAnswer.NotRated" xml:space="preserve">
     <value>Personne n’a encore donné de note.</value>
   </data>
+  <data name="FeedbackAnswer.CommentNotAllowed" xml:space="preserve">
+    <value>Vous ne pouvez plus écrire de commentaire, parce que des administrateurs ont retiré vos commentaires trois fois. Vous pouvez toujours donner des étoiles.</value>
+  </data>
+  <data name="FeedbackAnswer.Removed" xml:space="preserve">
+    <value>Un administrateur a retiré votre réponse : vous ne pouvez plus répondre pour cette session.</value>
+  </data>
+  <data name="FeedbackAnswer.UnknownGround" xml:space="preserve">
+    <value>Indiquez si le commentaire est injurieux ou discriminatoire. Une note basse n’est pas un motif de signalement.</value>
+  </data>
+  <data name="FeedbackAnswer.CommentKept" xml:space="preserve">
+    <value>Un administrateur a déjà lu ce commentaire et a décidé de le garder.</value>
+  </data>
+  <data name="FeedbackAnswer.UnknownDecision" xml:space="preserve">
+    <value>Décidez de garder le commentaire ou de le retirer.</value>
+  </data>
+  <data name="FeedbackAnswer.ReportAlreadyDecided" xml:space="preserve">
+    <value>Un administrateur a déjà pris une décision au sujet de ce commentaire.</value>
+  </data>
+  <data name="AuthorSearch.InvalidReason" xml:space="preserve">
+    <value>Indiquez pourquoi vous recherchez l’auteur, en {0} caractères au maximum.</value>
+  </data>
+  <data name="AuthorSearch.CommentNotRemoved" xml:space="preserve">
+    <value>Seul l’auteur d’un commentaire retiré peut être retrouvé.</value>
+  </data>
+  <data name="AuthorSearch.AuthorForgotten" xml:space="preserve">
+    <value>TrainingHub ne sait plus qui a écrit ce commentaire.</value>
+  </data>
   <data name="FeedbackSurvey.Closed" xml:space="preserve">
     <value>Cette enquête est fermée. Les réponses étaient acceptées pendant 14 jours une fois la session marquée comme terminée.</value>
   </data>
@@ -716,6 +743,9 @@
   <data name="ConcurrencyConflict.AnswerToSurvey" xml:space="preserve">
     <value>Votre réponse a changé au même moment et cette demande n’a pas été enregistrée. Relisez votre réponse, puis réessayez.</value>
   </data>
+  <data name="ConcurrencyConflict.Comment" xml:space="preserve">
+    <value>Ce commentaire a changé au même moment et cette demande n’a pas été enregistrée. Relisez le commentaire, puis réessayez.</value>
+  </data>
   <data name="ConcurrencyConflict.Resource" xml:space="preserve">
     <value>Une autre demande a modifié ces données. Rechargez-les avant de réessayer.</value>
   </data>
@@ -847,6 +877,12 @@
   </data>
   <data name="NotFound.ClassOrMakeUp" xml:space="preserve">
     <value>Cette séance ou ce rattrapage est introuvable.</value>
+  </data>
+  <data name="NotFound.Comment" xml:space="preserve">
+    <value>Ce commentaire n’existe plus.</value>
+  </data>
+  <data name="NotFound.CommentReport" xml:space="preserve">
+    <value>Ce signalement n’existe plus.</value>
   </data>
   <data name="NotFound.Enrollment" xml:space="preserve">
     <value>L’inscription avec l’identifiant `{0}` est introuvable.</value>

@@ -72,6 +72,9 @@
   <data name="OpenTheOutbox" xml:space="preserve">
     <value>Ouvrir la boîte d'envoi</value>
   </data>
+  <data name="OpenTheReports" xml:space="preserve">
+    <value>Ouvrir les signalements</value>
+  </data>
   <data name="OutboxIntro" xml:space="preserve">
     <value>Des faits que ce système a enregistrés puis n'a pas réussi à annoncer. Chacun a épuisé son budget de tentatives et ne sera pas réessayé tant que personne ne le demande. La remise en file ne relance que les traitements qui restent à effectuer.</value>
   </data>
@@ -218,6 +221,9 @@
   </data>
   <data name="UnpublishedFilter" xml:space="preserve">
     <value>Dépubliée</value>
+  </data>
+  <data name="WaitingForADecision" xml:space="preserve">
+    <value>en attente d’une décision</value>
   </data>
   <data name="WaitingToBeRequeued" xml:space="preserve">
     <value>en attente de remise en file</value>
