@@ -13,8 +13,8 @@ namespace TrainingHub.Architecture.Tests.Framework;
 /// its reason.
 /// </para>
 /// <para>
-/// Records marked <c>Superseded</c> or <c>Proposed</c> need no entry — the coverage rule reads
-/// their own status line and leaves them alone.
+/// Records marked <c>Superseded</c>, <c>Deprecated</c> or <c>Proposed</c> need no entry — the
+/// coverage rule reads their own status line and leaves them alone.
 /// </para>
 /// </remarks>
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]

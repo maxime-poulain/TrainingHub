@@ -11,11 +11,13 @@ internal sealed record AdrRecord(string Number, string Title, string Status, str
     /// </summary>
     /// <remarks>
     /// A superseded record is history: its successor carries the decision, and the successor is the
-    /// one a rule must name. A proposed record is not a decision yet. Both drop out of scope from
-    /// their own status line, without anybody maintaining a second list.
+    /// one a rule must name. A deprecated record applies to nothing anymore, and a proposed record is
+    /// not a decision yet. All three drop out of scope from their own status line, without anybody
+    /// maintaining a second list.
     /// </remarks>
     public bool IsInForce =>
         !Status.StartsWith("Superseded", StringComparison.OrdinalIgnoreCase)
+        && !Status.StartsWith("Deprecated", StringComparison.OrdinalIgnoreCase)
         && !Status.StartsWith("Proposed", StringComparison.OrdinalIgnoreCase);
 }
 
@@ -81,8 +83,8 @@ internal static partial class AdrCatalog
             .FirstOrDefault(match => match.Success)
             ?? throw new InvalidOperationException(
                 $"'{SourceTree.Relative(path)}' declares no '- **Status:**' line. Status is one of " +
-                "Proposed, Accepted or Superseded by NNNN, and the coverage rules read it to know " +
-                "whether the record still needs defending.");
+                "Proposed, Accepted, Superseded by NNNN or Deprecated, and the coverage rules read it " +
+                "to know whether the record still needs defending.");
 
         return new AdrRecord(
             heading.Groups["number"].Value,

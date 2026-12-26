@@ -41,7 +41,8 @@ Decision record:
 
 1. **Read what already decides it.** Search the index, the records and the architecture rules for the
    subject. A decision that changes an existing one is an amendment or a supersession, never an edit
-   of the old body (ADR 0039).
+   of the old body (ADR 0039). A decision that stops applying with nothing in its place is
+   deprecated on its status line, without a new record.
 2. **Take the next number** after the highest one on the target branch, and coordinate with any open
    pull request that also adds a record. Name the file
    `docs/adr/NNNN-a-sentence-in-the-imperative.md`. Follow `references/writing-a-record.md` for the
@@ -66,14 +67,17 @@ dotnet test tests/TrainingHub.Architecture.Tests -c Release
 ```
 
 When something fails, fix it and rerun until the suite passes. If the suite cannot run, say so
-plainly and name the four rules that would have checked the record: `EveryRecord_IsListedInTheIndex`,
-`EveryRecordsStatus_IsRepeatedByTheIndex`, `EveryAmendment_IsDeclaredByBothRecords` and
+plainly and name the five rules that would have checked the record: `EveryRecord_IsListedInTheIndex`,
+`EveryRecordsStatus_IsOneOfTheFour`, `EveryRecordsStatus_IsRepeatedByTheIndex`,
+`EveryAmendment_IsDeclaredByBothRecords` and
 `EveryRecordInForce_IsDefendedByARule_OrSaysWhyItCannotBe`.
 
 ## Done when
 
 - [ ] The file is `docs/adr/NNNN-a-sentence-in-the-imperative.md`, opens with `# NNNN — Title` and
       carries `- **Status:**` and `- **Date:**`.
+- [ ] Every status written or changed is one of the four that the Conventions of `docs/adr/README.md`
+      define, chosen for where the decision stands and not for how much of it is built.
 - [ ] No merged record's body changed. Only status lines did.
 - [ ] The index has the record's row, and every status in the index matches its record.
 - [ ] Every record named in an `- **Amends:**` field names the new record back in its own status.

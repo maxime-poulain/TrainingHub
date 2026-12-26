@@ -48,7 +48,7 @@ Prefer compiled metadata when it carries the decision. Read source text only for
    the message: it must name the offender, its file and the decision. Restore the change, run again.
 4. **A decision no rule can see** goes in `Traceability/UnguardedRecords.cs` as an
    `[assembly: UnguardedRecord("NNNN", "why no rule can see it")]`. The suite fails an excuse for a
-   record that a rule now defends. Superseded and Proposed records need nothing.
+   record that a rule now defends. Superseded, Deprecated and Proposed records need nothing.
 5. **A guarded sentence** in a living document anchors on the words around its number or list.
    Change the number or the list and nothing else, or add a ledger row for a new claim
    (ADR 0038, ADR 0041, ADR 0092).

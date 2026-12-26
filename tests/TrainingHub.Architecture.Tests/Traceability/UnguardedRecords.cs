@@ -14,8 +14,8 @@ using TrainingHub.Architecture.Tests.Framework;
 // the rules they said were impossible. What is left is the one whose claims genuinely are not in
 // the code at all.
 //
-// Records marked Superseded or Proposed need no entry. The coverage rule reads their own status
-// line and leaves them alone, so a record superseded next year drops out of scope by itself.
+// Records marked Superseded, Deprecated or Proposed need no entry. The coverage rule reads their own
+// status line and leaves them alone, so a record superseded next year drops out of scope by itself.
 
 [assembly: UnguardedRecord("0009",
     "The access token is held by the BFF and never reaches the browser. Every claim in that record is " +

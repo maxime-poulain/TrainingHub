@@ -31,6 +31,33 @@ public sealed partial class AdrIndexRules
     [GeneratedRegex(@"^-\s+\*\*Amends:\*\*\s+(?<targets>.+?)\s*$")]
     private static partial Regex AmendsField { get; }
 
+    /// <summary>One of the four statuses, then nothing, or the punctuation that opens a note.</summary>
+    [GeneratedRegex(@"^(?:(?:Proposed|Accepted|Superseded by \d{4})(?=$| — |[,:] )|Deprecated — \S)")]
+    private static partial Regex KnownStatus { get; }
+
+    /// <summary>
+    /// Every record's status, is one of the four.
+    /// </summary>
+    /// <remarks>
+    /// The coverage rules take a record out of scope for the word its status opens with, and hold
+    /// any other word to be in force. A fifth status would therefore be judged by accident. The
+    /// tempting one is <c>Implemented</c>, which says how much is built and not where the decision
+    /// stands; the functional rules say the first, rule by rule. A deprecated record also gives its
+    /// reason, because no successor gives it.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0039",
+        "what a later decision changes is the standing of the record, and standing belongs on the status line")]
+    public void EveryRecordsStatus_IsOneOfTheFour() =>
+        AdrCatalog.Records
+            .Selected("record")
+            .Where(record => !KnownStatus.IsMatch(Flatten(record.Status)))
+            .Select(record =>
+                $"ADR {record.Number} ({record.RelativePath}) says its status is '{Flatten(record.Status)}'. " +
+                "A status opens with Proposed, Accepted, Superseded by NNNN, or Deprecated followed by " +
+                "' — ' and the reason. docs/adr/README.md defines them; docs/functional/ says what is built")
+            .ShouldHold();
+
     /// <summary>
     /// Every record's status, is repeated by the index.
     /// </summary>

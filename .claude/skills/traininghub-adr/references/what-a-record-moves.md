@@ -6,7 +6,7 @@ Work down the page; each section is one place.
 ## Contents
 
 1. The index
-2. The records it amends or supersedes
+2. The records it amends, supersedes or deprecates
 3. The rule that defends it
 4. The ledger of records no rule can defend
 5. The counted sentences
@@ -27,7 +27,7 @@ Work down the page; each section is one place.
   number, so one side may link a record the other only numbers, and nothing else may differ.
 - When a status changes in a record, its row changes in the same commit.
 
-## 2. The records it amends or supersedes
+## 2. The records it amends, supersedes or deprecates
 
 A merged record's body is never rewritten: the reasoning that was true at the time is what makes
 the change legible. The status line is the one exception, because it carries the record's standing
@@ -51,13 +51,23 @@ and not its argument (ADR 0039).
 - A superseded record is no longer in force, so the coverage rule stops asking for a rule that
   defends it. The rule that did defend it is removed or re-pointed at the new record.
 
-**Neither.** A record that only builds on another links it in its Context and declares nothing.
+**Deprecating.** The decision stops applying and nothing replaces it, because what it was about is
+gone. If a new decision takes its place, supersede it instead.
+
+- The old record's status becomes `Deprecated`, then ` — ` and the reason in a clause. No new record is
+  written for it, so that clause is the only place a reader learns why.
+- The amendments its status already named stay after the reason, joined with `;`, because
+  `EveryAmendment_IsDeclaredByBothRecords` still asks for them.
+- Its row in the index is updated to match.
+- The rule that defended it, or its `UnguardedRecords` entry, is removed with the code it was about.
+
+**None of these.** A record that only builds on another links it in its Context and declares nothing.
 
 ## 3. The rule that defends it
 
 ADR 0013 makes it mandatory: a record in force is defended by a rule, or says why it cannot be
-(`EveryRecordInForce_IsDefendedByARule_OrSaysWhyItCannotBe`). `Proposed` and `Superseded` records
-are not in force and need neither.
+(`EveryRecordInForce_IsDefendedByARule_OrSaysWhyItCannotBe`). `Proposed`, `Superseded` and
+`Deprecated` records are not in force and need neither.
 
 - The rule lives in `tests/TrainingHub.Architecture.Tests/Rules/`, in the `*Rules` class of its
   subject, and carries the record's number and the decision in the record's own words:
