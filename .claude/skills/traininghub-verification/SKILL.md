@@ -56,7 +56,10 @@ Verification:
 
    After an API change, run `./scripts/generate-clients.sh` before the final build and inspect the
    generated diff.
-6. **Write the report** with the template below.
+6. **Write the report** with the template below, and name the content it verified. Once every change is
+   staged, `git write-tree` prints it, and `git rev-parse HEAD^{tree}` prints the same value after the
+   commit. The commit number changes each time the one commit of a pull request is rewritten, so it
+   cannot say whether a result still holds.
 
 ## Rules for honest evidence
 
@@ -76,9 +79,13 @@ Verification:
 
 ## Report template
 
+A pull request description condenses this report, as `references/pull-request.md` of the
+`traininghub-issue` skill says.
+
 ```markdown
 ## Verification
 
+- Verified content: tree `<hash>`
 - Build: `dotnet build TrainingHub.slnx -c Release --no-incremental`, exit 0, 0 warnings
 - Unit and architecture: `<command>`, <passed> passed, <failed> failed, <skipped> skipped
 - Integration: <suite> ran with <counts> | not run: <reason>
