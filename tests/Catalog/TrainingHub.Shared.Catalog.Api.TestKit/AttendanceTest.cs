@@ -540,8 +540,10 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
 
             var page = read.GetProperty("comments");
             page.GetProperty("totalCount").GetInt32().Should().Be(comments.Length);
-            page.GetProperty("items").EnumerateArray().SelectMany(comment => comment.EnumerateObject())
-                .Select(field => (field.Name, field.Value.GetString())).Should().Equal(comments.Select(text => ("text", (string?)text)));
+            var items = page.GetProperty("items").EnumerateArray().ToList();
+            items.Select(comment => comment.GetProperty("text").GetString()).Should().Equal(comments);
+            items.Should().OnlyContain(comment => comment.EnumerateObject().Count() == 2, "a comment comes with its own identifier alone");
+            items.Should().OnlyContain(comment => comment.GetProperty("commentId").GetGuid() != Guid.Empty);
         }
 
         Task ShouldNotBeFoundAsync(string address, string because = "") => ShouldAnswerAsync(address, HttpStatusCode.NotFound, because);
@@ -601,8 +603,13 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         var starsAlone = new { trainer = new { stars = 1 }, training = new { stars = 3 } };
         (await member.PutAsJsonAsync(answer, new { trainer = new { stars = 1, comment = insult }, training = new { stars = 3, comment = "Too short." } }))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
-        var (onTheTrainer, onTheTraining) = await CommentsAsync();
         var visitor = Factory.CreateClient();
+        var trainingId = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}")).GetProperty("trainingId").GetGuid();
+        var trainerId = (await trainer.GetFromJsonAsync<JsonElement>("/Trainer/me")).GetProperty("id").GetGuid();
+        string[] publicPages = [$"/Review/trainers/{trainerId}", $"/Review/trainings/{trainingId}"];
+        var published = await ThePublicPagesShouldShowAsync([insult, "Too short."], rated: true);
+        var (onTheTrainer, onTheTraining) = (published[0], published[1]);
+        onTheTrainer.Should().NotBe(onTheTraining, "an identifier in common would tie both comments to one answer");
         var admin = await AuthHelper.SignInAsAdministratorAsync(Factory);
         var me = await member.GetFromJsonAsync<JsonElement>("/Auth/me");
         var author = me.GetProperty("id").GetString()!;
@@ -622,9 +629,6 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         waiting.GetProperty("subject").GetString().Should().Be("Trainer");
         waiting.GetProperty("trainingTitle").GetString().Should().Be("A training held this morning");
         (await member.GetFromJsonAsync<JsonElement>(answer)).GetProperty("trainer").GetProperty("comment").GetString().Should().Be(insult);
-        var trainingId = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}")).GetProperty("trainingId").GetGuid();
-        var trainerId = (await trainer.GetFromJsonAsync<JsonElement>("/Trainer/me")).GetProperty("id").GetGuid();
-        string[] publicPages = [$"/Review/trainers/{trainerId}", $"/Review/trainings/{trainingId}"];
         await ThePublicPagesShouldShowAsync([insult, "Too short."], rated: true);
 
         var report = $"{reports}/{waiting.GetProperty("id").GetGuid()}";
@@ -685,9 +689,9 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         ShouldNotFind(await admin.GetAsync(report), await admin.GetAsync(found), await SearchAsync("Complaint 13."));
 
         // A trainer's page follows the catalog's index, which learns of a training on offer after the commit (ADR 0070).
-        async Task ThePublicPagesShouldShowAsync(string[] comments, bool rated)
+        async Task<List<Guid>> ThePublicPagesShouldShowAsync(string[] comments, bool rated)
         {
-            var shown = new List<string?>();
+            var shown = new List<JsonElement>();
             foreach (var page in publicPages)
             {
                 for (var attempt = 0; attempt < 40 && !(await visitor.GetAsync(page)).IsSuccessStatusCode; attempt++)
@@ -697,10 +701,11 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
 
                 var read = await visitor.GetFromJsonAsync<JsonElement>(page);
                 (read.TryGetProperty("rating", out var rating) && rating.ValueKind != JsonValueKind.Null).Should().Be(rated, page);
-                shown.AddRange(read.GetProperty("comments").GetProperty("items").EnumerateArray().Select(comment => comment.GetProperty("text").GetString()));
+                shown.AddRange(read.GetProperty("comments").GetProperty("items").EnumerateArray());
             }
 
-            shown.Should().Equal(comments);
+            shown.Select(comment => comment.GetProperty("text").GetString()).Should().Equal(comments);
+            return [.. shown.Select(comment => comment.GetProperty("commentId").GetGuid())];
         }
 
         static void ShouldNotFind(params HttpResponseMessage[] responses)
@@ -714,16 +719,6 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         async Task<JsonElement> OnlyReportAsync(string status)
             => (await admin.GetFromJsonAsync<JsonElement>($"{reports}?status={status}"))
                 .GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
-    }
-
-    // The identifiers of the only answer's comments. No response gives them yet, and this kit names no type of Scheduling.
-    private async Task<(Guid OnTheTrainer, Guid OnTheTraining)> CommentsAsync()
-    {
-        using var scope = Factory.CreateScope();
-        var database = scope.ServiceProvider.GetRequiredService<TrainingContext>().Database;
-
-        return (await database.SqlQuery<Guid>($"SELECT [TrainerCommentId] AS [Value] FROM [scheduling].[FeedbackAnswer]").SingleAsync(),
-            await database.SqlQuery<Guid>($"SELECT [TrainingCommentId] AS [Value] FROM [scheduling].[FeedbackAnswer]").SingleAsync());
     }
 
     /// <summary>Another trainer can read an assessment without gaining access to the sheet or its private notes.</summary>

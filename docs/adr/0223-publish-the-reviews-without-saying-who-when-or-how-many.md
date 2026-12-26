@@ -1,6 +1,6 @@
 # 0223 — Publish the reviews without saying who, when or how many
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0224](0224-give-each-public-comment-an-identifier-of-its-own.md): each comment comes with an identifier of its own, so that it can be reported
 - **Amends:** [0062](0062-let-the-proxy-forward-one-family-of-paths-without-a-token.md)
 - **Date:** 2026-12-26
 

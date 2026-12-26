@@ -19,9 +19,14 @@ public sealed class ReviewsTests : ComponentTest
     private static readonly Guid Subject = Guid.CreateVersion7();
 
     private readonly Mock<IReviewClient> _reviews = new();
+    private readonly Mock<ICommentReportClient> _reports = new();
 
-    /// <summary>Registers the reviews' client.</summary>
-    public ReviewsTests() => Services.AddSingleton(_reviews.Object);
+    /// <summary>Registers the clients of the reviews and of the reports.</summary>
+    public ReviewsTests()
+    {
+        Services.AddSingleton(_reviews.Object);
+        Services.AddSingleton(_reports.Object);
+    }
 
     /// <summary>AC-ENR-113. The average comes with the range its ratings fall in, never with their number.</summary>
     /// <param name="range">The range the API names.</param>
@@ -253,6 +258,63 @@ public sealed class ReviewsTests : ComponentTest
         section.WaitForAssertion(() => section.FindAll(".th-reviews").Should().BeEmpty());
     }
 
+    /// <summary>
+    /// AC-ENR-105. Each comment has its own button, described by its text. The one chosen is reported, the reader is told,
+    /// and the comment stays on the page.
+    /// </summary>
+    [Fact]
+    public async Task Reporting_NamesTheChosenComment_AndLeavesItOnThePage()
+    {
+        var reviews = ReviewSamples.Rated(3);
+        Answering(reviews);
+        var (section, dialogs) = ReportTheSecondComment();
+
+        dialogs.WaitForAssertion(() => dialogs.Find(".th-reported-comment").TextContent.Should().Be("Comment 2"));
+        await dialogs.InvokeAsync(() => dialogs.FindComponent<MudRadioGroup<string>>().Instance.ValueChanged.InvokeAsync("Insulting"));
+        dialogs.WaitForAssertion(() => dialogs.Find(".th-report-send").HasAttribute("disabled").Should().BeFalse());
+        dialogs.Find(".th-report-send").Click();
+
+        section.WaitForAssertion(() => Shown().Should().ContainSingle().Which.Message.Should().Be("Comment reported. An administrator will read it."));
+        _reports.Verify(client => client.ReportCommentAsync(
+            reviews.Comments.Items[1].CommentId, It.Is<ReportCommentHttpRequest>(request => request.Ground == "Insulting")), Times.Once);
+        Comments(section).Should().Equal("Comment 3", "Comment 2", "Comment 1");
+        foreach (var comment in section.FindAll(".th-public-comment"))
+        {
+            comment.QuerySelector(".th-comment-report")!.GetAttribute("aria-describedby").Should().Be(comment.QuerySelector(".th-review-comment")!.Id);
+        }
+    }
+
+    /// <summary>AC-ENR-107. A comment that was removed meanwhile leaves the page the reader is on.</summary>
+    [Fact]
+    public async Task ReportingACommentThatIsGone_ReadsThePageAgain()
+    {
+        Answering(ReviewSamples.Rated(3));
+        _reports.Setup(client => client.ReportCommentAsync(It.IsAny<Guid>(), It.IsAny<ReportCommentHttpRequest>())).ThrowsAsync(ApiExceptions.NotFound());
+        var (section, dialogs) = ReportTheSecondComment();
+        Answering(ReviewSamples.Rated(2));
+
+        dialogs.WaitForAssertion(() => dialogs.FindAll(".th-report-send").Should().ContainSingle());
+        await dialogs.InvokeAsync(() => dialogs.FindComponent<MudRadioGroup<string>>().Instance.ValueChanged.InvokeAsync("Discriminatory"));
+        dialogs.WaitForAssertion(() => dialogs.Find(".th-report-send").HasAttribute("disabled").Should().BeFalse());
+        dialogs.Find(".th-report-send").Click();
+
+        section.WaitForAssertion(() => Comments(section).Should().Equal("Comment 2", "Comment 1"));
+        dialogs.Find(".th-report-leave").Click();
+        dialogs.WaitForAssertion(() => dialogs.FindAll(".th-report-leave").Should().BeEmpty());
+        Shown().Should().BeEmpty("nothing was reported");
+    }
+
+    // The click is not waited for: it only ends once the dialog it opens is closed.
+    private (IRenderedComponent<Reviews> Section, IRenderedComponent<MudDialogProvider> Dialogs) ReportTheSecondComment()
+    {
+        var dialogs = Render<MudDialogProvider>();
+        var section = RenderTraining();
+        section.WaitForAssertion(() => section.FindAll(".th-comment-report").Should().HaveCount(3));
+        section.FindAll(".th-comment-report")[1].Click();
+
+        return (section, dialogs);
+    }
+
     private void Answering(PublicReviewsHttpResponse reviews, int page = 1)
         => _reviews.Setup(client => client.GetReviewsByTrainingAsync(Subject, page, 5)).ReturnsAsync(reviews);
 
@@ -263,7 +325,7 @@ public sealed class ReviewsTests : ComponentTest
         => section.InvokeAsync(() => section.FindComponent<MudPagination>().Instance.SelectedChanged.InvokeAsync(page));
 
     private static IEnumerable<string> Comments(IRenderedComponent<Reviews> section)
-        => section.FindAll(".th-public-comment").Select(comment => comment.TextContent.Trim());
+        => section.FindAll(".th-review-comment").Select(comment => comment.TextContent.Trim());
 
     private static string TextOf(IRenderedComponent<Reviews> section, string selector) => section.Find(selector).TextContent.Trim();
 

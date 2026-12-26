@@ -36,8 +36,11 @@ public sealed class FeedbackRules
         + "time, on the public page of the training or of the trainer they are about. Nothing there says who wrote, when, about which "
         + "session, or with how many stars.";
 
+    private const string CommentDecision = "Each public comment comes with an identifier of its own, which names that comment alone "
+        + "and says nothing of the answer it belongs to.";
+
     // What a visitor is told. The page of comments is the envelope of every list, and is not walked into.
-    private static readonly string[] ToldToAnybody = ["Rating", "Comments", "Average", "Range", "Text"];
+    private static readonly string[] ToldToAnybody = ["Rating", "Comments", "Average", "Range", "Text", "CommentId"];
 
     private const string Removal = "Whoever wrote a removed answer is read for that member alone and for a search an "
         + "administrator records first, and for nothing else.";
@@ -166,14 +169,16 @@ public sealed class FeedbackRules
             .ShouldHold();
 
     /// <summary>
-    /// The public reviews tell the average, its range and the text of the comments, and nothing more.
+    /// The public reviews tell the average, its range, and each comment with its own identifier, and nothing more.
     /// </summary>
     /// <remarks>
-    /// The members are listed rather than some words refused. A date, a session, the stars or an identifier each
-    /// look harmless beside a comment, and each helps tell who wrote it.
+    /// The members are listed rather than some words refused. A date, a session, the stars or the identifier of the
+    /// answer each look harmless beside a comment, and each helps tell who wrote it. The identifier of the comment is what a
+    /// report names.
     /// </remarks>
     [Fact]
     [ArchitectureRule("0223", PublicDecision)]
+    [ArchitectureRule("0224", CommentDecision)]
     public void ThePublicReviews_TellNothingAboutAnAnswerButItsText() =>
         Reached(typeof(PublicReviewsDto))
             .Concat(Reached(typeof(PublicReviewsHttpResponse)))

@@ -1,0 +1,113 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject ICommentReportClient Client
+@inject IStringLocalizer<FeedbackResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+@* Anybody reports a comment they read, for one of two grounds and without an account (ADR 0222). The comment is
+   quoted because a page holds five of them. A refusal is read here: once nothing is left to send, only the way out is. *@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            <blockquote class="ma-0 th-feedback-notice th-review-comment th-reported-comment">@Comment.Text</blockquote>
+            @if (!_over)
+            {
+                <MudText Typo="Typo.subtitle2">@L["ReportGround"]</MudText>
+                <MudRadioGroup T="string" @bind-Value="_ground" Class="th-report-grounds" aria-label="@L["ReportGround"]">
+                    <MudRadio T="string" Value="@Insulting" Color="Color.Primary">@L["ReportInsulting"]</MudRadio>
+                    <MudRadio T="string" Value="@Discriminatory" Color="Color.Primary">@L["ReportDiscriminatory"]</MudRadio>
+                </MudRadioGroup>
+                <ul class="pl-4 th-report-notes">
+                    <li>@L["ReportNoteOpinion"]</li>
+                    <li>@L["ReportNoteDecision"]</li>
+                    <li>@L["ReportNoteAnonymous"]</li>
+                </ul>
+            }
+            @if (_refusal is not null)
+            {
+                <MudAlert Severity="Severity.Warning" Class="th-report-refused">@_refusal</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Leave" Class="th-report-leave">@(_over ? L["ReportClose"] : Common["Cancel"])</MudButton>
+        @if (!_over)
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(_ground is null || _sending)"
+                       OnClick="SendAsync" Class="th-report-send">
+                @L["ReportComment"]
+            </MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const string Insulting = "Insulting";
+    private const string Discriminatory = "Discriminatory";
+    private const int StatusNotFound = 404;
+    private const int StatusConflict = 409;
+    private const int StatusTooManyRequests = 429;
+
+    private string? _ground;
+    private string? _refusal;
+    private bool _sending;
+    private bool _over;
+
+    /// <summary>The comment to report, as its reader sees it.</summary>
+    [Parameter, EditorRequired]
+    public PublicCommentHttpResponse Comment { get; set; } = null!;
+
+    /// <summary>Has the page behind read its comments again, because this one left or changed.</summary>
+    [Parameter]
+    public EventCallback Outdated { get; set; }
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    private void Leave() => MudDialog.Cancel();
+
+    private async Task SendAsync()
+    {
+        if (_sending || _ground is null)
+        {
+            return;
+        }
+
+        _sending = true;
+        _refusal = null;
+        try
+        {
+            await Client.ReportCommentAsync(Comment.CommentId, new ReportCommentHttpRequest { Ground = _ground });
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch (ApiException gone) when (gone.StatusCode == StatusNotFound)
+        {
+            await StopAsync(L["ReportGone"]);
+        }
+        catch (ApiException<ProblemDetails> refused) when (refused.StatusCode == StatusConflict)
+        {
+            // An administrator kept the comment, or its author changed it at the same moment. The sentence says which.
+            await StopAsync(string.Join(" ", ProblemDetailsMessages.Read(refused.Result, L["ReportFailed"])));
+        }
+        catch (ApiException tooMany) when (tooMany.StatusCode == StatusTooManyRequests)
+        {
+            _refusal = L["ReportTooMany"];
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            _refusal = L["ReportFailed"];
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    private Task StopAsync(string sentence)
+    {
+        _refusal = sentence;
+        _over = true;
+        return Outdated.InvokeAsync();
+    }
+}

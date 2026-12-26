@@ -56,14 +56,14 @@ public static class FeedbackProjections
         => new(rating is null ? null : new PublicRatingDto(rating.Average, rating.Range.Name), comments);
 
     /// <summary>What anybody reads of an answer that comments on the training.</summary>
-    /// <returns>A projection that selects the comment alone.</returns>
+    /// <returns>A projection that selects the comment and its own identifier.</returns>
     public static Expression<Func<FeedbackAnswer, PublicCommentDto>> ToTrainingCommentExpression()
-        => answer => new PublicCommentDto(answer.TrainingReview.Comment!);
+        => answer => new PublicCommentDto(answer.TrainingCommentId.Value, answer.TrainingReview.Comment!);
 
     /// <summary>What anybody reads of an answer that comments on the trainer.</summary>
-    /// <returns>A projection that selects the comment alone.</returns>
+    /// <returns>A projection that selects the comment and its own identifier.</returns>
     public static Expression<Func<FeedbackAnswer, PublicCommentDto>> ToTrainerCommentExpression()
-        => answer => new PublicCommentDto(answer.TrainerReview.Comment!);
+        => answer => new PublicCommentDto(answer.TrainerCommentId.Value, answer.TrainerReview.Comment!);
 
     /// <summary>Joins each surveyed session to what the Catalog calls its training.</summary>
     /// <param name="page">The sessions, as read.</param>

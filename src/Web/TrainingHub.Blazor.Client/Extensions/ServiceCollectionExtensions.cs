@@ -70,6 +70,7 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<IOfferedSessionClient, OfferedSessionClient>(HttpClientNames.Api);
         // What participants think, on the proxy's third open family (ADR 0223).
         services.AddHttpClient<IReviewClient, ReviewClient>(HttpClientNames.Api);
+        services.AddHttpClient<ICommentReportClient, CommentReportClient>(HttpClientNames.Api);
         services.AddHttpClient<IPersonalCalendarClient, PersonalCalendarClient>(HttpClientNames.Api);
         services.AddHttpClient<IEnrollmentClient, EnrollmentClient>(HttpClientNames.Api);
         services.AddHttpClient<IMakeUpClient, MakeUpClient>(HttpClientNames.Api);

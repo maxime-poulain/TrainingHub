@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 using Xunit;
@@ -28,18 +29,18 @@ public sealed class ReviewHandlerTests : IAsyncLifetime
 
     /// <summary>
     /// AC-ENR-110, AC-ENR-111 and AC-ENR-119. One answer is published at once, on the training's page and on the trainer's,
-    /// each with its own stars and its own comment, and with nothing else.
+    /// each with its own stars, its own comment and the identifier of that comment, and with nothing else.
     /// </summary>
     [Fact]
     public async Task ASingleAnswer_IsReadAtOnce_OnBothPages()
     {
         var surveyed = await ASurveyedSessionAsync(1);
-        await _fixture.AnAnswerAsync(surveyed, surveyed.Present[0], "Attentive.", "Well paced.");
+        var answer = await _fixture.AnAnswerAsync(surveyed, surveyed.Present[0], "Attentive.", "Well paced.");
 
         (await ReadTrainingAsync(surveyed)).Should().BeEquivalentTo(new PublicReviewsDto(
-            new PublicRatingDto(3m, "FewerThanFive"), Page(["Well paced."], total: 1)));
+            new PublicRatingDto(3m, "FewerThanFive"), Page([(answer.TrainingCommentId, "Well paced.")], total: 1)));
         (await ReadTrainerAsync()).Should().BeEquivalentTo(new PublicReviewsDto(
-            new PublicRatingDto(5m, "FewerThanFive"), Page(["Attentive."], total: 1)));
+            new PublicRatingDto(5m, "FewerThanFive"), Page([(answer.TrainerCommentId, "Attentive.")], total: 1)));
     }
 
     /// <summary>AC-ENR-112. A page without a single answer has no rating, and an empty page of comments.</summary>
@@ -57,18 +58,19 @@ public sealed class ReviewHandlerTests : IAsyncLifetime
     public async Task TheSecondPage_HoldsTheOldestComments()
     {
         var surveyed = await ASurveyedSessionAsync(5);
+        var answers = new List<FeedbackAnswer>();
         foreach (var (enrollment, rank) in surveyed.Present.Zip(Enumerable.Range(1, 5)))
         {
-            await _fixture.AnAnswerAsync(surveyed, enrollment, $"Trainer {rank}", $"Training {rank}");
+            answers.Add(await _fixture.AnAnswerAsync(surveyed, enrollment, $"Trainer {rank}", $"Training {rank}"));
         }
 
         var paging = new PageRequest { Page = 2, PageSize = 3 };
 
         (await ReadTrainingAsync(surveyed, paging)).Should().BeEquivalentTo(
-            new PublicReviewsDto(new PublicRatingDto(3m, "FiveOrMore"), Page(["Training 2", "Training 1"], total: 5, paging)),
+            new PublicReviewsDto(new PublicRatingDto(3m, "FiveOrMore"), Page([(answers[1].TrainingCommentId, "Training 2"), (answers[0].TrainingCommentId, "Training 1")], total: 5, paging)),
             options => options.WithStrictOrdering());
         (await ReadTrainerAsync(paging)).Should().BeEquivalentTo(
-            new PublicReviewsDto(new PublicRatingDto(5m, "FiveOrMore"), Page(["Trainer 2", "Trainer 1"], total: 5, paging)),
+            new PublicReviewsDto(new PublicRatingDto(5m, "FiveOrMore"), Page([(answers[1].TrainerCommentId, "Trainer 2"), (answers[0].TrainerCommentId, "Trainer 1")], total: 5, paging)),
             options => options.WithStrictOrdering());
     }
 
@@ -91,11 +93,11 @@ public sealed class ReviewHandlerTests : IAsyncLifetime
         (await ReadUnknownTrainingAsync()).Should().BeNull();
     }
 
-    private static PagedResult<PublicCommentDto> Page(string[] comments, int total, PageRequest? paging = null)
+    private static PagedResult<PublicCommentDto> Page((FeedbackCommentId Id, string Text)[] comments, int total, PageRequest? paging = null)
     {
         var asked = paging ?? new PageRequest();
         return new PagedResult<PublicCommentDto>(
-            [.. comments.Select(comment => new PublicCommentDto(comment))], asked.Page, asked.PageSize, total);
+            [.. comments.Select(comment => new PublicCommentDto(comment.Id.Value, comment.Text))], asked.Page, asked.PageSize, total);
     }
 
     private async Task<SurveyedSession> ASurveyedSessionAsync(int present)

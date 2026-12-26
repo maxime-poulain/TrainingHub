@@ -1,5 +1,8 @@
+@using TrainingHub.Blazor.Client.Infrastructure
 @using TrainingHub.GeneratedClients
 @inject IReviewClient ReviewClient
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
 @inject IStringLocalizer<FeedbackResources> L
 
 @* What participants think of a training or of a trainer, on its public page: an average with the range its
@@ -51,8 +54,12 @@
                     <ul class="th-public-comments">
                         @foreach (var comment in comments.Items)
                         {
-                            <li class="th-public-comment">
-                                <MudText Class="th-review-comment">@comment.Text</MudText>
+                            <li @key="comment.CommentId" class="th-public-comment">
+                                <MudText id="@TextId(comment)" Class="th-review-comment">@comment.Text</MudText>
+                                <MudButton Size="Size.Small" StartIcon="@Icons.Material.Outlined.Flag" Class="mt-1 ms-n1 th-comment-report"
+                                           aria-describedby="@TextId(comment)" OnClick="@(() => ReportAsync(comment))">
+                                    @L["ReportComment"]
+                                </MudButton>
                             </li>
                         }
                     </ul>
@@ -105,6 +112,19 @@
             await _heading.FocusAsync();
         }
     }
+
+    private static string TextId(PublicCommentHttpResponse comment) => $"comment-{comment.CommentId}";
+
+    private async Task ReportAsync(PublicCommentHttpResponse comment)
+    {
+        if (await ReportCommentDialogs.AskAsync(DialogService, L["ReportTitle"], comment, EventCallback.Factory.Create(this, ReadAgainAsync)))
+        {
+            Snackbar.Add(L["ReportSent"], Severity.Success);
+        }
+    }
+
+    // The comment left or changed since it was read, so the page the reader is on is asked for once more.
+    private Task ReadAgainAsync() => LoadAsync(_reviews?.Comments.Page ?? 1);
 
     private async Task TurnToAsync(int page)
     {

@@ -62,7 +62,7 @@ public static class FeedbackMappings
     }
 
     private static List<PublicCommentHttpResponse> ToHttp(IEnumerable<PublicCommentDto> comments)
-        => [.. comments.Select(comment => new PublicCommentHttpResponse { Text = comment.Text })];
+        => [.. comments.Select(comment => new PublicCommentHttpResponse { CommentId = comment.CommentId, Text = comment.Text })];
 
     /// <summary>Map one page of surveyed sessions.</summary>
     public static List<SurveyedSessionHttpResponse> ToHttp(this IEnumerable<SurveyedSessionDto> sessions)

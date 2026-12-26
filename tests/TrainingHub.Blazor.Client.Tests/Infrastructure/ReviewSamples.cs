@@ -22,7 +22,7 @@ internal static class ReviewSamples
     private static PagedHttpResponseOfPublicCommentHttpResponse Page(int page, int total) => new()
     {
         Items = [.. Enumerable.Range(1, total).Reverse().Skip((page - 1) * 5).Take(5)
-            .Select(rank => new PublicCommentHttpResponse { Text = $"Comment {rank}" })],
+            .Select(rank => new PublicCommentHttpResponse { CommentId = Guid.NewGuid(), Text = $"Comment {rank}" })],
         Page = page,
         PageSize = 5,
         TotalCount = total,
