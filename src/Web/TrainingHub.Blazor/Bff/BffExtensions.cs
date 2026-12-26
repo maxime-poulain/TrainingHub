@@ -67,6 +67,14 @@ public static class BffExtensions
     private const string OfferedSessionRouteId = "offered-sessions";
 
     /// <summary>
+    /// The third segment the proxy forwards without a session: what participants think of a training
+    /// or a trainer, which Scheduling serves to anybody from the same open base (ADR 0223).
+    /// </summary>
+    public const string ReviewSegment = "Review";
+
+    private const string ReviewRouteId = "reviews";
+
+    /// <summary>
     /// The segment of the account's own conversations, forwarded action by action (BFF-05).
     /// </summary>
     internal const string AccountSegment = "Auth";
@@ -426,6 +434,17 @@ public static class BffExtensions
         }
         .WithTransformPathRemovePrefix(ApiPrefix),
 
+        // The ratings and comments on the two public pages, read before anybody signs in (ADR 0223).
+        new RouteConfig
+        {
+            RouteId = ReviewRouteId,
+            ClusterId = RouteAndClusterId,
+            Order = 1,
+            AuthorizationPolicy = AnonymousPolicy,
+            Match = new RouteMatch { Path = $"{ApiPrefix}/{ReviewSegment}/{{**catch-all}}" }
+        }
+        .WithTransformPathRemovePrefix(ApiPrefix),
+
         // The account actions the front end calls through the proxy, each named with its method.
         // Whatever else sits under the segment stops at the closed door BffEndpoints maps, so a new
         // account action waits here until somebody decides it (BFF-05). The names are the API's: a
@@ -441,8 +460,8 @@ public static class BffExtensions
             ClusterId = RouteAndClusterId,
             Order = 3,
             // Authorization is required here rather than left to the API: for everything but the
-            // two open families above, an anonymous call would be forwarded without a token and answered 401
-            // anyway, one network hop later.
+            // three open families above, an anonymous call would be forwarded without a token and answered
+            // 401 anyway, one network hop later.
             AuthorizationPolicy = DefaultPolicy,
             Match = new RouteMatch { Path = $"{ApiPrefix}/{{**catch-all}}" }
         }

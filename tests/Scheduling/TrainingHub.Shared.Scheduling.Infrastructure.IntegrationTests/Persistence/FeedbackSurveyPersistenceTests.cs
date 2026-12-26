@@ -1,11 +1,13 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackSurveyAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -96,6 +98,42 @@ public sealed class FeedbackSurveyPersistenceTests(SchedulingDatabase database) 
 
         await second.Should().ThrowAsync<ConcurrencyConflictException>();
         (await ReadAsync(session)).Select(answer => answer.TrainerReview.Stars).Should().Equal(deleted ? [] : [4]);
+    }
+
+    /// <summary>
+    /// AC-ENR-116 and AC-ENR-119. SQL Server adds the stars up and pages the comments of a training and of a trainer, the
+    /// latest first, and counts nothing of an answer without a comment but its stars (ADR 0223).
+    /// </summary>
+    [Fact]
+    public async Task ThePublicReviews_AreAddedUpAndPagedByTheServer()
+    {
+        var (session, sheets, enrollments) = ACompletedSession(4);
+        var survey = await OpenAsync(session);
+        await using (var scope = database.OpenScope())
+        {
+            scope.ServiceProvider.GetRequiredService<ITrainingSessionRepository>().Add(session);
+            await SaveAsync(scope);
+        }
+
+        foreach (var (enrollment, comment) in enrollments.Zip(["First.", null, "Third.", "Fourth."]))
+        {
+            await using var scope = database.OpenScope();
+            Answers(scope).Add(Surveys.Answered(survey, enrollment, sheets, CompletedAt, 5, comment is null ? 1 : 4, comment, comment));
+            await SaveAsync(scope);
+        }
+
+        await using var read = database.OpenScope();
+        var answers = Answers(read);
+        var second = new PageRequest { Page = 2, PageSize = 2 };
+
+        (await answers.GetTrainingRatingAsync(session.TrainingId)).Should().Be(PublicRating.Create(4, 13).ShouldBeSuccess());
+        (await answers.GetTrainerRatingAsync(session.TrainerId)).Should().Be(PublicRating.Create(4, 20).ShouldBeSuccess());
+        (await answers.GetTrainingRatingAsync(TrainingId.Generate())).Should().BeNull();
+        (await answers.GetTrainingCommentsPageAsync(session.TrainingId, new PageRequest())).Items
+            .Select(answer => answer.TrainingReview.Comment).Should().Equal("Fourth.", "Third.", "First.");
+        var onTheTrainer = await answers.GetTrainerCommentsPageAsync(session.TrainerId, second);
+        onTheTrainer.TotalCount.Should().Be(3);
+        onTheTrainer.Items.Select(answer => answer.TrainerReview.Comment).Should().Equal("First.");
     }
 
     /// <summary>A second survey for one session is refused by the index.</summary>

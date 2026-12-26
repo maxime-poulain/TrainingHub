@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Api.Contracts;
 using TrainingHub.Shared.Application.Accounts;
+using TrainingHub.Shared.Common.Pagination;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using NetArchTest.Rules;
@@ -1011,6 +1012,14 @@ public sealed partial class HttpBoundaryRules
             list.Add(SomethingUnlike(bare.GetGenericArguments()[0]));
 
             return list;
+        }
+
+        // A page inside a read model, which the public reviews were the first to carry (ADR 0223). The second page of
+        // three, so that neither the next one nor the previous one reads as a default.
+        if (bare.IsGenericType && bare.GetGenericTypeDefinition() == typeof(PagedResult<>))
+        {
+            return Activator.CreateInstance(
+                bare, SomethingUnlike(typeof(IReadOnlyList<>).MakeGenericType(bare.GetGenericArguments())), 2, 1, 3)!;
         }
 
         // A read model inside a read model, which the profile's list of trainings was the first to

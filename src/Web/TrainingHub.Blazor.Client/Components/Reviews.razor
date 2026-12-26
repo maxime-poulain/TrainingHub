@@ -1,0 +1,168 @@
+@using TrainingHub.GeneratedClients
+@inject IReviewClient ReviewClient
+@inject IStringLocalizer<FeedbackResources> L
+
+@* What participants think of a training or of a trainer, on its public page: an average with the range its
+   ratings fall in, then the comments, five at a time (ADR 0223). Asked for once the interactive runtime
+   attaches rather than during the prerendered pass, so that no page kept by a search engine holds a comment its
+   author has deleted since. *@
+@if (_isLoading || _failed || _reviews is not null)
+{
+    <section class="th-reviews mt-8">
+        <MudText Typo="Typo.h5" HtmlTag="h2" GutterBottom="true">
+            @(TrainerId is null ? L["PublicTrainingTitle"] : L["PublicTrainerTitle"])
+        </MudText>
+
+        @if (_isLoading)
+        {
+            <div class="th-reviews-loading">
+                <MudSkeleton Width="30%" Height="48px" />
+                <MudSkeleton Width="90%" />
+                <MudSkeleton Width="70%" />
+            </div>
+        }
+        else
+        {
+            @if (_reviews is { Rating: { } rating })
+            {
+                <div class="th-public-rating">
+                    <MudIcon Icon="@Icons.Material.Filled.Star" Color="Color.Secondary" aria-hidden="true" />
+                    <MudText Typo="Typo.h5" HtmlTag="p" Class="th-public-average">@L["Average", rating.Average]</MudText>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary th-public-range">@Range(rating.Range)</MudText>
+                </div>
+            }
+            else if (_reviews is not null)
+            {
+                <MudText Class="th-public-no-ratings">@L["PublicNoRatings"]</MudText>
+            }
+
+            @if (_reviews is { Rating: not null, Comments: { } comments })
+            {
+                @if (comments.TotalCount == 0)
+                {
+                    <MudText Class="mt-4 th-public-no-comments">@L["PublicNoComments"]</MudText>
+                }
+                else
+                {
+                    @* The heading takes the focus when the page of comments changes, so that the reader starts at the
+                       first new comment instead of below the last one. *@
+                    <h3 @ref="_heading" tabindex="-1" class="mud-typography mud-typography-h6 mt-6 th-public-comments-title">@L["PublicComments"]</h3>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">@L["PublicOrder"]</MudText>
+                    <ul class="th-public-comments">
+                        @foreach (var comment in comments.Items)
+                        {
+                            <li class="th-public-comment">
+                                <MudText Class="th-review-comment">@comment.Text</MudText>
+                            </li>
+                        }
+                    </ul>
+                    @if (comments.TotalPages > 1)
+                    {
+                        <MudPagination Count="@comments.TotalPages" Selected="@comments.Page" SelectedChanged="TurnToAsync"
+                                       Class="th-public-pages" aria-label="@L["PublicPages"]" />
+                    }
+                }
+            }
+
+            @if (_failed)
+            {
+                <MudAlert Severity="Severity.Warning" Class="mt-4 th-reviews-failed">@L["PublicLoadFailed"]</MudAlert>
+            }
+        }
+    </section>
+}
+
+@code {
+    private const int PageSize = 5;
+    private const int StatusNotFound = 404;
+
+    private PublicReviewsHttpResponse? _reviews;
+    private ElementReference _heading;
+    private int _request;
+    private bool _isLoading = true;
+    private bool _failed;
+    private bool _pageTurned;
+
+    /// <summary>The training whose reviews to show. Leave it out on a trainer's page.</summary>
+    [Parameter]
+    public Guid? TrainingId { get; set; }
+
+    /// <summary>The trainer whose reviews to show. Leave it out on a training's page.</summary>
+    [Parameter]
+    public Guid? TrainerId { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadAsync(1);
+            StateHasChanged();
+        }
+        else if (_pageTurned)
+        {
+            _pageTurned = false;
+            await _heading.FocusAsync();
+        }
+    }
+
+    private async Task TurnToAsync(int page)
+    {
+        _pageTurned = await LoadAsync(page);
+    }
+
+    // Answers whether the page asked for is the one now shown. An answer that arrives after a later question is
+    // dropped, and a failure leaves the comments already on screen.
+    private async Task<bool> LoadAsync(int page)
+    {
+        var request = ++_request;
+        try
+        {
+            var reviews = await ReadAsync(page);
+            if (request == _request && reviews.Comments.Items.Count == 0 && page > reviews.Comments.TotalPages)
+            {
+                // Comments were deleted since the pager was drawn, and the page asked for went with them.
+                reviews = await ReadAsync(reviews.Comments.TotalPages);
+            }
+
+            if (request != _request)
+            {
+                return false;
+            }
+
+            _reviews = reviews;
+            _failed = false;
+            return true;
+        }
+        catch (ApiException exception) when (exception.StatusCode == StatusNotFound)
+        {
+            // The training or the trainer left the catalog while the page stayed open, and the reviews with it.
+            _reviews = request == _request ? null : _reviews;
+            _failed = _failed && request != _request;
+        }
+        catch (Exception exception)
+        {
+            // The sentence of the generated client belongs in the console. The page above is still worth reading.
+            Console.Error.WriteLine(exception);
+            _failed = _failed || request == _request;
+        }
+        finally
+        {
+            _isLoading = _isLoading && request != _request;
+        }
+
+        return false;
+    }
+
+    private Task<PublicReviewsHttpResponse> ReadAsync(int page) => TrainerId is { } trainer
+        ? ReviewClient.GetReviewsByTrainerAsync(trainer, page, PageSize)
+        : ReviewClient.GetReviewsByTrainingAsync(TrainingId.GetValueOrDefault(), page, PageSize);
+
+    private string Range(string range) => range switch
+    {
+        "HundredOrMore" => L["PublicHundredOrMore"],
+        "TwentyOrMore" => L["PublicTwentyOrMore"],
+        "FiveOrMore" => L["PublicFiveOrMore"],
+        _ => L["PublicFewerThanFive"]
+    };
+}

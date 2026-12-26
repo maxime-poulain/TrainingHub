@@ -27,11 +27,40 @@ public sealed class TrainerProfileTests : ComponentTest
 
     private readonly Mock<IDialogService> _dialogs = new();
 
+    private readonly Mock<IReviewClient> _reviews = new();
+
     /// <summary>Trainer profile tests.</summary>
     public TrainerProfileTests()
     {
         Services.AddSingleton(_catalog.Object);
         Services.AddSingleton(_dialogs.Object);
+
+        // The reviews under the profile ask once the page is interactive, and nobody has rated anything by default (ADR 0223).
+        _reviews
+            .Setup(client => client.GetReviewsByTrainerAsync(It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(ReviewSamples.Nothing());
+        Services.AddSingleton(_reviews.Object);
+    }
+
+    /// <summary>
+    /// Renders, shows the reviews of the trainer the route names, and none beside a profile that is not available.
+    /// </summary>
+    [Fact]
+    public void Renders_ShowsTheReviewsOfTheTrainer_AndNoneOnceTheProfileIsGone()
+    {
+        var trainerId = Guid.CreateVersion7();
+        _catalog
+            .SetupSequence(client => client.GetTrainerProfileAsync(It.IsAny<Guid>()))
+            .ReturnsAsync(Offering())
+            .ThrowsAsync(ApiExceptions.NotFound());
+
+        var published = Render<TrainerProfile>(parameters => parameters.Add(view => view.TrainerId, trainerId));
+        var gone = Render<TrainerProfile>(parameters => parameters.Add(view => view.TrainerId, Guid.CreateVersion7()));
+
+        published.WaitForAssertion(() => published.Find(".th-public-no-ratings").TextContent.Trim().Should().StartWith("No ratings yet."));
+        gone.FindAll(".th-reviews").Should().BeEmpty();
+        _reviews.Verify(client => client.GetReviewsByTrainerAsync(trainerId, 1, 5), Times.Once);
+        _reviews.VerifyNoOtherCalls();
     }
 
     /// <summary>

@@ -83,7 +83,8 @@ ENR-112). The anonymity of an answer is therefore a promise of the product, and 
 - Whoever can read the database or its backups can read who wrote what. Deleting an answer does not reach a
   backup.
 - An answer counts as soon as it is written. The trainer knows who attended and sees the average move, so in a
-  small group they may guess who answered and with how many stars. The form says so before sending.
+  small group they may guess who answered and with how many stars. The form says so before sending. Anybody may
+  watch the public average and the latest comment change too (ENR-126, ENR-127).
 - The access log of the host records who called the address of an answer and when, without the stars or the
   comment.
 

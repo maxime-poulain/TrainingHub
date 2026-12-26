@@ -378,6 +378,26 @@ public sealed class BffTests : IDisposable
     }
 
     /// <summary>
+    /// A prerendered page leaves the reviews to the browser.
+    /// </summary>
+    /// <remarks>
+    /// An author deletes a comment whenever they want, and a search engine keeps what it was served.
+    /// So the HTML holds the place of the reviews and none of their words (ADR 0223).
+    /// </remarks>
+    [Fact]
+    public async Task A_prerendered_page_leaves_the_reviews_to_the_browser()
+    {
+        _factory.LoginApi.Respond = _ => RecordingHandler.Ok(
+            $$"""{"id":"{{Guid.NewGuid()}}","title":"Domain Modeling","trainerId":"{{Guid.NewGuid()}}","trainerName":"Alice Martin","topics":[]}""");
+
+        var html = await (await _browser.GetAsync($"/catalog/{Guid.NewGuid()}")).Content.ReadAsStringAsync();
+
+        html.Should().Contain("Domain Modeling").And.Contain("th-reviews-loading");
+        _factory.LoginApi.Requests.Concat(_factory.ProxiedApi.Requests).Should().NotBeEmpty()
+            .And.NotContain(request => request.Uri!.AbsolutePath.StartsWith("/Review", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// A trainer nobody offers is marked noindex.
     /// </summary>
     [Fact]
@@ -1073,6 +1093,28 @@ public sealed class BffTests : IDisposable
             "the prefix is dropped on this route as on the other one");
         forwarded.Authorization.Should().BeNull(
             "there is no session to take a token from, and the transform adds nothing rather than failing");
+    }
+
+    /// <summary>
+    /// The reviews of a public page are read without a session.
+    /// </summary>
+    /// <remarks>
+    /// The third family the proxy forwards without a credential (ADR 0223): a visitor reads what
+    /// participants think before they have an account.
+    /// </remarks>
+    [Theory]
+    [InlineData("trainings")]
+    [InlineData("trainers")]
+    public async Task The_reviews_of_a_public_page_are_read_without_a_session(string subjects)
+    {
+        var id = Guid.NewGuid();
+
+        var response = await SendAsync(HttpMethod.Get, $"api/Review/{subjects}/{id}?page=2&pageSize=5");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var forwarded = _factory.ProxiedApi.Requests.Should().ContainSingle().Subject;
+        forwarded.Uri!.PathAndQuery.Should().Be($"/Review/{subjects}/{id}?page=2&pageSize=5");
+        forwarded.Authorization.Should().BeNull("a visitor has no credential to send");
     }
 
     /// <summary>

@@ -1,4 +1,6 @@
+using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.FeedbackAnswerAggregate;
@@ -46,6 +48,42 @@ public interface IFeedbackAnswerRepository
     /// <returns>The answers.</returns>
     Task<IReadOnlyList<FeedbackAnswer>> GetBySessionsAsync(
         IReadOnlyCollection<TrainingSessionId> trainingSessionIds, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the public rating of a training: every rating given to it, whoever trained.
+    /// </summary>
+    /// <param name="trainingId">The training.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The rating, or <see langword="null"/> while nobody has rated the training.</returns>
+    Task<PublicRating?> GetTrainingRatingAsync(TrainingId trainingId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the public rating of a trainer: every rating given to them, whatever they taught.
+    /// </summary>
+    /// <param name="trainerId">The trainer.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The rating, or <see langword="null"/> while nobody has rated the trainer.</returns>
+    Task<PublicRating?> GetTrainerRatingAsync(TrainerId trainerId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads one page of the answers that comment on a training, the latest first.
+    /// </summary>
+    /// <param name="trainingId">The training.</param>
+    /// <param name="paging">The page asked for.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The page. An answer without a comment on the training is not counted.</returns>
+    Task<PagedResult<FeedbackAnswer>> GetTrainingCommentsPageAsync(
+        TrainingId trainingId, PageRequest paging, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads one page of the answers that comment on a trainer, the latest first.
+    /// </summary>
+    /// <param name="trainerId">The trainer.</param>
+    /// <param name="paging">The page asked for.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The page. An answer without a comment on the trainer is not counted.</returns>
+    Task<PagedResult<FeedbackAnswer>> GetTrainerCommentsPageAsync(
+        TrainerId trainerId, PageRequest paging, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Stages a new answer.

@@ -87,6 +87,42 @@
   <data name="OpenUntil" xml:space="preserve">
     <value>Опрос открыт. Срок ответа: {0}, {1}.</value>
   </data>
+  <data name="PublicComments" xml:space="preserve">
+    <value>Комментарии</value>
+  </data>
+  <data name="PublicFewerThanFive" xml:space="preserve">
+    <value>Меньше 5 оценок</value>
+  </data>
+  <data name="PublicFiveOrMore" xml:space="preserve">
+    <value>5 оценок или больше</value>
+  </data>
+  <data name="PublicHundredOrMore" xml:space="preserve">
+    <value>100 оценок или больше</value>
+  </data>
+  <data name="PublicLoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить оценки и комментарии. Повторите попытку через минуту.</value>
+  </data>
+  <data name="PublicNoComments" xml:space="preserve">
+    <value>Комментариев пока нет.</value>
+  </data>
+  <data name="PublicNoRatings" xml:space="preserve">
+    <value>Оценок пока нет. Участники могут поставить их после окончания сессии.</value>
+  </data>
+  <data name="PublicOrder" xml:space="preserve">
+    <value>Сначала новые, без имён авторов.</value>
+  </data>
+  <data name="PublicPages" xml:space="preserve">
+    <value>Страницы комментариев</value>
+  </data>
+  <data name="PublicTrainerTitle" xml:space="preserve">
+    <value>Что участники думают об этом преподавателе</value>
+  </data>
+  <data name="PublicTrainingTitle" xml:space="preserve">
+    <value>Что участники думают об этом тренинге</value>
+  </data>
+  <data name="PublicTwentyOrMore" xml:space="preserve">
+    <value>20 оценок или больше</value>
+  </data>
   <data name="ResultsIntro" xml:space="preserve">
     <value>Это средние значения оценок участников, от 1 до 5. Каждый ответ учитывается сразу после отправки. Участник может изменить свой ответ до закрытия опроса и удалить его в любое время.</value>
   </data>

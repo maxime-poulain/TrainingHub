@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Feedback;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
 
@@ -40,6 +41,22 @@ public static class FeedbackMappings
 
     private static SubjectReviewHttpResponse ToHttp(this SubjectReviewDto review)
         => new() { Stars = review.Stars, Comment = review.Comment };
+
+    /// <summary>Map what anybody reads about a trainer or a training.</summary>
+    public static PublicReviewsHttpResponse ToHttp(this PublicReviewsDto reviews)
+    {
+        ArgumentNullException.ThrowIfNull(reviews);
+        return new PublicReviewsHttpResponse
+        {
+            Rating = reviews.Rating is null
+                ? null
+                : new PublicRatingHttpResponse { Average = reviews.Rating.Average, Range = reviews.Rating.Range },
+            Comments = reviews.Comments.ToHttp(ToHttp)
+        };
+    }
+
+    private static List<PublicCommentHttpResponse> ToHttp(IEnumerable<PublicCommentDto> comments)
+        => [.. comments.Select(comment => new PublicCommentHttpResponse { Text = comment.Text })];
 
     /// <summary>Map one page of surveyed sessions.</summary>
     public static List<SurveyedSessionHttpResponse> ToHttp(this IEnumerable<SurveyedSessionDto> sessions)

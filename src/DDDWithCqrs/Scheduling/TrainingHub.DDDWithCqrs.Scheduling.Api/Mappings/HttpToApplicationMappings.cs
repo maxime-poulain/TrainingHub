@@ -71,6 +71,8 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Return
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.DecideParticipationBreak;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.OfferedSessions.GetByTrainingId;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Reviews.GetByTrainerId;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Reviews.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeDelivery;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
@@ -634,6 +636,29 @@ public static class HttpToApplicationMappings
         this PaginationHttpRequest pagination,
         Guid trainingId) =>
         new() { TrainingId = trainingId, Paging = pagination.ToPageRequest() };
+
+    /// <summary>
+    /// Builds the query that reads what anybody may of the opinions about a training.
+    /// </summary>
+    /// <param name="pagination">The page of comments the caller asked for.</param>
+    /// <param name="trainingId">The training the route names.</param>
+    /// <returns>The query.</returns>
+    public static GetReviewsByTrainingIdQuery ToGetReviewsByTrainingIdQuery(
+        this PaginationHttpRequest pagination,
+        Guid trainingId) =>
+        new() { TrainingId = trainingId, Paging = pagination.ToPageRequest() };
+
+    /// <summary>
+    /// Builds the query that reads what anybody may of the opinions about a trainer.
+    /// </summary>
+    /// <param name="pagination">The page of comments the caller asked for.</param>
+    /// <param name="trainerId">The trainer the route names.</param>
+    /// <returns>The query.</returns>
+    public static GetReviewsByTrainerIdQuery ToGetReviewsByTrainerIdQuery(
+        this PaginationHttpRequest pagination,
+        Guid trainerId) =>
+        new() { TrainerId = trainerId, Paging = pagination.ToPageRequest() };
+
     /// <summary>
     /// Builds the query that reads one page of the caller's sessions of one of their trainings.
     /// </summary>

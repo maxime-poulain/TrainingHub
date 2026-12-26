@@ -80,6 +80,8 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Return
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.DecideParticipationBreak;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.OfferedSessions.GetByTrainingId;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Reviews.GetByTrainerId;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Reviews.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeDelivery;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
@@ -101,6 +103,8 @@ using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.Get
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetPrerequisites;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.OfferedSessions.GetByTrainingId;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Reviews.GetByTrainerId;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Reviews.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetParticipants;
 using TrainingHub.Shared;
@@ -530,6 +534,28 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         return await new GetSurveyedSessionsQueryHandler(context, new TrainingTitles(_trainingTitles))
             .Handle(new GetSurveyedSessionsQuery(paging), CancellationToken.None);
     }
+
+    /// <summary>Reads the public reviews of a training, as anybody would (ADR 0223).</summary>
+    public async Task<PublicReviewsDto?> GetTrainingReviewsAsync(Guid trainingId, PageRequest paging)
+    {
+        await using var context = _store.OpenSession();
+        return await new GetReviewsByTrainingIdQueryHandler(
+                context, new TrainingOffers(_trainingTitles, _trainingsOffTheOffer, _withheldTrainings))
+            .Handle(new GetReviewsByTrainingIdQuery { TrainingId = trainingId, Paging = paging }, CancellationToken.None);
+    }
+
+    /// <summary>Reads the public reviews of a trainer, as anybody would (ADR 0223).</summary>
+    public async Task<PublicReviewsDto?> GetTrainerReviewsAsync(Guid trainerId, PageRequest paging)
+    {
+        await using var context = _store.OpenSession();
+        return await new GetReviewsByTrainerIdQueryHandler(context, new TrainerPages(_trainersWithoutAPage))
+            .Handle(new GetReviewsByTrainerIdQuery { TrainerId = trainerId, Paging = paging }, CancellationToken.None);
+    }
+
+    /// <summary>Stores a participant's answer, 5 stars for the trainer and 3 for the training, with these comments.</summary>
+    public Task<FeedbackAnswer> AnAnswerAsync(
+        SurveyedSession surveyed, Enrollment enrollment, string? onTheTrainer = null, string? onTheTraining = null)
+        => PublishedSessions.AnswerAsync(_store, surveyed, enrollment, Now, onTheTrainer, trainingComment: onTheTraining);
 
     /// <summary>A completed session of <see cref="Caller"/> with its survey open, and one participant who missed the class.</summary>
     public Task<SurveyedSession> ASurveyedSessionAsync(int present, DateTimeOffset completedAt)

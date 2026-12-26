@@ -13,4 +13,7 @@ public static class FeedbackAnswerErrorCodes
 
     /// <summary>A comment is longer than allowed.</summary>
     public static readonly ErrorCode CommentTooLong = new("FeedbackAnswer.CommentTooLong");
+
+    /// <summary>A trainer or a training has no rating to show, because nobody has given one.</summary>
+    public static readonly ErrorCode NotRated = new("FeedbackAnswer.NotRated");
 }
