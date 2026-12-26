@@ -4,6 +4,7 @@ using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Specifications;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate.ValueObjects;
@@ -167,8 +168,8 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
                 "This participant has no corrected enrollment in the session.");
         }
 
-        if (_entries.Exists(entry => entry.EnrollmentId == enrollment.Id) || enrollment.HasDeclined(TrainingOccurrenceId)
-            || enrollment.IsOnBreakFor(TrainingOccurrenceId)
+        if (_entries.Exists(entry => entry.EnrollmentId == enrollment.Id)
+            || new EnrollmentHasDeclinedOrIsOnBreakForSpecification(TrainingOccurrenceId).IsSatisfiedBy(enrollment)
             || ParticipantRetention.AttendanceExpired(Schedule.EndsAt, Outcome, now))
         {
             return Result.Success();
@@ -601,7 +602,9 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
             Schedule = schedule,
         };
 
-        foreach (var enrollment in enrollments.Where(candidate => candidate.TrainingSessionId == session.Id && WasExpected(candidate, occurrence)))
+        var declinedOrOnBreak = new EnrollmentHasDeclinedOrIsOnBreakForSpecification(trainingOccurrenceId);
+        foreach (var enrollment in enrollments.Where(candidate => candidate.TrainingSessionId == session.Id
+                     && !declinedOrOnBreak.IsSatisfiedBy(candidate) && WasEnrolledAt(candidate, occurrence.FirstStart)))
         {
             sheet._entries.Add(AttendanceEntry.Begin(enrollment.Id, enrollment.SeatOn(trainingOccurrenceId)));
         }
@@ -628,13 +631,12 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
            || session.Status == TrainingSessionStatus.Completed
            || (session.Status == TrainingSessionStatus.Canceled && occurrence.FirstStart <= session.Cancellation!.CanceledAt);
 
-    // Whoever is on break keeps the seat and is not expected: no mark is taken, present or absent (ADR 0199).
-    private static bool WasExpected(Enrollment enrollment, TrainingOccurrence occurrence)
-        => !enrollment.HasDeclined(occurrence.Id) && !enrollment.IsOnBreakFor(occurrence.Id)
-           && (enrollment.Status == EnrollmentStatus.Confirmed
-               || (enrollment.Status == EnrollmentStatus.Canceled && enrollment.CanceledAt >= occurrence.FirstStart)
-               || (enrollment.Status == EnrollmentStatus.Left && enrollment.LeftAt >= occurrence.FirstStart)
-               || (enrollment.Status == EnrollmentStatus.Excluded && enrollment.ExcludedAt >= occurrence.FirstStart));
+    // The enrollment may have ended since this occurrence began, without erasing the earlier attendance.
+    private static bool WasEnrolledAt(Enrollment enrollment, DateTimeOffset firstStart)
+        => enrollment.Status == EnrollmentStatus.Confirmed
+           || (enrollment.Status == EnrollmentStatus.Canceled && enrollment.CanceledAt >= firstStart)
+           || (enrollment.Status == EnrollmentStatus.Left && enrollment.LeftAt >= firstStart)
+           || (enrollment.Status == EnrollmentStatus.Excluded && enrollment.ExcludedAt >= firstStart);
 
     private Result EnsureItCanBeSettled(DateTimeOffset now)
         => EnsureNoOutcome().Bind(() => Schedule.EndsAt <= now

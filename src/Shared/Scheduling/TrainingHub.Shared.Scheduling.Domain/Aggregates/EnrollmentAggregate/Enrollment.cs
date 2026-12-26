@@ -1,6 +1,7 @@
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.DomainEvents;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Specifications;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -242,8 +243,8 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
         }
 
         if (session.Status != TrainingSessionStatus.Published
-            || !session.Occurrences.Any(day => !HasDeclined(day.Id) && !IsOnBreakFor(day.Id)
-                && AccommodationRequest.MayConcern(day, now)))
+            || !session.Occurrences.Any(day => AccommodationRequest.MayConcern(day, now)
+                && !new EnrollmentHasDeclinedOrIsOnBreakForSpecification(day.Id).IsSatisfiedBy(this)))
         {
             return Result.Failure(EnrollmentErrorCodes.NothingToAccommodate,
                 "You have no class left to attend in this session, so there is nothing left to arrange.");
@@ -585,7 +586,7 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
         var day = session.Occurrences.SingleOrDefault(item => item.Id == occurrenceId);
         if (Participant != participant || TrainingSessionId != session.Id || Status != EnrollmentStatus.Confirmed
             || session.Status != TrainingSessionStatus.Published || day is null || day.AwaitsNewDate
-            || HasDeclined(occurrenceId) || IsOnBreakFor(occurrenceId) || now >= day.FirstStart)
+            || new EnrollmentHasDeclinedOrIsOnBreakForSpecification(occurrenceId).IsSatisfiedBy(this) || now >= day.FirstStart)
         {
             return InvalidAbsence();
         }
