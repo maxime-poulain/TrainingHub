@@ -28,6 +28,8 @@ Remove the empty parts and every `<...>`.
 
 Closes #<number>.
 
+No issue: <why this work has none>.
+
 > [!WARNING]
 > **<What merging destroys or needs.>** <What to do, and in which order.>
 
@@ -58,6 +60,7 @@ Closes #<number>.
 | First line | There is an issue: `Feature` and `Task`, `Feature` alone, `Bug`, or `Issue` for one without a kind |
 | Opening | Always, without a heading. Without an issue, it also says the problem and why it mattered |
 | `Closes` | The branch finishes that issue |
+| `No issue:` | There is none, in place of the first line and of `Closes`. The reason fits in one sentence |
 | Warning | Somebody has to act before or during the merge, or data is lost |
 | Changes | The opening does not already say it |
 | Review focus | There is a choice to confirm or a precise risk. “Check the business logic” is neither |
@@ -88,8 +91,15 @@ sentences, grouping those that go together. Beyond that, nobody knows where to l
 6. **Rewrite it after each push** to say what the branch holds now, never what changed since the last
    version. A choice the owner confirmed leaves “Review focus”.
 
-A change somebody using the product can see has an issue. If you cannot find it, say so to the owner
-instead of inventing a number or a user story. A guide, a refactoring or a workflow may have none.
+A change somebody using the product can see has an issue. For a bug the owner reported, publish the one
+that is missing, as “Publishing” in the skill says, and close it here. For anything else, tell the owner
+instead of inventing a number or a user story. A guide, a refactoring or a workflow may have none, and
+the description then says why with `No issue:`.
+
+The check `Linked issue` refuses a description that neither closes an issue, nor links one by its
+address, nor starts a line with `No issue:` and a reason. A bare `#474` is not enough, since it may be a
+pull request. The check runs again when the description changes. It cannot tell whether the reason is
+true, so never write one to pass it.
 
 ## What stays where it is
 
@@ -179,6 +189,8 @@ The conventions named three statuses for a decision record and defined none. The
 defined in [one place](https://github.com/maxime-poulain/TrainingHub/blob/master/docs/adr/README.md),
 and the architecture suite refuses any other.
 
+No issue: only a guide and its architecture rule change.
+
 ## Verification
 
 - **Passed:** architecture suite, 398 tests. The new rule failed on a record set to `Implemented`, and
@@ -196,7 +208,8 @@ and the architecture suite refuses any other.
 
 ## Checks
 
-- [ ] The first line opens the right issue, and `Closes` names only what the branch finishes.
+- [ ] The first line opens the right issue, and `Closes` names only what the branch finishes. Without an
+      issue, `No issue:` gives the true reason.
 - [ ] Nothing repeats the issue, a record or a functional rule.
 - [ ] Every visible choice that the issue does not hold is in “Review focus”, with (P).
 - [ ] The description matches the present diff, and each result matches the present content.
