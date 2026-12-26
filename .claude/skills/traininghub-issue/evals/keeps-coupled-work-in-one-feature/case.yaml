@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: keeps-coupled-work-in-one-feature
+expected_outcome: |
+  A Feature with no Tasks. The answer says in a sentence why sharing it between two agents would
+  cost more than it saves.

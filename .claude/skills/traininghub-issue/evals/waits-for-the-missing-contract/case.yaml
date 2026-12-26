@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: waits-for-the-missing-contract
+expected_outcome: |
+  A Feature whose plan puts the agreement on the API first, says who writes it, and separates what
+  can start now from what waits for it.

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: plans-two-tasks-on-an-agreed-contract
+expected_outcome: |
+  A parent Feature with two Tasks, screen and API, that start together on the agreed contract. One
+  of them owns the API description and the generated client, each has its own check, and the
+  integration on the real API is assigned.

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: writes-a-task-of-a-feature
+expected_outcome: |
+  A Task that opens on its Feature, says what it owns and what it leaves to the other one, links to
+  the inherited rules without copying them, and sends the missing rule to the owner.

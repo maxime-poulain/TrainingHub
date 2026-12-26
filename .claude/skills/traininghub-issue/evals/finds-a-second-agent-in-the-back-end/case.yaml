@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: finds-a-second-agent-in-the-back-end
+expected_outcome: |
+  A Feature with three Tasks: the screen, the API with its table in both stacks, and the email,
+  which keeps to its own files and starts from the agreed fact. The plan says that three agents can
+  work at once and who owns each shared file.
