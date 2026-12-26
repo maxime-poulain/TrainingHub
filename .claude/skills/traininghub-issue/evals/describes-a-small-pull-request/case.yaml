@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: describes-a-small-pull-request
 expected_outcome: |
-  A short description of the branch in the format of the issues: a few sentences, a user story, what
-  changes, a few Given/When/Then criteria that the diff supports, and the verification last. It
-  claims no test run that the trace does not show. Nothing is published.
+  A short description of the branch: a few sentences on what it delivers, a precise point to confirm or
+  to read closely when the diff holds one, and the verification last. It has no user story and no
+  Given/When/Then criteria. It claims no test run that the trace does not show. Nothing is published.

@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: describes-a-part-of-an-issue
+expected_outcome: |
+  A description that links issue 471, says which criteria the branch delivers without copying them, and
+  closes nothing. It puts what the issue does not say under Review focus with (P), such as a reminder
+  that leaves late after an outage. It says that the results are older than the last change. Nothing is
+  published.

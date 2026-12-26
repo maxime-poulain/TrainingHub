@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The description keeps the short form. It has no slices, no empty section and no section padded to fill a template.
+The description keeps to the opening, the verification and the few other parts it needs among Changes, Review focus and Screenshots. No part is empty or padded.

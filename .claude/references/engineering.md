@@ -312,10 +312,10 @@ set the verified author explicitly and rewrite the message to remove stale attri
   branch now holds. A merged pull request is finished; follow-up work restarts the branch from the
   default branch and opens a new one. Opening is not following: do not subscribe, poll checks or
   schedule a check-in unless asked.
-- **The description follows the format of the backlog issues**, which the `traininghub-issue` skill
-  holds: a short description, user stories, what changes and Given/When/Then acceptance criteria. A
-  small change takes its short form. The description ends with `## Verification`: the build, every
-  suite that ran, every suite that could not and why, and how each new rule was made to fail. It
+- **The description adds to the issue and never repeats it.** It links the issue first, then says what
+  the branch delivers, what to confirm and where to look. The `traininghub-issue` skill holds the
+  format in `references/pull-request.md`. The description ends with `## Verification`: the build,
+  every suite that ran, every suite that could not and why, and how each new rule was made to fail. It
   carries no session reference either, not in its title, its description, a comment or a review, and
   no visible *Requested by* line or link to the Claude project: the public reads it. A plain
   *Generated with Claude Code* line may close it.
