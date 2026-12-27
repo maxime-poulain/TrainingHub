@@ -32,6 +32,21 @@
   <Folder Name="/src/" />
   <Folder Name="/src/Payment/" />
   <Folder Name="/src/Payment/docs/">
+    <File Path="src/Payment/docs/00-overview.md" />
+    <File Path="src/Payment/docs/01-business-domain.md" />
+    <File Path="src/Payment/docs/02-ubiquitous-language.md" />
+    <File Path="src/Payment/docs/03-bounded-context.md" />
+    <File Path="src/Payment/docs/04-context-mapping.md" />
+    <File Path="src/Payment/docs/05-business-rules.md" />
+    <File Path="src/Payment/docs/06-use-cases.md" />
+    <File Path="src/Payment/docs/07-domain-model.md" />
+    <File Path="src/Payment/docs/08-aggregates-and-invariants.md" />
+    <File Path="src/Payment/docs/09-domain-events.md" />
+    <File Path="src/Payment/docs/10-state-machines.md" />
+    <File Path="src/Payment/docs/11-integration-contracts.md" />
+    <File Path="src/Payment/docs/12-technical-architecture.md" />
+    <File Path="src/Payment/docs/13-acceptance-criteria.md" />
+    <File Path="src/Payment/docs/14-implementation-plan.md" />
     <File Path="src/Payment/docs/README.md" />
   </Folder>
   <Folder Name="/src/Payment/docs/01-product-vision/">
@@ -81,6 +96,9 @@
     <File Path="src/Payment/docs/07-delivery/definition-of-done.md" />
     <File Path="src/Payment/docs/07-delivery/testing-strategy.md" />
     <File Path="src/Payment/docs/07-delivery/implementation-guidelines.md" />
+  </Folder>
+  <Folder Name="/src/Payment/docs/decisions/">
+    <File Path="src/Payment/docs/decisions/ADR-XXX.md" />
   </Folder>
   <Folder Name="/Shared/">
     <Project Path="src/Shared/TrainingHub.Shared.Api/TrainingHub.Shared.Api.csproj" />
