@@ -206,12 +206,12 @@
                                 @* The second step of two: a training on offer is taken back to a
                                    draft first, so nothing a visitor can see is one click from gone, and the
                                    irreversible button sits apart from the everyday ones, at the far
-                                   end of the card (ADR 0144). *@
-                                <MudSpacer />
+                                   end of the card (ADR 0144). A margin rather than a spacer holds it
+                                   there, so it still does when the row wraps. *@
                                 <MudIconButton Icon="@Icons.Material.Filled.DeleteOutline"
                                                Disabled="@_standing.IsSuspended"
                                                Color="Color.Error"
-                                               Class="th-training-delete"
+                                               Class="th-training-delete ms-auto"
                                                aria-label="@L["DeleteTraining"]"
                                                title="@L["DeleteTraining"]"
                                                OnClick="@(() => OpenDeleteDialog(training))" />

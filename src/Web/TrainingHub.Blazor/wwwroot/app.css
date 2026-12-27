@@ -339,6 +339,13 @@
     background-color: color-mix(in srgb, var(--mud-palette-secondary) 14%, var(--mud-palette-surface));
 }
 
+/* The controls of a card, and beside them the sentence a withheld training carries in their place. What
+   does not fit goes to the next line: on a single one the sentence squeezed the way to the sessions,
+   which hides what leaves its box, icon and word alike. */
+.th-training-actions {
+    flex-wrap: wrap;
+}
+
 /* The controls of a card under the keyboard. Green rather than the brass the rest of the site draws
    its focus in: brass over the brass of a draft reads at 2.62:1, under the 3:1 a mark owes. */
 .th-training-actions .mud-button-root:focus-visible,
