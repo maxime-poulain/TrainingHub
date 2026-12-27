@@ -29,6 +29,58 @@
     <Project Path="src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Domain/TrainingHub.DDDWithCqrs.Scheduling.Domain.csproj" />
     <Project Path="src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Infrastructure/TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/Payment/" />
+  <Folder Name="/Payment/docs/">
+    <File Path="payment/docs/README.md" />
+  </Folder>
+  <Folder Name="/Payment/docs/01-product-vision/">
+    <File Path="payment/docs/01-product-vision/product-goal.md" />
+    <File Path="payment/docs/01-product-vision/business-model.md" />
+    <File Path="payment/docs/01-product-vision/stakeholders.md" />
+    <File Path="payment/docs/01-product-vision/scope.md" />
+  </Folder>
+  <Folder Name="/Payment/docs/02-strategic-design/">
+    <File Path="payment/docs/02-strategic-design/bounded-context.md" />
+    <File Path="payment/docs/02-strategic-design/ubiquitous-language.md" />
+    <File Path="payment/docs/02-strategic-design/context-map.md" />
+    <File Path="payment/docs/02-strategic-design/event-storming.md" />
+  </Folder>
+  <Folder Name="/Payment/docs/03-business-rules/">
+    <File Path="payment/docs/03-business-rules/README.md" />
+    <File Path="payment/docs/03-business-rules/payment-rules.md" />
+    <File Path="payment/docs/03-business-rules/refund-rules.md" />
+    <File Path="payment/docs/03-business-rules/open-questions.md" />
+    <File Path="payment/docs/03-business-rules/business-decisions.md" />
+  </Folder>
+  <Folder Name="/Payment/docs/04-tactical-design/">
+    <File Path="payment/docs/04-tactical-design/domain-model.md" />
+    <File Path="payment/docs/04-tactical-design/aggregates.md" />
+    <File Path="payment/docs/04-tactical-design/entities.md" />
+    <File Path="payment/docs/04-tactical-design/value-objects.md" />
+    <File Path="payment/docs/04-tactical-design/domain-services.md" />
+    <File Path="payment/docs/04-tactical-design/domain-events.md" />
+    <File Path="payment/docs/04-tactical-design/policies.md" />
+    <File Path="payment/docs/04-tactical-design/state-machines.md" />
+  </Folder>
+  <Folder Name="/Payment/docs/05-product-backlog/">
+    <File Path="payment/docs/05-product-backlog/README.md" />
+    <File Path="payment/docs/05-product-backlog/epics.md" />
+    <File Path="payment/docs/05-product-backlog/backlog-order.md" />
+  </Folder>
+  <Folder Name="/Payment/docs/05-product-backlog/user-stories/">
+    <File Path="payment/docs/05-product-backlog/user-stories/README.md" />
+  </Folder>
+  <Folder Name="/Payment/docs/06-integration/">
+    <File Path="payment/docs/06-integration/integration-events.md" />
+    <File Path="payment/docs/06-integration/external-services.md" />
+    <File Path="payment/docs/06-integration/api-contracts.md" />
+  </Folder>
+  <Folder Name="/Payment/docs/07-delivery/">
+    <File Path="payment/docs/07-delivery/definition-of-ready.md" />
+    <File Path="payment/docs/07-delivery/definition-of-done.md" />
+    <File Path="payment/docs/07-delivery/testing-strategy.md" />
+    <File Path="payment/docs/07-delivery/implementation-guidelines.md" />
+  </Folder>
   <Folder Name="/Shared/">
     <Project Path="src/Shared/TrainingHub.Shared.Api/TrainingHub.Shared.Api.csproj" />
     <Project Path="src/Shared/TrainingHub.Shared.Application/TrainingHub.Shared.Application.csproj" />
