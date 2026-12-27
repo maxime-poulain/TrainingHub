@@ -7,7 +7,9 @@ using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.Get
 using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
+using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Application.Queries;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using Xunit;
@@ -81,4 +83,59 @@ public sealed class PriceRules
         }
     }
 
+    /// <summary>Whatever answers on the refund of a withdrawal asks the enrollment's own deadline.</summary>
+    /// <remarks>
+    /// The withdrawal settles the refund and the member reads promise it. Two ways of counting seven
+    /// days would promise money the withdrawal then refuses. The email reads what was settled.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0227", "A participant who withdraws at least seven days before the first class is owed the full agreed price, and that is settled when they withdraw")]
+    public void EveryAnswerOnAWithdrawalRefund_ComesFromTheEnrollmentsOwnDeadline()
+    {
+        var askers = Callers(nameof(Enrollment.IsBeforeRefundDeadline));
+
+        Type[] answering = [typeof(EnrollmentDomainService), typeof(EnrollmentSessionProjections)];
+        var counting = answering
+            .Where(type => !askers.Any(caller => caller.Owner == type.FullName))
+            .Select(type =>
+                $"{type.FullName} answers on the refund of a withdrawal without calling {nameof(Enrollment)}." +
+                $"{nameof(Enrollment.IsBeforeRefundDeadline)}: the read and the withdrawal could disagree on the deadline (ADR 0227)");
+
+        var confirmation = typeof(NotifyParticipantWhenParticipantWithdrewIntegrationEventHandler);
+        var notReading = confirmation.GetConstructors()
+            .SelectMany(constructor => constructor.GetParameters())
+            .Any(parameter => parameter.ParameterType == typeof(IEnrollmentRefundQuery))
+            ? []
+            : new[]
+            {
+                $"{confirmation.FullName} takes no {nameof(IEnrollmentRefundQuery)}: the email would not state what the " +
+                "withdrawal settled (ADR 0227)"
+            };
+
+        counting.Concat(notReading).ShouldHold();
+    }
+
+    /// <summary>What a withdrawal gives back is written once, by the withdrawal.</summary>
+    /// <remarks>
+    /// The session goes on after somebody left it: its classes move and it may be canceled. None of
+    /// that is about a person who is gone, so nothing else may write the two answers kept for them.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0227", "what is owed is settled when the participant withdraws, and nothing changes it afterward")]
+    public void TheRefundOfAWithdrawal_IsSettledByTheWithdrawalAlone()
+        => new[]
+            {
+                (Kept: nameof(Enrollment.WithdrawnWithRefund), Writer: "Withdraw"),
+                (Kept: nameof(Enrollment.RefundLostByTransfer), Writer: "LinkTransferTo")
+            }
+            .SelectMany(answer => Callers($"set_{answer.Kept}")
+                .Selected($"writer of {nameof(Enrollment)}.{answer.Kept}")
+                .Where(caller => caller.Owner != typeof(Enrollment).FullName || caller.Name != answer.Writer)
+                .Select(caller =>
+                    $"{caller.Owner}.{caller.Name} writes {nameof(Enrollment)}.{answer.Kept}, which {answer.Writer} alone " +
+                    "settles: what a participant who left is owed would change behind them (ADR 0227)"))
+            .ShouldHold();
+
+    private static IReadOnlyList<(string Owner, string Name)> Callers(string member)
+        => CompiledCalls.To(Solution.Backend, nameof(Enrollment), member);
 }

@@ -125,9 +125,13 @@ public interface IEnrollmentApplicationService
     /// Withdraws the caller from a session they enrolled in, before it begins.
     /// </summary>
     /// <param name="enrollmentId">The caller's enrollment.</param>
+    /// <param name="refundExpected">
+    /// Whether the caller was told they would be refunded. When they no longer would be, they keep
+    /// their seat and decide again (FIN-29).
+    /// </param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
     /// <returns>Success, or why it was refused; somebody else's enrollment is not found.</returns>
-    Task<Result> WithdrawAsync(Guid enrollmentId, CancellationToken cancellationToken = default);
+    Task<Result> WithdrawAsync(Guid enrollmentId, bool refundExpected = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Changes the seat the caller holds for one occurrence of a session they enrolled in, until
@@ -237,7 +241,7 @@ public sealed class EnrollmentApplicationService(
             cancellationToken,
             transferFromEnrollmentId: request.TransferFromEnrollmentId,
             reviewedOffer: request.ReviewedOffer, travelAcknowledgment: request.TravelAcknowledgment,
-            prerequisitesReference: request.PrerequisitesReference);
+            prerequisitesReference: request.PrerequisitesReference, refundExpected: request.RefundExpected);
 
         return enrollmentResult.Match(enrollment => Result<Guid>.Success(enrollment.Id.Value), Result<Guid>.Failure);
     }
@@ -344,12 +348,13 @@ public sealed class EnrollmentApplicationService(
             cancellationToken);
 
     /// <inheritdoc />
-    public Task<Result> WithdrawAsync(Guid enrollmentId, CancellationToken cancellationToken = default)
+    public Task<Result> WithdrawAsync(Guid enrollmentId, bool refundExpected = false, CancellationToken cancellationToken = default)
         => EnrollmentChange.WithdrawAsync(
             trainingSessionRepository,
             enrollmentRepository,
             unitOfWork,
             enrollmentId,
+            refundExpected,
             UserId.Create(currentUserService.UserId),
             timeProvider.GetUtcNow(),
             cancellationToken);

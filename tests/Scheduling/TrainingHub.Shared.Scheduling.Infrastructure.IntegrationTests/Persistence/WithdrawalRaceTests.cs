@@ -171,7 +171,7 @@ public sealed class WithdrawalRaceTests(SchedulingDatabase database) : IClassFix
         var result = await EnrollmentChange.WithdrawAsync(
             scope.ServiceProvider.GetRequiredService<ITrainingSessionRepository>(),
             scope.ServiceProvider.GetRequiredService<IEnrollmentRepository>(),
-            unitOfWork, enrollment.Id.Value, enrollment.Participant, Now);
+            unitOfWork, enrollment.Id.Value, refundExpected: false, enrollment.Participant, Now);
         return (result, unitOfWork.Saves);
     }
 

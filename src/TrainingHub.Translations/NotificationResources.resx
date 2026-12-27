@@ -408,6 +408,12 @@
   <data name="WithdrawalConfirmedBodyPendingUntitled" xml:space="preserve">
     <value>Your withdrawal from the session that awaited new dates is recorded, and your seat is given back.</value>
   </data>
+  <data name="WithdrawalConfirmedRefundDue" xml:space="preserve">
+    <value>You are owed a full refund of {0} € including VAT.</value>
+  </data>
+  <data name="WithdrawalConfirmedNoRefund" xml:space="preserve">
+    <value>Nothing is refunded for this withdrawal.</value>
+  </data>
   <data name="WithdrawalConfirmedNext" xml:space="preserve">
     <value>If you change your mind, you can enroll again while seats remain and enrollment is open.</value>
   </data>

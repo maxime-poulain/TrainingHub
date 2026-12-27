@@ -68,6 +68,7 @@ public static class EnrollmentChange
     /// <param name="transferFromEnrollmentId">The caller's enrollment to replace, for transfers only.</param>
     /// <param name="reviewedOffer">The terms reviewed for a transfer or late invitation.</param>
     /// <param name="prerequisitesReference">The reference of the prerequisites the caller confirmed, if any.</param>
+    /// <param name="refundExpected">Whether the caller was told that a transfer keeps the refund of a later withdrawal (FIN-28).</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
     /// <returns>The enrollment, or why it was refused.</returns>
     public static async Task<Result<Enrollment>> EnrollAsync(
@@ -89,7 +90,8 @@ public static class EnrollmentChange
         Guid? transferFromEnrollmentId = null,
         string? reviewedOffer = null,
         string? travelAcknowledgment = null,
-        string? prerequisitesReference = null)
+        string? prerequisitesReference = null,
+        bool refundExpected = false)
     {
         ArgumentNullException.ThrowIfNull(trainingSessionRepository);
         ArgumentNullException.ThrowIfNull(enrollmentRepository);
@@ -164,7 +166,8 @@ public static class EnrollmentChange
                 prerequisites: await StatedPrerequisitesFactory.FromTheTrainingAsync(
                     trainingPrerequisites, trainingSession.TrainingId.Value, cancellationToken),
                 confirmedPrerequisites: PrerequisitesReference.TryFrom(prerequisitesReference, out var confirmed) ? confirmed : null,
-                proposals: proposals),
+                proposals: proposals,
+                refundExpected: refundExpected),
             Result<Enrollment>.FailureAsync);
 
         return await enrollmentResult.MatchAsync(
@@ -354,6 +357,7 @@ public static class EnrollmentChange
     /// <param name="enrollmentRepository">Where enrollments are found and staged.</param>
     /// <param name="unitOfWork">Scheduling's unit of work.</param>
     /// <param name="enrollmentId">The enrollment to withdraw.</param>
+    /// <param name="refundExpected">Whether the caller was told they would be refunded when they decided (FIN-29).</param>
     /// <param name="participant">The caller's account.</param>
     /// <param name="now">The present instant, read once by the use case.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
@@ -363,6 +367,7 @@ public static class EnrollmentChange
         IEnrollmentRepository enrollmentRepository,
         ISchedulingUnitOfWork unitOfWork,
         Guid enrollmentId,
+        bool refundExpected,
         UserId participant,
         DateTimeOffset now,
         CancellationToken cancellationToken = default)
@@ -377,7 +382,7 @@ public static class EnrollmentChange
             unitOfWork,
             enrollmentId,
             participant,
-            (trainingSession, enrollment) => Task.FromResult(EnrollmentDomainService.Withdraw(trainingSession, enrollment, now)),
+            (trainingSession, enrollment) => Task.FromResult(EnrollmentDomainService.Withdraw(trainingSession, enrollment, now, refundExpected)),
             "The session or the enrollment changed while you were withdrawing. Try again.",
             cancellationToken,
             acceptsWhatWon: enrollment => enrollmentRepository.AcceptConcurrentInvitationAsync(enrollment, cancellationToken));

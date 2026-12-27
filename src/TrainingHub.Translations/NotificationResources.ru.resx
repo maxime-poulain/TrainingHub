@@ -408,6 +408,12 @@
   <data name="WithdrawalConfirmedBodyPendingUntitled" xml:space="preserve">
     <value>Ваш отказ от сессии, новые даты которой ещё не были назначены, принят, и ваше место освобождено.</value>
   </data>
+  <data name="WithdrawalConfirmedRefundDue" xml:space="preserve">
+    <value>Вам полагается полный возврат в размере {0} € с НДС.</value>
+  </data>
+  <data name="WithdrawalConfirmedNoRefund" xml:space="preserve">
+    <value>За этот отказ средства не возвращаются.</value>
+  </data>
   <data name="WithdrawalConfirmedNext" xml:space="preserve">
     <value>Если вы передумаете, вы можете записаться снова, пока есть свободные места и открыта запись.</value>
   </data>

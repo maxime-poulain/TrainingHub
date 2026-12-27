@@ -180,6 +180,9 @@
   <data name="Enrollment.OwnSession" xml:space="preserve">
     <value>A trainer does not enroll in their own session.</value>
   </data>
+  <data name="Enrollment.RefundNoLongerDue" xml:space="preserve">
+    <value>The refund you were told of is no longer due. You still hold your seat.</value>
+  </data>
   <data name="Enrollment.SessionStarted" xml:space="preserve">
     <value>The session has begun. An enrollment can no longer be withdrawn or refused.</value>
   </data>

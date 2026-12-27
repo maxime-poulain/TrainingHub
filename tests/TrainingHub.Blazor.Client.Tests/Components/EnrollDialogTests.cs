@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Bunit;
 using Microsoft.AspNetCore.Components;
@@ -167,6 +168,115 @@ public sealed class EnrollDialogTests : ComponentTest
         dialog.WaitForAssertion(() => reference.Result.IsCompleted.Should().BeTrue());
         _enrollments.Verify(client => client.EnrollInTrainingSessionAsync(It.Is<EnrollInTrainingSessionHttpRequest>(
             request => request.PrerequisitesReference == "first" && request.TransferFromEnrollmentId == (replaced == null ? null : replaced.Id))), Times.Once);
+    }
+
+    /// <summary>
+    /// FIN-28. Before changing session the member reads that it refunds nothing, and is warned when it costs them the
+    /// refund of a later withdrawal. A free session says nothing of it.
+    /// </summary>
+    /// <param name="amountDue">What withdrawing would give back now.</param>
+    /// <param name="hoursToTheDeadline">When the refund ends, counted from now, or none without a date.</param>
+    /// <param name="lostByTransfer">Whether an earlier change of session lost the refund.</param>
+    /// <param name="severity">How the notice stands out.</param>
+    /// <param name="expected">What the notice says, with the day and the time of the deadline.</param>
+    [Theory]
+    [InlineData(544.5, 24, false, "info", "Changing session refunds nothing. If you withdraw later, the refund deadline of the new session applies, seven days before its first class, as long as you change by {0} at {1}, Brussels time.")]
+    [InlineData(544.5, null, false, "info", "Changing session refunds nothing. If you withdraw later, the refund deadline of the new session applies, seven days before its first class.")]
+    [InlineData(544.5, -1, false, "warning", "You will no longer be refunded if you withdraw from the new session: the refund deadline of your current session has passed.")]
+    [InlineData(null, -24, false, "warning", "You will no longer be refunded if you withdraw from the new session: the refund deadline of your current session has passed.")]
+    [InlineData(null, null, true, "warning", "You will still not be refunded if you withdraw from the new session, because of an earlier change made after the refund deadline.")]
+    public async Task ATransfer_SaysWhatItDoesToTheRefund(
+        double? amountDue, int? hoursToTheDeadline, bool lostByTransfer, string severity, string expected)
+    {
+        var deadline = hoursToTheDeadline is { } hours ? DateTimeOffset.UtcNow.AddHours(hours) : (DateTimeOffset?)null;
+        var replaced = new EnrollmentHttpResponse
+        {
+            Id = Guid.CreateVersion7(),
+            Seat = "Onsite",
+            Session = new EnrollmentSessionHttpResponse { Occurrences = [] },
+            WithdrawalRefund = new WithdrawalRefundHttpResponse
+            {
+                AmountDue = amountDue,
+                Deadline = deadline,
+                LostByTransfer = lostByTransfer
+            }
+        };
+
+        var (dialog, _) = await OpenAsync(OfferedSessionSamples.Offered("Onsite", onsiteLeft: 2), replaced);
+
+        var notice = dialog.Find(".th-transfer-refund");
+        notice.ClassName.Should().Contain(severity);
+        notice.TextContent.Trim().Should().Be(deadline is { } limit
+            ? string.Format(CultureInfo.InvariantCulture, expected, SessionTimes.Day(limit), SessionTimes.DeadlineTime(limit))
+            : expected);
+    }
+
+    /// <summary>
+    /// FIN-29. The transfer carries the refund the member just read. Refused because it is no longer kept, it shows
+    /// what the enrollment read again says, and goes through once the member confirms that.
+    /// </summary>
+    /// <param name="readable">Whether the enrollment can be read again.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARefundNoLongerKept_IsShownInTheDialog_BeforeTheMemberConfirmsAgain(bool readable)
+    {
+        var replaced = new EnrollmentHttpResponse
+        {
+            Id = Guid.CreateVersion7(),
+            Seat = "Onsite",
+            Session = new EnrollmentSessionHttpResponse { Occurrences = [] },
+            WithdrawalRefund = new WithdrawalRefundHttpResponse { AmountDue = 544.5, Deadline = DateTimeOffset.UtcNow.AddMinutes(5) }
+        };
+        _enrollments.Setup(client => client.EnrollInTrainingSessionAsync(
+                It.Is<EnrollInTrainingSessionHttpRequest>(request => request.RefundExpected)))
+            .ThrowsAsync(ApiExceptions.RefundNoLongerDue());
+        var reading = _enrollments.Setup(client => client.GetEnrollmentByIdAsync(replaced.Id));
+        if (readable)
+        {
+            reading.ReturnsAsync(new EnrollmentHttpResponse
+            {
+                Id = replaced.Id,
+                WithdrawalRefund = new WithdrawalRefundHttpResponse { Deadline = DateTimeOffset.UtcNow.AddDays(-1) }
+            });
+        }
+        else
+        {
+            reading.ThrowsAsync(ApiExceptions.Unreachable());
+        }
+
+        var (dialog, reference) = await OpenAsync(OfferedSessionSamples.Offered("Onsite", onsiteLeft: 2), replaced);
+        dialog.Find(".th-transfer-refund").ClassName.Should().Contain("info");
+
+        dialog.Find(".th-enroll-confirm").Click();
+
+        dialog.WaitForAssertion(() => dialog.Find(".th-enroll-error").TextContent.Trim()
+            .Should().Be("The refund you were told of is no longer due. You still hold your seat."));
+        dialog.Find(".th-transfer-refund").ClassName.Should().Contain("warning");
+        reference.Result.IsCompleted.Should().BeFalse();
+
+        dialog.Find(".th-enroll-confirm").Click();
+
+        dialog.WaitForAssertion(() => reference.Result.IsCompleted.Should().BeTrue());
+        _enrollments.Verify(client => client.EnrollInTrainingSessionAsync(
+            It.Is<EnrollInTrainingSessionHttpRequest>(request => !request.RefundExpected)), Times.Once);
+    }
+
+    /// <summary>Changing from a free session says nothing of a refund.</summary>
+    [Fact]
+    public async Task ATransferFromAFreeSession_SaysNothingOfARefund()
+    {
+        var replaced = new EnrollmentHttpResponse
+        {
+            Id = Guid.CreateVersion7(),
+            Seat = "Onsite",
+            Session = new EnrollmentSessionHttpResponse { Occurrences = [] }
+        };
+
+        var (dialog, _) = await OpenAsync(OfferedSessionSamples.Offered("Onsite", onsiteLeft: 2), replaced);
+
+        dialog.FindAll(".th-transfer-notice").Should().ContainSingle();
+        dialog.FindAll(".th-transfer-refund").Should().BeEmpty();
     }
 
     /// <summary>A training that states none asks nothing, and nothing is declared for the member (ENR-90).</summary>

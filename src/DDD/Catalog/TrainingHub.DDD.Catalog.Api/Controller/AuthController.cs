@@ -32,6 +32,7 @@ public sealed class AuthController(
     IIntegrationEventPublisher<IUnitOfWork> integrationEventPublisher,
     IUnitOfWork unitOfWork,
     IStringLocalizer<AccountResources> words,
+    TimeProvider timeProvider,
     ITrainerApplicationService trainerApplicationService)
     : AuthControllerBase(
         userManager,
@@ -45,7 +46,8 @@ public sealed class AuthController(
         trainerIdentities,
         integrationEventPublisher,
         unitOfWork,
-        words)
+        words,
+        timeProvider)
 {
     /// <inheritdoc />
     /// <remarks>

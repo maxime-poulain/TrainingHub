@@ -24,6 +24,12 @@ public sealed class EnrollInTrainingSessionHttpRequest
     public string? ReviewedOffer { get; init; }
 
     /// <summary>
+    /// Whether the caller was told that a transfer keeps the refund of a later withdrawal. When it no
+    /// longer does, the transfer is refused and the seat kept (ADR 0227). Read for transfers only.
+    /// </summary>
+    public bool RefundExpected { get; init; }
+
+    /// <summary>
     /// The kind of seat asked for: <c>Onsite</c> or <c>Remote</c>, among those the session offers.
     /// </summary>
     [Required]

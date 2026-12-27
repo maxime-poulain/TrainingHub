@@ -982,10 +982,40 @@ public sealed class NotificationComposerTests
     [Fact]
     public void WithdrawalConfirmed_WithoutATitle_SaysTheSession()
     {
-        var notification = _sut.WithdrawalConfirmed("ru", Recipient, new SeatNotice(null, SessionStart, "Onsite", 0, 12));
+        var notification = _sut.WithdrawalConfirmed("ru", Recipient, new SeatNotice(null, SessionStart, "Onsite", 0, 12), null);
 
         notification.Subject.Should().StartWith("Ваш отказ от сессии ");
         notification.Body.Should().Contain("ваше место освобождено");
+    }
+
+    /// <summary>
+    /// NOT-17. The confirmation of a withdrawal states the amount due, or that nothing is refunded, whether or
+    /// not the training still has a title and the session a date. Told nothing of a refund, it says nothing.
+    /// </summary>
+    /// <param name="language">The member's language.</param>
+    /// <param name="due">The sentence of a refund that is due.</param>
+    /// <param name="none">The sentence of a withdrawal that gives nothing back.</param>
+    [Theory]
+    [InlineData("en", "You are owed a full refund of 544.50 € including VAT.", "Nothing is refunded for this withdrawal.")]
+    [InlineData("fr", "Un remboursement intégral de 544,50 € TVAC vous est dû.", "Cette désinscription ne donne droit à aucun remboursement.")]
+    [InlineData("ru", "Вам полагается полный возврат в размере 544,50 € с НДС.", "За этот отказ средства не возвращаются.")]
+    public void WithdrawalConfirmed_StatesWhatIsRefunded_InTheRecipientsLanguage(string language, string due, string none)
+    {
+        SeatNotice[] seats =
+        [
+            new("Advanced C#", SessionStart, "Onsite", 0, 12), new(null, SessionStart, "Onsite", 0, 12),
+            new("Advanced C#", null, "Onsite", 0, 12), new(null, null, "Onsite", 0, 12)
+        ];
+
+        foreach (var seat in seats)
+        {
+            var silent = _sut.WithdrawalConfirmed(language, Recipient, seat, null).Body;
+            var refunded = _sut.WithdrawalConfirmed(language, Recipient, seat, new WithdrawalRefundNotice(544.50m)).Body;
+            var notRefunded = _sut.WithdrawalConfirmed(language, Recipient, seat, new WithdrawalRefundNotice(null)).Body;
+
+            refunded.Replace("\n\n" + due, string.Empty, StringComparison.Ordinal).Should().Be(silent).And.NotBe(refunded);
+            notRefunded.Replace("\n\n" + none, string.Empty, StringComparison.Ordinal).Should().Be(silent).And.NotBe(notRefunded);
+        }
     }
 
     /// <summary>
@@ -1067,7 +1097,7 @@ public sealed class NotificationComposerTests
         var room = new AccessNotice(null, null, null, null, null, "https://meet.example.org/room", "Use the code shared by the trainer");
 
         var enrollment = _sut.EnrollmentConfirmed(language, Recipient, seat, room, []);
-        var givenBack = _sut.WithdrawalConfirmed(language, Recipient, seat);
+        var givenBack = _sut.WithdrawalConfirmed(language, Recipient, seat, null);
 
         enrollment.Subject.Should().Be(confirmedSubject);
         enrollment.Body.Should().Contain(confirmed)
@@ -1115,7 +1145,7 @@ public sealed class NotificationComposerTests
             _sut.ParticipantEnrolledForTheTrainer(language, "Alan Turing", "Ada Lovelace", seat),
             _sut.ParticipantWithdrewForTheTrainer(language, "Alan Turing", "Ada Lovelace", seat),
             _sut.EnrollmentConfirmed(language, Recipient, seat, null, []),
-            _sut.WithdrawalConfirmed(language, Recipient, seat)
+            _sut.WithdrawalConfirmed(language, Recipient, seat, null)
         ];
 
         notices.Select(notice => notice.Subject).Should().Equal(enrolled[0], withdrew[0], confirmed[0], withdrawal[0]);

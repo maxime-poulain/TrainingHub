@@ -11957,12 +11957,12 @@ namespace TrainingHub.GeneratedClients
 
         /// <returns>No Content</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task WithdrawEnrollmentAsync(System.Guid enrollmentId);
+        System.Threading.Tasks.Task WithdrawEnrollmentAsync(System.Guid enrollmentId, bool? refundExpected);
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>No Content</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task WithdrawEnrollmentAsync(System.Guid enrollmentId, System.Threading.CancellationToken cancellationToken);
+        System.Threading.Tasks.Task WithdrawEnrollmentAsync(System.Guid enrollmentId, bool? refundExpected, System.Threading.CancellationToken cancellationToken);
 
         /// <returns>No Content</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -13344,15 +13344,15 @@ namespace TrainingHub.GeneratedClients
 
         /// <returns>No Content</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task WithdrawEnrollmentAsync(System.Guid enrollmentId)
+        public virtual System.Threading.Tasks.Task WithdrawEnrollmentAsync(System.Guid enrollmentId, bool? refundExpected)
         {
-            return WithdrawEnrollmentAsync(enrollmentId, System.Threading.CancellationToken.None);
+            return WithdrawEnrollmentAsync(enrollmentId, refundExpected, System.Threading.CancellationToken.None);
         }
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>No Content</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task WithdrawEnrollmentAsync(System.Guid enrollmentId, System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task WithdrawEnrollmentAsync(System.Guid enrollmentId, bool? refundExpected, System.Threading.CancellationToken cancellationToken)
         {
             if (enrollmentId == null)
                 throw new System.ArgumentNullException("enrollmentId");
@@ -13372,6 +13372,12 @@ namespace TrainingHub.GeneratedClients
                     urlBuilder_.Append("Enrollment/");
                     urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(enrollmentId, System.Globalization.CultureInfo.InvariantCulture)));
                     urlBuilder_.Append("/withdraw");
+                    urlBuilder_.Append('?');
+                    if (refundExpected != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("refundExpected")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(refundExpected, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Length--;
 
                     PrepareRequest(client_, request_, urlBuilder_);
 
@@ -29448,6 +29454,13 @@ namespace TrainingHub.GeneratedClients
         public string? ReviewedOffer { get; set; } = default!;
 
         /// <summary>
+        /// Whether the caller was told that a transfer keeps the refund of a later withdrawal. When it no
+        /// <br/>longer does, the transfer is refused and the seat kept (ADR 0227). Read for transfers only.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("refundExpected")]
+        public bool RefundExpected { get; set; } = default!;
+
+        /// <summary>
         /// The kind of seat asked for: `Onsite` or `Remote`, among those the session offers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("seat")]
@@ -29633,6 +29646,9 @@ namespace TrainingHub.GeneratedClients
         [System.Text.Json.Serialization.JsonPropertyName("fullRefundDue")]
         [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)(?:\.\d+)?$")]
         public double? FullRefundDue { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("withdrawalRefund")]
+        public WithdrawalRefundHttpResponse? WithdrawalRefund { get; set; } = default!;
 
         /// <summary>
         /// Partial refund in euros including VAT, established from the undelivered instruction.
@@ -36528,6 +36544,45 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("priorityUntil")]
         public System.DateTimeOffset? PriorityUntil { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// What a participant would be owed if they withdrew now. No payment is made.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class WithdrawalRefundHttpResponse
+    {
+
+        /// <summary>
+        /// The full agreed price in euros including VAT, or null when nothing would be refunded.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("amountDue")]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)(?:\.\d+)?$")]
+        public double? AmountDue { get; set; } = default!;
+
+        /// <summary>
+        /// The last instant a withdrawal is refunded, past or ahead. Null when none counts: every class
+        /// <br/>awaits a new date, or a late transfer already lost the refund.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("deadline")]
+        public System.DateTimeOffset? Deadline { get; set; } = default!;
+
+        /// <summary>
+        /// Whether the participant came from another session once a withdrawal from that one was no
+        /// <br/>longer refunded, so that this one never is.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("lostByTransfer")]
+        public bool LostByTransfer { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

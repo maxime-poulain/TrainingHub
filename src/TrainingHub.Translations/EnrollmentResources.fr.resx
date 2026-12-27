@@ -255,6 +255,18 @@
   <data name="WithdrawFailed" xml:space="preserve">
     <value>Votre désinscription n'a pas pu être envoyée. Réessayez dans un instant.</value>
   </data>
+  <data name="WithdrawRefundDue" xml:space="preserve">
+    <value>Un remboursement intégral de {0} € TVAC vous sera dû.</value>
+  </data>
+  <data name="WithdrawRefundUntil" xml:space="preserve">
+    <value>Vous êtes remboursé si vous vous désinscrivez au plus tard le {0} à {1}, heure de Bruxelles.</value>
+  </data>
+  <data name="WithdrawNoRefund" xml:space="preserve">
+    <value>Rien ne vous sera remboursé. La date limite de remboursement était le {0} à {1}, heure de Bruxelles.</value>
+  </data>
+  <data name="WithdrawNoRefundAfterTransfer" xml:space="preserve">
+    <value>Rien ne vous sera remboursé. Vous avez rejoint cette session après la date limite de remboursement de la précédente.</value>
+  </data>
   <data name="WithdrawnMessage" xml:space="preserve">
     <value>Vous vous êtes désinscrit de la session.</value>
   </data>
@@ -323,6 +335,18 @@
   </data>
   <data name="RefusedOn" xml:space="preserve">
     <value>Le formateur a refusé votre inscription le {0}.</value>
+  </data>
+  <data name="TransferRefundUntil" xml:space="preserve">
+    <value>Changer de session ne donne droit à aucun remboursement. Si vous vous désinscrivez plus tard, la date limite de remboursement de la nouvelle session s’applique, sept jours avant son premier cours, à condition de changer au plus tard le {0} à {1}, heure de Bruxelles.</value>
+  </data>
+  <data name="TransferRefundKept" xml:space="preserve">
+    <value>Changer de session ne donne droit à aucun remboursement. Si vous vous désinscrivez plus tard, la date limite de remboursement de la nouvelle session s’applique, sept jours avant son premier cours.</value>
+  </data>
+  <data name="TransferRefundLost" xml:space="preserve">
+    <value>Vous ne serez plus remboursé si vous vous désinscrivez de la nouvelle session : la date limite de remboursement de votre session actuelle est passée.</value>
+  </data>
+  <data name="TransferRefundAlreadyLost" xml:space="preserve">
+    <value>Vous ne serez toujours pas remboursé si vous vous désinscrivez de la nouvelle session, à cause d’un changement antérieur fait après la date limite de remboursement.</value>
   </data>
   <data name="FreeSession" xml:space="preserve">
     <value>Cette session était gratuite. Aucune somme n’est à rembourser.</value>

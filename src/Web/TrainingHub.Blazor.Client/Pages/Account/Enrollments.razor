@@ -824,20 +824,47 @@
 
     private async Task WithdrawAsync(EnrollmentHttpResponse enrollment)
     {
+        var refunded = enrollment.WithdrawalRefund.IsStillDue(DateTimeOffset.UtcNow);
         var confirmed = await ConfirmationDialogs.AskAsync(
             DialogService,
             L["WithdrawTitle"],
-            L["WithdrawExplanation"],
+            string.Join(' ', [L["WithdrawExplanation"], .. RefundOf(enrollment.WithdrawalRefund, refunded)]),
             yesText: L["Withdraw"],
             cancelText: Common["Cancel"]);
 
         if (confirmed == true)
         {
+            // What was promised goes with the answer: once it no longer holds the withdrawal is
+            // refused, and the list read back lets the member decide again.
             await SendAsync(
-                _ => EnrollmentClient.WithdrawEnrollmentAsync(enrollment.Id),
+                _ => EnrollmentClient.WithdrawEnrollmentAsync(enrollment.Id, refunded),
                 L["WithdrawnMessage"],
                 L["WithdrawalNotAccepted"],
                 L["WithdrawFailed"]);
+        }
+    }
+
+    // What withdrawing gives back, read before confirming. A free session has nothing to say of it.
+    private IEnumerable<string> RefundOf(WithdrawalRefundHttpResponse? refund, bool refunded)
+    {
+        if (refund is null)
+        {
+            yield break;
+        }
+
+        if (refunded && refund.AmountDue is { } amount)
+        {
+            yield return L["WithdrawRefundDue", SessionTimes.Euros(amount)];
+        }
+
+        if (refund.LostByTransfer)
+        {
+            yield return L["WithdrawNoRefundAfterTransfer"];
+        }
+        else if (refund.Deadline is { } deadline)
+        {
+            yield return L[refunded ? "WithdrawRefundUntil" : "WithdrawNoRefund",
+                SessionTimes.Day(deadline), SessionTimes.DeadlineTime(deadline)];
         }
     }
 

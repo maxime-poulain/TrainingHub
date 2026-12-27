@@ -482,7 +482,8 @@ public interface INotificationComposer
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="recipient">The member's name, as the greeting should say it.</param>
     /// <param name="seat">The session they withdrew from.</param>
-    Notification WithdrawalConfirmed(string? language, string recipient, SeatNotice seat);
+    /// <param name="refund">What they are owed, or <see langword="null"/> to say nothing of a refund.</param>
+    Notification WithdrawalConfirmed(string? language, string recipient, SeatNotice seat, WithdrawalRefundNotice? refund);
 
     /// <summary>
     /// Tells a trainer that a participant changed the seat they hold for one day of one of their
@@ -557,6 +558,10 @@ public sealed record OccurrenceReminderNotice(
 /// bounds.
 /// </param>
 public sealed record SeatNotice(string? Title, DateTimeOffset? StartsAt, string Seat, int SeatsTaken, int? Seats);
+
+/// <summary>What the confirmation of a withdrawal says the member is owed (ADR 0227).</summary>
+/// <param name="AmountDue">The full refund in euros including VAT, or <see langword="null"/> when nothing is refunded.</param>
+public sealed record WithdrawalRefundNotice(decimal? AmountDue);
 
 /// <summary>
 /// A seat changed for one day of a session, as a notice about the change writes it (ADR 0143).

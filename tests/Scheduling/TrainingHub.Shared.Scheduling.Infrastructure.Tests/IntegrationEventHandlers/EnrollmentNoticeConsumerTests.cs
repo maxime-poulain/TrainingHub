@@ -476,26 +476,38 @@ public sealed class EnrollmentNoticeConsumerTests
     }
 
     /// <summary>
-    /// A withdrawal, is confirmed to its member; a member whose account is gone is sent nothing.
+    /// A withdrawal, is confirmed to its member; a member whose account is gone is sent nothing. The
+    /// email states what the withdrawal gives back, or that it gives nothing back, and is silent on a
+    /// transfer or a free session (NOT-17).
     /// </summary>
     /// <param name="accountLeft">Whether the member still has an account.</param>
+    /// <param name="answered">Whether the withdrawal is one a refund is spoken of for.</param>
+    /// <param name="refundDue">What the member is owed, in euros including VAT.</param>
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task AWithdrawal_IsConfirmedToItsMember_WhileTheyHaveAnAccount(bool accountLeft)
+    [InlineData(true, true, 544.5)]
+    [InlineData(true, true, null)]
+    [InlineData(true, false, null)]
+    [InlineData(false, true, 544.5)]
+    public async Task AWithdrawal_IsConfirmedToItsMember_WhileTheyHaveAnAccount(bool accountLeft, bool answered, double? refundDue)
     {
         if (accountLeft)
         {
             ParticipantHasAnAccount();
         }
 
+        var withdrew = Withdrew();
+        var amount = (decimal?)refundDue;
+        var refunds = new Mock<IEnrollmentRefundQuery>();
+        refunds.Setup(query => query.FindOnWithdrawalAsync(withdrew.EnrollmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(answered ? new EnrollmentRefundDto(amount, null, false) : null);
         _composer
-            .Setup(composer => composer.WithdrawalConfirmed("en", "Ada Lovelace", Seat))
+            .Setup(composer => composer.WithdrawalConfirmed(
+                "en", "Ada Lovelace", Seat, answered ? new WithdrawalRefundNotice(amount) : null))
             .Returns(new Notification("subject", "body"));
 
         await new NotifyParticipantWhenParticipantWithdrewIntegrationEventHandler(
-                _participants.Object, _titles.Object, _composer.Object, _emailSender.Object)
-            .HandleAsync(Withdrew(), CancellationToken.None);
+                _participants.Object, _titles.Object, refunds.Object, _composer.Object, _emailSender.Object)
+            .HandleAsync(withdrew, CancellationToken.None);
 
         _sent.Should().HaveCount(accountLeft ? 1 : 0);
     }
@@ -519,7 +531,7 @@ public sealed class EnrollmentNoticeConsumerTests
             .Returns(new Notification("withdrew", "for the trainer"));
         _composer.Setup(composer => composer.EnrollmentConfirmed("en", "Ada Lovelace", pending, null, Array.Empty<MovedClassNotice>()))
             .Returns(new Notification("enrolled", "for the member"));
-        _composer.Setup(composer => composer.WithdrawalConfirmed("en", "Ada Lovelace", pending))
+        _composer.Setup(composer => composer.WithdrawalConfirmed("en", "Ada Lovelace", pending, null))
             .Returns(new Notification("withdrew", "for the member"));
 
         await TrainerOfAnEnrollment().HandleAsync(enrolled, CancellationToken.None);
@@ -531,7 +543,7 @@ public sealed class EnrollmentNoticeConsumerTests
                 NullLogger<NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler>.Instance)
             .HandleAsync(withdrew, CancellationToken.None);
         await new NotifyParticipantWhenParticipantWithdrewIntegrationEventHandler(
-                _participants.Object, _titles.Object, _composer.Object, _emailSender.Object)
+                _participants.Object, _titles.Object, Mock.Of<IEnrollmentRefundQuery>(), _composer.Object, _emailSender.Object)
             .HandleAsync(withdrew, CancellationToken.None);
 
         _sent.Should().Equal(

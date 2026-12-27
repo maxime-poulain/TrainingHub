@@ -26,9 +26,15 @@ namespace TrainingHub.Shared.Application.IntegrationEvents;
 /// fact staged before it existed reads <see langword="false"/> and is answered with the member's
 /// farewell, which says nothing untrue to a trainer either.
 /// </param>
+/// <param name="ErasedAt">
+/// When the account was erased, for whoever settles something at that instant and not at the
+/// delivery, such as the refund of the seats given back (ADR 0227). An additive field too: a fact
+/// staged before it existed reads <see langword="null"/>.
+/// </param>
 public sealed record AccountErasedIntegrationEvent(
     Guid UserId,
     string Email,
     string Username,
     string? Language,
-    bool WasTrainer = false) : IntegrationEvent;
+    bool WasTrainer = false,
+    DateTimeOffset? ErasedAt = null) : IntegrationEvent;

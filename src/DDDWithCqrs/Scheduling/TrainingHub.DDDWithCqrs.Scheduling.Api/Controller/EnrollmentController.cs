@@ -48,8 +48,9 @@ public sealed class EnrollmentController(
     /// 400 Bad Request when the session is not published, takes no enrollment now, offers no such
     /// seat or none is left, is the caller's own, the caller's address is not verified, or the
     /// caller did not confirm the prerequisites the training states.
-    /// 409 Conflict when the caller is already enrolled, another request took the seat first, or the
-    /// prerequisites are no longer the ones the caller confirmed.
+    /// 409 Conflict when the caller is already enrolled, another request took the seat first, the
+    /// prerequisites are no longer the ones the caller confirmed, or a transfer no longer keeps the
+    /// refund the caller expected.
     /// </returns>
     /// <remarks>
     /// A session that does not exist answers 400 rather than 404, as an unknown training does when
@@ -73,6 +74,7 @@ public sealed class EnrollmentController(
             errors => errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.AlreadyEnrolled
                                           || error.ErrorCode == EnrollmentErrorCodes.NotActive
                                           || error.ErrorCode == EnrollmentErrorCodes.OfferChanged
+                                          || error.ErrorCode == EnrollmentErrorCodes.RefundNoLongerDue
                                           || error.ErrorCode == EnrollmentErrorCodes.PrerequisitesChanged
                                           || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
                 ? this.Problem(StatusCodes.Status409Conflict, errors)
@@ -324,16 +326,21 @@ public sealed class EnrollmentController(
     /// Withdraws the caller from a session, before its first occurrence starts.
     /// </summary>
     /// <param name="enrollmentId">The enrollment the route names.</param>
+    /// <param name="refundExpected">
+    /// Whether the caller read that they would be refunded, as the enrollment's
+    /// <c>withdrawalRefund</c> said. Left out, nothing was promised and the withdrawal goes ahead.
+    /// </param>
     /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
     /// <returns>
     /// 204 No Content when the seat is given back.
     /// 400 Bad Request when the session has begun, is canceled or is completed.
     /// 404 Not Found when the caller has no such enrollment, or its session no longer exists.
-    /// 409 Conflict when the enrollment was already withdrawn, or another request changed the
-    /// session first.
+    /// 409 Conflict when the enrollment was already withdrawn, the refund expected is no longer due,
+    /// or another request changed the session first.
     /// </returns>
     /// <remarks>
-    /// A seat given back after enrollment closed is free, but enrollment does not reopen for it, and
+    /// The agreed price is owed back until seven days before the first class (ADR 0227). A seat
+    /// given back after enrollment closed is free, but enrollment does not reopen for it, and
     /// the session's minimum is not judged a second time (ADR 0127).
     /// </remarks>
     [HttpPost("{enrollmentId:guid}/withdraw")]
@@ -343,15 +350,17 @@ public sealed class EnrollmentController(
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult> WithdrawEnrollmentAsync(
         [NotEmptyIdentifier] Guid enrollmentId,
+        [FromQuery] bool refundExpected = false,
         CancellationToken cancellationToken = default)
     {
         var result = await commandDispatcher.DispatchAsync(
-            HttpToApplicationMappings.ToWithdrawEnrollmentCommand(enrollmentId), cancellationToken);
+            HttpToApplicationMappings.ToWithdrawEnrollmentCommand(enrollmentId, refundExpected), cancellationToken);
 
         return result.Match<ActionResult>(
             NoContent,
             errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
                 : errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.NotActive
+                                      || error.ErrorCode == EnrollmentErrorCodes.RefundNoLongerDue
                                       || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
                     ? this.Problem(StatusCodes.Status409Conflict, errors)
                     : this.Problem(StatusCodes.Status400BadRequest, errors));

@@ -335,6 +335,9 @@ public static class EnrollmentSessionProjections
             CanReturnFromBreak = mayDecline
                 && enrollment.BreaksTaken.Any(taken => taken.StatusWith(yetToBegin) == ParticipationBreakStatus.Approved),
             FullRefundDue = enrollment.FullRefundDue ?? refund?.FullRefundDue,
+            WithdrawalRefund = status == EnrollmentStatus.Confirmed && sessionStatus == TrainingSessionStatus.Published && !begun
+                ? WithdrawalRefundOf(enrollment, session, now)
+                : null,
             PartialRefundDue = refund?.PartialRefundDue,
             RefundPending = refund?.RefundPending ?? false,
             ExclusionRefundDue = exclusionRefund,
@@ -360,6 +363,29 @@ public static class EnrollmentSessionProjections
                 EveryAccess = null
             }
         };
+    }
+
+    // What EnrollmentDomainService.Withdraw would settle now, on the session's dates and not on those
+    // the participant still attends: a class declined moves no deadline (ADR 0227).
+    private static WithdrawalRefundDto? WithdrawalRefundOf(EnrollmentDto enrollment, EnrollmentSessionDto session, DateTimeOffset now)
+    {
+        var agreed = enrollment.AgreedPrice.AmountIncludingVat;
+        if (agreed == 0)
+        {
+            return null;
+        }
+
+        if (enrollment.RefundLostByTransfer)
+        {
+            return new WithdrawalRefundDto(null, null, LostByTransfer: true);
+        }
+
+        var firstStart = session.Occurrences.Where(day => !day.Postponed).Min(day => (DateTimeOffset?)day.StartsAt);
+
+        return new WithdrawalRefundDto(
+            Enrollment.IsBeforeRefundDeadline(firstStart, now) ? agreed : null,
+            Enrollment.RefundDeadlineOf(firstStart),
+            LostByTransfer: false);
     }
 
     // What a new break may cover: every class still ahead but the last, which is left to come back

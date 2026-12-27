@@ -919,21 +919,34 @@ public sealed class NotificationComposer(
             ])));
 
     /// <inheritdoc />
-    public Notification WithdrawalConfirmed(string? language, string recipient, SeatNotice seat)
-        => ForTheMember(
+    public Notification WithdrawalConfirmed(
+        string? language, string recipient, SeatNotice seat, WithdrawalRefundNotice? refund)
+    {
+        var culture = Resolve(language);
+
+        return ForTheMember(
             language,
             recipient,
             seat,
             (day, time) => seat.Title is null
                 ? (localizer["WithdrawalConfirmedSubjectUntitled", day],
-                   [localizer["WithdrawalConfirmedBodyUntitled", day, time], localizer["WithdrawalConfirmedNext"]])
+                   [localizer["WithdrawalConfirmedBodyUntitled", day, time], .. Refund(), localizer["WithdrawalConfirmedNext"]])
                 : (localizer["WithdrawalConfirmedSubject", seat.Title, day],
-                   [localizer["WithdrawalConfirmedBody", seat.Title, day, time], localizer["WithdrawalConfirmedNext"]]),
+                   [localizer["WithdrawalConfirmedBody", seat.Title, day, time], .. Refund(), localizer["WithdrawalConfirmedNext"]]),
             () => seat.Title is null
                 ? (localizer["WithdrawalConfirmedSubjectPendingUntitled"],
-                   [localizer["WithdrawalConfirmedBodyPendingUntitled"], localizer["WithdrawalConfirmedNext"]])
+                   [localizer["WithdrawalConfirmedBodyPendingUntitled"], .. Refund(), localizer["WithdrawalConfirmedNext"]])
                 : (localizer["WithdrawalConfirmedSubjectPending", seat.Title],
-                   [localizer["WithdrawalConfirmedBodyPending", seat.Title], localizer["WithdrawalConfirmedNext"]]));
+                   [localizer["WithdrawalConfirmedBodyPending", seat.Title], .. Refund(), localizer["WithdrawalConfirmedNext"]]));
+
+        // Read once the reader's language is in force, as every sentence around it is.
+        string[] Refund() => refund switch
+        {
+            null => [],
+            { AmountDue: { } amount } => [localizer["WithdrawalConfirmedRefundDue", amount.ToString("N2", culture)]],
+            _ => [localizer["WithdrawalConfirmedNoRefund"]]
+        };
+    }
 
     /// <inheritdoc />
     public Notification ParticipantChangedSeatForTheTrainer(string? language, string recipient, string participant, SeatChangeNotice change)

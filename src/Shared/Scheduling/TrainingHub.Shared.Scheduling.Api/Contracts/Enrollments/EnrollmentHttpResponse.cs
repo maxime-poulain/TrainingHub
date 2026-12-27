@@ -72,6 +72,12 @@ public sealed class EnrollmentHttpResponse
     /// </summary>
     public decimal? FullRefundDue { get; init; }
 
+    /// <summary>
+    /// What withdrawing now would give back, or null when the seat can no longer be given back and
+    /// when the session is free. Whoever is told of an amount here says so when they withdraw.
+    /// </summary>
+    public WithdrawalRefundHttpResponse? WithdrawalRefund { get; init; }
+
     /// <summary>Partial refund in euros including VAT, established from the undelivered instruction.</summary>
     public decimal? PartialRefundDue { get; init; }
 

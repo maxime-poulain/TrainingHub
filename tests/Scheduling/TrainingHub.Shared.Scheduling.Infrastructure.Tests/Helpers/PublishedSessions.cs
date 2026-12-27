@@ -33,10 +33,15 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 public static class PublishedSessions
 {
     /// <summary>Two groups with overlapping dates, led by different trainers. The first may meet every week.</summary>
-    public static async Task<(Guid Source, Guid Destination)> TransferSessionsAsync(SchedulingStore store, bool weekly = false)
+    /// <param name="store">The store.</param>
+    /// <param name="weekly">Whether the first group meets every week.</param>
+    /// <param name="refundEndsFirst">Whether the first group begins soon enough to leave it after its refund deadline.</param>
+    /// <returns>Both sessions.</returns>
+    public static async Task<(Guid Source, Guid Destination)> TransferSessionsAsync(
+        SchedulingStore store, bool weekly = false, bool refundEndsFirst = false)
     {
         ArgumentNullException.ThrowIfNull(store);
-        var source = weekly ? Sessions.PublishedWeekly() : Sessions.Published();
+        var source = weekly ? Sessions.PublishedWeekly() : refundEndsFirst ? StartingSoon() : Sessions.Published();
         var destination = Sessions.ReadyDraft(Deliveries.Remote(), source.Session.TrainingId);
         destination.Session.PublishOnOffer(destination.Calendar, Moments.Now).ShouldBeSuccess();
 
@@ -485,6 +490,45 @@ public static class PublishedSessions
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
 
         return enrollment.Id.Value;
+    }
+
+    // Enrollment closes in twenty days and the refund ends in sixteen, which leaves time to change session in between.
+    private static PlannedSession StartingSoon()
+    {
+        var planned = Sessions.ReadyDraft(schedule: Moments.ScheduleIn(23));
+        planned.Session.PublishOnOffer(planned.Calendar, Moments.Now).ShouldBeSuccess();
+        return planned;
+    }
+
+    /// <summary>
+    /// A member who changed session a day after the refund deadline of the one they left, which costs them the refund
+    /// of a later withdrawal (FIN-28).
+    /// </summary>
+    /// <param name="store">The store.</param>
+    /// <param name="member">The member.</param>
+    /// <returns>The enrollment left and the one that replaced it.</returns>
+    public static async Task<(Guid Left, Guid Held)> TransferredTooLateAsync(SchedulingStore store, UserId member)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        var source = StartingSoon();
+        var destination = Sessions.ReadyDraft(training: source.Session.TrainingId);
+        destination.Session.PublishOnOffer(destination.Calendar, Moments.Now).ShouldBeSuccess();
+        var left = Enroll(source.Session, member);
+        var held = (await EnrollmentDomainService.EnrollAsync(destination.Session, EnrollmentId.Generate(), member, null,
+            DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now.AddDays(17),
+            transferFrom: (source.Session, left))).ShouldBeSuccess();
+
+        await using var context = store.OpenSession();
+        foreach (var (session, calendar) in new[] { source, destination })
+        {
+            new TrainerCalendarRepository(context).Add(calendar);
+            new TrainingSessionRepository(context).Add(session);
+        }
+
+        new EnrollmentRepository(context).Add(left);
+        new EnrollmentRepository(context).Add(held);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        return (left.Id.Value, held.Id.Value);
     }
 
     /// <summary>One taught occurrence and another lost to cancellation or explicitly not given.</summary>

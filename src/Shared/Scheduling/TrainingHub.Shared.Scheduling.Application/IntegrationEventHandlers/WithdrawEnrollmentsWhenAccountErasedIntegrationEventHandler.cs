@@ -22,7 +22,8 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// <para>
 /// A reaction of Scheduling's own aggregates, committed in Scheduling's unit of work once the
 /// erasure has committed, like the reactions to the catalog's facts (ADR 0118). A session changed
-/// meanwhile raises the conflict, and the outbox delivers the fact again.
+/// meanwhile raises the conflict, and the outbox delivers the fact again. The refund of each seat is
+/// judged at the instant of the erasure all the same: a late delivery costs nobody money (ADR 0227).
 /// </para>
 /// </remarks>
 public sealed class WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler(
@@ -71,7 +72,7 @@ public sealed class WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler(
             // A refusal here is a session under way: that seat is history, not a seat to give back.
             if (session is not null)
             {
-                EnrollmentDomainService.WithdrawTheErasedAccount(session, enrollment, now).Switch(
+                EnrollmentDomainService.WithdrawTheErasedAccount(session, enrollment, now, integrationEvent.ErasedAt).Switch(
                     () => sessionRepository.Update(session),
                     _ => CloseTheRequest(session, enrollment, now));
             }

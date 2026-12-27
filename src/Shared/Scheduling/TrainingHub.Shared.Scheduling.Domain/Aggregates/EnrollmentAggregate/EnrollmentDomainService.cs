@@ -44,6 +44,7 @@ public static partial class EnrollmentDomainService
     /// <param name="reviewedOffer">Terms the invited member saw before accepting.</param>
     /// <param name="offerId">The private invitation, which determines the seat on acceptance.</param>
     /// <param name="transferFrom">The session and enrollment the participant agrees to replace.</param>
+    /// <param name="refundExpected">Whether the participant was told that changing session keeps the refund of a later withdrawal.</param>
     /// <param name="commitments">The member's other confirmed attendance and assigned teaching.</param>
     /// <param name="appointments">The effective seat or teaching venue on each other date.</param>
     /// <param name="travelAcknowledgment">The exact travel warning the member accepted, if any.</param>
@@ -86,7 +87,8 @@ public static partial class EnrollmentDomainService
         TravelAcknowledgment? travelAcknowledgment = null,
         StatedPrerequisites? prerequisites = null,
         PrerequisitesReference? confirmedPrerequisites = null,
-        IReadOnlyCollection<MakeUp>? proposals = null)
+        IReadOnlyCollection<MakeUp>? proposals = null,
+        bool refundExpected = false)
     {
         ArgumentNullException.ThrowIfNull(trainingSession);
         ArgumentNullException.ThrowIfNull(enrollmentId);
@@ -137,7 +139,9 @@ public static partial class EnrollmentDomainService
         }
 
         var admissionResult = transferFrom is { } source
-            ? CheckTransfer(source.Session, source.Enrollment, trainingSession, participant, now).Bind(() => eligibilityResult)
+            ? CheckTransfer(source.Session, source.Enrollment, trainingSession, participant, now)
+                .Bind(() => CheckRefundStillDue(source.Session, source.Enrollment, now, refundExpected))
+                .Bind(() => eligibilityResult)
             : eligibilityResult;
 
         // The place in the room is theirs already, so their own request for a seat does not come before them (ENR-103).
@@ -159,11 +163,18 @@ public static partial class EnrollmentDomainService
                     now)),
                 Result<Enrollment>.Failure)
             .Bind(replacement => transferFrom is { } original
-                ? Withdraw(original.Session, original.Enrollment, now)
-                    .Bind(() => original.Enrollment.LinkTransferTo(replacement))
+                ? LeaveForAnotherSession(original.Session, original.Enrollment, replacement, now)
                     .Match(() => Result<Enrollment>.Success(replacement), Result<Enrollment>.Failure)
                 : Result<Enrollment>.Success(replacement));
     }
+
+    // The new seat replaces the former one at the same price, so nothing is refunded for it. A
+    // transfer made too late to be refunded gives no second chance in a later session (ADR 0227).
+    private static Result LeaveForAnotherSession(
+        TrainingSession source, Enrollment original, Enrollment replacement, DateTimeOffset now)
+        => GiveTheSeatBack(source, original, now, () => original.Withdraw(now, byItsParticipant: true, withRefund: false))
+            .Bind(() => original.LinkTransferTo(
+                replacement, pastRefundDeadline: !Enrollment.IsBeforeRefundDeadline(source.FirstScheduledStart, now)));
 
     // Where a seat takes its holder for one occurrence: nowhere when they follow it remotely, and
     // the replacement venue when the occurrence was moved (ADR 0195).
@@ -377,32 +388,57 @@ public static partial class EnrollmentDomainService
     /// <summary>
     /// Withdraws a participant from a session they no longer wish to follow, giving the seat back
     /// and announcing it, so the trainer is told and the participant gets a confirmation (ADR 0136).
+    /// Their agreed price is owed back when they withdraw before the refund deadline (ADR 0227).
     /// </summary>
     /// <param name="trainingSession">The session the enrollment is for.</param>
     /// <param name="enrollment">The enrollment to withdraw.</param>
     /// <param name="now">The present instant.</param>
+    /// <param name="refundExpected">Whether the participant was told they would be refunded when they decided.</param>
     /// <returns>
     /// Success, or a refusal: the session is canceled or completed, the enrollment no longer holds
-    /// a seat, or the session's first occurrence has begun.
+    /// a seat, the session's first occurrence has begun, or the refund expected is no longer due.
     /// </returns>
     /// <exception cref="ArgumentException">The enrollment is for another session: a defect of the caller.</exception>
-    public static Result Withdraw(TrainingSession trainingSession, Enrollment enrollment, DateTimeOffset now)
-        => GiveTheSeatBack(trainingSession, enrollment, now, () => enrollment.Withdraw(now, byItsParticipant: true));
+    public static Result Withdraw(
+        TrainingSession trainingSession, Enrollment enrollment, DateTimeOffset now, bool refundExpected = false)
+        => CheckSeatCanBeGivenBack(trainingSession, enrollment, now)
+            .Bind(() => CheckRefundStillDue(trainingSession, enrollment, now, refundExpected))
+            .Bind(() => GiveTheSeatBack(trainingSession, enrollment, now, () => enrollment.Withdraw(
+                now, byItsParticipant: true, withRefund: IsRefunded(trainingSession, enrollment, now))));
+
+    // Whoever was told of a refund decides again once it is no longer due, before anything changes (ADR 0227).
+    private static Result CheckRefundStillDue(
+        TrainingSession trainingSession, Enrollment enrollment, DateTimeOffset now, bool refundExpected)
+        => refundExpected && !IsRefunded(trainingSession, enrollment, now)
+            ? Result.Failure(EnrollmentErrorCodes.RefundNoLongerDue,
+                "The refund you were told of is no longer due. You still hold your seat.")
+            : Result.Success();
+
+    private static bool IsRefunded(TrainingSession trainingSession, Enrollment enrollment, DateTimeOffset now)
+        => !enrollment.AgreedPrice.IsFree && !enrollment.RefundLostByTransfer
+           && Enrollment.IsBeforeRefundDeadline(trainingSession.FirstScheduledStart, now);
 
     /// <summary>
     /// Withdraws the enrollment of an account that was erased, giving the seat back without
-    /// announcing a withdrawal the participant never chose (ADR 0127, ADR 0136).
+    /// announcing a withdrawal the participant never chose (ADR 0127, ADR 0136). It is refunded as
+    /// one they chose at that instant would be (ADR 0227).
     /// </summary>
     /// <param name="trainingSession">The session the enrollment is for.</param>
     /// <param name="enrollment">The enrollment to withdraw.</param>
     /// <param name="now">The present instant.</param>
+    /// <param name="erasedAt">
+    /// When the account was erased, which decides the refund however late the fact arrives, or
+    /// <see langword="null"/> when nobody kept it, and the present instant decides.
+    /// </param>
     /// <returns>
     /// Success, or a refusal: the session is canceled or completed, the enrollment no longer holds
     /// a seat, or the session's first occurrence has begun.
     /// </returns>
     /// <exception cref="ArgumentException">The enrollment is for another session: a defect of the caller.</exception>
-    public static Result WithdrawTheErasedAccount(TrainingSession trainingSession, Enrollment enrollment, DateTimeOffset now)
-        => GiveTheSeatBack(trainingSession, enrollment, now, () => enrollment.Withdraw(now, byItsParticipant: false));
+    public static Result WithdrawTheErasedAccount(
+        TrainingSession trainingSession, Enrollment enrollment, DateTimeOffset now, DateTimeOffset? erasedAt = null)
+        => GiveTheSeatBack(trainingSession, enrollment, now, () => enrollment.Withdraw(
+            now, byItsParticipant: false, withRefund: IsRefunded(trainingSession, enrollment, erasedAt ?? now)));
 
     /// <summary>
     /// Whether the seat of an enrollment can still be given back: the enrollment holds one, and no

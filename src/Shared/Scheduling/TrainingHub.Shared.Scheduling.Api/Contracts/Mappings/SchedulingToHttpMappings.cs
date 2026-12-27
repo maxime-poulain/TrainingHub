@@ -297,6 +297,14 @@ public static class SchedulingToHttpMappings
                 : null,
             Feedback = enrollment.Feedback?.ToHttp(),
             FullRefundDue = enrollment.FullRefundDue,
+            WithdrawalRefund = enrollment.WithdrawalRefund is { } withdrawal
+                ? new WithdrawalRefundHttpResponse
+                {
+                    AmountDue = withdrawal.AmountDue,
+                    Deadline = withdrawal.Deadline,
+                    LostByTransfer = withdrawal.LostByTransfer
+                }
+                : null,
             PartialRefundDue = enrollment.PartialRefundDue,
             RefundPending = enrollment.RefundPending,
             EnrolledAt = enrollment.EnrolledAt,

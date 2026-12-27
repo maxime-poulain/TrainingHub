@@ -129,7 +129,7 @@ public sealed class EnrollmentStatus : ValueObject
 
     /// <summary>
     /// Determines what the participant is owed for undelivered teaching at cancellation or
-    /// completion. A refusal has its own entitlement. A withdrawal gives none (FIN-12 to FIN-14).
+    /// completion. A refusal and a withdrawal have their own entitlements (FIN-23, FIN-26).
     /// </summary>
     /// <param name="agreedPrice">The price frozen on this enrollment.</param>
     /// <param name="canceledAt">The instant this enrollment ended with its session, if it did.</param>

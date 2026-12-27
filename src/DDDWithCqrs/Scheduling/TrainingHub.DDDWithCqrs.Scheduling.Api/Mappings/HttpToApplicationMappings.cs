@@ -562,6 +562,7 @@ public static class HttpToApplicationMappings
             TravelAcknowledgment = request.TravelAcknowledgment,
             TransferFromEnrollmentId = request.TransferFromEnrollmentId,
             ReviewedOffer = request.ReviewedOffer,
+            RefundExpected = request.RefundExpected,
             PrerequisitesReference = request.PrerequisitesReference
         };
     }
@@ -610,9 +611,10 @@ public static class HttpToApplicationMappings
     /// Builds the command that withdraws the caller from a session.
     /// </summary>
     /// <param name="enrollmentId">The enrollment the route names.</param>
+    /// <param name="refundExpected">Whether the caller was told they would be refunded.</param>
     /// <returns>The command.</returns>
-    public static WithdrawEnrollmentCommand ToWithdrawEnrollmentCommand(Guid enrollmentId) =>
-        new(enrollmentId);
+    public static WithdrawEnrollmentCommand ToWithdrawEnrollmentCommand(Guid enrollmentId, bool refundExpected) =>
+        new(enrollmentId, refundExpected);
 
     /// <summary>
     /// Builds the query that reads one of the caller's enrollments.

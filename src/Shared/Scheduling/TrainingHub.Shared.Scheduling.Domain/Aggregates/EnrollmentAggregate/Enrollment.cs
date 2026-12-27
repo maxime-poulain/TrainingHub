@@ -121,11 +121,21 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
     /// <summary>The transfer that ended this enrollment, shared with the next enrollment.</summary>
     public EnrollmentTransferId? OutgoingTransferId { get; private set; }
 
+    /// <summary>
+    /// Whether the participant reached this session by a transfer made once a withdrawal from the
+    /// one they left was no longer refunded. Withdrawing from this one is then not refunded either,
+    /// however early, and neither is the next one they transfer to (ADR 0227).
+    /// </summary>
+    public bool RefundLostByTransfer { get; private set; }
+
     /// <summary>Record which withdrawal and fresh enrollment belong together.</summary>
-    internal Result LinkTransferTo(Enrollment replacement)
+    /// <param name="replacement">The enrollment that takes this one's place.</param>
+    /// <param name="pastRefundDeadline">Whether a withdrawal from this session was no longer refunded.</param>
+    internal Result LinkTransferTo(Enrollment replacement, bool pastRefundDeadline)
     {
         OutgoingTransferId = EnrollmentTransferId.Generate();
         replacement.IncomingTransferId = OutgoingTransferId;
+        replacement.RefundLostByTransfer = RefundLostByTransfer || pastRefundDeadline;
         return Result.Success();
     }
 
@@ -144,6 +154,43 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
     /// <see cref="EnrollmentStatus.Withdrawn"/>.
     /// </summary>
     public DateTimeOffset? WithdrawnAt { get; private set; }
+
+    /// <summary>
+    /// Whether the withdrawal gave the participant a refund, settled when they withdrew: a class
+    /// moved or a session canceled afterward changes nothing (ADR 0227). False on an enrollment
+    /// that was not withdrawn, and on one withdrawn before withdrawals were refunded.
+    /// </summary>
+    public bool WithdrawnWithRefund { get; private set; }
+
+    /// <summary>
+    /// The full agreed price owed on a withdrawal made in time, including VAT, or
+    /// <see langword="null"/> when none is owed. Payment is separate (FIN-26).
+    /// </summary>
+    public Price? WithdrawalRefundDue => WithdrawnWithRefund ? AgreedPrice : null;
+
+    /// <summary>
+    /// How long before the first class a withdrawal is still refunded: exactly seven times
+    /// 24 hours, that instant included, whatever the clocks do in between (ADR 0227).
+    /// </summary>
+    public static readonly TimeSpan RefundNotice = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// The last instant a withdrawal is refunded, counted from the first class that has a date.
+    /// The withdrawal and the reads that promise its refund ask here.
+    /// </summary>
+    /// <param name="firstScheduledStart">The earliest start still scheduled, or null while every class awaits a new date.</param>
+    /// <returns>The refund deadline, or null while none can be counted.</returns>
+    public static DateTimeOffset? RefundDeadlineOf(DateTimeOffset? firstScheduledStart) => firstScheduledStart - RefundNotice;
+
+    /// <summary>
+    /// Whether a withdrawal at this instant is early enough to be refunded. While every class awaits
+    /// a new date no deadline can be counted, and it is (ADR 0227).
+    /// </summary>
+    /// <param name="firstScheduledStart">The earliest start still scheduled, or null while every class awaits a new date.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Whether the refund deadline is still ahead, is now, or cannot be counted.</returns>
+    public static bool IsBeforeRefundDeadline(DateTimeOffset? firstScheduledStart, DateTimeOffset now)
+        => RefundDeadlineOf(firstScheduledStart) is not { } deadline || now <= deadline;
 
     /// <summary>When the participant permanently stopped attending after teaching began.</summary>
     public DateTimeOffset? LeftAt { get; private set; }
@@ -301,7 +348,10 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
     /// session in the same change. Only a participant's own choice is announced (ADR 0136): a seat
     /// given back for an erased account is not something the participant did.
     /// </remarks>
-    internal Result Withdraw(DateTimeOffset now, bool byItsParticipant)
+    /// <param name="now">The present instant.</param>
+    /// <param name="byItsParticipant">Whether the participant chose it.</param>
+    /// <param name="withRefund">Whether the agreed price is owed back, which only the session's dates tell.</param>
+    internal Result Withdraw(DateTimeOffset now, bool byItsParticipant, bool withRefund)
     {
         if (Status != EnrollmentStatus.Confirmed)
         {
@@ -310,6 +360,7 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
 
         End(EnrollmentStatus.Withdrawn);
         WithdrawnAt = now;
+        WithdrawnWithRefund = withRefund;
 
         if (byItsParticipant)
         {

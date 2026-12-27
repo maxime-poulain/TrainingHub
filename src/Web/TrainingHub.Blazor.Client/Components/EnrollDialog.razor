@@ -16,6 +16,18 @@
             @if (TransferFrom?.Session is { } previous)
             {
                 <MudAlert Severity="Severity.Info" Class="th-transfer-notice">@L["TransferNotice"]</MudAlert>
+                @if (_refund is { } refund)
+                {
+                    <MudAlert Severity="@(_refundKept ? Severity.Info : Severity.Warning)" Class="th-transfer-refund">
+                        @(refund switch
+                        {
+                            { LostByTransfer: true } => L["TransferRefundAlreadyLost"],
+                            _ when !_refundKept => L["TransferRefundLost"],
+                            { Deadline: { } deadline } => L["TransferRefundUntil", SessionTimes.Day(deadline), SessionTimes.DeadlineTime(deadline)],
+                            _ => L["TransferRefundKept"]
+                        })
+                    </MudAlert>
+                }
                 <MudText Typo="Typo.subtitle2">@L["PreviousDates"]</MudText>
                 @foreach (var day in previous.Occurrences)
                 {
@@ -111,6 +123,8 @@
     private bool _roomRefused;
     private ElementReference _refusal;
     private IReadOnlyList<string> _errors = [];
+    private WithdrawalRefundHttpResponse? _refund;
+    private bool _refundKept;
 
     /// <summary>The session the member chose, as the offer read it.</summary>
     [Parameter]
@@ -129,6 +143,9 @@
 
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => Announce(TransferFrom?.WithdrawalRefund);
 
     /// <inheritdoc />
     protected override void OnParametersSet()
@@ -165,6 +182,28 @@
 
     private void Cancel() => MudDialog.Cancel();
 
+    // What the member reads about the refund goes with their confirmation, so it is settled once here.
+    private void Announce(WithdrawalRefundHttpResponse? refund)
+    {
+        _refund = refund;
+        _refundKept = refund.IsStillDue(DateTimeOffset.UtcNow);
+    }
+
+    // The promise was refused: the enrollment read again says what holds now. When it cannot be read,
+    // the promise is withdrawn all the same, since the API just did.
+    private async Task ReadTheRefundAgainAsync(EnrollmentHttpResponse replaced)
+    {
+        try
+        {
+            Announce((await EnrollmentClient.GetEnrollmentByIdAsync(replaced.Id)).WithdrawalRefund);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            _refundKept = false;
+        }
+    }
+
     private async Task ConfirmAsync()
     {
         if (_seat is null || _isSending || _prerequisites is not { IsSettled: true } prerequisites)
@@ -184,6 +223,7 @@
                     TrainingSessionId = sessionId,
                     TransferFromEnrollmentId = TransferFrom?.Id,
                     ReviewedOffer = TransferFrom is null ? null : Session.OfferRevision,
+                    RefundExpected = _refundKept,
                     Seat = seat,
                     TravelAcknowledgment = acknowledgment,
                     PrerequisitesReference = prerequisites.Reference
@@ -201,6 +241,11 @@
             {
                 _roomRefused = true;
                 HeldPlaceRefused?.Invoke();
+            }
+
+            if (TransferFrom is { } replaced && ProblemDetailsMessages.Names(exception.Result, "Enrollment.RefundNoLongerDue"))
+            {
+                await ReadTheRefundAgainAsync(replaced);
             }
 
             if (PrerequisitesConfirmation.IsOutdated(exception))
