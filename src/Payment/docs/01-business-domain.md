@@ -125,6 +125,29 @@ interrupted or canceled.**
 Consequently, the financial position associated with an Enrollment may
 continue to evolve independently of its operational status.
 
+## 3. Business Model
+
+### 3.1. Marketplace Model
+
+TrainingHub’s business model is a **transactional marketplace for training
+services**. Trainers offer their own services through the platform. Members
+can discover a Training, choose a Session and enroll in it. For paid Sessions,
+the model also lets Members pay through TrainingHub.
+
+Trainers decide what to teach, how to organize their Sessions, the conditions for
+participation and what price to charge. Each Trainer remains responsible for
+delivering the training they offer.
+
+TrainingHub provides the tools to publish offers, manage Enrollments and
+organize Sessions. Under this model, it will coordinate payments and refunds between Members
+and Trainers. This gives Members a single place to follow their payments
+and Trainers a way to track the financial activity of their Sessions.
+
+TrainingHub will earn a **commission on payments** made through the platform.
+The commission rate, calculation basis, who bears the cost, when TrainingHub
+earns the commission and how refunds affect it remain open for discussion
+in section 3.4, Revenue Model.
+
 ## Related documentation
 
 - [Business model](01-product-vision/business-model.md)
