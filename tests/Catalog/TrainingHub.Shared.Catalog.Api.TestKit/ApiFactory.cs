@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Catalog.Infrastructure.Extensions;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
@@ -315,6 +316,10 @@ public abstract class ApiFactory<TEntryPoint>
         // history is said, so replacing it would test a database production never has — and
         // would otherwise be migrated at start-up against the address in appsettings (ADR 0114).
         builder.UseSetting("ConnectionStrings:TrainingContext", SuiteConnectionString);
+
+        // Development seeds five hundred trainings over a database this small (ADR 0229), and every
+        // test would find them among its own.
+        builder.UseSetting(DevelopmentSeedExtensions.EnabledConfigurationKey, "false");
 
         builder.UseEnvironment("Development");
     }

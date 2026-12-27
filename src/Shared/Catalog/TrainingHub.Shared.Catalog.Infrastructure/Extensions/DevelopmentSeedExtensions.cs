@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Application.Accounts;
+using System.Diagnostics.CodeAnalysis;
 using System.Transactions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -24,8 +25,8 @@ using ContactEmail = TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggrega
 namespace TrainingHub.Shared.Catalog.Infrastructure.Extensions;
 
 /// <summary>
-/// Fills a development database with the written catalog — in Development, when asked, and never
-/// otherwise (ADR 0079).
+/// Fills a development database with the written catalog while it holds few trainings — in
+/// Development and never otherwise (ADR 0079, ADR 0229).
 /// </summary>
 /// <remarks>
 /// An empty database proves nothing. The pagination works on one page, the search matches whatever
@@ -41,17 +42,19 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.Extensions;
 /// — it would pass every screen and hide exactly the defects it exists to reveal.
 /// </para>
 /// <para>
-/// <b>Three gates, and the third is off by default.</b> Emitting the OpenAPI document loads a host
-/// for real, so the first gate is the same one the administrator's seeder carries. The second is
-/// the environment. The third is a configuration key nobody sets by accident, because five hundred
-/// trainings is not something to discover on a machine that was only supposed to start.
+/// <b>Three gates.</b> Emitting the OpenAPI document loads a host for real, so the first gate is the
+/// same one the administrator's seeder carries. The second is the environment. The third is the
+/// database itself: one that holds <see cref="TargetTrainings"/> trainings is left alone, so only a
+/// new or a small database is filled. No committed configuration names the seeding;
+/// <see cref="EnabledConfigurationKey"/> set to <c>false</c> turns it off.
 /// </para>
 /// <para>
 /// <b>Idempotent, and destructive of nothing.</b> The dataset names its accounts deterministically,
 /// so a trainer whose username already exists is skipped whole — a completed run is a no-op, an
 /// interrupted one resumes, and nothing already in the database is ever deleted or overwritten. The
 /// price is that a half-written trainer, had the transaction not covered them, would be skipped
-/// forever; the transaction is what makes that impossible.
+/// forever; the transaction is what makes that impossible. Two hosts may also seed one database at
+/// once: the unique index on the username refuses the second, which skips that trainer.
 /// </para>
 /// <para>
 /// <b>It runs before the outbox worker does.</b> Around a hundred and sixty welcome emails and
@@ -65,53 +68,43 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.Extensions;
 public static class DevelopmentSeedExtensions
 {
     /// <summary>
-    /// The configuration key that turns the seeding on. Absent means off.
+    /// The configuration key that turns the seeding off when it is <c>false</c>. Absent means on.
     /// </summary>
+    /// <remarks>
+    /// The integration suites set it, since their hosts run in Development over an empty database,
+    /// and a developer whose relay delivers for real may set it too.
+    /// </remarks>
     public const string EnabledConfigurationKey = "DevelopmentData:Enabled";
 
     /// <summary>
-    /// The configuration key naming how many trainings to seed.
+    /// How many trainings the database holds before the seeding stops running, and how many the
+    /// written catalog places.
+    /// </summary>
+    public const int TargetTrainings = 500;
+
+    /// <summary>
+    /// The password every seeded account is created with.
     /// </summary>
     /// <remarks>
-    /// Tunable so that an integration test can ask for forty and finish, and so that a developer
-    /// who wants a small database does not have to edit code to get one.
+    /// A fixture in plain sight, whose whole safety is the environment gate: it opens accounts that
+    /// exist only in a development database. It satisfies the password policy as written, twelve
+    /// characters of anything (ADR 0156), and an architecture rule holds it to that.
     /// </remarks>
-    public const string TrainingsConfigurationKey = "DevelopmentData:Trainings";
+    [SuppressMessage("Security", "S2068:Credentials should not be hard-coded",
+        Justification = "The word opens the accounts this seeder creates, in a development database only: IHostEnvironment.IsDevelopment() refuses every other host. It protects nothing, and the README states it for whoever signs in with it (ADR 0229).")]
+    public const string SeededPassword = "traininghub-dev";
 
     /// <summary>
-    /// How many trainings are seeded when the configuration names no number.
-    /// </summary>
-    public const int DefaultTrainings = 500;
-
-    /// <summary>
-    /// The configuration key carrying the password every seeded account is created with.
-    /// </summary>
-    /// <remarks>
-    /// A key rather than a constant, and for the reason the administrator's seeder already had one:
-    /// a credential a host creates accounts with is configuration, and this repository had two
-    /// seeders disagreeing about that. <c>Administrator:Password</c> sits in the committed
-    /// Development file; <c>DevelopmentData:Password</c> now sits beside it, carrying the same word
-    /// a reader will type — a fixture in plain sight, whose whole safety is the environment gate
-    /// above it.
-    /// <para>
-    /// What it buys beyond the consistency: the word is where a developer can change it without
-    /// touching source, and a released build carries no credential at all in its assemblies.
-    /// Nothing about Identity is relaxed to accommodate the shipped one — it satisfies the
-    /// configured policy as written, twelve characters of anything (ADR 0156), and an architecture
-    /// rule holds the committed file to that.
-    /// </para>
-    /// </remarks>
-    public const string PasswordConfigurationKey = "DevelopmentData:Password";
-
-    /// <summary>
-    /// In Development, and only when <see cref="EnabledConfigurationKey"/> says so, creates the
-    /// written catalog. Everywhere else, does nothing.
+    /// In Development, creates the written catalog while the database holds fewer than
+    /// <paramref name="target"/> trainings. Everywhere else, does nothing.
     /// </summary>
     /// <param name="app">The host whose services hold Identity, the repositories and the clock.</param>
+    /// <param name="target">The number of trainings below which the catalog is seeded, and the number
+    /// it places. A host leaves it at <see cref="TargetTrainings"/>; a test asks for fewer.</param>
     /// <param name="cancellationToken">Cancels the seeding.</param>
     /// <returns>A task that completes when the database holds the catalog.</returns>
     public static async Task EnsureDevelopmentCatalogAsync(
-        this IHost app, CancellationToken cancellationToken = default)
+        this IHost app, int target = TargetTrainings, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(app);
 
@@ -129,7 +122,19 @@ public static class DevelopmentSeedExtensions
         }
 
         var configuration = app.Services.GetRequiredService<IConfiguration>();
-        if (!configuration.GetValue<bool>(EnabledConfigurationKey))
+        if (configuration.GetValue<bool?>(EnabledConfigurationKey) == false)
+        {
+            return;
+        }
+
+        int held;
+        using (var scope = app.Services.CreateScope())
+        {
+            held = await scope.ServiceProvider.GetRequiredService<TrainingContext>()
+                .Trainings.CountAsync(cancellationToken);
+        }
+
+        if (held >= target)
         {
             return;
         }
@@ -137,35 +142,24 @@ public static class DevelopmentSeedExtensions
         var logger = app.Services.GetRequiredService<ILoggerFactory>()
             .CreateLogger(typeof(DevelopmentSeedExtensions).FullName!);
 
-        // Reported and skipped rather than invented, exactly as the administrator's seeder treats
-        // its own missing key: a credential nobody wrote down is not one to put into a database.
-        var password = configuration[PasswordConfigurationKey];
-        if (string.IsNullOrWhiteSpace(password))
-        {
-            logger.LogWarning(
-                "The development catalog was asked for, but no {Key} is configured to create its "
-                + "accounts with, so nothing was seeded. Set that key, then restart.",
-                PasswordConfigurationKey);
-            return;
-        }
-
-        var wanted = configuration.GetValue<int?>(TrainingsConfigurationKey) ?? DefaultTrainings;
-
         var anchor = app.Services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime;
 
-        var dataset = DevelopmentDataset.Build(wanted, anchor);
+        var dataset = DevelopmentDataset.Build(target, anchor);
 
         logger.LogInformation(
-            "Seeding the development catalog: {Trainings} trainings across {Trainers} trainers. "
-            + "Accounts already present are skipped.",
-            wanted,
-            dataset.Count);
+            "The database holds {Held} trainings, fewer than {Target}, so the development catalog is "
+            + "seeded: {Trainers} trainers, those already present skipped. Set {Key} to false to turn "
+            + "this off.",
+            held,
+            target,
+            dataset.Count,
+            EnabledConfigurationKey);
 
         var created = 0;
 
         foreach (var seed in dataset)
         {
-            if (await CreateAsync(app, seed, password, logger, cancellationToken))
+            if (await CreateAsync(app, seed, logger, cancellationToken))
             {
                 created++;
             }
@@ -173,10 +167,9 @@ public static class DevelopmentSeedExtensions
 
         logger.LogInformation(
             "The development catalog is seeded: {Created} trainers created, {Skipped} already there. "
-            + "Every account signs in with the password {Key} names.",
+            + "Every account signs in with the password the README names.",
             created,
-            dataset.Count - created,
-            PasswordConfigurationKey);
+            dataset.Count - created);
     }
 
     /// <summary>
@@ -184,15 +177,61 @@ public static class DevelopmentSeedExtensions
     /// was nothing to do or the creation could not be completed.
     /// </summary>
     /// <remarks>
+    /// The username is asked about first and again when the insert is refused: another host seeding
+    /// the same database may have committed this trainer in between, and the unique index is what
+    /// settles it.
+    /// </remarks>
+    private static async Task<bool> CreateAsync(
+        IHost app,
+        SeededTrainer seed,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        // The idempotence, and the whole of it: the username is derived from the person's name, so
+        // this is the same question on every run.
+        if (await ExistsAsync(app, seed))
+        {
+            return false;
+        }
+
+        try
+        {
+            return await CreateNewAsync(app, seed, logger, cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            if (!await ExistsAsync(app, seed))
+            {
+                throw;
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Whether the account of this trainer is already in the database.
+    /// </summary>
+    private static async Task<bool> ExistsAsync(IHost app, SeededTrainer seed)
+    {
+        using var scope = app.Services.CreateScope();
+
+        return await scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>()
+            .FindByNameAsync(seed.Username) is not null;
+    }
+
+    /// <summary>
+    /// Creates the account, the trainer and the trainings of one person, in one transaction.
+    /// </summary>
+    /// <remarks>
     /// One scope per trainer, so the change tracker holds one person rather than a hundred and
     /// seventy, and one transaction per trainer, so an interrupted run leaves whole people behind
     /// rather than half of one (ADR 0040). The two contexts share a connection string, so the
     /// account and the aggregate commit together without a distributed transaction.
     /// </remarks>
-    private static async Task<bool> CreateAsync(
+    private static async Task<bool> CreateNewAsync(
         IHost app,
         SeededTrainer seed,
-        string password,
         ILogger logger,
         CancellationToken cancellationToken)
     {
@@ -200,13 +239,6 @@ public static class DevelopmentSeedExtensions
         var services = scope.ServiceProvider;
 
         var userManager = services.GetRequiredService<UserManager<IdentityUser<Guid>>>();
-
-        // The idempotence, and the whole of it: the username is derived from the person's name, so
-        // this is the same question on every run.
-        if (await userManager.FindByNameAsync(seed.Username) is not null)
-        {
-            return false;
-        }
 
         using var transaction = new TransactionScope(
             TransactionScopeOption.Required,
@@ -218,7 +250,7 @@ public static class DevelopmentSeedExtensions
         // (ADR 0090).
         var user = new IdentityUser<Guid> { UserName = seed.Username, Email = seed.Email, EmailConfirmed = true };
 
-        var account = await userManager.CreateAsync(user, password);
+        var account = await userManager.CreateAsync(user, SeededPassword);
         if (!account.Succeeded)
         {
             // Reported and skipped rather than thrown: one refused account is not a reason for a

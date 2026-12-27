@@ -136,6 +136,9 @@ services:
       # Service name and container port, not the host mapping: inside the network the dashboard
       # is another host. Blank it to run this container with telemetry off (ADR 0095).
       - Telemetry__OtlpEndpoint=http://aspire-dashboard:18889
+      # A name alone too: set to false, it keeps the development catalog out of this database, which
+      # a relay that delivers for real asks for (ADR 0229).
+      - DevelopmentData__Enabled
     healthcheck:
       # Liveness, not readiness, on purpose: a container check drives restart decisions, and
       # restarting this process cannot fix a dependency /health/ready would report on. curl is
@@ -186,6 +189,8 @@ services:
       - Smtp__UseStartTls
       - PublicSite__BaseAddress=https://localhost:7068
       - Telemetry__OtlpEndpoint=http://aspire-dashboard:18889
+      # A name alone, for the reason ddd-api gives.
+      - DevelopmentData__Enabled
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/live"]
       interval: 10s

@@ -2584,16 +2584,16 @@ Development being the quickest way in.
 An empty database proves nothing. Every screen in this product is correct over one row and exercised
 by none of it: the pagination fits on one page, the search matches whatever was just typed into it,
 the facets offer a single subject and nothing to combine it with, a trainer's profile holds one
-training, and the newest-first order sorts a set of one. So there is a written catalog, and it is not on by default:
+training, and the newest-first order sorts a set of one. So a host running in Development writes a
+catalog at start-up **while the database holds fewer than five hundred trainings**, and nothing has to
+switch it on. Turning it off is one key, which no committed file names:
 
 ```bash
-# in appsettings.Local.json, or as an environment variable for the compose service
-DevelopmentData__Enabled=true       # absent means off
-DevelopmentData__Trainings=500      # the default
-DevelopmentData__Password=traininghub-dev   # what the committed Development file already names
+# in appsettings.Local.json, or as an environment variable for the compose stack
+DevelopmentData__Enabled=false      # absent means on
 ```
 
-It creates **exactly that many trainings**, across as many trainers as it takes to give each of them
+It places **five hundred trainings**, across as many trainers as it takes to give each of them
 between one and five — about a hundred and sixty people, with names, biographies written for their
 area of expertise, generated portraits, and courses whose prerequisites match what their titles
 promise. Around eight percent of the trainings are drafts their owner took back, another four percent
@@ -2603,33 +2603,35 @@ Every training suggests a price drawn at random, from 200 to 3,000 euros excludi
 four Belgian rates, so the public page shows it and a new session starts from it
 ([ADR 0219](docs/adr/0219-give-every-training-of-the-development-catalog-a-random-price.md)).
 
-**Every seeded account signs in with the password `DevelopmentData:Password` names**, which the
-committed Development configuration sets to `traininghub-dev` beside the administrator's own key — so there is
-nothing to set up first, and a host asked to seed without one reports the missing key rather than
-inventing a credential. The usernames are `firstname.lastname` — the log names the first one it creates. Nothing about Identity is relaxed to allow that word: the
-configured policy asks for twelve characters and neither a digit nor a letter of either case nor a
-symbol, so it passes as written, through the production hasher.
+**Every seeded account signs in with the password `traininghub-dev`**, a fixture the seeder holds as a
+constant, so there is nothing to set up first. The usernames are `firstname.lastname`. Nothing about
+Identity is relaxed to allow that word: the configured policy asks for twelve characters and neither a
+digit nor a letter of either case nor a symbol, so it passes as written, through the production hasher.
 
-Three things are worth knowing before running it
-([ADR 0079](docs/adr/0079-build-the-development-catalog-with-the-domain.md)):
+Four things are worth knowing
+([ADR 0079](docs/adr/0079-build-the-development-catalog-with-the-domain.md),
+[ADR 0229](docs/adr/0229-seed-the-development-catalog-while-it-holds-fewer-than-five-hundred-trainings.md)):
 
 - **It is idempotent and deletes nothing.** The accounts are named deterministically, so a trainer
-  who already exists is skipped whole. A second run is a no-op; an interrupted one resumes. A
-  database seeded before the prices therefore keeps its trainings without one: start from an empty
-  database to get them.
+  who already exists is skipped whole. A second run is a no-op; an interrupted one resumes, and two
+  hosts started together share the work. A database seeded before the prices therefore keeps its
+  trainings without one: start from an empty database to get them.
 - **It builds the data with the domain.** Every trainer goes through `Trainer.Create`, every training
   through `Training.CreateAsync`, or `CreateDraftAsync` for an unfinished one, with the ports the application layer resolves, every
   portrait through the sanitizer and the object store. Nothing is inserted behind the aggregates'
   backs except the audit stamp, which the interceptor makes unreachable any other way.
 - **About a hundred and sixty welcome emails are really sent**, and some twenty sanction notices
   beside them, one SMTP connection each, once the outbox worker starts. Every one goes to an address
-  under `@traininghub.local`, where nobody receives mail, so **do not run it against a real relay**:
+  under `@traininghub.local`, where nobody receives mail, so **turn the seeding off before you name a
+  real relay** on a database short of five hundred trainings:
   a relay holds undeliverable mail against its sender. Without a relay the messages are retried,
   then become poison and wait at `/administration/outbox`, which is the system working rather than
   failing. Name a relay on that database only once they are poison, and do not requeue them.
 
-Development only, and one of three gates — the others being the environment and the OpenAPI
-generation pass, which loads a host for real.
+- **The first start takes longer**, since the catalog is written before the host answers.
+
+It never runs outside Development, nor during the OpenAPI generation pass, which loads a host for
+real.
 
 #### Sending real email
 
@@ -2650,7 +2652,8 @@ start and serve, and three things differ:
 
 Naming a relay is configuration, not a code change: that is the claim
 [ADR 0031](docs/adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md) makes. A relay
-delivers for real, so register with addresses you own. With [Brevo](https://www.brevo.com)'s free
+delivers for real, so register with addresses you own, and set `DevelopmentData__Enabled=false` first
+if the database is short of five hundred trainings, or the sample catalog's emails go through it. With [Brevo](https://www.brevo.com)'s free
 tier as the worked example (sign up, verify a sender address, generate an SMTP key — no domain, no
 DNS):
 

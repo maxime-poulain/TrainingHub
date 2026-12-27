@@ -15,7 +15,8 @@ using TrainingHub.Shared.Api.Extensions;
 namespace TrainingHub.Architecture.Tests.Rules;
 
 /// <summary>
-/// What keeps five hundred invented trainings out of anywhere they were not asked for (ADR 0079).
+/// What keeps five hundred invented trainings out of anywhere but a development database
+/// (ADR 0079, ADR 0229).
 /// </summary>
 /// <remarks>
 /// The seeder is the most destructive thing in this repository that nobody would call destructive.
@@ -33,11 +34,11 @@ public sealed class DevelopmentDataRules
         "src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/Extensions/DevelopmentSeedExtensions.cs";
 
     /// <summary>
-    /// The three questions asked before anything is written, in the seeder's own words.
+    /// The questions asked before anything is written, in the seeder's own words.
     /// </summary>
     /// <remarks>
     /// The configuration key is named as the literal rather than as the constant, because the
-    /// constant is what a rename would carry along and the literal is what a deployment actually
+    /// constant is what a rename would carry along and the literal is what a developer actually
     /// sets. A key renamed on one side and not the other is a gate that answers a question nobody
     /// asks any more, and it fails open.
     /// </remarks>
@@ -45,22 +46,25 @@ public sealed class DevelopmentDataRules
     [
         "OpenApiDocumentGeneration.IsInProgress()",
         "IsDevelopment()",
-        "\"DevelopmentData:Enabled\""
+        "\"DevelopmentData:Enabled\"",
+        "CountAsync("
     ];
 
     /// <summary>
-    /// The development dataset, only opens in development.
+    /// The development dataset, only opens in development over a small database.
     /// </summary>
     /// <remarks>
     /// Read from the source rather than exercised, and deliberately so: proving the behavior would
     /// mean standing up a host per gate against a database, and what can actually be lost here is a
-    /// line somebody deleted while making the seeder do one more thing. The gates are three
-    /// distinct questions and each is checked on its own, so removing one is one failure rather
-    /// than a general complaint.
+    /// line somebody deleted while making the seeder do one more thing. The gates are distinct
+    /// questions and each is checked on its own, so removing one is one failure rather than a
+    /// general complaint.
     /// </remarks>
     [Fact]
     [ArchitectureRule("0079",
-        "the development catalog is created in Development, when asked, and never otherwise")]
+        "the development catalog is created in Development, and never otherwise")]
+    [ArchitectureRule("0229",
+        "a development host seeds the catalog whenever its database holds fewer than five hundred trainings, and no committed configuration names the seeding")]
     public void TheDevelopmentDataset_OnlyOpensInDevelopment()
     {
         var seeder = SourceTree.ReadText(Path.Combine(
@@ -70,10 +74,52 @@ public sealed class DevelopmentDataRules
             .Selected("gate the seeder asks before writing anything")
             .Where(gate => !seeder.Contains(gate, StringComparison.Ordinal))
             .Select(gate =>
-                $"'{TheSeeder}' no longer names {gate}. Each of the three gates refuses a different " +
-                "way of reaching this code — a client generation, a deployment, and a machine that " +
-                "was only supposed to start — and a missing one fails open (ADR 0079)")
+                $"'{TheSeeder}' no longer names {gate}. Each gate refuses a different way of reaching " +
+                "this code — a client generation, a deployment, a developer who turned it off and a " +
+                "database that is already full — and a missing one fails open (ADR 0079, ADR 0229)")
             .ShouldHold();
+    }
+
+    /// <summary>
+    /// No committed configuration, names the development catalog.
+    /// </summary>
+    /// <remarks>
+    /// The seeding starts by itself, so a committed section would only be a second place to switch it
+    /// off for everybody who clones the repository. A developer's own
+    /// <c>appsettings.Local.json</c> is git-ignored and stays theirs to write.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0229",
+        "a development host seeds the catalog whenever its database holds fewer than five hundred trainings, and no committed configuration names the seeding")]
+    public void NoCommittedConfiguration_NamesTheDevelopmentCatalog() =>
+        SourceTree.AllFiles
+            .Select(SourceTree.Relative)
+            .Where(IsCommittedSettings)
+            .Selected("appsettings file the repository ships")
+            .Where(NamesTheDevelopmentCatalog)
+            .Select(file =>
+                $"'{file}' configures the development catalog. The seeding starts by itself in " +
+                "Development, and a developer who turns it off does so in appsettings.Local.json " +
+                "or the shell (ADR 0229)")
+            .ShouldHold();
+
+    private static bool IsCommittedSettings(string file)
+    {
+        var name = Path.GetFileName(file);
+
+        return name.StartsWith("appsettings", StringComparison.Ordinal)
+            && name.EndsWith(".json", StringComparison.Ordinal)
+            && name != "appsettings.Local.json";
+    }
+
+    private static bool NamesTheDevelopmentCatalog(string file)
+    {
+        using var document = JsonDocument.Parse(
+            SourceTree.ReadText(Path.Combine(SourceTree.RepositoryRoot, file)),
+            new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+
+        return document.RootElement.EnumerateObject()
+            .Any(property => property.Name.StartsWith("DevelopmentData", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
@@ -118,7 +164,7 @@ public sealed class DevelopmentDataRules
     public void EverySeededTraining_SuggestsAPriceTheDomainAccepts()
     {
         var refused = DevelopmentDataset
-            .Build(DevelopmentSeedExtensions.DefaultTrainings, new DateTime(2026, 8, 14, 0, 0, 0, DateTimeKind.Utc))
+            .Build(DevelopmentSeedExtensions.TargetTrainings, new DateTime(2026, 8, 14, 0, 0, 0, DateTimeKind.Utc))
             .SelectMany(trainer => trainer.Trainings)
             .Selected("training the development catalog places")
             .Where(training => IndicativePrice
@@ -155,13 +201,6 @@ public sealed class DevelopmentDataRules
     /// flags. Tighten the posture and this fails, which is the right way round: the fixture is what
     /// has to move.
     /// <para>
-    /// The word is read from <b>the committed Development configuration of both hosts</b> rather
-    /// than from a constant, because that is now where it lives and what a developer actually gets.
-    /// Two failures are therefore one rule: a host whose file names no password runs the seeder,
-    /// creates nobody and says so only in a log, and a word that the policy would refuse does the
-    /// same thing one step later. Reading only one host would leave the other free to drift.
-    /// </para>
-    /// <para>
     /// The user store is a stub that answers nothing, and that is sound rather than lazy — the
     /// validator reads the manager's options and its error describer and touches no store at all.
     /// Standing up Identity's EF store here would put a database behind a question that has none.
@@ -189,83 +228,15 @@ public sealed class DevelopmentDataRules
             provider,
             NullLogger<UserManager<IdentityUser<Guid>>>.Instance);
 
-        var shipped = new List<(string Host, string? Password, IdentityResult? Verdict)>();
+        var verdict = await new PasswordValidator<IdentityUser<Guid>>()
+            .ValidateAsync(manager, new IdentityUser<Guid>(), DevelopmentSeedExtensions.SeededPassword);
 
-        foreach (var host in DevelopmentConfigurations)
-        {
-            var password = SeededPassword(host);
-
-            shipped.Add((
-                host,
-                password,
-                string.IsNullOrWhiteSpace(password)
-                    ? null
-                    : await new PasswordValidator<IdentityUser<Guid>>()
-                        .ValidateAsync(manager, new IdentityUser<Guid>(), password)));
-        }
-
-        shipped
-            .Selected("Development configuration a host of this API ships")
-            .SelectMany(Refusals)
+        verdict.Errors
+            .Select(error =>
+                "the configured password policy refuses DevelopmentSeedExtensions.SeededPassword: " +
+                $"{error.Description} Either the seeder names a word this product would never accept, " +
+                "or the posture was tightened and the fixture was not moved with it (ADR 0079)")
             .ShouldHold();
-    }
-
-    /// <summary>What one host's shipped configuration gets wrong, of the two things it can.</summary>
-    private static IEnumerable<string> Refusals(
-        (string Host, string? Password, IdentityResult? Verdict) shipped)
-    {
-        if (shipped.Verdict is null)
-        {
-            yield return
-                $"'{shipped.Host}' names no '{DevelopmentSeedExtensions.PasswordConfigurationKey}'. A " +
-                "developer who switches the catalog on gets a host that seeds nobody and mentions it in " +
-                "one log line, which reads as the seeder being broken (ADR 0079)";
-
-            yield break;
-        }
-
-        foreach (var error in shipped.Verdict.Errors)
-        {
-            yield return
-                $"the configured password policy refuses the password '{shipped.Host}' ships: " +
-                $"{error.Description} Either that file names a word this product would never accept, " +
-                "or the posture was tightened and the fixture was not moved with it (ADR 0079)";
-        }
-    }
-
-    /// <summary>The Development configuration each API host ships, derived from the hosts themselves.</summary>
-    /// <remarks>
-    /// Both files or neither: every use case exists on both hosts, and a seeding credential present
-    /// on one of them is exactly the asymmetry this repository spends a rule per feature refusing.
-    /// </remarks>
-    private static IReadOnlyList<string> DevelopmentConfigurations { get; } =
-    [
-        .. SourceTree.AllFiles
-            .Select(SourceTree.Relative)
-            .Where(file => file.EndsWith(".Host/appsettings.Development.json", StringComparison.Ordinal))
-            .OrderBy(file => file, StringComparer.Ordinal)
-    ];
-
-    /// <summary>What a host's committed Development configuration offers the seeder, if anything.</summary>
-    private static string? SeededPassword(string configuration)
-    {
-        using var document = JsonDocument.Parse(
-            SourceTree.ReadText(Path.Combine(SourceTree.RepositoryRoot, configuration)));
-
-        var path = DevelopmentSeedExtensions.PasswordConfigurationKey.Split(':');
-
-        var element = document.RootElement;
-
-        foreach (var segment in path)
-        {
-            if (element.ValueKind != JsonValueKind.Object
-                || !element.TryGetProperty(segment, out element))
-            {
-                return null;
-            }
-        }
-
-        return element.ValueKind == JsonValueKind.String ? element.GetString() : null;
     }
 
     /// <summary>

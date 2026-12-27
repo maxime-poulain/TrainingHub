@@ -58,17 +58,6 @@ public sealed class DevelopmentSeedExtensionsTests
     /// </summary>
     private const int Trainings = 40;
 
-    /// <summary>
-    /// What this world's configuration offers the seeder, and the word the repository ships.
-    /// </summary>
-    /// <remarks>
-    /// The same one <c>appsettings.Development.json</c> carries, rather than an invented fixture:
-    /// this is what would notice the day <c>traininghub-dev</c> stopped satisfying the configured policy and
-    /// the seeder started creating nobody. <c>TheSeededPassword_SatisfiesTheProductionPolicy</c>
-    /// asks the same question of the shipped file itself.
-    /// </remarks>
-    private const string ConfiguredPassword = "traininghub-dev";
-
     /// <summary>The instant this world's clock answers, and the anchor the dataset is placed around.</summary>
     private static readonly DateTime Anchor = new(2026, 8, 14, 9, 0, 0, DateTimeKind.Utc);
 
@@ -96,7 +85,7 @@ public sealed class DevelopmentSeedExtensionsTests
 
         try
         {
-            await world.Host.EnsureDevelopmentCatalogAsync();
+            await world.Host.EnsureDevelopmentCatalogAsync(Trainings);
         }
         finally
         {
@@ -119,51 +108,52 @@ public sealed class DevelopmentSeedExtensionsTests
     {
         await using var world = await World.CreateAsync(environment: Environments.Production);
 
-        await world.Host.EnsureDevelopmentCatalogAsync();
+        await world.Host.EnsureDevelopmentCatalogAsync(Trainings);
 
         (await world.TrainersAsync()).Should()
             .BeEmpty("a catalog of accounts sharing one committed password is what this gate refuses");
     }
 
     /// <summary>
-    /// With the key unset, it seeds nothing.
+    /// Turned off, it seeds nothing.
     /// </summary>
     /// <remarks>
-    /// The state of every machine that has not asked for the data, this repository's CI included. A
-    /// quiet no-op rather than a failure, because the third gate exists precisely so that somebody
-    /// who only wanted a host to start does not discover five hundred trainings.
+    /// What the integration suites rely on: their hosts run in Development over an empty database, so
+    /// without this key each of them would fill it before its first test.
     /// </remarks>
     [Fact]
-    public async Task WithTheKeyUnset_ItSeedsNothing()
+    public async Task TurnedOff_ItSeedsNothing()
     {
         await using var world = await World.CreateAsync(enabled: false);
 
-        await world.Host.EnsureDevelopmentCatalogAsync();
+        await world.Host.EnsureDevelopmentCatalogAsync(Trainings);
 
         (await world.TrainersAsync()).Should().BeEmpty();
         (await world.TrainingsAsync()).Should().BeEmpty();
     }
 
     /// <summary>
-    /// With no password configured, it reports rather than invents.
+    /// A database holding the target, is left alone, and one training short of it is filled.
     /// </summary>
     /// <remarks>
-    /// The branch the key brought with it, and the same answer the administrator's seeder gives to
-    /// its own missing key: a credential nobody wrote down is not one to put into a database, and a
-    /// host that refused to start over a development convenience would be worse than one that says
-    /// which key is missing. Asserted because the failure is a log line rather than an exception, so
-    /// the version that read a null and handed it to Identity would create a hundred and sixty
-    /// nothing-happened warnings instead of one sentence naming the cause.
+    /// A seeded account is removed after the first run, so that a second run that started would
+    /// visibly create it again: the dataset alone cannot tell, since it is idempotent.
     /// </remarks>
     [Fact]
-    public async Task WithNoPasswordConfigured_ItReportsRatherThanInvents()
+    public async Task ADatabaseHoldingTheTarget_IsLeftAlone_AndOneShortOfItIsFilled()
     {
-        await using var world = await World.CreateAsync(password: null);
+        await using var world = await World.CreateAsync();
+        var username = Dataset[0].Username;
+        await world.Host.EnsureDevelopmentCatalogAsync(Trainings);
+        await world.DeleteAccountAsync(username);
 
-        var seeding = () => world.Host.EnsureDevelopmentCatalogAsync();
+        await world.Host.EnsureDevelopmentCatalogAsync(Trainings);
 
-        await seeding.Should().NotThrowAsync();
-        (await world.TrainersAsync()).Should().BeEmpty();
+        (await world.AccountNameAsync(username)).Should().BeNull("the database already holds the target");
+
+        await world.Host.EnsureDevelopmentCatalogAsync(Trainings + 1);
+
+        (await world.TrainingsAsync()).Should().HaveCountGreaterThan(Trainings, "one training is missing from the target");
     }
 
     /// <summary>
@@ -180,7 +170,7 @@ public sealed class DevelopmentSeedExtensionsTests
     {
         await using var world = await World.CreateAsync();
 
-        await world.Host.EnsureDevelopmentCatalogAsync();
+        await world.Host.EnsureDevelopmentCatalogAsync(Trainings);
 
         (await world.TrainingsAsync()).Should().HaveCount(Trainings);
         (await world.TrainersAsync()).Should().HaveCount(Dataset.Count, "every trainer the dataset places is created");
@@ -200,7 +190,7 @@ public sealed class DevelopmentSeedExtensionsTests
     {
         await using var world = await World.CreateAsync();
 
-        await world.Host.EnsureDevelopmentCatalogAsync();
+        await world.Host.EnsureDevelopmentCatalogAsync(Trainings);
 
         var owned = (await world.TrainingsAsync())
             .GroupBy(training => training.TrainerId)
@@ -228,11 +218,11 @@ public sealed class DevelopmentSeedExtensionsTests
     {
         await using var world = await World.CreateAsync();
 
-        await world.Host.EnsureDevelopmentCatalogAsync();
+        await world.Host.EnsureDevelopmentCatalogAsync(Trainings);
 
         var username = Dataset[0].Username;
 
-        (await world.CanSignInAsync(username, ConfiguredPassword)).Should().BeTrue();
+        (await world.CanSignInAsync(username, DevelopmentSeedExtensions.SeededPassword)).Should().BeTrue();
         (await world.CanSignInAsync(username, "not-the-committed-one")).Should().BeFalse();
     }
 
@@ -244,7 +234,7 @@ public sealed class DevelopmentSeedExtensionsTests
     {
         await using var world = await World.CreateAsync();
 
-        await world.Host.EnsureDevelopmentCatalogAsync();
+        await world.Host.EnsureDevelopmentCatalogAsync(Trainings);
 
         var seed = Dataset[0];
 
@@ -266,7 +256,7 @@ public sealed class DevelopmentSeedExtensionsTests
     {
         await using var world = await World.CreateAsync();
 
-        await world.Host.EnsureDevelopmentCatalogAsync();
+        await world.Host.EnsureDevelopmentCatalogAsync(Trainings);
 
         var scheduled = Dataset
             .SelectMany(trainer => trainer.Trainings)
@@ -295,7 +285,7 @@ public sealed class DevelopmentSeedExtensionsTests
     {
         await using var world = await World.CreateAsync();
 
-        await world.Host.EnsureDevelopmentCatalogAsync();
+        await world.Host.EnsureDevelopmentCatalogAsync(Trainings);
 
         var planned = Dataset
             .SelectMany(trainer => trainer.Trainings)
@@ -327,7 +317,7 @@ public sealed class DevelopmentSeedExtensionsTests
     {
         await using var world = await World.CreateAsync();
 
-        await world.Host.EnsureDevelopmentCatalogAsync();
+        await world.Host.EnsureDevelopmentCatalogAsync(Trainings);
 
         var drawn = Dataset
             .SelectMany(trainer => trainer.Trainings)
@@ -359,7 +349,7 @@ public sealed class DevelopmentSeedExtensionsTests
     {
         await using var world = await World.CreateAsync();
 
-        await world.Host.EnsureDevelopmentCatalogAsync();
+        await world.Host.EnsureDevelopmentCatalogAsync(Trainings);
 
         var trainings = await world.TrainingsAsync();
 
@@ -393,7 +383,7 @@ public sealed class DevelopmentSeedExtensionsTests
     {
         await using var world = await World.CreateAsync();
 
-        await world.Host.EnsureDevelopmentCatalogAsync();
+        await world.Host.EnsureDevelopmentCatalogAsync(Trainings);
 
         var faces = Dataset.Count(trainer => trainer.PortraitHue is not null);
 
@@ -417,15 +407,52 @@ public sealed class DevelopmentSeedExtensionsTests
     {
         await using var world = await World.CreateAsync();
 
-        await world.Host.EnsureDevelopmentCatalogAsync();
+        await world.Host.EnsureDevelopmentCatalogAsync(Trainings);
 
         var trainers = (await world.TrainersAsync()).Count;
         var trainings = (await world.TrainingsAsync()).Count;
 
-        await world.Host.EnsureDevelopmentCatalogAsync();
+        await world.Host.EnsureDevelopmentCatalogAsync(Trainings);
 
         (await world.TrainersAsync()).Should().HaveCount(trainers);
         (await world.TrainingsAsync()).Should().HaveCount(trainings);
+    }
+
+    /// <summary>
+    /// A trainer another host created first, is skipped and the rest are created.
+    /// </summary>
+    /// <remarks>
+    /// Two hosts started together over one new database place the same people, and each asks whether
+    /// a username exists before the other has committed it. The unique index settles the race, so
+    /// the loser meets a refused insert where it expected none, and a host that let that through
+    /// would not start.
+    /// </remarks>
+    [Fact]
+    public async Task ATrainerAnotherHostCreatedFirst_IsSkippedAndTheRestAreCreated()
+    {
+        await using var world = await World.CreateAsync(rivalFor: Dataset[1].Username);
+
+        var seeding = () => world.Host.EnsureDevelopmentCatalogAsync(Trainings);
+
+        await seeding.Should().NotThrowAsync();
+        (await world.TrainersAsync()).Should().HaveCount(Dataset.Count - 1);
+    }
+
+    /// <summary>
+    /// An insert refused for any other reason, still stops the host.
+    /// </summary>
+    /// <remarks>
+    /// Only an account that now exists is forgiven. Anything else the database refuses is a defect of
+    /// the seeder or of the database, and going on would hide it.
+    /// </remarks>
+    [Fact]
+    public async Task AnInsertRefusedForAnotherReason_StillStopsTheHost()
+    {
+        await using var world = await World.CreateAsync(rivalFor: Dataset[1].Username, rivalCommits: false);
+
+        var seeding = () => world.Host.EnsureDevelopmentCatalogAsync(Trainings);
+
+        await seeding.Should().ThrowAsync<DbUpdateException>();
     }
 
     /// <summary>
@@ -492,13 +519,18 @@ public sealed class DevelopmentSeedExtensionsTests
         /// <summary>Every portrait the seeder handed the store.</summary>
         public IReadOnlyList<ReadOnlyMemory<byte>> Portraits => _portraits.Stored;
 
-        /// <param name="enabled">Whether the third gate's key says yes.</param>
-        /// <param name="password">What the configuration offers to create the accounts with, or
-        /// <see langword="null"/> for a machine whose file names none.</param>
+        /// <param name="enabled">What the key that turns the seeding off says, or
+        /// <see langword="null"/> for a machine that names none.</param>
         /// <param name="environment">Defaulted through a null rather than in the signature:
         /// <c>Environments.Development</c> is a static field rather than a constant.</param>
+        /// <param name="rivalFor">A username another host reaches just before the seeder does.</param>
+        /// <param name="rivalCommits">Whether that host commits the account, or the insert is simply
+        /// refused.</param>
         public static async Task<World> CreateAsync(
-            bool enabled = true, string? environment = null, string? password = ConfiguredPassword)
+            bool? enabled = null,
+            string? environment = null,
+            string? rivalFor = null,
+            bool rivalCommits = true)
         {
             environment ??= Environments.Development;
 
@@ -513,12 +545,10 @@ public sealed class DevelopmentSeedExtensionsTests
                     new Dictionary<string, string?>
                     {
                         [DevelopmentSeedExtensions.EnabledConfigurationKey] =
-                            enabled.ToString(CultureInfo.InvariantCulture),
-                        [DevelopmentSeedExtensions.TrainingsConfigurationKey] =
-                            Trainings.ToString(CultureInfo.InvariantCulture),
-                        [DevelopmentSeedExtensions.PasswordConfigurationKey] = password
+                            enabled?.ToString(CultureInfo.InvariantCulture)
                     }))
-                .ConfigureServices(services => Register(services, connection, portraits))
+                .ConfigureServices(services => Register(
+                    services, connection, portraits, new RivalHost(connection, rivalFor, rivalCommits)))
                 .Build();
 
             using (var scope = host.Services.CreateScope())
@@ -535,7 +565,10 @@ public sealed class DevelopmentSeedExtensionsTests
 
         /// <summary>Everything a host gives the seeder, over this world's one connection.</summary>
         private static void Register(
-            IServiceCollection services, SqliteConnection connection, ITrainerPhotoStore portraits)
+            IServiceCollection services,
+            SqliteConnection connection,
+            ITrainerPhotoStore portraits,
+            RivalHost rival)
         {
             services.AddLogging();
 
@@ -557,7 +590,8 @@ public sealed class DevelopmentSeedExtensionsTests
 
             services.AddDbContext<TrainingIdentityDbContext>(options => options
                 .UseSqlite(connection)
-                .ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.AmbientTransactionWarning)));
+                .ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.AmbientTransactionWarning))
+                .AddInterceptors(rival));
 
             services
                 // The product's own password rules, mirrored from AddApiIdentity (ADR 0156). Left at
@@ -605,6 +639,16 @@ public sealed class DevelopmentSeedExtensionsTests
         /// <summary>Every training the database holds.</summary>
         public Task<List<Training>> TrainingsAsync() => ReadAsync(context => context.Trainings.ToListAsync());
 
+        /// <summary>Removes a seeded account, leaving the trainings it owns.</summary>
+        public async Task DeleteAccountAsync(string username)
+        {
+            using var scope = Host.Services.CreateScope();
+
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
+
+            (await users.DeleteAsync((await users.FindByNameAsync(username))!)).Succeeded.Should().BeTrue();
+        }
+
         /// <summary>
         /// Whether an account holds that password.
         /// </summary>
@@ -651,6 +695,50 @@ public sealed class DevelopmentSeedExtensionsTests
         {
             Host.Dispose();
             await _connection.DisposeAsync();
+        }
+    }
+
+    /// <summary>
+    /// Another host seeding the same database, which reaches one account just before the seeder does.
+    /// </summary>
+    private sealed class RivalHost(SqliteConnection connection, string? username, bool commits)
+        : SaveChangesInterceptor
+    {
+        private bool _reached;
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            var isCreating = eventData.Context!.ChangeTracker.Entries<IdentityUser<Guid>>()
+                .Any(entry => entry.State == EntityState.Added && entry.Entity.UserName == username);
+
+            if (isCreating && !_reached)
+            {
+                _reached = true;
+
+                if (!commits)
+                {
+                    throw new DbUpdateException("The database refused the insert.");
+                }
+
+                await using var rival = new TrainingIdentityDbContext(
+                    new DbContextOptionsBuilder<TrainingIdentityDbContext>()
+                        .UseSqlite(connection)
+                        .ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.AmbientTransactionWarning))
+                        .Options);
+
+                rival.Add(new IdentityUser<Guid>
+                {
+                    UserName = username,
+                    NormalizedUserName = username!.ToUpperInvariant()
+                });
+
+                await rival.SaveChangesAsync(cancellationToken);
+            }
+
+            return result;
         }
     }
 
