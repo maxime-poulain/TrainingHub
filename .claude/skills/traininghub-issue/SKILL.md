@@ -10,17 +10,15 @@ guess is either decided by the owner, proposed or asked, and the issue says whic
 the person who decides what TrainingHub does. For the glossary's Owner, write “the trainer who owns
 the training”. For a pull request, read “Pull request descriptions” below first.
 
-Read these in full before the first step, for a review as much as for new text:
+Read a file in full before the work its row names, for a review as much as for new text:
 
-- [references/feature.md](references/feature.md): the template of a Feature, its rules, its size, its
-  Tasks, its freeze and its publication.
-- [references/task.md](references/task.md): the template of a Task, with or without a Feature.
-- [references/examples.md](references/examples.md): two Features, a plan of Tasks, a Task, a Bug and
-  three criteria corrected.
-- [references/pull-request.md](references/pull-request.md): the template, the rules and the examples of
-  a pull request description.
-- [Definition of Ready and Definition of Done](../../references/definition-of-ready-and-done.md): the
-  two shared checks. An issue links to them and never copies them.
+| File | Applies to |
+|---|---|
+| [references/feature.md](references/feature.md) | A Feature: its template, its rules, its size, its Tasks, its freeze and its publication |
+| [references/task.md](references/task.md) | A Task, with or without a Feature |
+| [references/examples.md](references/examples.md) | Any issue: two Features, a plan of Tasks, a Task, a Bug and three criteria corrected |
+| [references/pull-request.md](references/pull-request.md) | A pull request description: its template, its rules and its examples |
+| [Definition of Ready and Definition of Done](../../references/definition-of-ready-and-done.md) | A Feature or a Task: the two shared checks, which an issue links to and never copies |
 
 ## Three kinds of issue
 

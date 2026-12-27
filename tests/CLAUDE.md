@@ -2,8 +2,8 @@
 
 ## Skills for work here
 
-Load each one that matches, with all its references, before you answer a question, review or edit
-here. Keep this order:
+Load each one whose line names what your task does here, when the work reaches it, as the root
+`CLAUDE.md` says. Keep this order:
 
 - **traininghub-verification** to choose the evidence and the suites to run.
 - The skill of the code under test: traininghub-domain, traininghub-use-case,

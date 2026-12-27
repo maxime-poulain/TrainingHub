@@ -121,8 +121,8 @@ constructors, unsealed classes, clock reads, codes built at the call site and be
 
 ## References
 
-Read all three files in full when this skill loads, before the first step, for a question or a review as
-much as for a change. The table says where each one applies, not whether to read it.
+Read a file in full before the work its row names, for a question or a review as much as for a
+change.
 
 | File | Applies to |
 |---|---|

@@ -5,7 +5,7 @@ and the [.NET team's marketplace](https://github.com/dotnet/skills), and enable 
 for TrainingHub. Open Claude Code at the repository root, review
 the project trust and plugin prompts, then check `/plugin`. Each developer controls local
 installation and tool permissions. The [project skills](../skills/) work independently.
-A plugin skill that matches the task is read in full, references included, like a project skill.
+The [root guide](../../CLAUDE.md) says when a plugin skill loads and how much of it to read.
 
 | Plugin | When to use it | First check |
 |---|---|---|

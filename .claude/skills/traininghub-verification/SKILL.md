@@ -23,9 +23,9 @@ Verification:
 - [ ] 6. Report written with what ran and what did not
 ```
 
-1. **Read the diff, `.github/workflows/` and `.claude/references/engineering.md` in full.** The
-   Tests, Documentation and "Traps that cost a CI round-trip" sections of the engineering
-   reference govern this work. List the behaviors at risk.
+1. **Read the diff and `.github/workflows/` in full**, with the Tests, Documentation and "Traps that
+   cost a CI round-trip" sections of `.claude/references/engineering.md`. List the behaviors at
+   risk.
 2. **Choose the evidence** by what changed:
 
    | Change | Evidence |

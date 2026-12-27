@@ -2,8 +2,8 @@
 
 ## Skills for work here
 
-Load each one that matches, with all its references, before you answer a question, review or edit
-here. Keep this order:
+Load each one whose line names what your task does here, when the work reaches it, as the root
+`CLAUDE.md` says. Keep this order:
 
 - **traininghub-adr** for a record, an amendment, the index or a counted sentence.
 - **traininghub-architecture-rule** for the rule that defends a new decision.
