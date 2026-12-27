@@ -89,8 +89,8 @@ plainly and name the five rules that would have checked the record: `EveryRecord
 
 ## References
 
-Read both files in full when this skill loads, before the first step, for a question or a review as
-much as for a change. The table says where each one applies, not whether to read it.
+Read a file in full before the work its row names, for a question or a review as much as for a
+change. A request that needs no record reads neither.
 
 | File | Applies to |
 |---|---|

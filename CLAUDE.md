@@ -25,85 +25,93 @@ one shared domain. The comparison is how each application organizes the work.
 - **In the repository and on GitHub:** American English for code, documentation, tests, commits and
   pull requests. Localized resources use their target languages.
 
-## Start every task with its skills
+## Load the skills of the task
 
-Do this when a session opens and again for every new task, before analyzing, designing, reviewing or
-editing. A question or an analysis is a task too. Do not wait for the user to name a skill.
+The kind of task decides which skills load, and when. Do this for every new task, a question or an
+analysis included, without waiting for the user to name a skill. Load nothing before the task is
+known, and nothing only because it might help.
 
-1. Review every available skill: the project's in `.claude/skills/`, then plugin and session skills.
-2. Let the table decide which skills load, not your own estimate of need. With the Skill tool, load
-   those of every row the task touches, in the order given, and any other available skill that
-   matches. In doubt, load.
-3. Read each loaded skill in full, plugin and vendored ones included: its `SKILL.md`, every file in
-   its `references/` and any guide it tells you to read in full. You cannot judge what an unread
-   file would have changed. When a skill says when to use a reference, that tells you where it
-   applies, never that you may skip it.
-4. Before your first conclusion, list the loaded skills with their source and the files read with
-   their line counts, and name every file of those skills you did not read in full.
+1. Find the task in the table and take the rows it touches, not your own estimate of need.
+2. Load a row's skills with the Skill tool, in the order given, when the work reaches the part they
+   cover and before you analyze, design, review or edit that part. A part the task never reaches
+   loads nothing.
+3. The Skill tool displays the whole `SKILL.md`, so do not read that file again. Read a reference of
+   the skill in full when the task does what the skill says that file applies to, and leave the
+   others unread.
+4. Before your first conclusion or edit on that part, send the report of the next section.
 
-| Task | Skills, in order |
-|---|---|
-| Model or review a business concept, a value object, an event or a `Result` behavior | traininghub-domain |
-| Add or review a use case, an endpoint, a command or a query in both stacks | traininghub-use-case, then traininghub-domain for a new rule |
-| Check a rule across transitions, concurrent requests, workers or retries | traininghub-invariants |
-| Map, migrate or query data | traininghub-persistence |
-| Investigate query performance | traininghub-persistence, then optimizing-ef-core-queries |
-| Build or change a screen, a dialog or its translations | traininghub-ui, then frontend-design |
-| Record or revise an architectural decision | traininghub-adr, then traininghub-architecture-rule |
-| Write, change or diagnose an architecture rule or a guarded sentence | traininghub-architecture-rule |
-| Choose and run the evidence before delivery or a pull request | traininghub-verification |
-| Write, review or prove a test catches a change | traininghub-verification, then dotnet-test's test-authoring, test-review or test-evidence |
-| Fix a bug the user reports | traininghub-issue, then the rows of the code it touches, then traininghub-verification |
-| Refactor C# without changing behavior | csharp-refactoring |
-| Review a pull request | pr-review-toolkit:review-pr, then the project skills of the code it touches |
-| Write, rewrite, split or review a backlog issue | traininghub-issue, then traininghub-invariants when several operations can break its rule |
-| Write, update or review a pull request description | traininghub-verification, then traininghub-issue, which holds its format |
-| Write, improve or evaluate a skill | skill-creator |
+| Kind | Task | Skills, in order |
+|---|---|---|
+| Ask | Answer a question or analyze, changing nothing | Those of the rows whose work it asks about, and none to report what a rule, a record or the code says |
+| Specify | Write, rewrite, split or review a backlog issue | traininghub-issue, then traininghub-invariants when several operations can break its rule |
+| Build | Model or review a business concept, a value object, an event or a `Result` behavior | traininghub-domain |
+| Build | Add or review a use case, an endpoint, a command or a query in both stacks | traininghub-use-case, then traininghub-domain for a new rule |
+| Build | Check a rule across transitions, concurrent requests, workers or retries | traininghub-invariants |
+| Build | Map, migrate or query data | traininghub-persistence |
+| Build | Investigate query performance | traininghub-persistence, then optimizing-ef-core-queries |
+| Build | Build or change a screen, a dialog or its translations | traininghub-ui, then frontend-design when the visual design changes |
+| Build | Record or revise an architectural decision | traininghub-adr, then traininghub-architecture-rule |
+| Build | Write, change or diagnose an architecture rule or a guarded sentence | traininghub-architecture-rule |
+| Build | Refactor C# without changing behavior | csharp-refactoring |
+| Build | Fix a bug the user reports | traininghub-issue, then traininghub-verification, whose regression test fails before the fix, then the rows of the code it touches |
+| Build | Write, improve or evaluate a skill | skill-creator |
+| Verify | Choose and run the evidence before delivery or a pull request | traininghub-verification |
+| Verify | Write, review or prove a test catches a change | traininghub-verification, then dotnet-test's test-authoring, test-review or test-evidence |
+| Deliver | Write, update or review a pull request description | traininghub-issue, which holds its format and condenses the evidence already gathered |
+| Review | Review a pull request | pr-review-toolkit:review-pr, then the project skills of the code it touches |
 
-Most tasks match several rows: a new use case that stores a new value loads traininghub-domain,
-traininghub-use-case, traininghub-persistence and traininghub-verification. Project skills win over
-generic advice. Never edit a vendored skill, one with a `LICENSE.txt`. The
-[plugin guide](.claude/references/plugins.md) covers plugin tools, `dotnet-test` and data boundaries.
+A task often crosses several rows, one after another: a new use case that stores a new value loads
+traininghub-use-case first, traininghub-domain when it writes the rule, traininghub-persistence when
+it maps the value and traininghub-verification when it gathers the evidence. Project skills win over
+generic advice, and a project skill replaces a plugin or account skill of the same name. Never edit
+a vendored skill, one with a `LICENSE.txt`. The [plugin guide](.claude/references/plugins.md) covers
+plugin tools, `dotnet-test` and data boundaries.
 
-## Read required documents in full
+## Read what the task requires, whole
 
-A document is read only when its whole text, from first line to last, was displayed to you and
-reviewed. This covers every required guide, loaded skill and reference, and what they point to.
+Guidance is required reading: a loaded `SKILL.md`, a reference that applies, a guide, or the section
+of one that this file or a skill names. It is read only when that whole text, from first line to
+last, was displayed to you and reviewed. The glossary, the records, the functional rules and the
+code are sources instead: search them and read the parts the task concerns.
 
 - **Not reading:** listing, counting, hashing or searching files, loading them into a script, reading
   extracts, headings, introductions, conclusions or summaries, or relying on an earlier session or
   prior knowledge.
 - **Long files:** read consecutive chunks. Check the last complete line returned, resume at the next
   one, and fetch truncated output again until no line is missing.
-- **No exception:** context pressure, time, size and token cost never justify skipping. If everything
-  cannot fit, say so and name what remains unread. Never call an incomplete reading complete.
-- **After a compaction or lost context:** load the task's skills again, then reread its instructions
-  and references in full before continuing.
-- **After guidance changes:** reread the changed documents and the references they affect in full,
-  and share the updated report before resuming.
-- **Subagents** follow this section and the skill steps on their own, for new, reassigned and resumed
-  work alike. Name the skills and guides to load in full. Ask for the list before their first
-  conclusion and the report before they start. Check it against every required file in their
-  checkout, and settle gaps and conflicts first. Never ask for selective reading, scripted summaries
-  or automated extraction.
+- **Cost never shortens a required document.** The task decides what is required. Context pressure,
+  time, size and token cost do not. If everything cannot fit, say so and name what remains unread.
+  Never call an incomplete reading complete.
+- **After a compaction or lost context:** load again the skills that the remaining work needs, and
+  reread their references that still apply.
+- **After guidance changes:** reread the changed documents that your task requires, and share the
+  updated report before resuming.
+- **Subagents** follow these two sections on their own, for new, reassigned and resumed work alike.
+  Each one pays for its own reading, so give it its kind of task and the rows it covers, and nothing
+  wider. Ask for its report before its first conclusion, and settle gaps and conflicts first. Never
+  ask for scripted summaries or automated extraction in place of reading.
 
-Before implementing, send this report to the user, or to the lead if you are a subagent. Use one row
-per required document, with its repository-relative path or, for an external skill, its source
-identifier. The status is COMPLETE, PARTIAL or NOT READ. Write an unknown count as unknown.
+The report goes to the user, or to the lead if you are a subagent. It has one row per document read
+and one per reference of a loaded skill left unread, each named by its repository-relative path or,
+for an external skill, its source identifier. The status is COMPLETE, PARTIAL or NOT READ.
 
-| Path | Total lines | Reviewed lines (inclusive) | Status | Mandatory instructions | Gaps or conflicts |
-|---|---:|---|---|---|---|
-| Example.md | 120 | 1–40, 61–120 | PARTIAL | Verify both hosts | Lines 41–60 missing |
+| Document | Status | Gaps, conflicts or why unread |
+|---|---|---|
+| .claude/skills/traininghub-domain/SKILL.md | COMPLETE | |
+| .claude/skills/traininghub-domain/references/beyond-one-aggregate.md | NOT READ | The rule needs no fact from outside its aggregate |
 
 ## Guides
 
 - **Directory guides:** a `CLAUDE.md` loads when you read or edit a file in `src/Shared`, `src/DDD`,
   `src/DDDWithCqrs`, `src/Web`, `src/TrainingHub.Translations`, `src/TrainingHub.GeneratedClients`,
-  `tests`, `tests/TrainingHub.Architecture.Tests` or `docs`. It names the skills for that area and
-  imports the `AGENTS.md` beside it, which every tool shares. For a task that spans directories,
-  read the guide of each one first.
+  `tests`, `tests/TrainingHub.Architecture.Tests` or `docs`. It names the skills for work in that
+  area, which load as the table says: opening a file there loads none by itself. It imports the
+  `AGENTS.md` beside it, which every tool shares. For a task that spans directories, read the guide
+  of each one first.
 - **Engineering reference:** [engineering.md](.claude/references/engineering.md) holds the detail on
-  commands, CI traps, architecture, HTTP, localization, observability, C# style, documentation and Git.
+  commands, CI traps, architecture, HTTP, localization, observability, C# style, documentation and
+  Git, one section per subject. Read the sections that this file or a skill names and the one of a
+  subject you change, each whole.
 - **Codex files:** do not read, follow or change the root `AGENTS.md`, `.agents/`, `.codex/`,
   `scripts/codex-workspace.md` or `scripts/check-codex.py` unless the user asks for a Codex change.
   They restate this file and the project skills for Codex.
@@ -184,8 +192,9 @@ dotnet test tests/TrainingHub.Architecture.Tests -c Release            # documen
   contexts, event storming, glossary, context map and README graph in sync.
 - A new architectural decision needs an ADR, its index row and an executable rule, seen failing on a
   compiling violation, or a documented exception. Never rewrite a merged ADR's body.
-- Before any commit, push or pull request, read [engineering.md](.claude/references/engineering.md)
-  in full, its [Git and GitHub section](.claude/references/engineering.md#git-and-github) included:
+- Before any commit, push or pull request, read the
+  [Git and GitHub section](.claude/references/engineering.md#git-and-github) of the engineering
+  reference:
   - When committing for Maxime Poulain, use his Outlook Belgium address for both Git identities and
     never add his alternate address as a co-author.
   - Keep exactly one commit per pull request. Squash and rewrite its message on every update.

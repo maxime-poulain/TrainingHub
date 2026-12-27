@@ -43,7 +43,7 @@ Copy this checklist and tick it as you go:
 
 ```
 Screen change:
-- [ ] 1. Charter and MudBlazor reference read in full
+- [ ] 1. Charter read in full
 - [ ] 2. Neighbor screens open, shapes to reuse listed
 - [ ] 3. At most one signature element, drawn from the library desk
 - [ ] 4. MudBlazor written as its reference says
@@ -52,16 +52,15 @@ Screen change:
 - [ ] 7. Verification loop green
 ```
 
-1. **Read both references in full.** The charter, `references/traininghub.md`, holds where the
-   identity lives, the faces, the palette, the shapes, the words, time, motion, access and testing
-   hooks. `references/mudblazor.md` serves step 4.
+1. **Read the charter in full.** `references/traininghub.md` holds where the identity lives, the
+   faces, the palette, the shapes, the words, time, motion, access and testing hooks.
 2. **Open the neighbors.** Pick the screens closest to yours, on the same surface with the same kind of
    data, and reuse their components and classes before writing new ones.
 3. **Spend boldness once.** If the screen earns a signature element, grow it from the library-desk
    world, such as a card, a ticket or a ledger line. Make it the only new shape on the screen and give
    it a commented section in `src/Web/TrainingHub.Blazor/wwwroot/app.css` named for what it draws.
-4. **Write the MudBlazor as `references/mudblazor.md` says.** It covers renamed parameters that fail
-   the build, dialogs, forms, paging, prerendering, API calls, ETags and bUnit.
+4. **Read `references/mudblazor.md` in full, then write the MudBlazor as it says.** It covers renamed
+   parameters that fail the build, dialogs, forms, paging, prerendering, API calls, ETags and bUnit.
 5. **Test changing data.** For a paged view, load one item beyond the first page. For an action
    governed by time or capacity, exercise a stale page where the server refuses a choice that was
    available, and check the resulting state and the localized error. For overlapping requests, let an
@@ -93,10 +92,10 @@ screen itself, run the app with the dependencies started by `./scripts/start-dep
 
 ## References
 
-Step 1 reads both files in full, for a question or a review as much as for a change. The table says
-where each one applies, not whether to read it.
+Read a file in full before the work its row names, for a question or a review as much as for a
+change.
 
 | File | Applies to |
 |---|---|
-| `references/traininghub.md` | Designing or restyling anything under `src/Web/` |
+| `references/traininghub.md` | Any screen, style or word under `src/Web/` or `src/TrainingHub.Translations` |
 | `references/mudblazor.md` | MudBlazor markup, a dialog, a form, a paged list, a prerendered component, an API call or a bUnit test |
