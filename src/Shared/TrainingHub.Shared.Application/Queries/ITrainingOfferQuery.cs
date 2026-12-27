@@ -20,8 +20,8 @@ namespace TrainingHub.Shared.Application.Queries;
 public interface ITrainingOfferQuery
 {
     /// <summary>
-    /// Whether the training is on offer: it exists, it is published — neither withdrawn by its
-    /// trainer nor withheld by an administrator — and its trainer is not suspended.
+    /// Whether the training is on offer: it exists, it is published — neither a draft of its
+    /// trainer's nor withheld by an administrator — and its trainer is not suspended.
     /// </summary>
     /// <param name="trainingId">
     /// The identifier of the training. A bare <see cref="Guid"/>, because each context names a

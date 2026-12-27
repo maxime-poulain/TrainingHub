@@ -9,6 +9,7 @@ using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Catalog.Application.Changes;
 using TrainingHub.Shared.Catalog.Application.Factories;
 
 namespace TrainingHub.DDD.Catalog.Application.Services.TrainingServices;
@@ -25,7 +26,8 @@ namespace TrainingHub.DDD.Catalog.Application.Services.TrainingServices;
 public interface ITrainingApplicationService
 {
     /// <summary>
-    /// Creates a new training from the given request, and answers its identifier.
+    /// Creates a new training from the given request, published or as a draft, and answers its
+    /// identifier.
     /// </summary>
     /// <remarks>
     /// The identifier and nothing more: a creation answers the identity of what it created, as a
@@ -45,13 +47,13 @@ public interface ITrainingApplicationService
     Task<Result<TrainingDto>> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Edits an existing training identified by <paramref name="trainingId"/>, and answers whether
-    /// it was saved (ADR 0129).
+    /// Edits an existing training identified by <paramref name="trainingId"/>, moves it to the status
+    /// the request names, if any, and answers whether it was saved (ADR 0129).
     /// </summary>
     Task<Result> EditAsync(Guid trainingId, TrainingEditionRequest request, byte[] expectedVersion, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Retrieves one page of the trainings belonging to the calling trainer, newest first.
+    /// Retrieves one page of the trainings belonging to the calling trainer, last changed first.
     /// </summary>
     /// <remarks>
     /// It takes no trainer: it resolves the caller itself, exactly as <see cref="CreateAsync"/> does
@@ -77,12 +79,12 @@ public interface ITrainingApplicationService
     Task<Result> TransferAsync(Guid trainingId, Guid recipientTrainerId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Offers an unpublished training to the public again (ADR 0050).
+    /// Offers a draft to the public (ADR 0050, ADR 0226).
     /// </summary>
     Task<Result> PublishAsync(Guid trainingId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Unpublishes a training, keeping it in its owner's own listing (ADR 0050).
+    /// Takes a published training back to a draft, which its owner alone reads (ADR 0050, ADR 0226).
     /// </summary>
     Task<Result> UnpublishAsync(Guid trainingId, CancellationToken cancellationToken = default);
 
@@ -92,7 +94,7 @@ public interface ITrainingApplicationService
     /// </summary>
     /// <remarks>
     /// Distinct from <see cref="UnpublishAsync"/> in what it *permits* rather than in who called it:
-    /// the owner can undo their own withdrawal and cannot undo this one, which is why the two land
+    /// the owner can publish their own draft again and cannot undo this one, which is why the two land
     /// on different states. Who is entitled to it is settled at the API boundary and nowhere else;
     /// this layer never asks, and could not name the authority that answers without depending on
     /// the API to do so (ADR 0051).
@@ -104,7 +106,7 @@ public interface ITrainingApplicationService
     Task<Result> WithholdAsync(Guid trainingId, string reason, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Lifts the interdiction on a withheld training, which lands on <c>Unpublished</c> (ADR 0052).
+    /// Lifts the interdiction on a withheld training, which is a draft again (ADR 0052).
     /// </summary>
     /// <param name="trainingId">The training being released.</param>
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
@@ -148,15 +150,22 @@ public sealed class TrainingApplicationService(
     ITrainerVerification trainerVerification,
     ITrainingRepository trainingRepository,
     ICurrentUserService currentUserService,
+    TimeProvider timeProvider,
     IUnitOfWork unitOfWork)
     : ITrainingApplicationService
 {
     /// <inheritdoc />
     public async Task<Result<Guid>> CreateAsync(TrainingCreationRequest request, CancellationToken cancellationToken = default)
     {
-        var trainerId = TrainerId.Create(currentUserService.TrainerId);
+        TrainingEdition.ThrowUnlessATrainerMayChoose(request.Status);
 
-        await using var quota = await trainingRepository.LockQuotaAsync(trainerId, cancellationToken);
+        var trainerId = TrainerId.Create(currentUserService.TrainerId);
+        var startsAsDraft = request.Status == TrainingStatus.Draft;
+
+        // A draft takes no place in the quota, so its creation waits for nobody (ADR 0163, ADR 0226).
+        await using var quota = startsAsDraft
+            ? null
+            : await trainingRepository.LockQuotaAsync(trainerId, cancellationToken);
         if (!await trainerRepository.ExistsAsync(trainerId, cancellationToken))
         {
             return Result<Guid>.Failure(
@@ -168,20 +177,35 @@ public sealed class TrainingApplicationService(
             request.Title, request.Description, request.Prerequisites, request.AcquiredSkills, request.Topics, request.IndicativePrice);
 
         var result = await detailsResult.MatchAsync(
-            async details => await Training.CreateAsync(
-                TrainingId.Generate(),
-                trainerId,
-                details.Title,
-                details.Description,
-                details.Prerequisites,
-                details.AcquiredSkills,
-                details.Topics,
-                details.IndicativePrice,
-                uniquenessTitleChecker,
-                trainingCounter,
-                trainerStanding,
-                trainerVerification,
-                cancellationToken),
+            async details => startsAsDraft
+                ? await Training.CreateDraftAsync(
+                    TrainingId.Generate(),
+                    trainerId,
+                    details.Title,
+                    details.Description,
+                    details.Prerequisites,
+                    details.AcquiredSkills,
+                    details.Topics,
+                    details.IndicativePrice,
+                    uniquenessTitleChecker,
+                    trainerStanding,
+                    trainerVerification,
+                    cancellationToken)
+                : await Training.CreateAsync(
+                    TrainingId.Generate(),
+                    trainerId,
+                    details.Title,
+                    details.Description,
+                    details.Prerequisites,
+                    details.AcquiredSkills,
+                    details.Topics,
+                    details.IndicativePrice,
+                    timeProvider.GetUtcNow(),
+                    uniquenessTitleChecker,
+                    trainingCounter,
+                    trainerStanding,
+                    trainerVerification,
+                    cancellationToken),
             Result<Training>.FailureAsync);
 
         return await result.MatchAsync(async training =>
@@ -190,7 +214,10 @@ public sealed class TrainingApplicationService(
             try
             {
                 await unitOfWork.SaveChangesAsync(cancellationToken);
-                await quota.CommitAsync(cancellationToken);
+                if (quota is not null)
+                {
+                    await quota.CommitAsync(cancellationToken);
+                }
             }
             catch (UniqueConstraintViolationException)
             {
@@ -239,18 +266,24 @@ public sealed class TrainingApplicationService(
             return Result.Failure(ErrorCodes.ConcurrencyConflict, ConcurrencyMessage);
         }
 
+        // Only an edition that publishes takes a place in the quota, so only that one waits for the
+        // trainer's other writers (ADR 0163).
+        await using var quota = TrainingEdition.Publishes(training, request.Status)
+            ? await trainingRepository.LockQuotaAsync(training.TrainerId, cancellationToken)
+            : null;
+
         var detailsResult = TrainingDetailsFactory.Create(
             request.Title, request.Description, request.Prerequisites, request.AcquiredSkills, request.Topics, request.IndicativePrice);
 
         var result = await detailsResult.MatchAsync(
-            async details => await training.EditAsync(
-                details.Title,
-                details.Description,
-                details.Prerequisites,
-                details.AcquiredSkills,
-                details.Topics,
-                details.IndicativePrice,
+            async details => await TrainingEdition.ApplyAsync(
+                training,
+                details,
+                request.Status,
+                timeProvider.GetUtcNow(),
                 uniquenessTitleChecker,
+                trainerStanding,
+                trainingCounter,
                 cancellationToken),
             Result.FailureAsync);
 
@@ -261,6 +294,10 @@ public sealed class TrainingApplicationService(
                 try
                 {
                     await unitOfWork.SaveChangesAsync(cancellationToken);
+                    if (quota is not null)
+                    {
+                        await quota.CommitAsync(cancellationToken);
+                    }
                 }
                 catch (UniqueConstraintViolationException)
                 {
@@ -335,7 +372,8 @@ public sealed class TrainingApplicationService(
         }
 
         await using var quota = await trainingRepository.LockQuotaAsync(training.TrainerId, cancellationToken);
-        var result = await training.PublishAsync(trainerStanding, trainingCounter, cancellationToken);
+        var result = await training.PublishAsync(
+            timeProvider.GetUtcNow(), trainerStanding, trainingCounter, cancellationToken);
 
         return await result.MatchAsync(
             onSuccess: async () =>

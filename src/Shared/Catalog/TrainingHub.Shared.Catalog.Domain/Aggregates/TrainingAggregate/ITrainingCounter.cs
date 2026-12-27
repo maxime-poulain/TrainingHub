@@ -19,10 +19,10 @@ public interface ITrainingCounter
     /// Counts the trainings that hold a place in the given trainer's quota.
     /// </summary>
     /// <remarks>
-    /// Everything the owner has not withdrawn themselves. It used to count every row, then only the
-    /// published ones — a trainer who unpublishes all ten of theirs offers the public nothing and
-    /// must be able to write an eleventh (ADR 0050) — and now everything but those, because that
-    /// argument was about a <em>voluntary</em> withdrawal: a training kept back by the
+    /// Everything but the drafts. It used to count every row, then only the published ones — a
+    /// trainer who unpublishes all ten of theirs offers the public nothing and must be able to
+    /// write an eleventh (ADR 0050) — and now everything but what the owner keeps to themselves,
+    /// because that argument was about a <em>voluntary</em> choice: a training kept back by the
     /// administration keeps its slot, or being moderated would hand its owner room for a
     /// replacement (ADR 0052). The criteria is
     /// <see cref="Specifications.TrainingCountsTowardTheQuotaSpecification"/>.

@@ -12,11 +12,11 @@ using Xunit;
 namespace TrainingHub.Shared.Catalog.Api.TestKit;
 
 /// <summary>
-/// A training's life over HTTP: created, read, edited under a precondition, withdrawn and offered
-/// again, deleted — and refused to anyone who does not own it.
+/// A training's life over HTTP: drafted or published, read, edited under a precondition, taken back
+/// to a draft and offered again, deleted, and refused to anyone who does not own it.
 /// </summary>
 /// <remarks>
-/// Thirteen facts that used to be written twice, once per suite. They had already begun to drift
+/// These facts used to be written twice, once per suite. They had already begun to drift
 /// apart in the way two copies always do: neither copy was wrong, each simply asserted a little
 /// more than the other. The CQRS copy checked the <c>ETag</c> on a read and the updated
 /// representation on an edit; the layered copy checked that a refused delete leaves the row where
@@ -86,10 +86,10 @@ public abstract class TrainingLifecycleTest<TFactory>(TFactory factory) : Integr
         var response = await client.PostAsJsonAsync("/Training", new CreateTrainingHttpRequest
         {
             Title = "ab",
-            Description = "",
-            Prerequisites = "",
-            AcquiredSkills = "",
-            Topics = []
+            Description = new string('a', 501),
+            Prerequisites = new string('a', 501),
+            AcquiredSkills = new string('a', 501),
+            Topics = ["Programming"]
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -143,6 +143,209 @@ public abstract class TrainingLifecycleTest<TFactory>(TFactory factory) : Integr
         var response = await client.PostAsJsonAsync("/Training", ValidCreation());
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    // -- Drafts (ADR 0226) --
+
+    /// <summary>
+    /// Create, a title alone as a draft, returns 201 and keeps what is missing missing.
+    /// </summary>
+    [Fact]
+    public async Task Create_ADraftWithATitleAlone_Returns201AndIsADraft()
+    {
+        var client = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+
+        var trainingId = await CreateDraftAsync(client, "Docker basics");
+
+        var draft = await ReadTrainingAsync(client, trainingId);
+        draft.Status.Should().Be("Draft");
+        draft.Title.Should().Be("Docker basics");
+        draft.Description.Should().BeNull();
+        draft.Prerequisites.Should().BeNull();
+        draft.AcquiredSkills.Should().BeNull();
+        draft.Topics.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Create, a title alone to publish, returns 400 naming the four missing parts, and creates
+    /// nothing.
+    /// </summary>
+    /// <remarks>
+    /// The status is written out or left out, because a creation that names none publishes.
+    /// </remarks>
+    /// <param name="status">The status the request names, or none.</param>
+    [Theory]
+    [InlineData("Published")]
+    [InlineData(null)]
+    public async Task Create_ATitleAloneToPublish_Returns400NamingEveryMissingPart(string? status)
+    {
+        var client = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+
+        var response = await client.PostAsJsonAsync(
+            "/Training", new CreateTrainingHttpRequest { Title = "Docker basics", Status = status });
+
+        await ShouldNameTheFourMissingPartsAsync(response);
+        (await client.GetStringAsync("/Training/my-trainings")).Should().NotContain("Docker basics");
+    }
+
+    /// <summary>
+    /// Create, a draft without a title, returns 400 and creates nothing.
+    /// </summary>
+    /// <param name="title">The absent title.</param>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("     ")]
+    public async Task Create_ADraftWithoutATitle_Returns400(string? title)
+    {
+        var client = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+
+        var response = await client.PostAsJsonAsync(
+            "/Training", new CreateTrainingHttpRequest { Title = title!, Status = "Draft" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await client.GetFromJsonAsync<JsonElement>("/Training/my-trainings"))
+            .GetProperty("totalCount").GetInt32().Should().Be(0);
+    }
+
+    /// <summary>
+    /// Create, a draft whose description passes the limit, is refused, and one at the limit is saved:
+    /// a draft may leave a part out, never break its rule.
+    /// </summary>
+    /// <param name="length">The length of the description.</param>
+    /// <param name="expected">The status answered.</param>
+    [Theory]
+    [InlineData(500, HttpStatusCode.Created)]
+    [InlineData(501, HttpStatusCode.BadRequest)]
+    public async Task Create_ADraftWithADescriptionAroundItsLimit_KeepsTheLimit(int length, HttpStatusCode expected)
+    {
+        var client = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+
+        var response = await client.PostAsJsonAsync("/Training", new CreateTrainingHttpRequest
+        {
+            Title = "Docker basics",
+            Description = new string('a', length),
+            Status = "Draft"
+        });
+
+        response.StatusCode.Should().Be(expected);
+    }
+
+    /// <summary>
+    /// Edit, a draft with no status named, keeps the new title and stays a draft.
+    /// </summary>
+    /// <param name="status">The status the request names, or none.</param>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Draft")]
+    public async Task Edit_AnUnfinishedDraft_KeepsTheChangeAndStaysADraft(string? status)
+    {
+        var client = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var trainingId = await CreateDraftAsync(client, "Docker basics");
+
+        var response = await EditAsync(
+            client, trainingId, new EditTrainingHttpRequest { Title = "Docker in depth", Status = status });
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var edited = await ReadTrainingAsync(client, trainingId);
+        edited.Title.Should().Be("Docker in depth");
+        edited.Description.Should().BeNull();
+        edited.Status.Should().Be("Draft");
+    }
+
+    /// <summary>
+    /// Edit, a draft completed and published in one request, returns 200 with the training on offer.
+    /// </summary>
+    [Fact]
+    public async Task Edit_CompletingADraftAndPublishingIt_PutsItOnOffer()
+    {
+        var client = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var trainingId = await CreateDraftAsync(client, "Docker basics");
+
+        var response = await EditAsync(
+            client, trainingId, TrainingRequests.ValidEdition("Docker in depth", status: "Published"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var answered = await response.Content.ReadFromJsonAsync<TrainingHttpResponse>();
+        answered!.Status.Should().Be("Published");
+        answered.Title.Should().Be("Docker in depth");
+        answered.Description.Should().Be("An edited training description for integration testing");
+        (await ReadTrainingAsync(client, trainingId)).Should().BeEquivalentTo(answered);
+    }
+
+    /// <summary>
+    /// Publish, an unfinished draft, returns 400 with everything that is missing, by the route and by
+    /// an edition alike, and the draft is left as it was.
+    /// </summary>
+    [Fact]
+    public async Task Publish_AnUnfinishedDraft_Returns400NamingEveryMissingPart_AndStaysADraft()
+    {
+        var client = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var trainingId = await CreateDraftAsync(client, "Docker basics");
+
+        var byRoute = await client.PostAsync($"/Training/{trainingId}/publish", content: null);
+        var byEdition = await EditAsync(
+            client, trainingId, new EditTrainingHttpRequest { Title = "Docker in depth", Status = "Published" });
+
+        await ShouldNameTheFourMissingPartsAsync(byRoute);
+        await ShouldNameTheFourMissingPartsAsync(byEdition);
+        var draft = await ReadTrainingAsync(client, trainingId);
+        draft.Status.Should().Be("Draft");
+        draft.Title.Should().Be("Docker basics", "a refused edition saves nothing");
+    }
+
+    /// <summary>
+    /// Going back to a draft and correcting the training at the same moment, from the same version,
+    /// admits one and refuses the other: neither writer erases what the other just did.
+    /// </summary>
+    [Fact]
+    public async Task Edit_BackToADraftWhileAnotherCorrectionRuns_AdmitsOnlyOne()
+    {
+        var client = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var trainingId = await CreateTrainingAsync(client);
+        var entityTag = await client.GetETagAsync($"/Training/{trainingId}");
+
+        var responses = await Task.WhenAll(
+            client.PutWithIfMatchAsync(
+                $"/Training/{trainingId}",
+                TrainingRequests.ValidEdition("Back to a draft", prerequisites: null, status: "Draft"),
+                entityTag),
+            client.PutWithIfMatchAsync(
+                $"/Training/{trainingId}", TrainingRequests.ValidEdition("Corrected on offer"), entityTag));
+
+        responses.Select(response => response.StatusCode).Order().Should().Equal(
+            HttpStatusCode.OK, HttpStatusCode.PreconditionFailed);
+        var kept = await ReadTrainingAsync(client, trainingId);
+        (kept.Title, kept.Status).Should().Be(
+            responses[0].IsSuccessStatusCode ? ("Back to a draft", "Draft") : ("Corrected on offer", "Published"));
+    }
+
+    private static async Task<Guid> CreateDraftAsync(HttpClient client, string title)
+    {
+        var response = await client.PostAsJsonAsync("/Training", TrainingRequests.Draft(title));
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        return await response.Content.ReadFromJsonAsync<Guid>();
+    }
+
+    private static async Task<HttpResponseMessage> EditAsync(
+        HttpClient client, Guid trainingId, EditTrainingHttpRequest edition) =>
+        await client.PutWithIfMatchAsync(
+            $"/Training/{trainingId}", edition, await client.GetETagAsync($"/Training/{trainingId}"));
+
+    private static async Task ShouldNameTheFourMissingPartsAsync(HttpResponseMessage response)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var errors = JsonElement.Parse(await response.Content.ReadAsStringAsync())
+            .GetProperty("domainErrors")
+            .EnumerateArray()
+            .ToArray();
+        errors.Select(error => error.GetProperty("errorCode").GetString())
+            .Should().AllBe(TrainingErrorCodes.Incomplete.Value);
+        errors.Select(error => error.GetProperty("errorMessage").GetString()).Should().BeEquivalentTo(
+            "A published training needs a description.",
+            "A published training needs prerequisites.",
+            "A published training needs acquired skills.",
+            "A published training needs at least one topic.");
     }
 
     // -- Reads --
@@ -293,7 +496,7 @@ public abstract class TrainingLifecycleTest<TFactory>(TFactory factory) : Integr
             INSERT INTO [Training]
                 ([Id], [TrainerId], [Title], [Description], [Prerequisites], [AcquiredSkills], [Status], [Topics], [CreatedOn])
             VALUES
-                ({Guid.NewGuid()}, {trainerId}, {title}, N'A description.', N'None.', N'Some.', N'Unpublished', N'[]', SYSUTCDATETIME())
+                ({Guid.NewGuid()}, {trainerId}, {title}, N'A description.', N'None.', N'Some.', N'Draft', N'[]', SYSUTCDATETIME())
             """);
 
     /// <summary>
@@ -448,11 +651,11 @@ public abstract class TrainingLifecycleTest<TFactory>(TFactory factory) : Integr
     }
 
     /// <summary>
-    /// Unpublish, as owner, returns 204 and the training stays readable to its owner.
+    /// Unpublish, as owner, returns 204 and the training stays its owner's, as a draft.
     /// </summary>
     /// <remarks>
     /// The claim that separates withdrawing from deleting, over HTTP: the 204 is the same, and what
-    /// follows is not. A withdrawn training answers 200 to its owner with its status changed, where
+    /// follows is not. A training taken back answers 200 to its owner with its status changed, where
     /// a deleted one answers 404.
     /// </remarks>
     [Fact]
@@ -464,7 +667,7 @@ public abstract class TrainingLifecycleTest<TFactory>(TFactory factory) : Integr
         var response = await client.PostAsync($"/Training/{trainingId}/unpublish", content: null);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await ReadTrainingAsync(client, trainingId)).Status.Should().Be("Unpublished");
+        (await ReadTrainingAsync(client, trainingId)).Status.Should().Be("Draft");
     }
 
     /// <summary>
@@ -574,7 +777,7 @@ public abstract class TrainingLifecycleTest<TFactory>(TFactory factory) : Integr
         (await client.PostAsJsonAsync("/Training", ValidCreation())).StatusCode
             .Should().Be(HttpStatusCode.Created);
 
-        // And the withdrawn one cannot come back while the catalog is full again — the hole a
+        // And the draft cannot come back while the catalog is full again — the hole a
         // quota on published trainings would otherwise leave open.
         (await client.PostAsync($"/Training/{first}/publish", content: null))
             .StatusCode.Should().Be(HttpStatusCode.BadRequest);

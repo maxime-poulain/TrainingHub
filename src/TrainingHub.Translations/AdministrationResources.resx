@@ -37,7 +37,7 @@
     <value>Every recorded fact has been delivered.</value>
   </data>
   <data name="InterdictionLifted" xml:space="preserve">
-    <value>Interdiction lifted. Its owner may publish it again.</value>
+    <value>Interdiction lifted. The training is a draft again, and its owner may publish it.</value>
   </data>
   <data name="LastFailure" xml:space="preserve">
     <value>Last failure</value>
@@ -216,11 +216,11 @@
   <data name="UnderSuspension" xml:space="preserve">
     <value>under suspension</value>
   </data>
-  <data name="UnpublishedBadge" xml:space="preserve">
-    <value>Unpublished</value>
+  <data name="DraftBadge" xml:space="preserve">
+    <value>Draft</value>
   </data>
-  <data name="UnpublishedFilter" xml:space="preserve">
-    <value>Unpublished</value>
+  <data name="DraftFilter" xml:space="preserve">
+    <value>Draft</value>
   </data>
   <data name="WaitingForADecision" xml:space="preserve">
     <value>waiting for a decision</value>

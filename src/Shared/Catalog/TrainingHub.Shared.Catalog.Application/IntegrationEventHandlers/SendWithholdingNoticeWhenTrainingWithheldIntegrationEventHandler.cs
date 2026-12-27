@@ -9,8 +9,8 @@ namespace TrainingHub.Shared.Catalog.Application.IntegrationEventHandlers;
 /// Tells a trainer that one of their trainings has been taken out of public view, and why.
 /// </summary>
 /// <remarks>
-/// ADR 0052 made withholding a state distinct from withdrawal precisely so that the owner could be
-/// told the difference: what they withdrew, they may publish again; what was taken from them, they
+/// ADR 0052 made withholding a state distinct from the owner's own draft precisely so that they could
+/// be told the difference: what they took back to a draft, they may publish again; what was taken from them, they
 /// may not. A notice that did not name the training would leave an owner with a dozen of them to
 /// guess, which is why the title travels with the fact.
 /// <para>

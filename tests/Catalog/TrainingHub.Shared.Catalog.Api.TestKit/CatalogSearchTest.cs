@@ -62,7 +62,44 @@ public abstract class CatalogSearchTest<TFactory>(TFactory factory) : Integratio
     }
 
     /// <summary>
-    /// A withdrawn training, leaves the catalog.
+    /// A draft, is in no answer a visitor gets until it is published, and the newest trainings are
+    /// ordered by that first publication, which taking one back and offering it again does not change.
+    /// </summary>
+    /// <remarks>
+    /// The training created after the draft is waited for first, so the draft's own fact was delivered
+    /// before the absence is asserted (ADR 0226).
+    /// </remarks>
+    [Fact]
+    public async Task ADraft_IsFoundByNobody_AndTakesItsPlaceFromItsFirstPublication()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var created = await trainer.PostAsJsonAsync("/Training", TrainingRequests.Draft("Drafting Early"));
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var draft = await created.Content.ReadFromJsonAsync<Guid>();
+        var other = await CreatedAsync(trainer, "Drafting Never");
+
+        (await WaitForCatalogAsync("drafting", holds: other)).Should().Equal(other);
+        var anonymous = Factory.CreateClient();
+        (await anonymous.GetAsync($"/Catalog/trainings/{draft}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        (await trainer.PutWithIfMatchAsync(
+                $"/Training/{draft}",
+                TrainingRequests.ValidEdition("Drafting Early", status: "Published"),
+                await trainer.GetETagAsync($"/Training/{draft}")))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        (await WaitForCatalogAsync("drafting", holds: draft)).Should().Equal(draft, other);
+
+        (await trainer.PostAsync($"/Training/{other}/unpublish", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await WaitForCatalogAsync("drafting", holdsNot: other)).Should().Equal(draft);
+        (await trainer.PostAsync($"/Training/{other}/publish", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await WaitForCatalogAsync("drafting", holds: other)).Should().Equal(
+            [draft, other], "offering a training again does not make it new");
+    }
+
+    /// <summary>
+    /// A training taken back to a draft, leaves the catalog.
     /// </summary>
     /// <remarks>
     /// The defect ADR 0050 named from the other end: without the removal, an index would go on

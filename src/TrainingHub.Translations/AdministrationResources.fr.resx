@@ -37,7 +37,7 @@
     <value>Chaque fait enregistré a été livré.</value>
   </data>
   <data name="InterdictionLifted" xml:space="preserve">
-    <value>Interdiction levée. Son propriétaire peut la publier à nouveau.</value>
+    <value>Interdiction levée. La formation est de nouveau un brouillon, et son propriétaire peut la publier.</value>
   </data>
   <data name="LastFailure" xml:space="preserve">
     <value>Dernier échec</value>
@@ -216,11 +216,11 @@
   <data name="UnderSuspension" xml:space="preserve">
     <value>sous le coup d’une suspension</value>
   </data>
-  <data name="UnpublishedBadge" xml:space="preserve">
-    <value>Dépubliée</value>
+  <data name="DraftBadge" xml:space="preserve">
+    <value>Brouillon</value>
   </data>
-  <data name="UnpublishedFilter" xml:space="preserve">
-    <value>Dépubliée</value>
+  <data name="DraftFilter" xml:space="preserve">
+    <value>Brouillon</value>
   </data>
   <data name="WaitingForADecision" xml:space="preserve">
     <value>en attente d’une décision</value>

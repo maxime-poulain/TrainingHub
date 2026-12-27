@@ -31,19 +31,19 @@ public sealed class TrainingHttpResponse
     public required List<string> Topics { get; init; }
 
     /// <summary>
-    /// The training's description.
+    /// The training's description, or <see langword="null"/> while a draft has none.
     /// </summary>
-    public required string Description { get; init; }
+    public required string? Description { get; init; }
 
     /// <summary>
-    /// What a participant needs beforehand.
+    /// What a participant needs beforehand, or <see langword="null"/> while a draft does not say.
     /// </summary>
-    public required string Prerequisites { get; init; }
+    public required string? Prerequisites { get; init; }
 
     /// <summary>
-    /// What a participant leaves with.
+    /// What a participant leaves with, or <see langword="null"/> while a draft does not say.
     /// </summary>
-    public required string AcquiredSkills { get; init; }
+    public required string? AcquiredSkills { get; init; }
 
     /// <summary>
     /// What the training usually costs, as its trainer suggests it, or <see langword="null"/> when
@@ -52,7 +52,7 @@ public sealed class TrainingHttpResponse
     public IndicativePriceHttpResponse? IndicativePrice { get; init; }
 
     /// <summary>
-    /// Where the training stands: <c>Published</c>, <c>Unpublished</c>, or <c>Withheld</c> when the
+    /// Where the training stands: <c>Draft</c>, <c>Published</c>, or <c>Withheld</c> when the
     /// administration has taken it out of its owner's hands (ADR 0052).
     /// </summary>
     /// <remarks>

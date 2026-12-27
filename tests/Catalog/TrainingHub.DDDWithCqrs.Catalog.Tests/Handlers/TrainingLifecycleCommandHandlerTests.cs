@@ -40,6 +40,7 @@ public sealed class TrainingLifecycleCommandHandlerTests
         _trainingRepository.Object,
         _trainerStanding.Object,
         _trainingCounter.Object,
+        TimeProvider.System,
         _unitOfWork.Object);
 
     private UnpublishTrainingCommandHandler CreateUnpublishSut() =>
@@ -63,7 +64,7 @@ public sealed class TrainingLifecycleCommandHandlerTests
             .Handle(new UnpublishTrainingCommand(training.Id.Value), CancellationToken.None);
 
         result.ShouldBeSuccess();
-        training.Status.Should().Be(TrainingStatus.Unpublished);
+        training.Status.Should().Be(TrainingStatus.Draft);
         _trainingRepository.Verify(r => r.Update(training), Times.Once);
         _unitOfWork.Verify(uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -120,7 +121,25 @@ public sealed class TrainingLifecycleCommandHandlerTests
 
         result.ShouldBeFailure().Should().ContainSingle()
             .Which.ErrorCode.Should().Be(TrainingErrorCodes.TrainerSuspended);
-        training.Status.Should().Be(TrainingStatus.Unpublished);
+        training.Status.Should().Be(TrainingStatus.Draft);
+        _unitOfWork.Verify(uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Handle, publishing an unfinished draft, names every missing part and commits nothing.
+    /// </summary>
+    [Fact]
+    public async Task Handle_PublishAnUnfinishedDraft_NamesEveryMissingPartAndCommitsNothing()
+    {
+        var training = await new TrainingBuilder().BuildDraftAsync();
+        Answers(training);
+
+        var result = await CreatePublishSut()
+            .Handle(new PublishTrainingCommand(training.Id.Value), CancellationToken.None);
+
+        result.ShouldBeFailure().Should().HaveCount(4)
+            .And.OnlyContain(error => error.ErrorCode == TrainingErrorCodes.Incomplete);
+        training.Status.Should().Be(TrainingStatus.Draft);
         _unitOfWork.Verify(uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 }

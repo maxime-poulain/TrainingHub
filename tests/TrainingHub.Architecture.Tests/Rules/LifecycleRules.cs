@@ -20,10 +20,11 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// </remarks>
 public sealed partial class LifecycleRules
 {
-    // A status changing hands: `Status = something;` as a statement, at the start of a line. The
-    // property's own declaration does not match — there the line begins with its modifiers and
-    // type, and the initializer sits after `{ get; private set; }`.
-    [GeneratedRegex(@"^\s*Status\s*=\s*[^=]", RegexOptions.Multiline)]
+    // A status changing hands: `Status = something;` as a statement, at the start of a line, on the
+    // aggregate itself or, in a factory, on the one it is building. The property's own declaration
+    // does not match — there the line begins with its modifiers and type, and the initializer sits
+    // after `{ get; private set; }`.
+    [GeneratedRegex(@"^\s*(?:\w+\.)?Status\s*=\s*[^=]", RegexOptions.Multiline)]
     private static partial Regex StatusAssignment { get; }
 
     // Where a member begins: four spaces, then an access modifier. File-scoped namespaces and
@@ -151,7 +152,7 @@ public sealed partial class LifecycleRules
     /// </summary>
     /// <remarks>
     /// <c>Training.EraseWithItsTrainer</c> refuses nothing: it removes a published or a withheld
-    /// training as readily as a withdrawn one, which is what an erased account owes (ADR 0085), and
+    /// training as readily as a draft, which is what an erased account owes (ADR 0085), and
     /// what an owner may not do (ADR 0151). A second caller would be an owner's deletion that skips
     /// the refusals, so the caller is held by name, read off the compiled method bodies.
     /// </remarks>

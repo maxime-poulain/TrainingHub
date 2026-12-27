@@ -332,7 +332,7 @@ shows. A seam described as fed by *create and edit* is a seam that would serve t
 
 **Why withdrawal and deletion are two of the nine, and not one.** Both call `RemoveAsync`, and merging
 them would look like a simplification. It would cost the index the only distinction that matters
-downstream: a withdrawn training is one its owner can offer again, and a deleted one is gone. A
+downstream: a training taken back to a draft is one its owner can offer again, and a deleted one is gone. A
 consumer that will one day do more than remove — retain a tombstone, keep a redirect, count what a
 trainer withdrew — must not have to guess which happened
 ([ADR 0050](../adr/0050-retire-a-training-rather-than-delete-it.md)).
@@ -400,8 +400,8 @@ is missing here is no longer a store: it is whatever else a discovery experience
 The facets arrived with ADR 0069 — each topic at least one matching training declares, counted
 from this index, browsable at `GET /Catalog/topics`, several of them at a time and under the
 visitor's own search since ADR 0080 — the trainer's public page with ADR 0070,
-reachable from every training it offers, and the second order with ADR 0071, newest first over
-the training's own age; none of them needed a store of its own, which is itself evidence that a
+reachable from every training it offers, and the second order with ADR 0071, newest first, which
+follows the first publication since ADR 0226; none of them needed a store of its own, which is itself evidence that a
 page over the same database is still the honest size of this context.
 
 ---

@@ -56,6 +56,22 @@ public abstract class ModerationTest<TFactory>(TFactory factory) : IntegrationTe
         var withdrawn = await owner.PostAsync($"/Training/{trainingId}/unpublish", content: null);
         withdrawn.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         await ShouldCarryAsync(withdrawn, TrainingErrorCodes.Withheld);
+
+        // An edition that names a status is the third door, and it is closed the same way (ADR 0226).
+        foreach (var status in new[] { "Published", "Draft" })
+        {
+            var edited = await owner.PutWithIfMatchAsync(
+                $"/Training/{trainingId}",
+                TrainingRequests.ValidEdition("A title nobody will read", status: status),
+                await owner.GetETagAsync($"/Training/{trainingId}"));
+
+            edited.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            await ShouldCarryAsync(edited, TrainingErrorCodes.Withheld);
+        }
+
+        var kept = await owner.GetFromJsonAsync<TrainingHttpResponse>($"/Training/{trainingId}");
+        kept!.Status.Should().Be("Withheld");
+        kept.Title.Should().Be("A training the administration will withhold", "a refused edition saves nothing");
     }
 
     /// <summary>
@@ -84,7 +100,7 @@ public abstract class ModerationTest<TFactory>(TFactory factory) : IntegrationTe
     /// A released training, is the owner's to publish again.
     /// </summary>
     /// <remarks>
-    /// Releasing lands on unpublished, never on published: the administration lifts an interdiction,
+    /// Releasing makes a draft, never a published training: the administration lifts an interdiction,
     /// it does not decide to put a training back in the window. What proves the landing state is
     /// this second request succeeding — publishing something already published would answer 409.
     /// </remarks>
@@ -106,6 +122,36 @@ public abstract class ModerationTest<TFactory>(TFactory factory) : IntegrationTe
 
         (await owner.PostAsync($"/Training/{trainingId}/publish", content: null))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    /// <summary>
+    /// An unfinished draft withheld then released, is the draft it was, and still cannot be published
+    /// before it is finished.
+    /// </summary>
+    [Fact]
+    public async Task AnUnfinishedDraft_WithheldThenReleased_IsADraftAgain()
+    {
+        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var created = await owner.PostAsJsonAsync("/Training", TrainingRequests.Draft());
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var trainingId = await created.Content.ReadFromJsonAsync<Guid>();
+        var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+
+        (await administrator.PostAsJsonAsync(
+            $"/Administration/trainings/{trainingId}/withhold",
+            new WithholdTrainingHttpRequest { Reason = Motive }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await owner.GetFromJsonAsync<TrainingHttpResponse>($"/Training/{trainingId}"))!
+            .Status.Should().Be("Withheld");
+
+        (await administrator.PostAsync($"/Administration/trainings/{trainingId}/release", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await owner.GetFromJsonAsync<TrainingHttpResponse>($"/Training/{trainingId}"))!
+            .Status.Should().Be("Draft");
+
+        var published = await owner.PostAsync($"/Training/{trainingId}/publish", content: null);
+        published.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        await ShouldCarryAsync(published, TrainingErrorCodes.Incomplete);
     }
 
     /// <summary>
@@ -198,7 +244,7 @@ public abstract class ModerationTest<TFactory>(TFactory factory) : IntegrationTe
     /// <remarks>
     /// The sanction writes one field, and lifting it writes the same one back (ADR 0050): nothing
     /// is cascaded onto the trainer's trainings, so nothing has to be restored. The training
-    /// unpublished before the sanction is still unpublished after it, which is the scenario that
+    /// taken back to a draft before the sanction is still a draft after it, which is the scenario that
     /// decided the shape of that record.
     /// </remarks>
     [Fact]

@@ -49,7 +49,7 @@ public static class TrainingErrorCodes
     /// <summary>The training is already offered to the public, so publishing it changes nothing.</summary>
     public static readonly ErrorCode AlreadyPublished = new("Training.AlreadyPublished");
 
-    /// <summary>The training is already unpublished, so unpublishing it changes nothing.</summary>
+    /// <summary>The training is already a draft, so unpublishing it changes nothing.</summary>
     public static readonly ErrorCode AlreadyUnpublished = new("Training.AlreadyUnpublished");
 
     /// <summary>
@@ -93,10 +93,17 @@ public static class TrainingErrorCodes
     public static readonly ErrorCode Withheld = new("Training.Withheld");
 
     /// <summary>
-    /// The training is still published, and its owner deletes only a training they have unpublished,
+    /// The training is still published, and its owner deletes only a draft,
     /// so that nothing a visitor reads is one call from gone (ADR 0151).
     /// </summary>
     public static readonly ErrorCode StillPublished = new("Training.StillPublished");
+
+    /// <summary>
+    /// A training that is published, or about to be, lacks something a visitor reads: its
+    /// description, its prerequisites, its acquired skills or a topic (ADR 0226). One error per
+    /// missing part, so a trainer learns about all of them at once.
+    /// </summary>
+    public static readonly ErrorCode Incomplete = new("Training.Incomplete");
 
     /// <summary>
     /// A training was withheld without saying why, which leaves its owner nothing to act on

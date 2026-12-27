@@ -36,19 +36,19 @@ public sealed class TrainingDto
     public required List<string> Topics { get; init; } = [];
 
     /// <summary>
-    /// The training's description.
+    /// The training's description, or <see langword="null"/> while a draft has none.
     /// </summary>
-    public required string Description { get; init; }
+    public required string? Description { get; init; }
 
     /// <summary>
-    /// What a participant needs beforehand.
+    /// What a participant needs beforehand, or <see langword="null"/> while a draft does not say.
     /// </summary>
-    public required string Prerequisites { get; init; }
+    public required string? Prerequisites { get; init; }
 
     /// <summary>
-    /// What a participant leaves with.
+    /// What a participant leaves with, or <see langword="null"/> while a draft does not say.
     /// </summary>
-    public required string AcquiredSkills { get; init; }
+    public required string? AcquiredSkills { get; init; }
 
     /// <summary>
     /// What the training usually costs, as its trainer suggests it, or <see langword="null"/> when
@@ -57,12 +57,12 @@ public sealed class TrainingDto
     public TrainingIndicativePriceDto? IndicativePrice { get; init; }
 
     /// <summary>
-    /// Whether the training is published, unpublished or withheld.
+    /// Whether the training is a draft, published or withheld.
     /// </summary>
     /// <remarks>
-    /// The word the domain uses — <c>Published</c> or <c>Unpublished</c> — rather than a boolean:
-    /// this is one half of a lifecycle that can grow, and a flag would have to be renamed the day
-    /// it does. What the public can actually see is composed with the owner's standing and is not
+    /// The word the domain uses — <c>Draft</c>, <c>Published</c> or <c>Withheld</c> — rather than a
+    /// boolean: this is one half of a lifecycle that can grow, and a flag would have to be renamed
+    /// the day it does. What the public can actually see is composed with the owner's standing and is not
     /// this field (ADR 0050).
     /// </remarks>
     public required string Status { get; init; }

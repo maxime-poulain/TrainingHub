@@ -6,7 +6,7 @@ namespace TrainingHub.Shared.Catalog.Api.Contracts.Catalog;
 /// <remarks>
 /// Three members, and the shortest published contract here, because it answers the least specific
 /// audience there is. It carries no status: a row a visitor reads is on offer, and the states that
-/// are not — unpublished, withheld, or belonging to a suspended trainer — never reach this listing
+/// are not — a draft, withheld, or belonging to a suspended trainer — never reach this listing
 /// (ADR 0050, ADR 0056, ADR 0059). It carries no reason for the same reason.
 /// <para>
 /// The trainer travels as an identifier and not as a name, unlike the administrative row. That is

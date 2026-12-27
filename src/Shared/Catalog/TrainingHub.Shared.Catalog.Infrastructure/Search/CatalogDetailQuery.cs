@@ -61,9 +61,9 @@ public sealed class CatalogDetailQuery(
             {
                 candidate.TrainerId,
                 Title = candidate.Title.Value,
-                Description = candidate.Description.Value,
-                Prerequisites = candidate.Prerequisites.Value,
-                AcquiredSkills = candidate.AcquiredSkills.Value,
+                candidate.Description,
+                candidate.Prerequisites,
+                candidate.AcquiredSkills,
                 candidate.IndicativePrice,
                 // The whole JSON column, its names read once it is here (ADR 0107).
                 Topics = EF.Property<List<Topic>>(candidate, TrainingConfiguration.TopicsField),
@@ -91,6 +91,16 @@ public sealed class CatalogDetailQuery(
             return null;
         }
 
+        // The same moment, seen on a row that is still there. The index follows the write model
+        // through the outbox, so a trainer who takes a training off the catalog and empties one of
+        // its texts in the same save is ahead of the entry until the fact is delivered. A page with
+        // a hole in it is not what the entry promised, and nothing is what it will answer next
+        // (ADR 0226). This asks whether there is something to show, never whether it may be shown.
+        if (detail.Description is null || detail.Prerequisites is null || detail.AcquiredSkills is null)
+        {
+            return null;
+        }
+
         return new CatalogTrainingDetailDto
         {
             Id = trainingId,
@@ -100,9 +110,9 @@ public sealed class CatalogDetailQuery(
             TrainerName = detail.TrainerName ?? string.Empty,
             TrainerId = detail.TrainerId.Value,
             Topics = [.. detail.Topics.Select(topic => topic.Name)],
-            Description = detail.Description,
-            Prerequisites = detail.Prerequisites,
-            AcquiredSkills = detail.AcquiredSkills,
+            Description = detail.Description.Value,
+            Prerequisites = detail.Prerequisites.Value,
+            AcquiredSkills = detail.AcquiredSkills.Value,
             IndicativePrice = detail.IndicativePrice.ToIndicativePriceDto(),
             TrainerPhotoId = detail.TrainerPhotoId?.Value
         };

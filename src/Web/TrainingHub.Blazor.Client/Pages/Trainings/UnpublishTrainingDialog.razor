@@ -8,19 +8,29 @@
            title is markup; the halves carry their own quotation marks so each language quotes the
            way it quotes. *@
         <MudText Class="th-unpublish-question">
-            @L["UnpublishTitleStart"]<strong>@TrainingTitle</strong>@L["UnpublishTitleEnd"]
+            @L["TakeBackQuestionStart"]<strong>@TrainingTitle</strong>@L["TakeBackQuestionEnd"]
         </MudText>
-        @* The copy replaced "this action cannot be undone", which was true of the deletion this
-           dialog used to confirm and is the opposite of what unpublishing means. Saying so is the
-           point: a trainer who hesitated over an irreversible button should not hesitate over
-           this one. See ADR 0050. *@
-        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-2">
-            @L["UnpublishExplanation"]
+        @* The training itself comes back whenever its trainer wants, and saying so is the point: a
+           trainer who hesitates over an irreversible button should not hesitate over this one
+           (ADR 0050). *@
+        <MudText Typo="Typo.body2" Class="mt-2">
+            @L["TakeBackExplanation"]
+        </MudText>
+        @* From the form alone, where the same act also saves, which the words of the button do not
+           say (ADR 0226). *@
+        @if (SavesChanges)
+        {
+            <MudText Typo="Typo.body2" Class="mt-2 th-unpublish-changes">@L["TakeBackSavesTheChanges"]</MudText>
+        }
+        @* Its sessions do not: a canceled one stays canceled, and one kept for its participants
+           never opens again (INT-03, INT-11). *@
+        <MudText Typo="Typo.body2" Class="mt-2 th-unpublish-sessions">
+            @L["TakeBackSessionsExplanation"]
         </MudText>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel" Variant="Variant.Text">@Common["Cancel"]</MudButton>
-        <MudButton Class="th-unpublish-confirm" Color="Color.Warning" Variant="Variant.Filled" OnClick="Confirm">@L["Unpublish"]</MudButton>
+        <MudButton OnClick="Cancel" Variant="Variant.Text" Class="th-unpublish-cancel">@Common["Cancel"]</MudButton>
+        <MudButton Class="th-unpublish-confirm" Color="Color.Primary" Variant="Variant.Filled" OnClick="Confirm">@L["TakeBackToDraft"]</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -28,8 +38,15 @@
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = null!;
 
+    /// <summary>The training, as its trainer knows it.</summary>
     [Parameter]
     public string TrainingTitle { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Whether confirming also saves the changes in progress, which only the form has.
+    /// </summary>
+    [Parameter]
+    public bool SavesChanges { get; set; }
 
     private void Cancel() => MudDialog.Cancel();
 

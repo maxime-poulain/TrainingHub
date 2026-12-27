@@ -280,7 +280,7 @@
     <value>Этот тренинг уже опубликован.</value>
   </data>
   <data name="Training.AlreadyUnpublished" xml:space="preserve">
-    <value>Этот тренинг уже снят с публикации.</value>
+    <value>Этот тренинг уже является черновиком.</value>
   </data>
   <data name="Training.AlreadyWithheld" xml:space="preserve">
     <value>Этот тренинг уже изъят.</value>
@@ -295,10 +295,10 @@
     <value>Получатель не подтверждён и не может получить тренинг.</value>
   </data>
   <data name="Training.StillPublished" xml:space="preserve">
-    <value>Снимите этот тренинг с публикации, прежде чем удалить его.</value>
+    <value>Верните этот тренинг в черновик, прежде чем удалить его.</value>
   </data>
   <data name="Training.TrainerUnverified" xml:space="preserve">
-    <value>Неподтверждённый преподаватель не может опубликовать новый тренинг.</value>
+    <value>Неподтверждённый преподаватель не может создать тренинг.</value>
   </data>
   <data name="Training.TransferToSelf" xml:space="preserve">
     <value>Тренинг нельзя передать преподавателю, которому он уже принадлежит.</value>
@@ -992,6 +992,18 @@
   <data name="Training.DuplicateTitle.RecipientCatalog" xml:space="preserve">
     <value>У получателя уже есть тренинг с таким названием.</value>
   </data>
+  <data name="Training.Incomplete.AcquiredSkills" xml:space="preserve">
+    <value>У опубликованного тренинга должны быть указаны приобретаемые навыки.</value>
+  </data>
+  <data name="Training.Incomplete.Description" xml:space="preserve">
+    <value>У опубликованного тренинга должно быть описание.</value>
+  </data>
+  <data name="Training.Incomplete.Prerequisites" xml:space="preserve">
+    <value>У опубликованного тренинга должны быть указаны предварительные требования.</value>
+  </data>
+  <data name="Training.Incomplete.Topics" xml:space="preserve">
+    <value>У опубликованного тренинга должна быть хотя бы одна тема.</value>
+  </data>
   <data name="Training.InvalidAcquiredSkills.Empty" xml:space="preserve">
     <value>Описание приобретаемых навыков не может быть пустым.</value>
   </data>
@@ -1025,8 +1037,8 @@
   <data name="Training.RecipientCatalogFull" xml:space="preserve">
     <value>Получатель уже публикует {0} тренингов и не может получить ещё один.</value>
   </data>
-  <data name="Training.TrainerSuspended.PublishNew" xml:space="preserve">
-    <value>Приостановленный преподаватель не может опубликовать новый тренинг.</value>
+  <data name="Training.TrainerSuspended.Create" xml:space="preserve">
+    <value>Приостановленный преподаватель не может создать тренинг.</value>
   </data>
   <data name="Training.TrainerSuspended.Publish" xml:space="preserve">
     <value>Приостановленный преподаватель не может опубликовать тренинг.</value>

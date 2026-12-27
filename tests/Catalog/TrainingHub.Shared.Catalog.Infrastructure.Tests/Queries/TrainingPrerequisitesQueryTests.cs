@@ -60,6 +60,18 @@ public sealed class TrainingPrerequisitesQueryTests : IAsyncLifetime
         (await query.FindPrerequisitesAsync(Guid.Empty)).Should().BeNull();
     }
 
+    /// <summary>A draft that names no prerequisites states nothing either (ADR 0226).</summary>
+    [Fact]
+    public async Task ADraftWithoutPrerequisites_StatesNothing()
+    {
+        var draft = await new TrainingBuilder().BuildDraftAsync();
+        _context.Trainings.Add(draft);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        (await new TrainingPrerequisitesQuery(_context).FindPrerequisitesAsync(draft.Id.Value)).Should().BeNull();
+    }
+
     private async Task<Guid> ATrainingAsync(string title, string prerequisites)
     {
         var training = (await new TrainingBuilder().WithTitle(title).WithPrerequisites(prerequisites).BuildAsync())

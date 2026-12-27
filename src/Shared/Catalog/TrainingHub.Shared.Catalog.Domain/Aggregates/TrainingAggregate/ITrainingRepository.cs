@@ -66,7 +66,7 @@ public interface ITrainingRepository
     Task<ICollection<Training>> GetByTrainerIdAsync(TrainerId trainerId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Reads one page of a trainer's trainings, newest first.
+    /// Reads one page of a trainer's trainings, the one changed last first.
     /// </summary>
     /// <remarks>
     /// Still a named question, not a query surface: the order is fixed and the caller chooses
@@ -96,8 +96,10 @@ public interface ITrainingRepository
     /// role rather than to every authenticated caller.
     /// <para>
     /// Criteria named one by one, never a predicate — the line ADR 0055 draws and the rule that
-    /// defends it. The order stays <c>NewestFirst</c> for the reason every paged read here shares:
-    /// it is the total order ADR 0001 requires, and the caller does not choose it.
+    /// defends it. The order is the training's creation, newest first, and not the last change its
+    /// sibling above answers by: a moderator looks for what was added, where a trainer comes back to
+    /// what they were writing (ADR 0226). Both are total orders, as ADR 0001 requires, and the
+    /// caller chooses neither.
     /// </para>
     /// <para>
     /// <c>search</c> is matched against the title and against nothing else: a description and a set

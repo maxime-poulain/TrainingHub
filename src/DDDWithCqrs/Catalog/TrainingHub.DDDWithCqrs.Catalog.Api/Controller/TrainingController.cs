@@ -41,13 +41,27 @@ public sealed class TrainingController(
     : ApiControllerBase
 {
     /// <summary>
-    /// Creates a training owned by the calling trainer.
+    /// Creates a training owned by the calling trainer, published or as a draft.
     /// </summary>
     /// <remarks>
+    /// Without a status the training is published, as every creation used to be. A draft needs a
+    /// title alone and takes no place in the quota (ADR 0226).
+    /// <para>
     /// The one action behind the verification policy as well: creation is the only door into the
     /// catalog an unverified trainer can reach, so the courtesy 403 sits here and nowhere else —
     /// the domain's own check remains the enforcement (ADR 0090).
+    /// </para>
     /// </remarks>
+    /// <param name="request">The training to create, and the status it starts in.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 201 Created with the created training ID on success.
+    /// 409 Conflict when a training with the same title already exists for the trainer.
+    /// 403 Forbidden when the trainer is suspended or their address is not verified, for a draft too.
+    /// 400 Bad Request on validation errors, when the status is neither <c>Draft</c> nor
+    /// <c>Published</c>, and, for a training published at once, when the catalog is full or when a
+    /// description, prerequisites, acquired skills or a topic is missing, each of them named.
+    /// </returns>
     [Authorize(Policy = ActiveTrainerPolicy.Name)]
     [Authorize(Policy = VerifiedTrainerPolicy.Name)]
     [HttpPost]
@@ -99,7 +113,7 @@ public sealed class TrainingController(
     }
 
     /// <summary>
-    /// Returns one page of the caller's own trainings, newest first.
+    /// Returns one page of the caller's own trainings, the one changed last first.
     /// </summary>
     /// <remarks>
     /// The endpoint a screen listing "my trainings" calls. It takes no identifier and passes none:
@@ -130,6 +144,9 @@ public sealed class TrainingController(
         return Ok(page.ToHttp(trainings => trainings.ToHttp()));
     }
 
+    /// <summary>
+    /// Updates a training and, when the request names a status, moves it there in the same save.
+    /// </summary>
     /// <remarks>
     /// <c>If-Match</c> is bound rather than read off <c>Request.Headers</c>, so that it reaches the
     /// OpenAPI document and generated clients can send it; and nullable, so that its absence is
@@ -143,6 +160,22 @@ public sealed class TrainingController(
     /// endpoints, not a property of CQRS.
     /// </para>
     /// </remarks>
+    /// <param name="trainingId">The training the route names.</param>
+    /// <param name="request">The new state of the training.</param>
+    /// <param name="ifMatch">The version the caller read, as served in the <c>ETag</c>.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 200 OK with the updated training and its new <c>ETag</c>.
+    /// 403 Forbidden if the trainer is suspended.
+    /// 404 Not Found if the training does not exist or is somebody else's (ADR 0152).
+    /// 409 Conflict when a training with the same title already exists for the trainer.
+    /// 412 Precondition Failed when the training changed since the caller read it.
+    /// 428 Precondition Required when the request carries no If-Match header.
+    /// 400 Bad Request on validation errors, when the status is neither <c>Draft</c> nor
+    /// <c>Published</c>, when a training that is or becomes published lacks a description,
+    /// prerequisites, acquired skills or a topic, each of them named, when publishing it finds the
+    /// catalog full, and when a status is named for a withheld training. Nothing is saved then.
+    /// </returns>
     [Authorize(Policy = ActiveTrainerPolicy.Name)]
     [Authorize(Policy = TrainingOwnerPolicy.Name)]
     [HttpPut("{trainingId:guid}")]
@@ -196,7 +229,7 @@ public sealed class TrainingController(
     /// Deletes a training the caller owns.
     /// </summary>
     /// <remarks>
-    /// Only a training its owner has withdrawn: a published or a withheld one answers 400
+    /// Only a draft: a published or a withheld training answers 400
     /// (ADR 0151), and somebody else's answers 404 (ADR 0152).
     /// 409 Conflict when another request changes the training before deletion.
     /// </remarks>
@@ -263,21 +296,26 @@ public sealed class TrainingController(
     }
 
     /// <summary>
-    /// Offers a withdrawn training to the public again (ADR 0050).
+    /// Offers a draft to the public, for the first time or again (ADR 0050, ADR 0226).
     /// </summary>
     /// <remarks>
     /// No If-Match, mirroring delete and transfer rather than edit: this is an action on the
     /// resource, not an edit of its content. The race it could lose is the only one worth guarding,
     /// and the aggregate already refuses it by name — publishing a training that is published
     /// answers 409 rather than quietly succeeding, so a caller that lost the race is told so.
+    /// <para>
+    /// It publishes the training as it was last saved. A trainer with changes in progress publishes
+    /// them with the edit, which takes a status (ADR 0226).
+    /// </para>
     /// </remarks>
     /// <param name="trainingId">The training the route names.</param>
     /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
     /// <returns>
     /// 204 No Content when the training is now on offer.
-    /// 400 Bad Request when the owner is suspended or their catalog is full.
+    /// 400 Bad Request when the catalog of its owner is full, when the training is withheld, or
+    /// when it lacks a description, prerequisites, acquired skills or a topic, each of them named.
     /// 404 Not Found if the training does not exist.
-    /// 409 Conflict when the training was already published.
+    /// 409 Conflict when the training was already published, or when another request changed it first.
     /// </returns>
     [Authorize(Policy = ActiveTrainerPolicy.Name)]
     [Authorize(Policy = TrainingOwnerPolicy.Name)]
@@ -304,21 +342,21 @@ public sealed class TrainingController(
     }
 
     /// <summary>
-    /// Withdraws a training from public view, keeping it in its owner's listing (ADR 0050).
+    /// Takes a published training back to a draft, which its owner alone reads (ADR 0050, ADR 0226).
     /// </summary>
     /// <remarks>
-    /// The everyday act that took the place delete used to hold in the interface. Deleting survives
-    /// on this API for what withdrawing cannot answer, the training created by mistake, and it is
-    /// asked of a withdrawn training alone (ADR 0151); a trainer's right to have their data removed
-    /// is their account's erasure (ADR 0085).
+    /// The everyday act that took the place delete used to hold in the interface. The training keeps
+    /// its title and its content and can be published again. Deleting survives on this API for what a
+    /// draft cannot answer, the training created by mistake, and it is asked of a draft alone
+    /// (ADR 0151); a trainer's right to have their data removed is their account's erasure (ADR 0085).
     /// </remarks>
     /// <param name="trainingId">The training the route names.</param>
     /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
     /// <returns>
-    /// 204 No Content when the training has left public view.
-    /// 400 Bad Request on validation errors.
+    /// 204 No Content when the training is a draft and has left public view.
+    /// 400 Bad Request when the training is withheld, or on validation errors.
     /// 404 Not Found if the training does not exist.
-    /// 409 Conflict when the training was already withdrawn.
+    /// 409 Conflict when the training was already a draft, or when another request changed it first.
     /// </returns>
     [Authorize(Policy = ActiveTrainerPolicy.Name)]
     [Authorize(Policy = TrainingOwnerPolicy.Name)]

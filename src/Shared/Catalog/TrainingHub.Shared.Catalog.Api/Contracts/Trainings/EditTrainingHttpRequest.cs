@@ -26,36 +26,45 @@ public sealed class EditTrainingHttpRequest
     public string Title { get; init; } = null!;
 
     /// <summary>
-    /// The complete set of topics after the edit: topics are replaced, not merged.
+    /// The complete set of topics after the edit: topics are replaced, not merged. A draft may have
+    /// none.
     /// </summary>
     [Required]
-    [MinLength(1)]
     public List<string> Topics { get; init; } = [];
 
     /// <summary>
-    /// The training's description, as the caller sent it.
+    /// The training's description, or <see langword="null"/> while a draft has none.
     /// </summary>
-    [Required]
     [StringLength(500)]
-    public string Description { get; init; } = null!;
+    public string? Description { get; init; }
 
     /// <summary>
-    /// What a participant needs beforehand, as the caller sent it.
+    /// What a participant needs beforehand, or <see langword="null"/> while a draft does not say.
     /// </summary>
-    [Required]
     [StringLength(500)]
-    public string Prerequisites { get; init; } = null!;
+    public string? Prerequisites { get; init; }
 
     /// <summary>
-    /// What a participant leaves with, as the caller sent it.
+    /// What a participant leaves with, or <see langword="null"/> while a draft does not say.
     /// </summary>
-    [Required]
     [StringLength(500)]
-    public string AcquiredSkills { get; init; } = null!;
+    public string? AcquiredSkills { get; init; }
 
     /// <summary>
     /// What the training usually costs, as the trainer suggests it, or <see langword="null"/> to
     /// suggest nothing.
     /// </summary>
     public IndicativePriceHttpRequest? IndicativePrice { get; init; }
+
+    /// <summary>
+    /// Where the training stands once it is saved: <c>Draft</c>, <c>Published</c>, or where it
+    /// already stands when the status is absent.
+    /// </summary>
+    /// <remarks>
+    /// Saving and moving are one operation here, so a trainer who publishes from the form never
+    /// publishes the former content, and one who takes a training back to a draft keeps the changes
+    /// in progress. Either both happen or neither does (ADR 0226).
+    /// </remarks>
+    [AllowedValues(null, "Draft", "Published")]
+    public string? Status { get; init; }
 }

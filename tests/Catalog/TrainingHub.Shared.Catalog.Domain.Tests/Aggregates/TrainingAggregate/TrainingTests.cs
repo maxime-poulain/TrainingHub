@@ -55,9 +55,9 @@ public sealed class TrainingTests
 
         // Assert
         training.Title.Value.Should().Be("Valid Training Title");
-        training.Description.Value.Should().Be("A valid training description for testing purposes");
-        training.Prerequisites.Value.Should().Be("Basic programming knowledge required");
-        training.AcquiredSkills.Value.Should().Be("Advanced design patterns mastery");
+        training.Description!.Value.Should().Be("A valid training description for testing purposes");
+        training.Prerequisites!.Value.Should().Be("Basic programming knowledge required");
+        training.AcquiredSkills!.Value.Should().Be("Advanced design patterns mastery");
         training.TrainerId.Value.Should().Be(trainerId);
     }
 
@@ -107,7 +107,7 @@ public sealed class TrainingTests
         // Act
         var act = () => Training.CreateAsync(
             TrainingId.Generate(), TrainerId.Generate(),
-            null!, Description(), Prerequisites(), Skills(), Topics(), null, checker, EmptyCatalogCounter().Object,
+            null!, Description(), Prerequisites(), Skills(), Topics(), null, DateTimeOffset.UtcNow, checker, EmptyCatalogCounter().Object,
             ActiveTrainerStanding().Object, VerifiedTrainer().Object);
 
         // Assert
@@ -123,7 +123,7 @@ public sealed class TrainingTests
         // Act
         var act = () => Training.CreateAsync(
             TrainingId.Generate(), TrainerId.Generate(),
-            Title(), Description(), Prerequisites(), Skills(), Topics(), null, null!, EmptyCatalogCounter().Object,
+            Title(), Description(), Prerequisites(), Skills(), Topics(), null, DateTimeOffset.UtcNow, null!, EmptyCatalogCounter().Object,
             ActiveTrainerStanding().Object, VerifiedTrainer().Object);
 
         // Assert
@@ -142,7 +142,7 @@ public sealed class TrainingTests
         // Act
         var act = () => Training.CreateAsync(
             TrainingId.Generate(), TrainerId.Generate(),
-            Title(), Description(), Prerequisites(), Skills(), Topics(), null, checker, null!,
+            Title(), Description(), Prerequisites(), Skills(), Topics(), null, DateTimeOffset.UtcNow, checker, null!,
             ActiveTrainerStanding().Object, VerifiedTrainer().Object);
 
         // Assert
@@ -161,7 +161,7 @@ public sealed class TrainingTests
         // Act
         var act = () => Training.CreateAsync(
             TrainingId.Generate(), TrainerId.Generate(),
-            Title(), Description(), Prerequisites(), Skills(), Topics(), null, checker, EmptyCatalogCounter().Object,
+            Title(), Description(), Prerequisites(), Skills(), Topics(), null, DateTimeOffset.UtcNow, checker, EmptyCatalogCounter().Object,
             ActiveTrainerStanding().Object, null!);
 
         // Assert

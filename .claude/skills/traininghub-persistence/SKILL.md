@@ -75,8 +75,8 @@ Persistence change:
 3. **Use the right door.** A use case that changes something asks a repository a named question and
    commits through its unit of work. A CQRS read projects to its DTO with the application layer's
    projection expression, `AsNoTracking`, and the caller's scope inside the `Where`. A list pages over
-   `NewestFirst`, or over `OfferedFor` for public session offers (ADR 0128). Apply
-   `references/reads-and-writes.md`.
+   `NewestFirst`, over `OfferedFor` for public session offers (ADR 0128) or over `LastChangedFirst`
+   for a trainer's own trainings (ADR 0226). Apply `references/reads-and-writes.md`.
 4. **Generate the migration** for the changed context with the command below, then read it. When the
    scaffold drops a table or a column that holds data, rewrite `Up` and `Down` by hand to carry the data
    across. A changed `Stored*` shape needs a migration that rewrites the stored documents, which the

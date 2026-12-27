@@ -5,8 +5,7 @@ using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObject
 namespace TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.Specifications;
 
 /// <summary>
-/// The training holds a place in its owner's catalog quota: everything the owner has not
-/// withdrawn themselves.
+/// The training holds a place in its owner's catalog quota: everything but a draft.
 /// </summary>
 /// <remarks>
 /// This criteria has changed meaning twice, and each time for a reason worth keeping.
@@ -25,6 +24,10 @@ namespace TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.Specifi
 /// specification names a business rule, and that name had stopped being the rule.
 /// </para>
 /// <para>
+/// ADR 0226 leaves the rule where it was and gives its exception a wider reach: a draft is what a
+/// trainer took back, and also what they never finished. Neither offers the public anything.
+/// </para>
+/// <para>
 /// One expression, answering in memory and as query criteria alike — the aggregate's rule and the
 /// database's filter cannot drift apart because there is only one of them (ADR 0028).
 /// </para>
@@ -39,10 +42,10 @@ public sealed class TrainingCountsTowardTheQuotaSpecification : Specification<Tr
     {
     }
 
-    // Stated as "not withdrawn" rather than as "published or withheld", so that a fourth state
+    // Stated as "not a draft" rather than as "published or withheld", so that a fourth state
     // added tomorrow counts by default. That is the safe direction: a state nobody thought about
     // occupying a slot refuses one creation too many, where the other reading would silently hand
     // out a slot the quota was meant to hold.
     private static Expression<Func<Training, bool>> Rule()
-        => training => training.Status != TrainingStatus.Unpublished;
+        => training => training.Status != TrainingStatus.Draft;
 }

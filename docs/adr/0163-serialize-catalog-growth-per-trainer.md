@@ -1,6 +1,6 @@
 # 0163 — Serialize catalog growth per trainer
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0226](0226-keep-a-training-as-a-draft-until-its-trainer-publishes-it.md): an edit that publishes takes the lock too, and creating a draft needs none
 - **Date:** 2026-12-19
 
 ## Context

@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using TrainingHub.Shared.Api.Contracts.Auth;
 using TrainingHub.Shared.Catalog.Api.Contracts.Catalog;
 using TrainingHub.Shared.Catalog.Api.Contracts.Mappings;
@@ -73,7 +74,8 @@ public static class HttpToApplicationMappings
             Description = request.Description,
             Prerequisites = request.Prerequisites,
             AcquiredSkills = request.AcquiredSkills,
-            IndicativePrice = request.IndicativePrice.ToParts()
+            IndicativePrice = request.IndicativePrice.ToParts(),
+            Status = request.Status is null ? null : TrainingStatus.FromName(request.Status)
         };
     }
 
@@ -91,7 +93,8 @@ public static class HttpToApplicationMappings
             Description = request.Description,
             Prerequisites = request.Prerequisites,
             AcquiredSkills = request.AcquiredSkills,
-            IndicativePrice = request.IndicativePrice.ToParts()
+            IndicativePrice = request.IndicativePrice.ToParts(),
+            Status = request.Status is null ? null : TrainingStatus.FromName(request.Status)
         };
     }
 

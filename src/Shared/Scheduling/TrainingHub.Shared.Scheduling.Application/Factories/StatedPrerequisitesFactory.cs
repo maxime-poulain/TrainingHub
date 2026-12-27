@@ -8,9 +8,10 @@ namespace TrainingHub.Shared.Scheduling.Application.Factories;
 /// once for the member who reads them and for the seat they then ask for (ADR 0203).
 /// </summary>
 /// <remarks>
-/// A training the Catalog no longer holds states nothing, so nothing is asked and nothing is
-/// declared. A text this context refuses would be skipped the same way, and an architecture rule
-/// holds the two contexts to one bound so that none is.
+/// A training the Catalog no longer holds states nothing, and neither does one that went back to a
+/// draft without prerequisites (ADR 0226), so nothing is asked and nothing is declared. A text this
+/// context refuses would be skipped the same way, and an architecture rule holds the two contexts
+/// to one bound so that none is.
 /// </remarks>
 public static class StatedPrerequisitesFactory
 {

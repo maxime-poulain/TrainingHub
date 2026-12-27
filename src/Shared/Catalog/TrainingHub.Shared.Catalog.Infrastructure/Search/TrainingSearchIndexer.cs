@@ -189,7 +189,7 @@ public sealed class TrainingSearchIndexer(TrainingContext trainingContext) : ITr
             entry.Describe(
                 document.TrainerId,
                 document.Title,
-                document.CreatedOn,
+                document.FirstPublishedOnUtc,
                 document.IsPublished,
                 document.IsTrainerHidden,
                 SearchTerms.Of(document.Title),
@@ -243,7 +243,7 @@ public sealed class TrainingSearchIndexer(TrainingContext trainingContext) : ITr
             {
                 candidate.TrainerId,
                 Title = candidate.Title.Value,
-                candidate.CreatedOn,
+                candidate.FirstPublishedOn,
                 IsPublished = candidate.Status == TrainingStatus.Published,
                 // The whole column, and the names taken from it once read: the topics are one JSON
                 // value on the row, and reading it whole is a plain column on every provider
@@ -261,7 +261,7 @@ public sealed class TrainingSearchIndexer(TrainingContext trainingContext) : ITr
         return new SearchDocument(
             training.TrainerId.Value,
             training.Title,
-            training.CreatedOn,
+            training.FirstPublishedOn?.UtcDateTime,
             training.IsPublished,
             await IsHiddenAsync(training.TrainerId, cancellationToken).ConfigureAwait(false),
             [.. training.Topics.Select(topic => topic.Name)]);
@@ -285,7 +285,7 @@ public sealed class TrainingSearchIndexer(TrainingContext trainingContext) : ITr
     private sealed record SearchDocument(
         Guid TrainerId,
         string Title,
-        DateTime CreatedOn,
+        DateTime? FirstPublishedOnUtc,
         bool IsPublished,
         bool IsTrainerHidden,
         IReadOnlyList<string> Topics);

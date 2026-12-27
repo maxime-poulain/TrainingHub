@@ -17,7 +17,7 @@ namespace TrainingHub.Shared.Catalog.Domain.Tests.Aggregates.TrainingAggregate;
 /// <remarks>
 /// What separates a lifecycle from a soft delete is that both directions exist and each announces
 /// itself. Both halves are asserted here — a transition that changed the state without raising a
-/// fact would pass a "the status is now Unpublished" test and leave the search index serving a
+/// fact would pass a "the status is now Draft" test and leave the search index serving a
 /// training nobody is being offered.
 /// </remarks>
 public sealed class TrainingLifecycleTests
@@ -67,7 +67,7 @@ public sealed class TrainingLifecycleTests
 
         training.Unpublish().ShouldBeSuccess();
 
-        training.Status.Should().Be(TrainingStatus.Unpublished);
+        training.Status.Should().Be(TrainingStatus.Draft);
         var fact = training.DomainEvents.Should()
             .ContainSingle(e => e is TrainingUnpublishedDomainEvent).Which
             .Should().BeOfType<TrainingUnpublishedDomainEvent>().Which;
@@ -115,7 +115,7 @@ public sealed class TrainingLifecycleTests
     {
         var training = await AWithdrawnTrainingAsync();
 
-        (await training.PublishAsync(Standing(false).Object, Counter(0).Object)).ShouldBeSuccess();
+        (await training.PublishAsync(DateTimeOffset.UtcNow, Standing(false).Object, Counter(0).Object)).ShouldBeSuccess();
 
         training.Status.Should().Be(TrainingStatus.Published);
         training.DomainEvents.Should().ContainSingle(e => e is TrainingPublishedDomainEvent);
@@ -132,7 +132,7 @@ public sealed class TrainingLifecycleTests
         var standing = Standing(false);
         var counter = Counter(0);
 
-        var result = await training.PublishAsync(standing.Object, counter.Object);
+        var result = await training.PublishAsync(DateTimeOffset.UtcNow, standing.Object, counter.Object);
 
         result.ShouldBeFailure().Should().ContainSingle()
             .Which.ErrorCode.Should().Be(TrainingErrorCodes.AlreadyPublished);
@@ -151,11 +151,11 @@ public sealed class TrainingLifecycleTests
     {
         var training = await AWithdrawnTrainingAsync();
 
-        var result = await training.PublishAsync(Standing(true).Object, Counter(0).Object);
+        var result = await training.PublishAsync(DateTimeOffset.UtcNow, Standing(true).Object, Counter(0).Object);
 
         result.ShouldBeFailure().Should().ContainSingle()
             .Which.ErrorCode.Should().Be(TrainingErrorCodes.TrainerSuspended);
-        training.Status.Should().Be(TrainingStatus.Unpublished);
+        training.Status.Should().Be(TrainingStatus.Draft);
         training.DomainEvents.Should().BeEmpty();
     }
 
@@ -173,11 +173,11 @@ public sealed class TrainingLifecycleTests
         var training = await AWithdrawnTrainingAsync();
 
         var result = await training.PublishAsync(
-            Standing(false).Object, Counter(Training.MaximumPerTrainer).Object);
+            DateTimeOffset.UtcNow, Standing(false).Object, Counter(Training.MaximumPerTrainer).Object);
 
         result.ShouldBeFailure().Should().ContainSingle()
             .Which.ErrorCode.Should().Be(TrainingErrorCodes.CatalogFull);
-        training.Status.Should().Be(TrainingStatus.Unpublished);
+        training.Status.Should().Be(TrainingStatus.Draft);
     }
 
     /// <summary>
@@ -337,9 +337,9 @@ public sealed class TrainingLifecycleTests
         var training = await new TrainingBuilder().BuildValidAsync();
 
         training.Unpublish().ShouldBeSuccess();
-        (await training.PublishAsync(Standing(false).Object, Counter(0).Object)).ShouldBeSuccess();
+        (await training.PublishAsync(DateTimeOffset.UtcNow, Standing(false).Object, Counter(0).Object)).ShouldBeSuccess();
         training.Unpublish().ShouldBeSuccess();
 
-        training.Status.Should().Be(TrainingStatus.Unpublished);
+        training.Status.Should().Be(TrainingStatus.Draft);
     }
 }

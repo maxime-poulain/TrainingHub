@@ -1,5 +1,7 @@
 using System.Net;
 using AwesomeAssertions;
+using TrainingHub.Shared.Api.Contracts.Pagination;
+using TrainingHub.Shared.Catalog.Api.Contracts.Trainings;
 using Xunit;
 
 namespace TrainingHub.Shared.Catalog.Api.TestKit;
@@ -88,6 +90,34 @@ public abstract class OwnTrainingsTest<TFactory>(TFactory factory) : Integration
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         (await response.Content.ReadAsStringAsync()).Should().NotContain(Theirs);
+    }
+
+    /// <summary>
+    /// Own trainings, hold a draft as well as what is on offer, each under its status, and put the
+    /// last one saved first.
+    /// </summary>
+    [Fact]
+    public async Task OwnTrainings_HoldTheDrafts_AndPutTheLastOneSavedFirst()
+    {
+        var mine = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var draft = await (await mine.PostAsJsonAsync("/Training", TrainingRequests.Draft())).Content.ReadFromJsonAsync<Guid>();
+        (await mine.PostAsJsonAsync("/Training", TrainingRequests.Valid(Mine))).EnsureSuccessStatusCode();
+
+        (await StatusesByTitleAsync()).Should().Equal((Mine, "Published"), ("Docker basics", "Draft"));
+
+        var edited = await mine.PutWithIfMatchAsync(
+            $"/Training/{draft}",
+            new EditTrainingHttpRequest { Title = "Docker in depth" },
+            await mine.GetETagAsync($"/Training/{draft}"));
+        edited.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await StatusesByTitleAsync()).Should().Equal(("Docker in depth", "Draft"), (Mine, "Published"));
+
+        async Task<(string, string)[]> StatusesByTitleAsync() =>
+        [
+            .. (await mine.GetFromJsonAsync<PagedHttpResponse<TrainingHttpResponse>>("/Training/my-trainings"))!
+                .Items.Select(training => (training.Title, training.Status))
+        ];
     }
 
     /// <summary>

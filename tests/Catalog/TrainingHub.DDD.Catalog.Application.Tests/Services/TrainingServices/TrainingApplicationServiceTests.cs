@@ -56,6 +56,73 @@ public sealed class TrainingApplicationServiceTests
         Topics = ["Programming"]
     };
 
+    private static TrainingCreationRequest TitleAlone(TrainingStatus status) => new()
+    {
+        Title = "Docker basics",
+        Description = null,
+        Prerequisites = null,
+        AcquiredSkills = null,
+        Topics = [],
+        Status = status
+    };
+
+    private static TrainingEditionRequest Edition(
+        TrainingStatus? status, string? text = "Updated text", List<string>? topics = null) => new()
+        {
+            Title = "Updated Title Here",
+            Description = text,
+            Prerequisites = text,
+            AcquiredSkills = text,
+            Topics = topics ?? ["Design"],
+            Status = status
+        };
+
+    private Training Given(Training training)
+    {
+        _fixture.TrainingRepository
+            .Setup(r => r.GetByIdAsync(training.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(training);
+
+        return training;
+    }
+
+    private Func<Training> CaptureTheStagedTraining()
+    {
+        Training? staged = null;
+        _fixture.TrainingRepository.Setup(r => r.Add(It.IsAny<Training>())).Callback<Training>(training => staged = training);
+
+        return () => staged!;
+    }
+
+    private void ShouldHaveSavedOnce(Training training)
+    {
+        _fixture.TrainingRepository.Verify(r => r.Update(training), Times.Once);
+        _fixture.UnitOfWork.Verify(uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    private void ShouldHaveSavedNothing()
+    {
+        _fixture.TrainingRepository.Verify(r => r.Update(It.IsAny<Training>()), Times.Never);
+        _fixture.UnitOfWork.Verify(uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _fixture.Quota.Verify(quota => quota.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private void ShouldHaveLockedTheQuotaOf(TrainerId trainerId)
+    {
+        _fixture.TrainingRepository.Verify(r => r.LockQuotaAsync(trainerId, It.IsAny<CancellationToken>()), Times.Once);
+        _fixture.Quota.Verify(quota => quota.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    private void ShouldNotHaveLockedTheQuota() =>
+        _fixture.TrainingRepository.Verify(
+            r => r.LockQuotaAsync(It.IsAny<TrainerId>(), It.IsAny<CancellationToken>()), Times.Never);
+
+    private static void ShouldNameEveryMissingPart(IReadOnlyErrorCollection errors)
+    {
+        errors.Should().HaveCount(4).And.OnlyContain(error => error.ErrorCode == TrainingErrorCodes.Incomplete);
+        errors.Select(error => error.ErrorMessage).Should().OnlyHaveUniqueItems("each missing part is named");
+    }
+
     // -- CreateAsync --
 
     /// <summary>
@@ -237,6 +304,129 @@ public sealed class TrainingApplicationServiceTests
         _fixture.TrainerRepository.Verify(
             r => r.ExistsAsync(TrainerId.Create(_trainerId), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    /// <summary>
+    /// Create async, a title alone as a draft, stages a draft without asking the quota nor waiting
+    /// for its lock (ADR 0226).
+    /// </summary>
+    [Fact]
+    public async Task CreateAsync_ADraftWithATitleAlone_IsSavedOutsideTheQuota()
+    {
+        SetupCurrentUser();
+        SetupTrainerExists();
+        SetupTitleUnique();
+        _fixture.TrainingCounter
+            .Setup(c => c.CountForTrainerAsync(It.IsAny<TrainerId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Training.MaximumPerTrainer);
+        var staged = CaptureTheStagedTraining();
+
+        var result = await _fixture.CreateSut().CreateAsync(TitleAlone(TrainingStatus.Draft));
+
+        result.ShouldBeSuccess().Should().Be(staged().Id.Value);
+        staged().Status.Should().Be(TrainingStatus.Draft);
+        staged().FirstPublishedOn.Should().BeNull("a draft was never on offer");
+        _fixture.UnitOfWork.Verify(uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        ShouldNotHaveLockedTheQuota();
+    }
+
+    /// <summary>
+    /// Create async, published by name or by default, is on offer from the present instant.
+    /// </summary>
+    /// <param name="named">Whether the request names the status or leaves it out.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CreateAsync_PublishedByNameOrByDefault_DatesTheFirstPublication(bool named)
+    {
+        SetupCurrentUser();
+        SetupTrainerExists();
+        SetupTitleUnique();
+        var staged = CaptureTheStagedTraining();
+
+        var result = await _fixture.CreateSut().CreateAsync(new TrainingCreationRequest
+        {
+            Title = "Valid Training Title",
+            Description = "A valid training description content",
+            Prerequisites = "Basic programming knowledge required",
+            AcquiredSkills = "Advanced design patterns mastery",
+            Topics = ["Programming"],
+            Status = named ? TrainingStatus.Published : null
+        });
+
+        result.ShouldBeSuccess();
+        staged().Status.Should().Be(TrainingStatus.Published);
+        staged().FirstPublishedOn.Should().Be(TrainingServiceTestFixture.Now);
+        ShouldHaveLockedTheQuotaOf(TrainerId.Create(_trainerId));
+    }
+
+    /// <summary>
+    /// Create async, a title alone to publish, is refused naming every missing part and saves nothing.
+    /// </summary>
+    [Fact]
+    public async Task CreateAsync_ATitleAloneToPublish_NamesEveryMissingPartAndDoesNotSave()
+    {
+        SetupCurrentUser();
+        SetupTrainerExists();
+        SetupTitleUnique();
+
+        var result = await _fixture.CreateSut().CreateAsync(TitleAlone(TrainingStatus.Published));
+
+        ShouldNameEveryMissingPart(result.ShouldBeFailure());
+        _fixture.TrainingRepository.Verify(r => r.Add(It.IsAny<Training>()), Times.Never);
+        ShouldHaveSavedNothing();
+    }
+
+    /// <summary>
+    /// Create async, a draft of a trainer who proved no address, is refused like any training of
+    /// theirs (OWN-05).
+    /// </summary>
+    [Fact]
+    public async Task CreateAsync_ADraftOfAnUnverifiedTrainer_IsRefusedAndDoesNotSave()
+    {
+        SetupCurrentUser();
+        SetupTrainerExists();
+        SetupTitleUnique();
+        _fixture.TrainerVerification
+            .Setup(v => v.IsVerifiedAsync(It.IsAny<TrainerId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        var result = await _fixture.CreateSut().CreateAsync(TitleAlone(TrainingStatus.Draft));
+
+        result.ShouldContainError(TrainingErrorCodes.TrainerUnverified);
+        ShouldHaveSavedNothing();
+    }
+
+    /// <summary>
+    /// Create async, a draft whose title loses the race at save, answers duplicate title without a
+    /// quota lock to release.
+    /// </summary>
+    [Fact]
+    public async Task CreateAsync_ADraftLosingTheRaceOnItsTitle_AnswersDuplicateTitle()
+    {
+        SetupCurrentUser();
+        SetupTrainerExists();
+        SetupTitleUnique();
+        _fixture.UnitOfWork
+            .Setup(uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new UniqueConstraintViolationException("duplicate", new InvalidOperationException()));
+
+        var result = await _fixture.CreateSut().CreateAsync(TitleAlone(TrainingStatus.Draft));
+
+        result.ShouldContainError(TrainingErrorCodes.DuplicateTitle);
+    }
+
+    /// <summary>
+    /// Create async, a withheld training, is a defect of the caller: no trainer asks for that status
+    /// (ADR 0052), and going on would publish the training instead.
+    /// </summary>
+    [Fact]
+    public async Task CreateAsync_AskedForAWithheldTraining_Throws()
+    {
+        var creation = () => _fixture.CreateSut().CreateAsync(TitleAlone(TrainingStatus.Withheld));
+
+        await creation.Should().ThrowAsync<ArgumentOutOfRangeException>();
+        ShouldHaveSavedNothing();
     }
 
     // -- GetByIdAsync --
@@ -477,6 +667,238 @@ public sealed class TrainingApplicationServiceTests
         result.ShouldBeFailure();
     }
 
+    // -- EditAsync and the status (ADR 0226) --
+
+    /// <summary>
+    /// Edit async, a draft without a status, keeps the title and stays an unfinished draft.
+    /// </summary>
+    [Fact]
+    public async Task EditAsync_ADraftWithoutAStatus_StaysADraftWithBlankTextAsNone()
+    {
+        var training = Given(await new TrainingBuilder().BuildDraftAsync());
+
+        var result = await _fixture.CreateSut().EditAsync(
+            training.Id.Value, Edition(status: null, text: "  ", topics: []), training.RowVersion);
+
+        result.ShouldBeSuccess();
+        training.Title.Value.Should().Be("Updated Title Here");
+        training.Description.Should().BeNull();
+        training.Status.Should().Be(TrainingStatus.Draft);
+        ShouldHaveSavedOnce(training);
+        ShouldNotHaveLockedTheQuota();
+    }
+
+    /// <summary>
+    /// Edit async, a published training, with or without naming its status, stays on offer and waits
+    /// for no quota lock, since it already holds its place.
+    /// </summary>
+    /// <param name="named">Whether the request names <c>Published</c> or leaves the status out.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EditAsync_APublishedTrainingKeptPublished_StaysOnOfferWithTheCorrection(bool named)
+    {
+        var training = Given(await new TrainingBuilder().BuildValidAsync());
+        _fixture.TrainingCounter
+            .Setup(c => c.CountForTrainerAsync(It.IsAny<TrainerId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Training.MaximumPerTrainer);
+        var firstPublishedOn = training.FirstPublishedOn;
+
+        var result = await _fixture.CreateSut().EditAsync(
+            training.Id.Value, Edition(named ? TrainingStatus.Published : null), training.RowVersion);
+
+        result.ShouldBeSuccess();
+        training.Status.Should().Be(TrainingStatus.Published);
+        training.Description!.Value.Should().Be("Updated text");
+        training.FirstPublishedOn.Should().Be(firstPublishedOn);
+        ShouldHaveSavedOnce(training);
+        ShouldNotHaveLockedTheQuota();
+    }
+
+    /// <summary>
+    /// Edit async, a published training losing its content, is refused naming what is missing and
+    /// keeps what visitors read.
+    /// </summary>
+    [Fact]
+    public async Task EditAsync_APublishedTrainingLosingItsContent_IsRefusedAndKeepsItsContent()
+    {
+        var training = Given(await new TrainingBuilder().BuildValidAsync());
+        var prerequisites = training.Prerequisites;
+
+        var result = await _fixture.CreateSut().EditAsync(
+            training.Id.Value, Edition(status: null, text: null, topics: []), training.RowVersion);
+
+        ShouldNameEveryMissingPart(result.ShouldBeFailure());
+        training.Prerequisites.Should().Be(prerequisites);
+        ShouldHaveSavedNothing();
+    }
+
+    /// <summary>
+    /// Edit async, a draft completed and published at once, is on offer with what the trainer wrote,
+    /// under the quota lock of its owner, committed after the one save.
+    /// </summary>
+    [Fact]
+    public async Task EditAsync_ADraftCompletedAndPublished_SavesBothInOneOperation()
+    {
+        var training = Given(await new TrainingBuilder().BuildDraftAsync());
+        var steps = new List<string>();
+        _fixture.TrainingRepository
+            .Setup(r => r.LockQuotaAsync(training.TrainerId, It.IsAny<CancellationToken>()))
+            .Callback(() => steps.Add("lock")).ReturnsAsync(_fixture.Quota.Object);
+        _fixture.TrainingCounter
+            .Setup(c => c.CountForTrainerAsync(training.TrainerId, It.IsAny<CancellationToken>()))
+            .Callback(() => steps.Add("count")).ReturnsAsync(Training.MaximumPerTrainer - 1);
+        _fixture.UnitOfWork
+            .Setup(uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>())).Callback(() => steps.Add("save"));
+        _fixture.Quota
+            .Setup(quota => quota.CommitAsync(It.IsAny<CancellationToken>())).Callback(() => steps.Add("commit"));
+
+        var result = await _fixture.CreateSut().EditAsync(
+            training.Id.Value, Edition(TrainingStatus.Published), training.RowVersion);
+
+        result.ShouldBeSuccess();
+        training.Status.Should().Be(TrainingStatus.Published);
+        training.Description!.Value.Should().Be("Updated text");
+        training.FirstPublishedOn.Should().Be(TrainingServiceTestFixture.Now);
+        steps.Should().Equal("lock", "count", "save", "commit");
+    }
+
+    /// <summary>
+    /// Edit async, a draft published while still incomplete, is refused naming every missing part and
+    /// saves nothing, not even the content.
+    /// </summary>
+    [Fact]
+    public async Task EditAsync_AnIncompleteDraftToPublish_NamesEveryMissingPartAndDoesNotSave()
+    {
+        var training = Given(await new TrainingBuilder().BuildDraftAsync());
+
+        var result = await _fixture.CreateSut().EditAsync(
+            training.Id.Value, Edition(TrainingStatus.Published, text: null, topics: []), training.RowVersion);
+
+        ShouldNameEveryMissingPart(result.ShouldBeFailure());
+        training.Status.Should().Be(TrainingStatus.Draft);
+        ShouldHaveSavedNothing();
+        _fixture.Quota.Verify(quota => quota.DisposeAsync(), Times.Once);
+    }
+
+    /// <summary>
+    /// Edit async, a draft published into a full catalog, is refused and saves nothing.
+    /// </summary>
+    [Fact]
+    public async Task EditAsync_ADraftPublishedIntoAFullCatalog_IsRefusedAndDoesNotSave()
+    {
+        var training = Given(await new TrainingBuilder().BuildDraftAsync());
+        _fixture.TrainingCounter
+            .Setup(c => c.CountForTrainerAsync(It.IsAny<TrainerId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Training.MaximumPerTrainer);
+
+        var result = await _fixture.CreateSut().EditAsync(
+            training.Id.Value, Edition(TrainingStatus.Published), training.RowVersion);
+
+        result.ShouldContainError(TrainingErrorCodes.CatalogFull);
+        training.Status.Should().Be(TrainingStatus.Draft);
+        ShouldHaveSavedNothing();
+        _fixture.Quota.Verify(quota => quota.DisposeAsync(), Times.Once);
+    }
+
+    /// <summary>
+    /// Edit async, a published training taken back to a draft with emptied fields, saves the changes
+    /// in progress with the move, in one operation and without a quota lock.
+    /// </summary>
+    [Fact]
+    public async Task EditAsync_APublishedTrainingBackToADraft_SavesTheEmptiedFieldsWithIt()
+    {
+        var training = Given(await new TrainingBuilder().BuildValidAsync());
+
+        var result = await _fixture.CreateSut().EditAsync(
+            training.Id.Value, Edition(TrainingStatus.Draft, text: null, topics: []), training.RowVersion);
+
+        result.ShouldBeSuccess();
+        training.Status.Should().Be(TrainingStatus.Draft);
+        training.Prerequisites.Should().BeNull();
+        training.Topics.Should().BeEmpty();
+        ShouldHaveSavedOnce(training);
+        ShouldNotHaveLockedTheQuota();
+    }
+
+    /// <summary>
+    /// Edit async, a published training taken back to a draft under a title already taken, saves
+    /// neither the title nor the move.
+    /// </summary>
+    [Fact]
+    public async Task EditAsync_BackToADraftUnderATakenTitle_SavesNothing()
+    {
+        var training = Given(await new TrainingBuilder().BuildValidAsync());
+        _fixture.TitleChecker
+            .Setup(c => c.TitleForTrainerExistsAsync(
+                It.IsAny<TrainingTitle>(), It.IsAny<TrainerId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        var result = await _fixture.CreateSut().EditAsync(
+            training.Id.Value, Edition(TrainingStatus.Draft), training.RowVersion);
+
+        result.ShouldContainError(TrainingErrorCodes.DuplicateTitle);
+        ShouldHaveSavedNothing();
+    }
+
+    /// <summary>
+    /// Edit async, a withheld training moved by its trainer either way, is refused and stays withheld
+    /// (ADR 0052).
+    /// </summary>
+    /// <param name="status">The status the trainer asks for.</param>
+    [Theory]
+    [InlineData("Draft")]
+    [InlineData("Published")]
+    public async Task EditAsync_AWithheldTrainingToAnyStatus_IsRefusedAndStaysWithheld(string status)
+    {
+        var withheld = await new TrainingBuilder().BuildValidAsync();
+        withheld.Withhold(WithholdingReason.Create("Reported as misleading.").ShouldBeSuccess()).ShouldBeSuccess();
+        var training = Given(withheld);
+
+        var result = await _fixture.CreateSut().EditAsync(
+            training.Id.Value, Edition(TrainingStatus.FromName(status)), training.RowVersion);
+
+        result.ShouldContainError(TrainingErrorCodes.Withheld);
+        training.Status.Should().Be(TrainingStatus.Withheld);
+        ShouldHaveSavedNothing();
+    }
+
+    /// <summary>
+    /// Edit async, a draft published by a request that loses the race at save, answers the version
+    /// conflict and leaves the quota uncommitted.
+    /// </summary>
+    [Fact]
+    public async Task EditAsync_APublicationLosingTheRaceAtSave_AnswersTheConflictWithoutCommittingTheQuota()
+    {
+        var training = Given(await new TrainingBuilder().BuildDraftAsync());
+        _fixture.UnitOfWork
+            .Setup(uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ConcurrencyConflictException("conflict", new InvalidOperationException("inner")));
+
+        var result = await _fixture.CreateSut().EditAsync(
+            training.Id.Value, Edition(TrainingStatus.Published), training.RowVersion);
+
+        result.ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        _fixture.Quota.Verify(quota => quota.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _fixture.Quota.Verify(quota => quota.DisposeAsync(), Times.Once);
+    }
+
+    /// <summary>
+    /// Edit async, asked to withhold, is a defect of the caller rather than an edit whose status is
+    /// dropped without a word.
+    /// </summary>
+    [Fact]
+    public async Task EditAsync_AskedToWithhold_Throws()
+    {
+        var training = Given(await new TrainingBuilder().BuildValidAsync());
+
+        var edition = () => _fixture.CreateSut().EditAsync(
+            training.Id.Value, Edition(TrainingStatus.Withheld), training.RowVersion);
+
+        await edition.Should().ThrowAsync<ArgumentOutOfRangeException>();
+        ShouldHaveSavedNothing();
+    }
+
     // -- GetByCurrentTrainerAsync --
 
     /// <summary>
@@ -648,7 +1070,7 @@ public sealed class TrainingApplicationServiceTests
         var result = await sut.UnpublishAsync(training.Id.Value);
 
         result.ShouldBeSuccess();
-        training.Status.Should().Be(TrainingStatus.Unpublished);
+        training.Status.Should().Be(TrainingStatus.Draft);
         _fixture.UnitOfWork.Verify(uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -712,6 +1134,21 @@ public sealed class TrainingApplicationServiceTests
         result.ShouldBeFailure().Should().ContainSingle()
             .Which.ErrorCode.Should().Be(TrainingErrorCodes.AlreadyPublished);
         _fixture.UnitOfWork.Verify(uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Publish async, an unfinished draft, names every missing part and commits nothing.
+    /// </summary>
+    [Fact]
+    public async Task PublishAsync_AnUnfinishedDraft_NamesEveryMissingPartAndCommitsNothing()
+    {
+        var training = Given(await new TrainingBuilder().BuildDraftAsync());
+
+        var result = await _fixture.CreateSut().PublishAsync(training.Id.Value);
+
+        ShouldNameEveryMissingPart(result.ShouldBeFailure());
+        training.Status.Should().Be(TrainingStatus.Draft);
+        ShouldHaveSavedNothing();
     }
 
     /// <summary>

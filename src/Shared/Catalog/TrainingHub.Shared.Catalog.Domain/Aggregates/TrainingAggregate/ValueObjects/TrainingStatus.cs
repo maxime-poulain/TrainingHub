@@ -3,20 +3,20 @@ using TrainingHub.Shared.Common;
 namespace TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
 /// <summary>
-/// Where a training stands in its owner's catalog: offered to the public, unpublished by its owner,
-/// or kept back by the administration.
+/// Where a training stands in its owner's catalog: kept to its owner as a draft, offered to the
+/// public, or kept back by the administration.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Three states, and still no <c>Draft</c>: there is no drafting — creation takes five required
-/// fields and produces a complete training in one call, so a state nothing can remain in is not a
-/// state, and a training can remain withheld indefinitely. Every state is reachable, which is what
-/// makes this a lifecycle rather than a tombstone wearing an enum: see ADR 0050 and ADR 0052.
+/// One state for whatever a trainer keeps out of the public catalog, whether they never finished
+/// the training or took it back: both are theirs to change and to publish, so a second word would
+/// tell them nothing they can act on (ADR 0226). Every state is reachable and none is final, which
+/// is what makes this a lifecycle (ADR 0050, ADR 0052).
 /// </para>
 /// <para>
 /// The first two are the owner's, the third is not, and that difference is why it is a state at all.
 /// A rule about what is <em>permitted</em> belongs in a state rather than in a field beside one: an
-/// administration that only set <see cref="Unpublished"/> would be undone by the owner in one
+/// administration that only set <see cref="Draft"/> would be undone by the owner in one
 /// request to <c>POST /Training/{id}/publish</c>.
 /// </para>
 /// <para>
@@ -27,19 +27,19 @@ namespace TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueOb
 public sealed class TrainingStatus : ValueObject
 {
     /// <summary>
-    /// The training is offered. A training is born here.
-    /// </summary>
-    public static readonly TrainingStatus Published = new("Published");
-
-    /// <summary>
-    /// The training has been unpublished by its owner. It keeps its title and frees its place in the
-    /// catalog's quota, and its owner may publish it again.
+    /// The training is its owner's alone, finished or not. It needs a title and nothing else, holds
+    /// no place in the catalog's quota, and its owner may publish it once it is complete.
     /// </summary>
     /// <remarks>
-    /// The only state that frees a slot, because it is the only one the owner chose. See
-    /// <see cref="Specifications.TrainingCountsTowardTheQuotaSpecification"/>.
+    /// The only state that holds no slot, because it is the only one that offers nothing by its
+    /// owner's choice. See <see cref="Specifications.TrainingCountsTowardTheQuotaSpecification"/>.
     /// </remarks>
-    public static readonly TrainingStatus Unpublished = new("Unpublished");
+    public static readonly TrainingStatus Draft = new("Draft");
+
+    /// <summary>
+    /// The training is offered to the public, and complete.
+    /// </summary>
+    public static readonly TrainingStatus Published = new("Published");
 
     /// <summary>
     /// The training has been taken out of public view by the administration, with a reason its owner
@@ -67,7 +67,7 @@ public sealed class TrainingStatus : ValueObject
     /// <see cref="Topic"/> records: a closed enumeration that discovers itself is a closed
     /// enumeration one caller can reopen.
     /// </remarks>
-    private static readonly IReadOnlyList<TrainingStatus> All = [Published, Unpublished, Withheld];
+    private static readonly IReadOnlyList<TrainingStatus> All = [Draft, Published, Withheld];
 
     /// <summary>
     /// The status's name, as the domain spells it and as it is persisted.

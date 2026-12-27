@@ -44,14 +44,21 @@ public sealed class TrainingSearchEntry
     public string Title { get; private set; }
 
     /// <summary>
-    /// When the training was created — the training's own age, read back from the write model.
+    /// When the training was published for the first time, read back from the write model, or
+    /// <see langword="null"/> while it never was.
     /// </summary>
     /// <remarks>
     /// A fact about the training rather than about this read model: the day the indexer happened
-    /// to write this row would reshuffle after every replay, where the training's age never moves
-    /// (ADR 0071). It is what "newest first" orders on.
+    /// to write this row would reshuffle after every replay, where a first publication never moves
+    /// (ADR 0071, ADR 0226). It is what "newest first" orders on, and an entry on offer always has
+    /// one: only a published training is served, and publishing is what dates it.
+    /// <para>
+    /// A <see cref="DateTime"/> in UTC where the aggregate keeps a <see cref="DateTimeOffset"/>,
+    /// because this column exists to be ordered on and SQLite, which the tests run on, orders the
+    /// first and refuses the second.
+    /// </para>
     /// </remarks>
-    public DateTime CreatedOnUtc { get; private set; }
+    public DateTime? FirstPublishedOnUtc { get; private set; }
 
     /// <summary>Whether the training itself is published.</summary>
     public bool IsPublished { get; private set; }
@@ -70,7 +77,9 @@ public sealed class TrainingSearchEntry
     /// </summary>
     /// <param name="trainerId">The trainer the training is filed under.</param>
     /// <param name="title">The title as a visitor reads it.</param>
-    /// <param name="createdOnUtc">When the training was created, from the write model.</param>
+    /// <param name="firstPublishedOnUtc">
+    /// When the training was first published, from the write model, or <see langword="null"/>.
+    /// </param>
     /// <param name="isPublished">Whether the training itself is published.</param>
     /// <param name="isTrainerHidden">Whether its owner's catalog is out of public view.</param>
     /// <param name="terms">The tokens the title yields.</param>
@@ -83,7 +92,7 @@ public sealed class TrainingSearchEntry
     public void Describe(
         Guid trainerId,
         string title,
-        DateTime createdOnUtc,
+        DateTime? firstPublishedOnUtc,
         bool isPublished,
         bool isTrainerHidden,
         IEnumerable<string> terms,
@@ -94,7 +103,7 @@ public sealed class TrainingSearchEntry
 
         TrainerId = trainerId;
         Title = title;
-        CreatedOnUtc = createdOnUtc;
+        FirstPublishedOnUtc = firstPublishedOnUtc;
         IsPublished = isPublished;
         IsTrainerHidden = isTrainerHidden;
 

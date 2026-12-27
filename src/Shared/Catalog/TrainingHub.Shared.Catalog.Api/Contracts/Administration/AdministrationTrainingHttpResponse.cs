@@ -36,7 +36,7 @@ public sealed class AdministrationTrainingHttpResponse
     /// <summary>The training's title.</summary>
     public required string Title { get; init; }
 
-    /// <summary><c>Published</c>, <c>Unpublished</c> or <c>Withheld</c>.</summary>
+    /// <summary><c>Draft</c>, <c>Published</c> or <c>Withheld</c>.</summary>
     public required string Status { get; init; }
 
     /// <summary>

@@ -30,7 +30,7 @@ public sealed class TrainingPrerequisitesQuery(TrainingContext trainingContext) 
         return await trainingContext.Trainings
             .AsNoTracking()
             .Where(training => training.Id == id)
-            .Select(training => training.Prerequisites.Value)
+            .Select(training => training.Prerequisites == null ? null : training.Prerequisites.Value)
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
     }

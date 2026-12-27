@@ -523,7 +523,7 @@
     <value>{0} handed you their training “{1}”. It is now among your trainings, in the state it was in.</value>
   </data>
   <data name="ReceivedNextStep" xml:space="preserve">
-    <value>You can edit, publish or unpublish it like any training of your own.</value>
+    <value>You can edit it, publish it or take it back to a draft, like any training of your own.</value>
   </data>
   <data name="HandedOverBodyUnnamed" xml:space="preserve">
     <value>Your training “{0}” now belongs to another trainer. It has left your list of trainings, and you can no longer change it.</value>

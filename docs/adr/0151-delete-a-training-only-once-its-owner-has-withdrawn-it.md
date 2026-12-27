@@ -1,6 +1,6 @@
 # 0151 — Delete a training only once its owner has withdrawn it
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0226](0226-keep-a-training-as-a-draft-until-its-trainer-publishes-it.md): what an owner deletes is a draft, withdrawn or never published
 - **Amends:** [0144](0144-offer-the-deletion-of-a-training-only-once-it-is-withdrawn.md)
 - **Date:** 2026-12-18
 

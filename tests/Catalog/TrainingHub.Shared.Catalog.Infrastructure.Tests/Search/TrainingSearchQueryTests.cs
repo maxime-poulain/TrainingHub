@@ -266,30 +266,96 @@ public sealed class TrainingSearchQueryTests : SearchIndexTest
     }
 
     /// <summary>
-    /// Search async, the newest order, answers the youngest training first.
+    /// Search async, the newest order, answers the training published last first.
     /// </summary>
     /// <remarks>
-    /// The age is the training's own <c>CreatedOn</c>, read back from the write model (ADR 0071):
-    /// the suite's clock moves a second per reading, so the third training saved is the youngest
-    /// and must lead — where the default order would put "Alpha" first.
+    /// The date is the training's own first publication, read back from the write model (ADR 0071,
+    /// ADR 0226): the suite publishes each training a second after the one before it, so the third
+    /// must lead — where the default order would put it last.
     /// </remarks>
     [Fact]
-    public async Task SearchAsync_TheNewestOrder_AnswersTheYoungestTrainingFirst()
+    public async Task SearchAsync_TheNewestOrder_AnswersTheTrainingPublishedLastFirst()
     {
         var trainer = await GivenTrainerAsync();
 
-        await IndexedAsync(trainer, "Zebra Patterns");
         await IndexedAsync(trainer, "Middle Management");
         await IndexedAsync(trainer, "Alpha Testing");
+        await IndexedAsync(trainer, "Zebra Patterns");
 
         var page = await Query().SearchAsync(null, [], CatalogOrder.Newest, new PageRequest());
 
-        page.Items.Select(training => training.Title).Should().ContainInOrder(
-            "Alpha Testing", "Middle Management", "Zebra Patterns");
+        page.Items.Select(training => training.Title).Should().Equal(
+            "Zebra Patterns", "Alpha Testing", "Middle Management");
     }
 
     /// <summary>
-    /// Search async, the newest order with tied ages, breaks the tie by identifier.
+    /// Search async, a draft started long before it was published, is as new as its publication.
+    /// </summary>
+    /// <remarks>
+    /// The creation would put it last: it was the first of the two to be saved.
+    /// </remarks>
+    [Fact]
+    public async Task SearchAsync_ADraftPublishedLongAfterItWasStarted_IsAsNewAsItsPublication()
+    {
+        var trainer = await GivenTrainerAsync();
+        var draft = await GivenDraftAsync(trainer, "Started In January");
+        var other = await GivenTrainingAsync(
+            trainer, "Published In March", publishedOn: new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero));
+
+        await CompleteAsync(draft);
+        await PublishAsync(draft, new DateTimeOffset(2026, 6, 1, 9, 0, 0, TimeSpan.Zero));
+        await Indexer.IndexAsync(draft.Id.Value, trainer.Id.Value);
+        await Indexer.IndexAsync(other.Id.Value, trainer.Id.Value);
+
+        var page = await Query().SearchAsync(null, [], CatalogOrder.Newest, new PageRequest());
+
+        page.Items.Select(training => training.Title).Should().Equal("Started In January", "Published In March");
+    }
+
+    /// <summary>
+    /// Search async, a training published again, keeps the place its first publication gave it.
+    /// </summary>
+    [Fact]
+    public async Task SearchAsync_ATrainingPublishedAgain_KeepsThePlaceOfItsFirstPublication()
+    {
+        var trainer = await GivenTrainerAsync();
+        var republished = await GivenTrainingAsync(
+            trainer, "Published In January", publishedOn: new DateTimeOffset(2026, 1, 5, 9, 0, 0, TimeSpan.Zero));
+        var other = await GivenTrainingAsync(
+            trainer, "Published In March", publishedOn: new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero));
+
+        await UnpublishAsync(republished);
+        await Indexer.RemoveAsync(republished.Id.Value);
+        await PublishAsync(republished, new DateTimeOffset(2026, 6, 1, 9, 0, 0, TimeSpan.Zero));
+        await Indexer.IndexAsync(republished.Id.Value, trainer.Id.Value);
+        await Indexer.IndexAsync(other.Id.Value, trainer.Id.Value);
+
+        var page = await Query().SearchAsync(null, [], CatalogOrder.Newest, new PageRequest());
+
+        page.Items.Select(training => training.Title).Should().Equal("Published In March", "Published In January");
+    }
+
+    /// <summary>
+    /// Search async, a draft, is never served and never counted, in either order.
+    /// </summary>
+    [Theory]
+    [InlineData(CatalogOrder.Newest)]
+    [InlineData(CatalogOrder.Title)]
+    public async Task SearchAsync_ADraftTheIndexHolds_IsNeitherServedNorCounted(CatalogOrder order)
+    {
+        var trainer = await GivenTrainerAsync();
+        var draft = await GivenDraftAsync(trainer, "Docker basics");
+        await Indexer.IndexAsync(draft.Id.Value, trainer.Id.Value);
+        await IndexedAsync(trainer, "Docker in production");
+
+        var page = await Query().SearchAsync("docker", [], order, new PageRequest());
+
+        page.Items.Should().ContainSingle().Which.Title.Should().Be("Docker in production");
+        page.TotalCount.Should().Be(1);
+    }
+
+    /// <summary>
+    /// Search async, the newest order with tied dates, breaks the tie by identifier.
     /// </summary>
     /// <remarks>
     /// The property ADR 0001 demands of every order: total, so a row cannot appear on two pages or
@@ -307,7 +373,7 @@ public sealed class TrainingSearchQueryTests : SearchIndexTest
         var sameInstant = new DateTime(2026, 6, 1, 12, 0, 0, DateTimeKind.Utc);
 
         await Context.Set<TrainingSearchEntry>()
-            .ExecuteUpdateAsync(entry => entry.SetProperty(row => row.CreatedOnUtc, sameInstant));
+            .ExecuteUpdateAsync(entry => entry.SetProperty(row => row.FirstPublishedOnUtc, sameInstant));
 
         var page = await Query().SearchAsync(null, [], CatalogOrder.Newest, new PageRequest());
 

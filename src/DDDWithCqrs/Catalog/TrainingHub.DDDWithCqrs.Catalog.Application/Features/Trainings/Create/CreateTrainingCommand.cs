@@ -6,11 +6,12 @@ using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Application.Factories;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
 namespace TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainings.Create;
 
 /// <summary>
-/// Asks that a training be created.
+/// Asks that a training be created, published or as a draft.
 /// </summary>
 public sealed class CreateTrainingCommand : ICommand<Result>
 {
@@ -33,25 +34,31 @@ public sealed class CreateTrainingCommand : ICommand<Result>
     public List<string> Topics { get; init; } = [];
 
     /// <summary>
-    /// The training's description, as the caller sent it.
+    /// The training's description, as the caller sent it, or <see langword="null"/> for none.
     /// </summary>
-    public string Description { get; init; } = null!;
+    public string? Description { get; init; }
 
     /// <summary>
-    /// What a participant needs beforehand, as the caller sent it.
+    /// What a participant needs beforehand, as the caller sent it, or <see langword="null"/>.
     /// </summary>
-    public string Prerequisites { get; init; } = null!;
+    public string? Prerequisites { get; init; }
 
     /// <summary>
-    /// What a participant leaves with, as the caller sent it.
+    /// What a participant leaves with, as the caller sent it, or <see langword="null"/>.
     /// </summary>
-    public string AcquiredSkills { get; init; } = null!;
+    public string? AcquiredSkills { get; init; }
 
     /// <summary>
     /// What the training usually costs, as its trainer suggests it, or <see langword="null"/> to
     /// suggest nothing.
     /// </summary>
     public IndicativePriceParts? IndicativePrice { get; init; }
+
+    /// <summary>
+    /// The name of the status the training starts in: <c>Draft</c>, or <c>Published</c>, which is
+    /// also what <see langword="null"/> means.
+    /// </summary>
+    public string? Status { get; init; }
 }
 
 /// <summary>
@@ -65,6 +72,7 @@ public sealed class CreateTrainingCommandHandler(
     ITrainerStanding trainerStanding,
     ITrainerVerification trainerVerification,
     ICurrentUserService currentUserService,
+    TimeProvider timeProvider,
     IUnitOfWork unitOfWork)
     : ICommandHandler<CreateTrainingCommand, Result>
 {
@@ -76,8 +84,12 @@ public sealed class CreateTrainingCommandHandler(
         CancellationToken cancellationToken)
     {
         var trainerId = TrainerId.Create(currentUserService.TrainerId);
+        var startsAsDraft = request.Status == TrainingStatus.Draft.Name;
 
-        await using var quota = await trainingRepository.LockQuotaAsync(trainerId, cancellationToken);
+        // A draft takes no place in the quota, so its creation waits for nobody (ADR 0163, ADR 0226).
+        await using var quota = startsAsDraft
+            ? null
+            : await trainingRepository.LockQuotaAsync(trainerId, cancellationToken);
         if (!await trainerRepository.ExistsAsync(trainerId, cancellationToken))
         {
             return Result.Failure(ErrorCodes.NotFound,
@@ -88,20 +100,35 @@ public sealed class CreateTrainingCommandHandler(
             request.Title, request.Description, request.Prerequisites, request.AcquiredSkills, request.Topics, request.IndicativePrice);
 
         var trainingCreationResult = await detailsResult.MatchAsync(
-            async details => await Training.CreateAsync(
-                TrainingId.Create(request.TrainingId),
-                trainerId,
-                details.Title,
-                details.Description,
-                details.Prerequisites,
-                details.AcquiredSkills,
-                details.Topics,
-                details.IndicativePrice,
-                titleChecker,
-                trainingCounter,
-                trainerStanding,
-                trainerVerification,
-                cancellationToken),
+            async details => startsAsDraft
+                ? await Training.CreateDraftAsync(
+                    TrainingId.Create(request.TrainingId),
+                    trainerId,
+                    details.Title,
+                    details.Description,
+                    details.Prerequisites,
+                    details.AcquiredSkills,
+                    details.Topics,
+                    details.IndicativePrice,
+                    titleChecker,
+                    trainerStanding,
+                    trainerVerification,
+                    cancellationToken)
+                : await Training.CreateAsync(
+                    TrainingId.Create(request.TrainingId),
+                    trainerId,
+                    details.Title,
+                    details.Description,
+                    details.Prerequisites,
+                    details.AcquiredSkills,
+                    details.Topics,
+                    details.IndicativePrice,
+                    timeProvider.GetUtcNow(),
+                    titleChecker,
+                    trainingCounter,
+                    trainerStanding,
+                    trainerVerification,
+                    cancellationToken),
             Result<Training>.FailureAsync);
 
         return await trainingCreationResult.MatchAsync<Result>(async (training) =>
@@ -110,7 +137,10 @@ public sealed class CreateTrainingCommandHandler(
             try
             {
                 await unitOfWork.SaveChangesAsync(cancellationToken);
-                await quota.CommitAsync(cancellationToken);
+                if (quota is not null)
+                {
+                    await quota.CommitAsync(cancellationToken);
+                }
             }
             catch (UniqueConstraintViolationException)
             {

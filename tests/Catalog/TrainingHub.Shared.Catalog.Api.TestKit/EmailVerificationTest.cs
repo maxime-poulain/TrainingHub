@@ -50,15 +50,21 @@ public abstract partial class EmailVerificationTest<TFactory>(TFactory factory)
         // 403, because the policy answers before any use case runs (ADR 0090).
         await SignInAsync(client, account);
         var refused = await client.PostAsJsonAsync("/Training", TrainingRequests.Valid("Before the click"));
+        var refusedDraft = await client.PostAsJsonAsync("/Training", TrainingRequests.Draft("Drafted too early"));
 
         var token = await EmailedTokenAsync(account.Email);
         var verified = await VerifyAsync(client, token);
         var admitted = await client.PostAsJsonAsync("/Training", TrainingRequests.Valid("After the click"));
+        var admittedDraft = await client.PostAsJsonAsync("/Training", TrainingRequests.Draft("Drafted too early"));
 
         // Assert
         refused.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await refused.Content.ReadAsStringAsync()).Should().BeEmpty(
             "a 403 explains nothing — the browser's banner already says what to do (ADR 0090)");
+
+        refusedDraft.StatusCode.Should().Be(HttpStatusCode.Forbidden, "a draft is a training like any other (ADR 0226)");
+        admittedDraft.StatusCode.Should().Be(
+            HttpStatusCode.Created, "the same title is free, so the refusal created nothing");
 
         verified.StatusCode.Should().Be(HttpStatusCode.NoContent);
         admitted.StatusCode.Should().Be(

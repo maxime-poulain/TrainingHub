@@ -523,7 +523,7 @@
     <value>{0} vous a cédé sa formation « {1} ». Elle figure désormais parmi vos formations, dans l’état où elle était.</value>
   </data>
   <data name="ReceivedNextStep" xml:space="preserve">
-    <value>Vous pouvez la modifier, la publier ou la dépublier comme n’importe laquelle de vos formations.</value>
+    <value>Vous pouvez la modifier, la publier ou la repasser en brouillon, comme n’importe laquelle de vos formations.</value>
   </data>
   <data name="HandedOverBodyUnnamed" xml:space="preserve">
     <value>Votre formation « {0} » appartient désormais à un autre formateur. Elle a quitté votre liste de formations, et vous ne pouvez plus la modifier.</value>

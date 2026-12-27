@@ -1,6 +1,6 @@
 # 0071 — Give the catalog a second published order
 
-- **Status:** Accepted — amended by [0074](0074-make-the-catalog-the-front-door.md): the default order flips to newest first — the front door shows what recently went on offer, and the alphabet becomes the order a caller asks for
+- **Status:** Accepted — amended by [0074](0074-make-the-catalog-the-front-door.md): the default order flips to newest first — the front door shows what recently went on offer, and the alphabet becomes the order a caller asks for; amended by [0226](0226-keep-a-training-as-a-draft-until-its-trainer-publishes-it.md): newest is the first publication, which a draft reaches long after its creation, and no longer the training's own age
 - **Amends:** [0001](0001-paginate-on-the-query-side-over-a-total-order.md),
   [0029](0029-answer-a-list-the-same-way-on-both-hosts.md),
   [0059](0059-give-the-search-index-a-body-and-a-query-surface.md)

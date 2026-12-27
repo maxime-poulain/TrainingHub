@@ -280,7 +280,7 @@
     <value>This training is already published.</value>
   </data>
   <data name="Training.AlreadyUnpublished" xml:space="preserve">
-    <value>This training is already unpublished.</value>
+    <value>This training is already a draft.</value>
   </data>
   <data name="Training.AlreadyWithheld" xml:space="preserve">
     <value>This training is already withheld.</value>
@@ -295,10 +295,10 @@
     <value>The recipient is unverified and cannot receive a training.</value>
   </data>
   <data name="Training.StillPublished" xml:space="preserve">
-    <value>Unpublish this training before deleting it.</value>
+    <value>Take this training back to a draft before deleting it.</value>
   </data>
   <data name="Training.TrainerUnverified" xml:space="preserve">
-    <value>An unverified trainer cannot publish a new training.</value>
+    <value>An unverified trainer cannot create a training.</value>
   </data>
   <data name="Training.TransferToSelf" xml:space="preserve">
     <value>A training cannot be transferred to the trainer who already owns it.</value>
@@ -992,6 +992,18 @@
   <data name="Training.DuplicateTitle.RecipientCatalog" xml:space="preserve">
     <value>The recipient already has a training under that title.</value>
   </data>
+  <data name="Training.Incomplete.AcquiredSkills" xml:space="preserve">
+    <value>A published training needs acquired skills.</value>
+  </data>
+  <data name="Training.Incomplete.Description" xml:space="preserve">
+    <value>A published training needs a description.</value>
+  </data>
+  <data name="Training.Incomplete.Prerequisites" xml:space="preserve">
+    <value>A published training needs prerequisites.</value>
+  </data>
+  <data name="Training.Incomplete.Topics" xml:space="preserve">
+    <value>A published training needs at least one topic.</value>
+  </data>
   <data name="Training.InvalidAcquiredSkills.Empty" xml:space="preserve">
     <value>Acquired skills description cannot be empty.</value>
   </data>
@@ -1025,8 +1037,8 @@
   <data name="Training.RecipientCatalogFull" xml:space="preserve">
     <value>The recipient already publishes {0} trainings and cannot receive another.</value>
   </data>
-  <data name="Training.TrainerSuspended.PublishNew" xml:space="preserve">
-    <value>A suspended trainer cannot publish a new training.</value>
+  <data name="Training.TrainerSuspended.Create" xml:space="preserve">
+    <value>A suspended trainer cannot create a training.</value>
   </data>
   <data name="Training.TrainerSuspended.Publish" xml:space="preserve">
     <value>A suspended trainer cannot publish a training.</value>

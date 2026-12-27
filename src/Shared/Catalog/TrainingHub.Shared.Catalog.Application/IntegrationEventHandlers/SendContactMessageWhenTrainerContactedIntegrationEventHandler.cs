@@ -91,7 +91,7 @@ public sealed class SendContactMessageWhenTrainerContactedIntegrationEventHandle
     /// <remarks>
     /// Read through the catalog's own port rather than a repository, which is what a consumer may
     /// hold (ADR 0056), and read at delivery rather than carried on the fact, which is what keeps
-    /// the envelope to what the visitor actually said. A training withdrawn between the sending and
+    /// the envelope to what the visitor actually said. A training that left the catalog between the sending and
     /// the delivery simply loses its mention: the message is still the visitor's and still worth
     /// carrying.
     /// </remarks>

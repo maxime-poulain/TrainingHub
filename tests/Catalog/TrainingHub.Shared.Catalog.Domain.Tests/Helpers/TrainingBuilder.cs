@@ -20,6 +20,7 @@ public sealed class TrainingBuilder
     private Guid _trainerId = Guid.NewGuid();
     private List<string> _topics = ["Programming"];
     private IndicativePrice? _indicativePrice;
+    private DateTimeOffset _now = DateTimeOffset.UtcNow;
     private bool _titleExistsResult;
     private int _publishedCount;
     private bool _trainerSuspended;
@@ -167,6 +168,7 @@ public sealed class TrainingBuilder
             AcquiredSkills.Create(_acquiredSkills).ShouldBeSuccess(),
             BuildTopics(),
             _indicativePrice,
+            _now,
             mockChecker.Object,
             mockCounter.Object,
             mockStanding.Object,
@@ -180,6 +182,28 @@ public sealed class TrainingBuilder
     {
         return (await BuildAsync()).ShouldBeSuccess();
     }
+
+    /// <summary>
+    /// With the instant the training is created at, its first publication when it is published.
+    /// </summary>
+    public TrainingBuilder At(DateTimeOffset v) { _now = v; return this; }
+
+    /// <summary>
+    /// A draft that holds a title and nothing else, the least a trainer may save (ADR 0226).
+    /// </summary>
+    public async Task<Training> BuildDraftAsync()
+        => (await Training.CreateDraftAsync(
+            TrainingId.Generate(),
+            TrainerId.Create(_trainerId),
+            TrainingTitle.Create(_title).ShouldBeSuccess(),
+            description: null,
+            prerequisites: null,
+            acquiredSkills: null,
+            topics: [],
+            indicativePrice: null,
+            CreateTitleCheckerMock().Object,
+            CreateTrainerStandingMock().Object,
+            CreateTrainerVerificationMock().Object)).ShouldBeSuccess();
 
     /// <summary>
     /// A valid training its owner has withdrawn, as a use case loads it: the only state an owner

@@ -54,10 +54,31 @@ public sealed class TrainingDetailsFactoryTests
     [Fact]
     public void Create_SeveralInvalidInputs_ReportsThemAllAtOnce()
     {
-        var result = TrainingDetailsFactory.Create("ab", "", "", "", ["Programming"], null);
+        var tooLong = new string('x', 501);
+        var result = TrainingDetailsFactory.Create("ab", tooLong, tooLong, tooLong, ["Programming"], null);
 
         var errors = result.ShouldBeFailure();
         errors.Should().HaveCountGreaterThanOrEqualTo(4);
+    }
+
+    /// <summary>
+    /// Create, absent or blank text, means there is none, and whether the training may do without it
+    /// is left to the aggregate (ADR 0226).
+    /// </summary>
+    /// <param name="text">The text sent for the description, the prerequisites and the acquired skills.</param>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Create_AbsentOrBlankText_IsNoText(string? text)
+    {
+        var details = TrainingDetailsFactory.Create("Docker basics", text, text, text, [], null).ShouldBeSuccess();
+
+        details.Title.Value.Should().Be("Docker basics");
+        details.Description.Should().BeNull();
+        details.Prerequisites.Should().BeNull();
+        details.AcquiredSkills.Should().BeNull();
+        details.Topics.Should().BeEmpty();
     }
 
     /// <summary>

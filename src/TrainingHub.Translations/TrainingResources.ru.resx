@@ -30,9 +30,6 @@
   <data name="CreateTraining" xml:space="preserve">
     <value>Создать тренинг</value>
   </data>
-  <data name="Creating" xml:space="preserve">
-    <value>Создание...</value>
-  </data>
   <data name="DescriptionLabel" xml:space="preserve">
     <value>Описание</value>
   </data>
@@ -41,6 +38,24 @@
   </data>
   <data name="DescriptionTooLong" xml:space="preserve">
     <value>Описание не может превышать {0} символов</value>
+  </data>
+  <data name="CompleteTheDraft" xml:space="preserve">
+    <value>Дополнить черновик</value>
+  </data>
+  <data name="DraftBadge" xml:space="preserve">
+    <value>Черновик</value>
+  </data>
+  <data name="DraftIncomplete" xml:space="preserve">
+    <value>Этот черновик ещё не готов к публикации.</value>
+  </data>
+  <data name="DraftNeedsOnlyATitle" xml:space="preserve">
+    <value>Черновику нужно только название. Чтобы опубликовать тренинг, заполните всё, кроме ориентировочной цены.</value>
+  </data>
+  <data name="DraftNotSavedRetry" xml:space="preserve">
+    <value>Не удалось сохранить черновик. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="DraftSaved" xml:space="preserve">
+    <value>Черновик сохранён.</value>
   </data>
   <data name="EditConflict" xml:space="preserve">
     <value>Кто-то изменил этот тренинг с тех пор, как вы его открыли. Ваши изменения не сохранены — скопируйте их, затем перезагрузите страницу, чтобы увидеть текущую версию.</value>
@@ -78,8 +93,23 @@
   <data name="PrerequisitesTooLong" xml:space="preserve">
     <value>Предварительные требования не могут превышать {0} символов</value>
   </data>
+  <data name="Publish" xml:space="preserve">
+    <value>Опубликовать</value>
+  </data>
+  <data name="PublishedBadge" xml:space="preserve">
+    <value>Опубликован</value>
+  </data>
+  <data name="Publishing" xml:space="preserve">
+    <value>Публикация...</value>
+  </data>
+  <data name="SaveAsDraft" xml:space="preserve">
+    <value>Сохранить как черновик</value>
+  </data>
   <data name="SaveChanges" xml:space="preserve">
     <value>Сохранить изменения</value>
+  </data>
+  <data name="SaveDraft" xml:space="preserve">
+    <value>Сохранить черновик</value>
   </data>
   <data name="Saving" xml:space="preserve">
     <value>Сохранение...</value>
@@ -111,9 +141,6 @@
   <data name="TrainingBelongsToAnother" xml:space="preserve">
     <value>Этот тренинг принадлежит другому преподавателю.</value>
   </data>
-  <data name="TrainingCreated" xml:space="preserve">
-    <value>Тренинг создан!</value>
-  </data>
   <data name="TrainingGone" xml:space="preserve">
     <value>Этого тренинга больше не существует.</value>
   </data>
@@ -123,20 +150,17 @@
   <data name="TrainingLoadFailedWrong" xml:space="preserve">
     <value>Что-то пошло не так при загрузке тренинга.</value>
   </data>
-  <data name="TrainingNotCreatedRetry" xml:space="preserve">
-    <value>Не удалось создать тренинг. Повторите попытку чуть позже.</value>
-  </data>
   <data name="TrainingNotPublishedRetry" xml:space="preserve">
     <value>Не удалось опубликовать тренинг. Повторите попытку чуть позже.</value>
   </data>
   <data name="TrainingNotPublishedWrong" xml:space="preserve">
     <value>Что-то пошло не так; тренинг не был опубликован.</value>
   </data>
-  <data name="TrainingNotUnpublishedRetry" xml:space="preserve">
-    <value>Не удалось снять тренинг с публикации. Повторите попытку чуть позже.</value>
+  <data name="TrainingNotTakenBackRetry" xml:space="preserve">
+    <value>Не удалось вернуть тренинг в черновик. Повторите попытку чуть позже.</value>
   </data>
-  <data name="TrainingNotUnpublishedWrong" xml:space="preserve">
-    <value>Что-то пошло не так; тренинг не был снят с публикации.</value>
+  <data name="TrainingNotTakenBackWrong" xml:space="preserve">
+    <value>Что-то пошло не так; тренинг не был возвращён в черновик.</value>
   </data>
   <data name="TrainingNotUpdatedRetry" xml:space="preserve">
     <value>Не удалось обновить тренинг. Повторите попытку чуть позже.</value>
@@ -147,8 +171,8 @@
   <data name="TrainingSaveFailedWrong" xml:space="preserve">
     <value>Что-то пошло не так при сохранении тренинга.</value>
   </data>
-  <data name="TrainingUnpublished" xml:space="preserve">
-    <value>Тренинг снят с публикации. Он остаётся в вашем списке и может быть опубликован снова.</value>
+  <data name="TrainingTakenBackToDraft" xml:space="preserve">
+    <value>Тренинг возвращён в черновик. Он остаётся в вашем списке и может быть опубликован снова.</value>
   </data>
   <data name="TrainingUpdated" xml:space="preserve">
     <value>Тренинг обновлён!</value>
@@ -162,14 +186,11 @@
   <data name="TrainingsLoadFailedRetry" xml:space="preserve">
     <value>Не удалось загрузить тренинги. Повторите попытку чуть позже.</value>
   </data>
-  <data name="Unpublish" xml:space="preserve">
-    <value>Снять с публикации</value>
+  <data name="TakeBackToDraft" xml:space="preserve">
+    <value>Вернуть в черновик</value>
   </data>
-  <data name="UnpublishTrainingTitle" xml:space="preserve">
-    <value>Снять тренинг с публикации</value>
-  </data>
-  <data name="UnpublishedBadge" xml:space="preserve">
-    <value>Не опубликован</value>
+  <data name="TakeBackToDraftTitle" xml:space="preserve">
+    <value>Вернуть тренинг в черновик</value>
   </data>
   <data name="VatRateLabel" xml:space="preserve">
     <value>Ставка НДС</value>
@@ -177,14 +198,20 @@
   <data name="VatRatePercent" xml:space="preserve">
     <value>{0} %</value>
   </data>
-  <data name="UnpublishExplanation" xml:space="preserve">
-    <value>Он остаётся в вашем собственном списке, сохраняет название, и вы можете опубликовать его снова в любой момент.</value>
+  <data name="TakeBackExplanation" xml:space="preserve">
+    <value>Он исчезает из публичного каталога. Он остаётся в вашем собственном списке, сохраняет название, и вы можете опубликовать его снова в любой момент.</value>
   </data>
-  <data name="UnpublishTitleEnd" xml:space="preserve">
-    <value>» с публикации?</value>
+  <data name="TakeBackSavesTheChanges" xml:space="preserve">
+    <value>Ваши несохранённые изменения будут записаны в черновик.</value>
   </data>
-  <data name="UnpublishTitleStart" xml:space="preserve">
-    <value>Снять «</value>
+  <data name="TakeBackSessionsExplanation" xml:space="preserve">
+    <value>Его опубликованные сессии без участников будут отменены. Сессии с участниками сохранятся, но новых участников больше не примут, даже если вы снова опубликуете тренинг.</value>
+  </data>
+  <data name="TakeBackQuestionEnd" xml:space="preserve">
+    <value>» в черновик?</value>
+  </data>
+  <data name="TakeBackQuestionStart" xml:space="preserve">
+    <value>Вернуть «</value>
   </data>
   <data name="WithheldBadge" xml:space="preserve">
     <value>Изъят</value>

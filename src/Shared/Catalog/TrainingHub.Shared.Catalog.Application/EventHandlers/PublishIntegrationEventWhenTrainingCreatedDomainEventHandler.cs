@@ -13,6 +13,10 @@ namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 /// that could end up holding a training the database never accepted. The committed fact is what the
 /// index will be rebuilt from once the delivery worker exists, and it is the same fact the
 /// announced Catalog Discovery context will subscribe to: one vocabulary, however many consumers.
+/// <para>
+/// A draft is announced too. No fact but this one reaches a consumer when a training starts, and
+/// one that cares whether it is on offer asks (ADR 0226).
+/// </para>
 /// </remarks>
 public sealed class PublishIntegrationEventWhenTrainingCreatedDomainEventHandler(IIntegrationEventPublisher<IUnitOfWork> publisher)
     : IDomainEventHandler<TrainingCreatedDomainEvent>

@@ -280,7 +280,7 @@
     <value>Cette formation est déjà publiée.</value>
   </data>
   <data name="Training.AlreadyUnpublished" xml:space="preserve">
-    <value>Cette formation est déjà dépubliée.</value>
+    <value>Cette formation est déjà un brouillon.</value>
   </data>
   <data name="Training.AlreadyWithheld" xml:space="preserve">
     <value>Cette formation est déjà bloquée.</value>
@@ -295,10 +295,10 @@
     <value>Le destinataire n'est pas vérifié et ne peut pas recevoir de formation.</value>
   </data>
   <data name="Training.StillPublished" xml:space="preserve">
-    <value>Dépubliez cette formation avant de la supprimer.</value>
+    <value>Repassez cette formation en brouillon avant de la supprimer.</value>
   </data>
   <data name="Training.TrainerUnverified" xml:space="preserve">
-    <value>Un formateur non vérifié ne peut pas publier de nouvelle formation.</value>
+    <value>Un formateur non vérifié ne peut pas créer de formation.</value>
   </data>
   <data name="Training.TransferToSelf" xml:space="preserve">
     <value>Une formation ne peut pas être transférée au formateur qui la possède déjà.</value>
@@ -992,6 +992,18 @@
   <data name="Training.DuplicateTitle.RecipientCatalog" xml:space="preserve">
     <value>Le destinataire a déjà une formation portant ce titre.</value>
   </data>
+  <data name="Training.Incomplete.AcquiredSkills" xml:space="preserve">
+    <value>Une formation publiée doit préciser les compétences acquises.</value>
+  </data>
+  <data name="Training.Incomplete.Description" xml:space="preserve">
+    <value>Une formation publiée doit avoir une description.</value>
+  </data>
+  <data name="Training.Incomplete.Prerequisites" xml:space="preserve">
+    <value>Une formation publiée doit préciser ses prérequis.</value>
+  </data>
+  <data name="Training.Incomplete.Topics" xml:space="preserve">
+    <value>Une formation publiée doit avoir au moins un sujet.</value>
+  </data>
   <data name="Training.InvalidAcquiredSkills.Empty" xml:space="preserve">
     <value>La description des compétences acquises ne peut pas être vide.</value>
   </data>
@@ -1025,8 +1037,8 @@
   <data name="Training.RecipientCatalogFull" xml:space="preserve">
     <value>Le destinataire publie déjà {0} formations et ne peut pas en recevoir une autre.</value>
   </data>
-  <data name="Training.TrainerSuspended.PublishNew" xml:space="preserve">
-    <value>Un formateur suspendu ne peut pas publier de nouvelle formation.</value>
+  <data name="Training.TrainerSuspended.Create" xml:space="preserve">
+    <value>Un formateur suspendu ne peut pas créer de formation.</value>
   </data>
   <data name="Training.TrainerSuspended.Publish" xml:space="preserve">
     <value>Un formateur suspendu ne peut pas publier de formation.</value>

@@ -104,6 +104,44 @@ public abstract class CatalogDetailTest<TFactory>(TFactory factory) : Integratio
     }
 
     /// <summary>
+    /// An edition that leaves a published training incomplete, is refused and visitors still read
+    /// what they read; one that corrects it is read by them; one that takes it back to a draft hides it.
+    /// </summary>
+    [Fact]
+    public async Task EditingAnOfferedTraining_NeverShowsAVisitorAnIncompleteOne()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var trainingId = await PublishAsync(trainer, "Edited Under A Visitors Eyes");
+        await WaitUntilOfferedAsync(trainingId);
+        var anonymous = Factory.CreateClient();
+
+        var emptied = await EditAsync(prerequisites: " ", status: null);
+        emptied.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await emptied.Content.ReadAsStringAsync()).Should().Contain("Training.Incomplete");
+        (await ReadByAVisitorAsync()).Prerequisites.Should().Be("Basic programming knowledge required");
+
+        (await EditAsync(prerequisites: "A corrected text", status: null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ReadByAVisitorAsync()).Prerequisites.Should().Be("A corrected text");
+        (await trainer.GetFromJsonAsync<TrainingHttpResponse>($"/Training/{trainingId}"))!
+            .Status.Should().Be("Published", "an edition that names no status keeps the one it has");
+
+        (await EditAsync(prerequisites: null, status: "Draft")).StatusCode.Should().Be(HttpStatusCode.OK);
+        var draft = await trainer.GetFromJsonAsync<TrainingHttpResponse>($"/Training/{trainingId}");
+        draft!.Status.Should().Be("Draft");
+        draft.Prerequisites.Should().BeNull();
+        (await WaitForStatusAsync(anonymous, trainingId, HttpStatusCode.NotFound)).Should().Be(HttpStatusCode.NotFound);
+
+        async Task<HttpResponseMessage> EditAsync(string? prerequisites, string? status) =>
+            await trainer.PutWithIfMatchAsync(
+                $"/Training/{trainingId}",
+                TrainingRequests.ValidEdition("Edited Under A Visitors Eyes", prerequisites, status),
+                await trainer.GetETagAsync($"/Training/{trainingId}"));
+
+        async Task<CatalogTrainingDetailHttpResponse> ReadByAVisitorAsync() =>
+            (await anonymous.GetFromJsonAsync<CatalogTrainingDetailHttpResponse>($"/Catalog/trainings/{trainingId}"))!;
+    }
+
+    /// <summary>
     /// The empty identifier, is refused rather than answered with a nothing.
     /// </summary>
     /// <remarks>

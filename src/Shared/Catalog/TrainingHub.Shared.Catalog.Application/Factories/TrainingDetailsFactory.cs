@@ -21,9 +21,12 @@ public static class TrainingDetailsFactory
     /// Builds the value objects describing a training.
     /// </summary>
     /// <param name="title">The raw title.</param>
-    /// <param name="description">The raw description.</param>
-    /// <param name="prerequisites">The raw prerequisites.</param>
-    /// <param name="acquiredSkills">The raw acquired skills.</param>
+    /// <param name="description">
+    /// The raw description. Absent or blank means there is none, which a draft allows; whether the
+    /// training may do without one is the aggregate's decision (ADR 0226).
+    /// </param>
+    /// <param name="prerequisites">The raw prerequisites, absent or blank when there are none.</param>
+    /// <param name="acquiredSkills">The raw acquired skills, absent or blank when there are none.</param>
     /// <param name="topicNames">
     /// The raw topic names. Topics form a closed set owned by the domain, so an
     /// unknown name is a validation error rather than an exception — resolving it
@@ -34,9 +37,9 @@ public static class TrainingDetailsFactory
     /// </param>
     public static Result<TrainingDetails> Create(
         string title,
-        string description,
-        string prerequisites,
-        string acquiredSkills,
+        string? description,
+        string? prerequisites,
+        string? acquiredSkills,
         IEnumerable<string> topicNames,
         IndicativePriceParts? indicativePrice)
     {
@@ -51,9 +54,21 @@ public static class TrainingDetailsFactory
         IndicativePrice? price = null;
 
         TrainingTitle.Create(title).Switch(value => trainingTitle = value, errors.AddErrors);
-        TrainingDescription.Create(description).Switch(value => trainingDescription = value, errors.AddErrors);
-        TrainingPrerequisites.Create(prerequisites).Switch(value => trainingPrerequisites = value, errors.AddErrors);
-        AcquiredSkills.Create(acquiredSkills).Switch(value => skills = value, errors.AddErrors);
+
+        if (!string.IsNullOrWhiteSpace(description))
+        {
+            TrainingDescription.Create(description).Switch(value => trainingDescription = value, errors.AddErrors);
+        }
+
+        if (!string.IsNullOrWhiteSpace(prerequisites))
+        {
+            TrainingPrerequisites.Create(prerequisites).Switch(value => trainingPrerequisites = value, errors.AddErrors);
+        }
+
+        if (!string.IsNullOrWhiteSpace(acquiredSkills))
+        {
+            AcquiredSkills.Create(acquiredSkills).Switch(value => skills = value, errors.AddErrors);
+        }
 
         if (indicativePrice is not null)
         {
@@ -77,7 +92,7 @@ public static class TrainingDetailsFactory
         return errors.Any()
             ? Result<TrainingDetails>.Failure(errors)
             : Result<TrainingDetails>.Success(new TrainingDetails(
-                trainingTitle!, trainingDescription!, trainingPrerequisites!, skills!, topics, price));
+                trainingTitle!, trainingDescription, trainingPrerequisites, skills, topics, price));
     }
 }
 
@@ -92,8 +107,8 @@ public static class TrainingDetailsFactory
 /// </remarks>
 public sealed record TrainingDetails(
     TrainingTitle Title,
-    TrainingDescription Description,
-    TrainingPrerequisites Prerequisites,
-    AcquiredSkills AcquiredSkills,
+    TrainingDescription? Description,
+    TrainingPrerequisites? Prerequisites,
+    AcquiredSkills? AcquiredSkills,
     IReadOnlyCollection<Topic> Topics,
     IndicativePrice? IndicativePrice);

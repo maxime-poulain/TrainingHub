@@ -3,12 +3,15 @@ using TrainingHub.Shared.Common;
 namespace TrainingHub.Shared.Infrastructure.Pagination;
 
 /// <summary>
-/// The order every paged read of an aggregate uses, defined once and named for what a caller gets.
+/// The order a paged read of an aggregate uses unless another is argued, defined once and named for
+/// what a caller gets.
 /// </summary>
 /// <remarks>
 /// One for the aggregates, and no second without an argument: a total order is a correctness
 /// property rather than a preference, so the way to add one is to explain why the existing one
-/// does not fit. The search index has two orders of its own, argued by ADR 0071 and defined beside
+/// does not fit. Two reads have done so, each beside the aggregate it sorts and each answering
+/// both hosts: the sessions offered to a visitor, by the enrollment that closes first (ADR 0128),
+/// and a trainer's own trainings, by their last change (ADR 0226). The search index has two orders of its own, argued by ADR 0071 and defined beside
 /// the index they sort — a read model's orders belong to the module that owns the read model,
 /// while this one belongs to every aggregate of every module (ADR 0109).
 /// <para>
@@ -33,9 +36,8 @@ namespace TrainingHub.Shared.Infrastructure.Pagination;
 /// <para>
 /// One definition for every aggregate — and, since both hosts page, for both of them: two list
 /// endpoints ordering differently would page the same data inconsistently, and nothing would
-/// report it. It is also the only way to obtain the <see cref="IOrderedQueryable{T}"/> that
-/// <see cref="PagedQueryableExtensions"/> demands, so neither a query handler nor a repository
-/// can page without coming through here.
+/// report it. <see cref="PagedQueryableExtensions"/> demands an <see cref="IOrderedQueryable{T}"/>,
+/// so neither a query handler nor a repository can page without naming an order.
 /// </para>
 /// <para>
 /// See <c>docs/adr/0001-paginate-on-the-query-side-over-a-total-order.md</c> for the order and
@@ -50,9 +52,8 @@ public static class QueryableOrderingExtensions
     /// <remarks>
     /// Named for what the caller gets rather than for the keys it sorts on. A mechanical name —
     /// <c>OrderByCreationDateThenById</c> — would restate the implementation in the signature, so
-    /// changing the order would mean renaming every call site or leaving a name that lies. It
-    /// would also read as one ordering among several, when the whole point is that there is
-    /// exactly one. The tie-break is a correctness detail rather than something a caller chooses,
+    /// changing the order would mean renaming every call site or leaving a name that lies. The
+    /// tie-break is a correctness detail rather than something a caller chooses,
     /// and it is documented above instead.
     /// <para>
     /// Both type arguments are written out at the call site. <c>Id</c> is declared on

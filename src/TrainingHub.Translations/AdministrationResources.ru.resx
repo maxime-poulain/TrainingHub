@@ -37,7 +37,7 @@
     <value>Каждый записанный факт был доставлен.</value>
   </data>
   <data name="InterdictionLifted" xml:space="preserve">
-    <value>Запрет снят. Владелец может опубликовать его снова.</value>
+    <value>Запрет снят. Тренинг снова стал черновиком, и владелец может его опубликовать.</value>
   </data>
   <data name="LastFailure" xml:space="preserve">
     <value>Последняя ошибка</value>
@@ -216,11 +216,11 @@
   <data name="UnderSuspension" xml:space="preserve">
     <value>под приостановкой</value>
   </data>
-  <data name="UnpublishedBadge" xml:space="preserve">
-    <value>Не опубликован</value>
+  <data name="DraftBadge" xml:space="preserve">
+    <value>Черновик</value>
   </data>
-  <data name="UnpublishedFilter" xml:space="preserve">
-    <value>Не опубликован</value>
+  <data name="DraftFilter" xml:space="preserve">
+    <value>Черновик</value>
   </data>
   <data name="WaitingForADecision" xml:space="preserve">
     <value>ждут решения</value>

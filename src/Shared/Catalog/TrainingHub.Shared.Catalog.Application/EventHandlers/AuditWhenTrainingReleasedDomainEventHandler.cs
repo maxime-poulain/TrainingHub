@@ -10,8 +10,8 @@ namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 /// <remarks>
 /// This one is journaling for good, not merely for now, and the difference is worth stating.
 /// Withholding has consumers waiting — the owner to notify, the index entry to drop — while
-/// releasing has none: the training lands on <c>Unpublished</c>, where it was not indexed and where
-/// nobody was listening. That is ADR 0050's own test, <em>nothing produces it, nothing consumes
+/// releasing has none: the training is a draft again, which was not indexed and which nobody was
+/// waiting for. That is ADR 0050's own test, <em>nothing produces it, nothing consumes
 /// it</em>, applied again rather than forgotten (ADR 0052).
 /// <para>
 /// Dispatched inside the unit of work, before the transaction commits, so what this handler writes
@@ -30,7 +30,7 @@ public sealed class AuditWhenTrainingReleasedDomainEventHandler(
     public ValueTask Handle(TrainingReleasedDomainEvent notification, CancellationToken cancellationToken)
     {
         logger.LogInformation(
-            "Training {TrainingId} of trainer {TrainerId} was released; it is unpublished, and "
+            "Training {TrainingId} of trainer {TrainerId} was released; it is a draft, and "
             + "publishing it is its owner's decision again.",
             notification.TrainingId.Value,
             notification.TrainerId.Value);

@@ -5,7 +5,7 @@ using TrainingHub.Shared.CQS;
 namespace TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainings.GetByCurrentTrainer;
 
 /// <summary>
-/// One page of the calling trainer's own trainings, newest first.
+/// One page of the calling trainer's own trainings, the one changed last first.
 /// </summary>
 /// <remarks>
 /// It carries nothing but its paging, and that is the whole design: there is no trainer to pass,

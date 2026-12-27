@@ -4,12 +4,12 @@ using TrainingHub.Shared.Catalog.Application.Search;
 namespace TrainingHub.Shared.Catalog.Application.IntegrationEventHandlers;
 
 /// <summary>
-/// Puts a republished training back into the read-side search index, from the committed fact.
+/// Puts a draft its trainer publishes into the read-side search index, from the committed fact.
 /// </summary>
 /// <remarks>
-/// The mirror of the removal a withdrawal triggers, and what makes the pair a lifecycle rather
-/// than a one-way door: a trainer who withdrew a training and thought better of it gets it back in
-/// front of the public without recreating it. Redelivery costs nothing — indexing the same
+/// The mirror of the removal that a return to a draft triggers, and what makes the pair a lifecycle
+/// rather than a one-way door: a trainer who took a training back to a draft puts it in front of the
+/// public again without recreating it. Redelivery costs nothing — indexing the same
 /// identifiers twice lands on the same entry (ADR 0034).
 /// </remarks>
 public sealed class IndexTrainingWhenTrainingPublishedIntegrationEventHandler(ITrainingSearchIndexer searchIndexer)

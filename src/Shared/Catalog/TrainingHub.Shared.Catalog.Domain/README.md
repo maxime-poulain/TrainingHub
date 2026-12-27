@@ -20,11 +20,14 @@ and neither references the other
   ([ADR 0053](../../../../docs/adr/0053-a-suspended-trainer-reads-and-does-not-write.md),
   [ADR 0126](../../../../docs/adr/0126-register-a-member-and-make-a-trainer-by-choice.md)).
 - **`Training`**, a catalog entry: a title unique to its trainer, a description, what a participant
-  needs beforehand, what they leave with, one or more topics drawn from a closed set, and the price
+  needs beforehand, what they leave with, topics drawn from a closed set, and the price
   it may suggest to a new session
   ([ADR 0125](../../../../docs/adr/0125-start-a-session-from-the-price-its-training-suggests.md)).
-  Its owner publishes and unpublishes it; the administration withholds it and releases it, and a
-  release lands it on `Unpublished`
+  It is a `Draft`, which needs a title alone, until its owner publishes it, and it is complete whenever
+  it is `Published`
+  ([ADR 0226](../../../../docs/adr/0226-keep-a-training-as-a-draft-until-its-trainer-publishes-it.md)).
+  Its owner can take it back to a draft; the administration withholds it and releases it, and a
+  released training is a draft
   ([ADR 0050](../../../../docs/adr/0050-retire-a-training-rather-than-delete-it.md),
   [ADR 0052](../../../../docs/adr/0052-make-an-administrative-removal-a-state-of-its-own.md)).
   It has no date, no session and no capacity: those belong to Scheduling.

@@ -45,15 +45,16 @@ public sealed class TrainingSearchIndexerTests : SearchIndexTest
     }
 
     /// <summary>
-    /// Index async, any training, writes the training's own age beside the title.
+    /// Index async, a published training, writes its first publication beside the title.
     /// </summary>
     /// <remarks>
     /// The column the "newest" order sorts on (ADR 0071), and the property that matters is whose
-    /// instant it is: the training's <c>CreatedOn</c>, not the indexer's clock — this adapter
-    /// reads no clock at all, so a replay rewrites the same instant rather than a new one.
+    /// instant it is: the training's <c>FirstPublishedOn</c>, not the indexer's clock — this adapter
+    /// reads no clock at all, so a replay rewrites the same instant rather than a new one — and not
+    /// the creation, which a draft may leave months behind (ADR 0226).
     /// </remarks>
     [Fact]
-    public async Task IndexAsync_AnyTraining_WritesTheTrainingsOwnAgeBesideTheTitle()
+    public async Task IndexAsync_APublishedTraining_WritesItsFirstPublicationBesideTheTitle()
     {
         var trainer = await GivenTrainerAsync();
         var training = await GivenTrainingAsync(trainer, "Aging Gracefully");
@@ -63,8 +64,9 @@ public sealed class TrainingSearchIndexerTests : SearchIndexTest
         var entry = await EntryOfAsync(training.Id.Value);
 
         entry.Should().NotBeNull();
-        entry.CreatedOnUtc.Should().Be(training.CreatedOn,
-            "the age is a fact about the training, read back from the write model");
+        entry.FirstPublishedOnUtc.Should().Be(training.FirstPublishedOn!.Value.UtcDateTime,
+            "the date is a fact about the training, read back from the write model");
+        entry.FirstPublishedOnUtc.Should().NotBe(training.CreatedOn, "it is not the creation");
     }
 
     /// <summary>
@@ -87,6 +89,29 @@ public sealed class TrainingSearchIndexerTests : SearchIndexTest
 
         entry.Should().NotBeNull();
         entry.IsPublished.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Index async, a draft nobody ever published, writes it out of public view and without a date.
+    /// </summary>
+    /// <remarks>
+    /// The creation of a draft is announced like any other, so the indexer meets a training that
+    /// has a title and neither a topic nor a first publication (ADR 0226).
+    /// </remarks>
+    [Fact]
+    public async Task IndexAsync_ADraftNeverPublished_WritesItOutOfPublicViewAndWithoutADate()
+    {
+        var trainer = await GivenTrainerAsync();
+        var draft = await GivenDraftAsync(trainer, "Docker basics");
+
+        await Indexer.IndexAsync(draft.Id.Value, trainer.Id.Value);
+
+        var entry = await EntryOfAsync(draft.Id.Value);
+
+        entry.Should().NotBeNull();
+        entry.IsPublished.Should().BeFalse();
+        entry.FirstPublishedOnUtc.Should().BeNull();
+        entry.Topics.Should().BeEmpty();
     }
 
     /// <summary>

@@ -14,7 +14,7 @@ namespace TrainingHub.Shared.Catalog.Domain.Tests.Aggregates.TrainingAggregate;
 /// The third state ADR 0052 gives a training, and the one thing it exists to make impossible.
 /// </summary>
 /// <remarks>
-/// Setting <see cref="TrainingStatus.Unpublished"/> would have been cheaper and worth nothing:
+/// Setting <see cref="TrainingStatus.Draft"/> would have been cheaper and worth nothing:
 /// <c>POST /Training/{id}/publish</c> belongs to the owner, so an administration that merely
 /// withdrew a training would be undone in one request. Every fact below is about that difference —
 /// the owner can leave the two states they chose, and neither door out of the third one opens for
@@ -105,27 +105,27 @@ public sealed class TrainingWithholdingTests
     // -- Release --
 
     /// <summary>
-    /// Release, a withheld training, lands it unpublished and clears the reason.
+    /// Release, a withheld training, lands it as a draft and clears the reason.
     /// </summary>
     /// <remarks>
     /// Never straight back on offer, and no memory of where it came from. The administration lifts
     /// an interdiction; putting a training back in the window is its owner's decision.
     /// </remarks>
     [Fact]
-    public async Task Release_AWithheldTraining_LandsItUnpublishedAndClearsTheReason()
+    public async Task Release_AWithheldTraining_LandsItAsADraftAndClearsTheReason()
     {
         var training = await AWithheldTrainingAsync();
 
         training.Release().ShouldBeSuccess();
 
-        training.Status.Should().Be(TrainingStatus.Unpublished);
+        training.Status.Should().Be(TrainingStatus.Draft);
         training.WithholdingReason.Should().BeNull();
         training.DomainEvents.Should().ContainSingle()
             .Which.Should().BeOfType<TrainingReleasedDomainEvent>();
     }
 
     /// <summary>
-    /// Release, a training that was published, still lands it unpublished.
+    /// Release, a training that was published, still lands it as a draft.
     /// </summary>
     /// <remarks>
     /// The asymmetry stated as a fact rather than left to the prose: a training withheld while on
@@ -134,7 +134,7 @@ public sealed class TrainingWithholdingTests
     /// refused.
     /// </remarks>
     [Fact]
-    public async Task Release_ATrainingThatWasPublished_StillLandsItUnpublished()
+    public async Task Release_ATrainingThatWasPublished_StillLandsItAsADraft()
     {
         var training = await new TrainingBuilder().BuildValidAsync();
         training.Status.Should().Be(TrainingStatus.Published, "a training is born published");
@@ -142,7 +142,7 @@ public sealed class TrainingWithholdingTests
 
         training.Release().ShouldBeSuccess();
 
-        training.Status.Should().Be(TrainingStatus.Unpublished);
+        training.Status.Should().Be(TrainingStatus.Draft);
     }
 
     /// <summary>
@@ -172,7 +172,7 @@ public sealed class TrainingWithholdingTests
     {
         var training = await AWithheldTrainingAsync();
 
-        var result = await training.PublishAsync(Standing().Object, Counter().Object);
+        var result = await training.PublishAsync(DateTimeOffset.UtcNow, Standing().Object, Counter().Object);
 
         result.ShouldContainError(TrainingErrorCodes.Withheld);
         training.Status.Should().Be(TrainingStatus.Withheld);
