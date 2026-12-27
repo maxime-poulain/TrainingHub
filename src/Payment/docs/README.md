@@ -1,5 +1,7 @@
 # Payment
 
+[Browse the numbered chapters](00-overview.md)
+
 Payment is in discovery. Each page describes what to capture during refinement. No Payment rule or implementation is approved yet.
 
 Start with the product goal. For each story, follow the rule IDs to their acceptance examples and tests. Keep unresolved choices in [Open questions](03-business-rules/open-questions.md).
