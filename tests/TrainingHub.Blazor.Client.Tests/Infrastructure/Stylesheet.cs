@@ -16,6 +16,14 @@ internal static class Stylesheet
         RegexOptions.None,
         TimeSpan.FromSeconds(5));
 
+    /// <summary>Whether what does not fit on a row goes to the next line instead of being squeezed.</summary>
+    /// <param name="selector">The whole selector of the rule.</param>
+    public static bool Wraps(string selector) => Regex.IsMatch(
+        Rules,
+        $@"^{Regex.Escape(selector)}\s*\{{[^{{}}]*\bflex-wrap: wrap;",
+        RegexOptions.Multiline,
+        TimeSpan.FromSeconds(5));
+
     /// <summary>
     /// The percentage of brass a rule mixes over the surface to paint its background, or
     /// <see langword="null"/> when it does not.

@@ -1003,6 +1003,54 @@ public sealed class TrainingsTests : ComponentTest
         page.FindAll("button").Should().BeEmpty("a withheld training offers no action of its own");
     }
 
+    /// <summary>
+    /// The controls of a card, whatever its status, go to the next line rather than being cut.
+    /// </summary>
+    /// <remarks>
+    /// The sentence of a withheld training squeezed "Sessions" until its icon and the end of its word
+    /// were hidden, and a draft's four buttons did the same in a narrow card (#494). No layout is
+    /// computed here, so what is read is the rule that lets the row wrap, and that every row wears it.
+    /// </remarks>
+    [Theory]
+    [InlineData("Published")]
+    [InlineData("Draft")]
+    [InlineData("Withheld")]
+    public void TheControlsOfACard_WrapRatherThanBeingCut(string status)
+    {
+        // Arrange
+        _trainings
+            .Setup(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(Page(page: 1, totalPages: 1, totalCount: 1,
+                WithStatus("Domain-Driven Design", status, [])));
+
+        // Act
+        var page = Render<Trainings>();
+
+        // Assert
+        page.Find(".th-training-sessions").ParentElement!.ClassList.Should().Contain("th-training-actions");
+        Stylesheet.Wraps(".th-training-actions").Should().BeTrue();
+    }
+
+    /// <summary>
+    /// The button that deletes a draft, keeps to the far end of the card, alone on its line included.
+    /// </summary>
+    [Fact]
+    public void Renders_ADraft_HoldsItsDeletionAtTheFarEndOfTheCard()
+    {
+        // Arrange
+        _trainings
+            .Setup(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(Page(page: 1, totalPages: 1, totalCount: 1, WithdrawnTraining("Domain-Driven Design")));
+
+        // Act
+        var page = Render<Trainings>();
+
+        // Assert
+        var delete = page.Find(".th-training-delete");
+        delete.ClassList.Should().Contain("ms-auto", "a spacer would stay behind on the line above");
+        delete.ParentElement!.LastElementChild!.ClassList.Should().Contain("th-training-delete");
+    }
+
     // MudBlazor's own utility for the theme's recessed surface, which resolves to
     // --mud-palette-background-gray and therefore follows the layout's dark mode toggle. Named
     // once so the page and its tests cannot drift onto two different words for one decision.
