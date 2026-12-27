@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Refuse a pull request whose description names no issue and does not say why.
+"""Refuse a pull request whose description names no issue.
 
-A bug somebody reports becomes an issue before it is corrected, and the pull request closes it. Nothing
-else notices when that step is forgotten: the correction builds, its tests pass, and the backlog never
-hears of the bug. Work that has no issue on purpose, such as a guide or a refactoring, says so in one
-line that a reviewer can read.
+Every piece of work becomes an issue before its pull request opens, and the pull request closes it or
+links it. Nothing else notices when that step is forgotten: the change builds, its tests pass, and the
+backlog never hears of it. No line stands for a missing issue, since a reason can always be found and
+this check cannot judge one: a guide or a refactoring gets its issue too.
 
 The event GitHub writes comes through the standard input, never on the command line: anybody who opens
 a pull request chooses its description, and a shell would run what it holds.
@@ -27,12 +27,10 @@ HIDDEN = re.compile(
 # The keywords GitHub documents, followed by a number.
 CLOSED = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):? #[1-9]\d*\b", re.IGNORECASE)
 
-EXCUSE = re.compile(r"^No issue:[ \t]*[^\s<]", re.IGNORECASE | re.MULTILINE)
-
 REFUSAL = (
     "This description names no issue. Write `Closes #<number>.` when the branch finishes the issue, or "
-    "link the issue when it delivers a part of it. Without an issue, start a line with `No issue:` and "
-    "give the reason. A reported bug always has one: publish it, then name it here."
+    "link the issue when it delivers a part of it. Work that has no issue yet gets one first, a guide "
+    "or a refactoring included: publish it, then name it here."
 )
 
 
@@ -46,9 +44,8 @@ def names_an_issue(text, repository):
 
 
 def accepts(description, repository):
-    """Tell whether a description names its issue, or says why it has none."""
-    text = HIDDEN.sub("", description.replace("\r\n", "\n"))
-    return names_an_issue(text, repository) or bool(EXCUSE.search(text))
+    """Tell whether what GitHub renders of a description names its issue."""
+    return names_an_issue(HIDDEN.sub("", description.replace("\r\n", "\n")), repository)
 
 
 def main():
@@ -58,7 +55,7 @@ def main():
     description = event["pull_request"]["body"] or ""
 
     if accepts(description, event["repository"]["full_name"]):
-        print("The description names its issue, or says why it has none.")
+        print("The description names its issue.")
         return 0
 
     print(f"::error title=No linked issue::{REFUSAL}")

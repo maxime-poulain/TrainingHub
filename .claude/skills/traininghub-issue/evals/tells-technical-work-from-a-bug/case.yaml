@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: tells-technical-work-from-a-bug
+expected_outcome: |
+  Two issues: a short Feature for the technical work, which says that it changes no business rule
+  and invents no user of the product, and a Bug that sets the established behavior against the
+  observed one. Neither is a Task, since neither has a parent.

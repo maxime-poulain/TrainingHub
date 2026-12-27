@@ -78,13 +78,5 @@ always there.
 - **It links only to the Definition of Done.** “Can start when” says whether it can start, and the
   Definition of Ready is about the Feature.
 - **One pull request** is the aim. It closes the Task and never the Feature.
-
-## A Task without a Feature
-
-Technical work that changes nothing for a user, such as an upgrade, has no Feature, and inventing one
-would call it a business capability. Then:
-
-- The first line says why the work is needed, in place of the link to the Feature.
-- “Business rules” says that no rule changes, and what somebody could fear would change.
-- The criteria say what a contributor, a reviewer or an operator observes, such as a build that fails or
-  a page that answers as before.
+- **It always has a Feature.** Technical work that stands alone is a Feature, as “A Feature that changes
+  nothing for a user” in [feature.md](feature.md) says.

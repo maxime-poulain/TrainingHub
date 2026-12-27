@@ -1,8 +1,8 @@
 # Write a Feature
 
-A Feature describes a business capability whose result somebody can observe. One template serves them
-all: a fixed base, and sections that appear only when their absence would lose something. How much
-detail a Feature needs and how many Tasks it has are two separate choices.
+A Feature describes a capability whose result somebody can observe, most often a business one. One
+template serves them all: a fixed base, and sections that appear only when their absence would lose
+something. How much detail a Feature needs and how many Tasks it has are two separate choices.
 
 ## Contents
 
@@ -10,11 +10,12 @@ detail a Feature needs and how many Tasks it has are two separate choices.
 2. [What goes in, what stays out](#what-goes-in-what-stays-out)
 3. [Context and effects](#context-and-effects)
 4. [Business rules](#business-rules)
-5. [Size](#size)
-6. [Tasks and parallel work](#tasks-and-parallel-work)
-7. [Freezing and changing a Feature](#freezing-and-changing-a-feature)
-8. [Publishing a Feature and its Tasks](#publishing-a-feature-and-its-tasks)
-9. [Checks](#checks)
+5. [A Feature that changes nothing for a user](#a-feature-that-changes-nothing-for-a-user)
+6. [Size](#size)
+7. [Tasks and parallel work](#tasks-and-parallel-work)
+8. [Freezing and changing a Feature](#freezing-and-changing-a-feature)
+9. [Publishing a Feature and its Tasks](#publishing-a-feature-and-its-tasks)
+10. [Checks](#checks)
 
 ## Template
 
@@ -173,8 +174,20 @@ the rules it checks, and each rule has at least one criterion.
 | Removed | A link to it, what its removal does and what must not move, with a criterion that shows the former behavior is gone |
 | Unknown | An open question |
 
-When no business rule seems to apply, check the kind again: purely technical work is a Task that says
-why it has no business impact.
+## A Feature that changes nothing for a user
+
+Technical work, such as an upgrade, a refactoring or a guide, is a Feature too: an issue without a
+parent is a Feature or a Bug, and a Task is always the sub-issue of a Feature. Keep it short, and say
+the truth where the template asks for the business:
+
+- **The opening and the story** name somebody who works on TrainingHub and what they gain: a
+  contributor, a reviewer, an operator or the owner. Never invent a user of the product.
+- **The context** is `None, technical work`.
+- **“Business rules”** says that no rule changes, and what somebody could fear would change. It defines
+  no `BR-`, so no criterion links to one. A decision of the owner about the way of working goes under
+  “Decisions of the owner”, and a criterion may link to it.
+- **The criteria** say what a contributor, a reviewer or an operator observes, such as a build that
+  fails or a page that answers as before.
 
 ## Size
 
@@ -292,7 +305,7 @@ When the owner changes a published Feature, Draft or Ready:
 - [ ] The status is Draft, or the owner said “ready”. The context is named, and each effect elsewhere
       has a criterion.
 - [ ] Each rule is written once, under its own `BR-` anchor, and linked from a criterion. Each
-      criterion links to its rule.
+      criterion links to its rule, unless the Feature changes nothing for a user and has none.
 - [ ] With Tasks: each has a boundary, a start condition and its own check. The shared files and the
       integration have an owner.
 - [ ] The answer gives the ideas left out of the issue, the reason when the work stays in one piece,
