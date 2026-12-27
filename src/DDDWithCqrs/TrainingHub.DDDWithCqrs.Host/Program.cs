@@ -157,8 +157,7 @@ await app.EnsureDatabasesAreUpToDateAsync();
 await app.EnsureAdministratorAsync();
 
 // And after the administrator, because the catalog is what an administrator is there to look at.
-// Development only, and a no-op unless DevelopmentData:Enabled says otherwise — five hundred
-// trainings is not something to discover on a machine that was only supposed to start (ADR 0079).
+// Development only, and a no-op once the database holds five hundred trainings (ADR 0079, 0229).
 await app.EnsureDevelopmentCatalogAsync();
 
 app.Run();
