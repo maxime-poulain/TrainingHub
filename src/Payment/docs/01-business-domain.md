@@ -26,6 +26,105 @@ These facts can change independently. For example, a Participant may become
 entitled to a refund before any money is returned. If a refund attempt fails,
 the amount owed to the Participant remains outstanding.
 
+## 2. Business Activity
+
+TrainingHub connects Trainers who offer training services with Members who wish
+to benefit from those services.
+
+A Trainer defines a Training, describes its educational content and organizes
+one or more Training Sessions during which the Training is delivered.
+
+Each Training Session represents a specific service offering, characterized by
+its schedule, duration, capacity, delivery methods, participation requirements
+and financial conditions.
+
+A Training Session may be offered free of charge or at a specified price.
+
+### 2.1. Nature of the Service
+
+The object of the commercial transaction is the acquisition of the right to
+participate in a Training Session in its entirety, under the conditions agreed
+upon at enrollment.
+
+This right covers all Occurrences included in the agreed service.
+
+The Trainer is responsible for making the agreed service available to the
+Participant. Whether the Participant actually attends each Occurrence is a
+separate matter.
+
+A Participant's personal absence from an Occurrence delivered as agreed does
+not, by itself, create a refund entitlement.
+
+Changes to the agreed service, its cancellation or its partial delivery may
+have financial consequences in accordance with the applicable business rules.
+
+### 2.2. Commercial, Operational and Financial Activities
+
+TrainingHub's business activity encompasses three complementary dimensions.
+
+**Commercial Activity** covers the definition, presentation and availability
+of training offerings, together with the conditions under which Members may
+acquire the right to participate.
+
+**Service Delivery** covers the organization of Training Sessions, the
+management of Enrollments and the actual delivery of training services.
+
+**Financial Activity** covers the financial commitments arising from these
+activities, the processing of payments and refunds, and the monitoring of each
+party's financial position.
+
+```mermaid
+flowchart TD
+    CA[Commercial Activity]
+    EN[Enrollment]
+    SD[Service Delivery]
+    FA[Financial Activity]
+
+    CA -->|Defines the offering and its conditions| EN
+    EN -->|Establishes participation| SD
+    EN -->|May create a payment obligation| FA
+    SD -->|May give rise to refund entitlements| FA
+```
+
+Each dimension follows its own lifecycle and interacts with the others
+throughout the commercial relationship.
+
+For example, a Participant may have accepted an offering and paid the full
+agreed price while the Trainer has yet to deliver the service.
+
+### 2.3. Temporal Characteristics
+
+The publication of a Training Session, a Participant's Enrollment, the payment
+for the service and its actual delivery may occur at different points in time.
+
+A Participant may pay for a Training Session several weeks or months before
+it begins.
+
+During this period, changes to the conditions of participation or service
+delivery may have financial consequences. These changes include withdrawals,
+transfers between Sessions, rescheduling and cancellations.
+
+Financial operations may also occur after the service has been delivered,
+interrupted or canceled.
+
+| Date | Business event | Business dimension |
+|---|---|---|
+| January 10 | Training Session published | Commercial Activity |
+| January 15 | Participant enrolled | Service Delivery |
+| January 15 | Payment collected | Financial Activity |
+| April 1 | Enrollment period closed | Service Delivery |
+| April 12 | Training Session started | Service Delivery |
+| April 16 | Training Session ended | Service Delivery |
+| April 18 | Partial refund entitlement established | Service Delivery |
+| April 20 | Partial refund issued | Financial Activity |
+
+**The financial lifecycle of an Enrollment has its own timeline. It may begin
+before service delivery and continue after the service has been delivered,
+interrupted or canceled.**
+
+Consequently, the financial position associated with an Enrollment may
+continue to evolve independently of its operational status.
+
 ## Related documentation
 
 - [Business model](01-product-vision/business-model.md)
