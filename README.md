@@ -2826,11 +2826,11 @@ declares `permissions: contents: read`; `ci.yml` needs `contents: write` for one
 `CI / Image (…)` checks: branch protection must name all four, or a broken Dockerfile can be merged.
 `Linked issue` belongs beside them, or a pull request that forgot its issue can be merged too.
 
-**A pull request names its issue, or says why it has none.** Its description holds `Closes #<number>`,
-or a link to an issue it delivers in part, or a line that starts with `No issue:` and gives the reason.
-A reported bug has its issue before its fix, so that the backlog keeps what somebody saw and not only
-what was changed. `scripts/check-pull-request-issue.py` reads the description alone: it cannot tell
-whether the issue came first or whether the reason is true, which stays with the reviewer.
+**A pull request names its issue.** Its description holds `Closes #<number>`, or a link to an issue
+it delivers in part, and no reason stands for a missing one. Every piece of work has its issue before
+its pull request, a reported bug before its fix, so that the backlog keeps what somebody asked or saw
+and not only what was changed. `scripts/check-pull-request-issue.py` reads the description alone: it
+cannot tell whether the issue came first, which stays with the reviewer.
 
 **One run per commit.** A `claude/**` branch fires both `push` and `pull_request` for the same
 commit once a pull request is open, and the two land in different concurrency groups, so neither

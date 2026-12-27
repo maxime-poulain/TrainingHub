@@ -15,7 +15,7 @@ Read a file in full before the work its row names, for a review as much as for n
 | File | Applies to |
 |---|---|
 | [references/feature.md](references/feature.md) | A Feature: its template, its rules, its size, its Tasks, its freeze and its publication |
-| [references/task.md](references/task.md) | A Task, with or without a Feature |
+| [references/task.md](references/task.md) | A Task of a Feature |
 | [references/examples.md](references/examples.md) | Any issue: two Features, a plan of Tasks, a Task, a Bug and three criteria corrected |
 | [references/pull-request.md](references/pull-request.md) | A pull request description: its template, its rules and its examples |
 | [Definition of Ready and Definition of Done](../../references/definition-of-ready-and-done.md) | A Feature or a Task: the two shared checks, which an issue links to and never copies |
@@ -24,12 +24,13 @@ Read a file in full before the work its row names, for a review as much as for n
 
 | Kind | Label | It is | Template |
 |---|---|---|---|
-| **Feature** | `feature` | A capability somebody will have and does not have today, a changed or removed rule included | `references/feature.md` |
+| **Feature** | `feature` | A capability somebody will have and does not have today, a changed or removed rule included, or technical work that changes nothing for a user | `references/feature.md` |
 | **Bug** | `bug` | A gap between the behavior already established, by a rule, a record or a decision, and the one observed | Below |
-| **Task** | `task` | A contribution to a Feature, as its sub-issue, or technical upkeep that changes nothing for a user | `references/task.md` |
+| **Task** | `task` | A contribution to a Feature, always as its sub-issue | `references/task.md` |
 
-When the kind is unclear, establish first what had been agreed. A Task has no sub-issue. The title
-carries no prefix, so name the kind and its label when you show an issue.
+When the kind is unclear, establish first what had been agreed. An issue without a parent is a Feature
+or a Bug, and a Task has no sub-issue. The title carries no prefix, so name the kind and its label when
+you show an issue.
 
 ## Workflow
 
@@ -181,7 +182,7 @@ Keep the criteria somebody could get wrong here:
 
 Show the split first when the owner asked for one issue. Each decision, rule and criterion of the
 former issue ends up in exactly one place. A Feature is never cut into slices, but into Features or
-Tasks. What follows is for a Bug, or a Task that belongs to no Feature.
+Tasks. What follows is for a Bug.
 
 A pull request keeps one commit, so a reviewer must be able to hold a slice in one reading. Past
 about twenty criteria, look for a cut.
@@ -205,6 +206,9 @@ An issue is public the moment it exists, and it notifies people.
   longer what somebody saw. A cause still unknown does not hold it back, since “Established by” says
   how far you got. The pull request of the fix then says `Closes #<number>`, so that the merge closes
   it. A defect you find yourself goes to the owner first.
+- **Work the owner asked for is that request too,** when it changes nothing for a user and has no issue,
+  such as a guide, a refactoring or a workflow. Every pull request closes or links an issue, so publish
+  its Feature before the pull request opens. A change a user can see goes to the owner first.
 - **Set its one label when you create it.** The label alone marks the kind, so set no GitHub issue type
   and never use `epic` or `enhancement`. Set another label, an assignee or a milestone only when asked.
 - **Before you rewrite one,** read its present body, every comment and the linked pull requests. Keep

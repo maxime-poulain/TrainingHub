@@ -28,8 +28,6 @@ Remove the empty parts and every `<...>`.
 
 Closes #<number>.
 
-No issue: <why this work has none>.
-
 > [!WARNING]
 > **<What merging destroys or needs.>** <What to do, and in which order.>
 
@@ -57,20 +55,20 @@ No issue: <why this work has none>.
 
 | Part | When |
 |---|---|
-| First line | There is an issue: `Feature` and `Task`, `Feature` alone, `Bug`, or `Issue` for one without a kind |
-| Opening | Always, without a heading. Without an issue, it also says the problem and why it mattered |
+| First line | Always: `Feature` and `Task`, `Feature` alone, `Bug`, or `Issue` for one without a kind |
+| Opening | Always, without a heading |
 | `Closes` | The branch finishes that issue |
-| `No issue:` | There is none, in place of the first line and of `Closes`. The reason fits in one sentence |
 | Warning | Somebody has to act before or during the merge, or data is lost |
 | Changes | The opening does not already say it |
 | Review focus | There is a choice to confirm or a precise risk. “Check the business logic” is neither |
 | Screenshots | A screen looks different. Without a screenshot, “Verification” says how the screen was checked, or that it was not |
 | Verification | Always, and last. A plain *Generated with Claude Code* line may follow it |
 
-A small change often needs only its opening and its verification. Add no other heading: a known limit
-or a departure from the issue is a point “To confirm”, and a manual check worth repeating is a point of
-“Verification”. Repeat a label for each point, and keep “Review focus” to five points of one or two
-sentences, grouping those that go together. Beyond that, nobody knows where to look first.
+A small change often needs nothing beyond its first line, its opening, `Closes` and its verification.
+Add no other heading: a known limit or a departure from the issue is a point “To confirm”, and a manual
+check worth repeating is a point of “Verification”. Repeat a label for each point, and keep “Review
+focus” to five points of one or two sentences, grouping those that go together. Beyond that, nobody
+knows where to look first.
 
 ## Write it from the branch
 
@@ -91,15 +89,14 @@ sentences, grouping those that go together. Beyond that, nobody knows where to l
 6. **Rewrite it after each push** to say what the branch holds now, never what changed since the last
    version. A choice the owner confirmed leaves “Review focus”.
 
-A change somebody using the product can see has an issue. For a bug the owner reported, publish the one
-that is missing, as “Publishing” in the skill says, and close it here. For anything else, tell the owner
-instead of inventing a number or a user story. A guide, a refactoring or a workflow may have none, and
-the description then says why with `No issue:`.
+Every pull request has its issue before it opens. For a bug the owner reported, or for work that
+changes nothing for a user, publish the one that is missing, as “Publishing” in the skill says, and
+close it here. For a change somebody using the product can see, tell the owner instead of inventing a
+number or a user story.
 
-The check `Linked issue` refuses a description that neither closes an issue, nor links one by its
-address, nor starts a line with `No issue:` and a reason. A bare `#474` is not enough, since it may be a
-pull request. The check runs again when the description changes. It cannot tell whether the reason is
-true, so never write one to pass it.
+The check `Linked issue` refuses a description that neither closes an issue nor links one by its
+address. A bare `#474` is not enough, since it may be a pull request. The check runs again when the
+description changes.
 
 ## What stays where it is
 
@@ -143,8 +140,7 @@ This description runs no test. It condenses the report of the `traininghub-verif
 
 ## Examples
 
-Take the shape, never the facts. The first is invented, numbers and results included. The second
-describes #474, which is merged and had no issue.
+Take the shape, never the facts: the issues, their numbers and the results are invented.
 
 ### A finished Task
 
@@ -180,16 +176,18 @@ Closes #901.
 In a real one, “To read closely” names the refusal and the test that reads the choice again. If the
 branch had left out the count, the opening would say so and “Closes #901” would go.
 
-### A small change without an issue
+### A small Feature
 
 **Title:** Define the four statuses of a decision record
 
 ```markdown
-The conventions named three statuses for a decision record and defined none. The four statuses are now
-defined in [one place](https://github.com/maxime-poulain/TrainingHub/blob/master/docs/adr/README.md),
-and the architecture suite refuses any other.
+**Feature** [#903 Define the four statuses of a decision record](https://github.com/maxime-poulain/TrainingHub/issues/903)
 
-No issue: only a guide and its architecture rule change.
+The four statuses of a decision record are now defined in
+[one place](https://github.com/maxime-poulain/TrainingHub/blob/master/docs/adr/README.md), and the
+architecture suite refuses any other.
+
+Closes #903.
 
 ## Verification
 
@@ -208,8 +206,7 @@ No issue: only a guide and its architecture rule change.
 
 ## Checks
 
-- [ ] The first line opens the right issue, and `Closes` names only what the branch finishes. Without an
-      issue, `No issue:` gives the true reason.
+- [ ] The first line opens the right issue, and `Closes` names only what the branch finishes.
 - [ ] Nothing repeats the issue, a record or a functional rule.
 - [ ] Every visible choice that the issue does not hold is in “Review focus”, with (P).
 - [ ] The description matches the present diff, and each result matches the present content.

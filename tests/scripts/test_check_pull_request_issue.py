@@ -34,7 +34,6 @@ class LinkedIssueTests(TestCase):
             "Fixes #490",
             "resolved: #490",
             f"**Bug** [#490 Recalculate the price]({ISSUES}/490)\n\nThe API only.",
-            "Four statuses are now defined.\n\nNo issue: this only changes a guide.",
         ):
             with self.subTest(description=description):
                 self.assertEqual(self.run_on(description)[0], 0)
@@ -50,10 +49,7 @@ class LinkedIssueTests(TestCase):
             "Discloses #490.",
             "**Bug** [#490](https://github.com/somebody/else/issues/490)",
             f"See {ISSUES}.",
-            "No issue:",
-            "No issue: \nThe next line is no reason.",
-            "No issue: <reason>",
-            "There is No issue: here in the middle of a line.",
+            "Four statuses are now defined.\n\nNo issue: this only changes a guide.",
             "<!-- Closes #490. -->",
             "<!-- never closed\nCloses #490.",
             "```markdown\nCloses #490.\n```\n",
