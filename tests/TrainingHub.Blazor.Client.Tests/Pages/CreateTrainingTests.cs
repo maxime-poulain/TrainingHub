@@ -626,15 +626,20 @@ public sealed class CreateTrainingTests : ComponentTest
     /// Saving a draft, after a refused publication, is not held back by what the publication asked,
     /// and nothing of it stays on screen.
     /// </summary>
+    /// <remarks>
+    /// The save is answered, because a wait looks again only when the page renders, and the page
+    /// renders for the last time just before it sends: with an answer that never came, a wait that
+    /// started before the sending never saw it (#501).
+    /// </remarks>
     [Fact]
-    public void SavingADraft_AfterARefusedPublication_LeavesNoneOfItsErrors()
+    public async Task SavingADraft_AfterARefusedPublication_LeavesNoneOfItsErrors()
     {
-        var sent = CapturingEditions(answers: false);
+        var sent = CapturingEditions();
         var page = RenderTitleOnly();
         page.Find(".th-training-publish").Click();
         page.WaitForAssertion(() => MissingSentences(page).Should().Equal(EverythingMissing));
 
-        page.Find(".th-training-save-draft").Click();
+        await PressAsync(page, ".th-training-save-draft");
 
         page.WaitForAssertion(() => sent.Should().ContainSingle());
         sent[0].Request.Status.Should().BeNull("saving leaves the training where it stands");
@@ -971,7 +976,7 @@ public sealed class CreateTrainingTests : ComponentTest
     /// only the server knows whether it is free by now.
     /// </remarks>
     [Fact]
-    public void ATitleAlreadyUsed_IsRefusedBesideTheTitle_UntilItIsChanged()
+    public async Task ATitleAlreadyUsed_IsRefusedBesideTheTitle_UntilItIsChanged()
     {
         const string sentence = "You already have a training with this title.";
         EditionsFail(ApiExceptions.DuplicateTitle(sentence));
@@ -983,12 +988,12 @@ public sealed class CreateTrainingTests : ComponentTest
         TheFocusIsOnTheField(page, "Title");
         Shown().Should().ContainSingle().Which.Message.Should().Be(sentence);
 
-        page.Find(".th-training-save-draft").Click();
+        await PressAsync(page, ".th-training-save-draft");
         page.WaitForAssertion(() => _trainingClient.Verify(
             client => client.UpdateTrainingAsync(It.IsAny<Guid>(), It.IsAny<string?>(), It.IsAny<EditTrainingHttpRequest>()),
             Times.Exactly(2)));
 
-        page.Find("input").Input("A title of my own");
+        await page.InvokeAsync(() => page.Find("input").InputAsync(new ChangeEventArgs { Value = "A title of my own" }));
         page.WaitForAssertion(() => page.FindAll(".mud-input-error").Should().BeEmpty());
     }
 
@@ -1064,6 +1069,17 @@ public sealed class CreateTrainingTests : ComponentTest
         page.FindAll("textarea:not([aria-hidden])")[1].Input("What to know first.");
         page.FindAll("textarea:not([aria-hidden])")[2].Input("What one leaves with.");
     }
+
+    /// <summary>
+    /// Presses a button the page may still be rendering.
+    /// </summary>
+    /// <remarks>
+    /// Found and pressed in one turn of the renderer. The page goes on rendering after what a wait
+    /// saw, and a render between the two hands the press a handler that no longer exists
+    /// (#501).
+    /// </remarks>
+    private static Task PressAsync(IRenderedComponent<CreateTraining> page, string selector) =>
+        page.InvokeAsync(() => page.Find(selector).ClickAsync(new MouseEventArgs()));
 
     private string CurrentPath() =>
         new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath;
