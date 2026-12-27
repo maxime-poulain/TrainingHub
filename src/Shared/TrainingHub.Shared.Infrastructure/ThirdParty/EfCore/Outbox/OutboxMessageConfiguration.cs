@@ -60,11 +60,16 @@ public static class OutboxMessageConfiguration
 
         builder.Property(message => message.Error);
 
+        // The claim is the envelope's concurrency token: every write states the claim it was read
+        // under, so a worker whose claim another has replaced writes nothing (ADR 0228). No column
+        // of its own, so no migration.
         builder.Property(message => message.ClaimedBy)
-            .HasMaxLength(128);
+            .HasMaxLength(128)
+            .IsConcurrencyToken();
 
         builder.Property(message => message.ClaimedUntil)
-            .HasPrecision(7);
+            .HasPrecision(7)
+            .IsConcurrencyToken();
 
         // Full precision, declared explicitly rather than left to the default — the same decision
         // the audit columns carry. See ADR 0005.

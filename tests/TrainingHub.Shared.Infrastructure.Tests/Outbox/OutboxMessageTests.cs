@@ -114,6 +114,21 @@ public sealed class OutboxMessageTests
     }
 
     /// <summary>
+    /// Renew lease, moves the end of the claim and nothing else.
+    /// </summary>
+    [Fact]
+    public void RenewLease_MovesTheEndOfTheClaim_AndSpendsNothing()
+    {
+        var message = CreateMessage();
+
+        message.RenewLease(Now.AddMinutes(1));
+
+        message.ClaimedUntil.Should().Be(Now.AddMinutes(1));
+        message.Attempts.Should().Be(0);
+        message.ProcessedOnUtc.Should().BeNull();
+    }
+
+    /// <summary>
     /// May have settled consumers, survives the requeue that resets the counter.
     /// </summary>
     /// <remarks>
