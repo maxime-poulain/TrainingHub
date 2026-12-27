@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Bunit;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using MudBlazor;
@@ -119,12 +120,16 @@ public sealed class SessionEvaluationsTests : ComponentTest
     }
 
     /// <summary>A score of six needs no explanation unless the trainer selects Other.</summary>
+    /// <remarks>
+    /// Each press is awaited. A press made while the renderer is busy is handled later, and a test
+    /// that reads the screen at once reads it as it was before the press (#505).
+    /// </remarks>
     [Fact]
     public async Task OtherRequiresAnExplanation_AndCancelLeavesTheGradeUntouched()
     {
         Read(Attendee(6));
         var view = Register();
-        view.Find(".th-evaluation-edit").Click();
+        await PressAsync(view, ".th-evaluation-edit");
         view.Find(".th-evaluation-save").HasAttribute("disabled").Should().BeFalse();
 
         var other = view.FindComponents<MudCheckBox<bool>>().Single(box => box.Instance.Label == "Other");
@@ -132,7 +137,7 @@ public sealed class SessionEvaluationsTests : ComponentTest
         view.Find(".th-evaluation-save").HasAttribute("disabled").Should().BeTrue();
         await view.InvokeAsync(() => other.Instance.ValueChanged.InvokeAsync(false));
         view.Find(".th-evaluation-save").HasAttribute("disabled").Should().BeFalse();
-        view.Find(".th-evaluation-cancel").Click();
+        await PressAsync(view, ".th-evaluation-cancel");
 
         view.FindAll(".th-evaluation-save").Should().BeEmpty();
         view.Find(".th-evaluation-score").TextContent.Should().Be("6/10");
@@ -186,6 +191,9 @@ public sealed class SessionEvaluationsTests : ComponentTest
         Render<SessionEvaluations>(parameters => parameters
             .Add(view => view.Session, _session)
             .Add(view => view.Suspended, suspended));
+
+    private static Task PressAsync(IRenderedComponent<SessionEvaluations> view, string selector) =>
+        view.InvokeAsync(() => view.Find(selector).ClickAsync(new MouseEventArgs()));
 
     private void Read(ParticipantEvaluationHttpResponse entry) =>
         _attendance.Setup(client => client.GetSessionEvaluationsAsync(_session.Id)).ReturnsAsync(With(entry));
