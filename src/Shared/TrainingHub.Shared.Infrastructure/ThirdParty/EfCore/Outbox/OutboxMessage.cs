@@ -13,7 +13,8 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 /// <para>
 /// The delivery columns tell one message's story. A worker claims the row by writing
 /// <see cref="ClaimedBy"/> and <see cref="ClaimedUntil"/> — the lease ADR 0002 promised, taken in
-/// the database so a claimant that dies simply lets its lease lapse. A delivery that succeeds
+/// the database so a claimant that dies simply lets its lease lapse. The two are the row's
+/// concurrency token, so a worker whose claim another has replaced can write nothing (ADR 0228). A delivery that succeeds
 /// stamps <see cref="ProcessedOnUtc"/>; one that fails counts itself in <see cref="Attempts"/>,
 /// parks the reason in <see cref="Error"/>, and books its next try in
 /// <see cref="NextAttemptOnUtc"/> on a doubling schedule, so an ailing dependency is probed, not
@@ -111,6 +112,12 @@ public sealed class OutboxMessage
     /// it is a statement about this row's history, and a row is the only thing that knows its own.
     /// </remarks>
     public bool MayHaveSettledConsumers => Attempts > 0 || RequeuedOnUtc is not null;
+
+    /// <summary>
+    /// Keeps the claim of a worker that is still delivering the message (ADR 0228).
+    /// </summary>
+    /// <param name="claimedUntil">When the renewed lease lapses, in UTC.</param>
+    public void RenewLease(DateTime claimedUntil) => ClaimedUntil = claimedUntil;
 
     /// <summary>
     /// Records a successful delivery: the message is done, no lease needs to outlive it, and a

@@ -20,7 +20,7 @@ public sealed class OutboxOptions
     /// <summary>How long the worker sleeps between polls once the table is drained.</summary>
     public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(5);
 
-    /// <summary>How many messages one poll claims at most.</summary>
+    /// <summary>How many messages one pass delivers at most, claimed one at a time.</summary>
     public int BatchSize { get; set; } = 20;
 
     /// <summary>
@@ -30,8 +30,9 @@ public sealed class OutboxOptions
     public int MaxAttempts { get; set; } = 5;
 
     /// <summary>
-    /// How long a claim lasts. A worker that dies mid-delivery simply lets its lease lapse, and
-    /// the message becomes claimable again — the crash-safety half of at-least-once.
+    /// How long a claim lasts unless it is renewed. A worker renews it while its consumers run; a
+    /// worker that dies mid-delivery lets it lapse, and the message becomes claimable again — the
+    /// crash-safety half of at-least-once.
     /// </summary>
     public TimeSpan LeaseDuration { get; set; } = TimeSpan.FromSeconds(30);
 

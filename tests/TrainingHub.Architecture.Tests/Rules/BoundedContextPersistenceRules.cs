@@ -140,6 +140,43 @@ public sealed class BoundedContextPersistenceRules
     }
 
     /// <summary>
+    /// Every outbox, refuses a write from a stale claim.
+    /// </summary>
+    /// <remarks>
+    /// A worker whose lease lapsed still holds the envelope it claimed, and saves it by identifier
+    /// unless the model says that the claim is part of what was read. Without the two concurrency
+    /// tokens its late success or failure replaces the claim of the worker that took the message
+    /// over, and no build or SQLite test would notice.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0228",
+        "a worker claims a message when it is about to deliver it, keeps the claim while it delivers, and records nothing once another worker has claimed the message")]
+    public void EveryOutbox_RefusesAWriteFromAStaleClaim()
+    {
+        using var catalog = new TrainingContext(new DbContextOptionsBuilder<TrainingContext>()
+            .UseSqlServer("Server=model-only;Database=model-only")
+            .Options);
+        using var scheduling = new SchedulingDbContext(new DbContextOptionsBuilder<SchedulingDbContext>()
+            .UseSqlServer("Server=model-only;Database=model-only")
+            .Options);
+
+        DbContext[] contexts = [catalog, scheduling];
+        string[] claim = [nameof(OutboxMessage.ClaimedBy), nameof(OutboxMessage.ClaimedUntil)];
+
+        contexts
+            .Selected("bounded context's own context")
+            .SelectMany(context => claim.Select(property => (
+                Owner: context.GetType().Name,
+                Property: property,
+                Mapped: context.Model.FindEntityType(typeof(OutboxMessage))?.FindProperty(property))))
+            .Where(entry => entry.Mapped is not { IsConcurrencyToken: true })
+            .Select(entry =>
+                $"{entry.Owner} does not map OutboxMessage.{entry.Property} as a concurrency token. A " +
+                "worker whose claim lapsed would overwrite the claim of the worker that took the message")
+            .ShouldHold();
+    }
+
+    /// <summary>
     /// Every publisher, names the unit of work of its context.
     /// </summary>
     /// <remarks>

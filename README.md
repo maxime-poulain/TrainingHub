@@ -1453,7 +1453,7 @@ registry, a version-7 GUID the delivery ledger dedups on, and the `Attempts`/`Er
 the retry policy below reads.
 
 **Delivery** is the other half (ADR 0025). Each host runs an `OutboxDeliveryWorker<TContext>` per
-outbox, a hosted service that polls its context's table, claims the oldest unprocessed rows in a single
+outbox, a hosted service that polls its context's table, claims the oldest unprocessed row in a single
 `UPDATE … OUTPUT` under `READPAST` and a database lease — two hosts over one table are competing
 consumers, safely — and hands each fact to each of its consumers independently, through an
 explicit dispatcher that isolates every consumer from its neighbors' failures. The consumers of each
@@ -1477,7 +1477,10 @@ whichever holds it (ADR 0132). Delivered rows
 older than `OutboxOptions.RetentionPeriod` are swept after each drain, their ledger rows cascading
 with them — poison never is. Delivery is
 at-least-once and eventual by a few seconds; the ledger dedups by the envelope's id, and the
-residual lapsed-lease window is narrowed to the consumers not yet settled.
+residual lapsed-lease window is narrowed to the consumers not yet settled. A row is claimed only
+when it is about to be delivered, its lease is renewed while its consumers run, and a worker whose
+row another has claimed records nothing
+([ADR 0228](docs/adr/0228-claim-a-message-when-delivering-it-and-keep-the-claim-until-its-outcome.md)).
 
 ### A write, end to end
 
@@ -2471,7 +2474,7 @@ Each API expects:
 | `Smtp:SenderName`, `Smtp:Username`, `Smtp:Password`, `Smtp:UseStartTls` | Optional: a display name, credentials for a relay that wants them (they travel as a pair or not at all), and STARTTLS for one reached across a real network. The committed Development values name a relay on `localhost:587` that wants STARTTLS, and no credentials |
 | `ApiLogging:*` | The Serilog pipeline both hosts share: `Path`, `RollingInterval`, `RetainedFileCountLimit`, `MinimumLevel`, `LevelOverrides`, `WriteToFile`. Every key has a working default — a host with no section logs to the console and to daily files under `logs/` ([ADR 0026](docs/adr/0026-log-with-serilog-to-console-and-files-through-typed-options.md)) |
 | `Telemetry:OtlpEndpoint`, `Telemetry:TracesSampleRatio` | Where the OTLP exporter sends — the committed Development value names the local dashboard, and blank or absent turns telemetry off entirely, which is the default everywhere else — and the fraction of new traces sampled, one by default. A wrong value **fails fast at startup** even while telemetry is off. The BFF reads the same section ([ADR 0095](docs/adr/0095-observe-every-host-with-opentelemetry-through-one-seam.md)) |
-| `Outbox:*` | How eagerly each host's delivery workers — one per outbox, the Catalog's and Scheduling's — drain them, and how patiently they retry: `PollInterval`, `BatchSize`, `MaxAttempts`, `LeaseDuration`, `RetryDelay` — the base of the doubling schedule a failed attempt books its next try on — and `RetentionPeriod`, past which delivered rows are swept while poison stays for the operator. Every knob has a working default (5 s, 20, 5 attempts, 30 s, 30 s, 14 days) and all fail fast at startup when non-positive ([ADR 0025](docs/adr/0025-deliver-the-outbox-with-a-hosted-service-in-each-host.md), [ADR 0033](docs/adr/0033-back-off-between-retries-log-the-poison-and-sweep-the-delivered-history.md)) |
+| `Outbox:*` | How eagerly each host's delivery workers — one per outbox, the Catalog's and Scheduling's — drain them, and how patiently they retry: `PollInterval`, `BatchSize`, `MaxAttempts`, `LeaseDuration`, `RetryDelay` — the base of the doubling schedule a failed attempt books its next try on — and `RetentionPeriod`, past which delivered rows are swept while poison stays for the operator. Every knob has a working default (5 s, 20, 5 attempts, 30 s, 30 s, 14 days) and all fail fast at startup when non-positive ([ADR 0025](docs/adr/0025-deliver-the-outbox-with-a-hosted-service-in-each-host.md), [ADR 0033](docs/adr/0033-back-off-between-retries-log-the-poison-and-sweep-the-delivered-history.md)). `BatchSize` is the most messages one pass delivers, claimed one at a time, and `LeaseDuration` how long a claim holds once its worker stops renewing it ([ADR 0228](docs/adr/0228-claim-a-message-when-delivering-it-and-keep-the-claim-until-its-outcome.md)) |
 | `OccurrenceReminder:*` | How often each host's reminder worker looks for the reminders owed, how many it settles per batch, and how long before an occurrence its reminder is owed: `PollInterval`, `BatchSize` and `LeadTime`, by default a minute, a hundred, and twenty-four hours, all failing fast at startup when non-positive ([ADR 0140](docs/adr/0140-remind-each-participant-a-day-before-each-occurrence-from-a-ledger.md)) |
 | `EnrollmentSettlement:*` | How often each host's settlement worker holds the sessions whose enrollment has closed to their minimum, and how many it settles per batch: `PollInterval` and `BatchSize`, by default a minute and fifty, both failing fast at startup when non-positive. `PollInterval` also decides how soon the place of a make-up proposal left without an answer is free again ([ADR 0121](docs/adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md), [ADR 0211](docs/adr/0211-hold-a-place-for-a-make-up-class-from-its-proposal.md)) |
 | `AttendanceSettlement:*` | How often each host's attendance worker presumes given the occurrences nobody attested seven days after they ended and completes the sessions whose every occurrence has an outcome, and how many it settles per batch: `PollInterval` and `BatchSize`, by default a minute and fifty, both failing fast at startup when non-positive ([ADR 0145](docs/adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)) |
