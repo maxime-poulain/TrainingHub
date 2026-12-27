@@ -41,7 +41,8 @@ public abstract class AuthControllerBase(
     ITrainerIdentityQuery trainerIdentities,
     IIntegrationEventPublisher<IUnitOfWork> integrationEventPublisher,
     IUnitOfWork unitOfWork,
-    IStringLocalizer<AccountResources> words) : ControllerBase
+    IStringLocalizer<AccountResources> words,
+    TimeProvider timeProvider) : ControllerBase
 {
     /// <summary>
     /// Creates the trainer of a member who chose to offer trainings, and reports its identifier
@@ -765,7 +766,8 @@ public abstract class AuthControllerBase(
         // Staged, not sent: the row rides the save the trainer half is about to make, and
         // evaporates with the scope if anything below refuses (ADR 0002).
         await integrationEventPublisher.PublishAsync(
-            new AccountErasedIntegrationEvent(user.Id, user.Email!, user.UserName!, language, isTrainer),
+            new AccountErasedIntegrationEvent(
+                user.Id, user.Email!, user.UserName!, language, isTrainer, timeProvider.GetUtcNow()),
             cancellationToken);
 
         // A member who is nobody's trainer has no trainer half to make the save, so the fact is

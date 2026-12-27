@@ -34,7 +34,8 @@ public static class EnrollmentProjections
         PrerequisitesConfirmedAt = ConfirmedAt(enrollment),
         IncomingTransferId = enrollment.IncomingTransferId == null ? null : enrollment.IncomingTransferId.Value,
         OutgoingTransferId = enrollment.OutgoingTransferId == null ? null : enrollment.OutgoingTransferId.Value,
-        FullRefundDue = RefundOnRefusal(enrollment),
+        FullRefundDue = RefundSettled(enrollment),
+        RefundLostByTransfer = enrollment.RefundLostByTransfer,
         EnrolledAt = enrollment.EnrolledAt,
         Status = enrollment.Status.Name,
         WithdrawnAt = enrollment.WithdrawnAt,
@@ -59,7 +60,9 @@ public static class EnrollmentProjections
 
     private static DateOnly? DeadlineOf(Enrollment enrollment) => enrollment.ExclusionDocument?.SignatureDeadline;
 
-    private static decimal? RefundOnRefusal(Enrollment enrollment) => enrollment.RefusalRefundDue?.AmountIncludingVat;
+    // Settled with the end of the enrollment itself: a refusal, or a withdrawal made in time.
+    private static decimal? RefundSettled(Enrollment enrollment) =>
+        (enrollment.RefusalRefundDue ?? enrollment.WithdrawalRefundDue)?.AmountIncludingVat;
 
     private static string? AgreedTitleOf(Enrollment enrollment) => enrollment.AgreedTitle?.Value;
 

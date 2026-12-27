@@ -84,6 +84,9 @@ public static class EnrollmentErrorCodes
     /// <summary>The enrollment no longer holds a seat, so there is nothing to give back.</summary>
     public static readonly ErrorCode NotActive = new("Enrollment.NotActive");
 
+    /// <summary>The refund the participant was told of is no longer due, so they decide again.</summary>
+    public static readonly ErrorCode RefundNoLongerDue = new("Enrollment.RefundNoLongerDue");
+
     /// <summary>The session's first occurrence has begun, and the seat can no longer be given back.</summary>
     public static readonly ErrorCode SessionStarted = new("Enrollment.SessionStarted");
 

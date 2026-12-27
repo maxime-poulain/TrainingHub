@@ -154,6 +154,11 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
 
         builder.Ignore(enrollment => enrollment.RefusalRefundDue);
 
+        // The verdicts alone are stored, and the amount stays the agreed price (ADR 0227).
+        builder.Property(enrollment => enrollment.WithdrawnWithRefund).IsRequired();
+        builder.Property(enrollment => enrollment.RefundLostByTransfer).IsRequired();
+        builder.Ignore(enrollment => enrollment.WithdrawalRefundDue);
+
         builder.Property(enrollment => enrollment.ExcludedAt).HasPrecision(7);
         builder.Property(enrollment => enrollment.ExcludedBy)
             .HasConversion(id => id!.Value, value => UserId.Create(value));

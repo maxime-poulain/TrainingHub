@@ -255,6 +255,18 @@
   <data name="WithdrawFailed" xml:space="preserve">
     <value>Your withdrawal could not be sent. Try again in a moment.</value>
   </data>
+  <data name="WithdrawRefundDue" xml:space="preserve">
+    <value>You will be owed a full refund of {0} € including VAT.</value>
+  </data>
+  <data name="WithdrawRefundUntil" xml:space="preserve">
+    <value>You are refunded if you withdraw by {0} at {1}, Brussels time.</value>
+  </data>
+  <data name="WithdrawNoRefund" xml:space="preserve">
+    <value>Nothing will be refunded. The refund deadline was {0} at {1}, Brussels time.</value>
+  </data>
+  <data name="WithdrawNoRefundAfterTransfer" xml:space="preserve">
+    <value>Nothing will be refunded. You changed to this session after the refund deadline of the previous one.</value>
+  </data>
   <data name="WithdrawnMessage" xml:space="preserve">
     <value>You withdrew from the session.</value>
   </data>
@@ -323,6 +335,18 @@
   </data>
   <data name="RefusedOn" xml:space="preserve">
     <value>The trainer refused your enrollment on {0}.</value>
+  </data>
+  <data name="TransferRefundUntil" xml:space="preserve">
+    <value>Changing session refunds nothing. If you withdraw later, the refund deadline of the new session applies, seven days before its first class, as long as you change by {0} at {1}, Brussels time.</value>
+  </data>
+  <data name="TransferRefundKept" xml:space="preserve">
+    <value>Changing session refunds nothing. If you withdraw later, the refund deadline of the new session applies, seven days before its first class.</value>
+  </data>
+  <data name="TransferRefundLost" xml:space="preserve">
+    <value>You will no longer be refunded if you withdraw from the new session: the refund deadline of your current session has passed.</value>
+  </data>
+  <data name="TransferRefundAlreadyLost" xml:space="preserve">
+    <value>You will still not be refunded if you withdraw from the new session, because of an earlier change made after the refund deadline.</value>
   </data>
   <data name="FreeSession" xml:space="preserve">
     <value>This session was free. There is no amount to refund.</value>

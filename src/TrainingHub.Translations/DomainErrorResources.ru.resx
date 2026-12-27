@@ -180,6 +180,9 @@
   <data name="Enrollment.OwnSession" xml:space="preserve">
     <value>Преподаватель не может записаться на собственную сессию.</value>
   </data>
+  <data name="Enrollment.RefundNoLongerDue" xml:space="preserve">
+    <value>Обещанный возврат средств больше не полагается. Ваше место сохранено.</value>
+  </data>
   <data name="Enrollment.SessionStarted" xml:space="preserve">
     <value>Сессия уже началась. Отменить или отклонить запись больше нельзя.</value>
   </data>

@@ -255,6 +255,18 @@
   <data name="WithdrawFailed" xml:space="preserve">
     <value>Не удалось отправить отказ. Повторите попытку чуть позже.</value>
   </data>
+  <data name="WithdrawRefundDue" xml:space="preserve">
+    <value>Вам будет полагаться полный возврат в размере {0} € с НДС.</value>
+  </data>
+  <data name="WithdrawRefundUntil" xml:space="preserve">
+    <value>Средства возвращаются, если отказаться не позднее {0}, {1} по брюссельскому времени.</value>
+  </data>
+  <data name="WithdrawNoRefund" xml:space="preserve">
+    <value>Средства не вернут. Крайний срок для возврата: {0}, {1} по брюссельскому времени.</value>
+  </data>
+  <data name="WithdrawNoRefundAfterTransfer" xml:space="preserve">
+    <value>Средства не вернут. Вы перешли в эту сессию после крайнего срока для возврата в предыдущей.</value>
+  </data>
   <data name="WithdrawnMessage" xml:space="preserve">
     <value>Вы отказались от участия в сессии.</value>
   </data>
@@ -323,6 +335,18 @@
   </data>
   <data name="RefusedOn" xml:space="preserve">
     <value>Преподаватель отказал вам в записи {0}.</value>
+  </data>
+  <data name="TransferRefundUntil" xml:space="preserve">
+    <value>При смене сессии средства не возвращаются. Если вы откажетесь позже, будет действовать крайний срок для возврата новой сессии (за семь дней до её первого занятия), но только если сменить сессию не позднее {0}, {1} по брюссельскому времени.</value>
+  </data>
+  <data name="TransferRefundKept" xml:space="preserve">
+    <value>При смене сессии средства не возвращаются. Если вы откажетесь позже, будет действовать крайний срок для возврата новой сессии (за семь дней до её первого занятия).</value>
+  </data>
+  <data name="TransferRefundLost" xml:space="preserve">
+    <value>Если вы откажетесь от новой сессии, средства не вернут: крайний срок для возврата в текущей сессии прошёл.</value>
+  </data>
+  <data name="TransferRefundAlreadyLost" xml:space="preserve">
+    <value>Если вы откажетесь от новой сессии, средства по-прежнему не вернут: раньше вы уже сменили сессию после крайнего срока для возврата.</value>
   </data>
   <data name="FreeSession" xml:space="preserve">
     <value>Сессия была бесплатной, поэтому возврат средств не требуется.</value>

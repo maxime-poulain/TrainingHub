@@ -408,6 +408,12 @@
   <data name="WithdrawalConfirmedBodyPendingUntitled" xml:space="preserve">
     <value>Votre désinscription de la session dont les nouvelles dates restaient à convenir est enregistrée, et votre place est libérée.</value>
   </data>
+  <data name="WithdrawalConfirmedRefundDue" xml:space="preserve">
+    <value>Un remboursement intégral de {0} € TVAC vous est dû.</value>
+  </data>
+  <data name="WithdrawalConfirmedNoRefund" xml:space="preserve">
+    <value>Cette désinscription ne donne droit à aucun remboursement.</value>
+  </data>
   <data name="WithdrawalConfirmedNext" xml:space="preserve">
     <value>Si vous changez d'avis, vous pouvez vous réinscrire tant qu'il reste des places et que les inscriptions sont ouvertes.</value>
   </data>

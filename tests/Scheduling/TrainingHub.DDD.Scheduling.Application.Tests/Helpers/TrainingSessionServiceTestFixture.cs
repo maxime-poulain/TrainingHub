@@ -492,6 +492,9 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     /// <summary>Stores the member's enrollment in a session canceled before it began.</summary>
     public Task<Guid> ACanceledEnrollmentAsync() => PublishedSessions.CanceledEnrollmentAsync(_store, Member);
 
+    /// <summary>The member changed session after the refund deadline of the one they left (FIN-28).</summary>
+    public Task<(Guid Left, Guid Held)> TransferredTooLateAsync() => PublishedSessions.TransferredTooLateAsync(_store, Member);
+
     /// <summary>
     /// Stores a class the member missed and another session of the same training, whose trainer becomes
     /// <see cref="Caller"/>, and moves the clock to the next day (ADR 0200).
@@ -553,7 +556,10 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     }
 
     /// <summary>Two open sessions of the same training.</summary>
-    public Task<(Guid Source, Guid Destination)> TransferSessionsAsync() => PublishedSessions.TransferSessionsAsync(_store);
+    /// <param name="refundEndsFirst">Whether the first can still be left after its refund deadline.</param>
+    /// <returns>Both sessions.</returns>
+    public Task<(Guid Source, Guid Destination)> TransferSessionsAsync(bool refundEndsFirst = false)
+        => PublishedSessions.TransferSessionsAsync(_store, refundEndsFirst: refundEndsFirst);
 
     /// <summary>The same, when the first is weekly and its trainer is <see cref="Caller"/>.</summary>
     public async Task<(Guid Source, Guid Destination)> WeeklyTransferSessionsAsync()

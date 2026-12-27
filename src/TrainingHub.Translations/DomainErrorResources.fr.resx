@@ -180,6 +180,9 @@
   <data name="Enrollment.OwnSession" xml:space="preserve">
     <value>Un formateur ne s'inscrit pas à sa propre session.</value>
   </data>
+  <data name="Enrollment.RefundNoLongerDue" xml:space="preserve">
+    <value>Le remboursement annoncé n’est plus dû. Vous gardez votre place.</value>
+  </data>
   <data name="Enrollment.SessionStarted" xml:space="preserve">
     <value>La session a commencé. Il n’est plus possible de se désinscrire ou de refuser une inscription.</value>
   </data>

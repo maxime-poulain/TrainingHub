@@ -105,6 +105,10 @@ internal static class ApiExceptions
     public static ApiException<ProblemDetails> FeedbackSuspended() =>
         Named(400, "FeedbackAnswer.Suspended", "Your stars and comments are suspended.");
 
+    /// <summary>The 409 of a member who was told of a refund that is no longer due.</summary>
+    public static ApiException<ProblemDetails> RefundNoLongerDue() =>
+        Named(409, "Enrollment.RefundNoLongerDue", "The refund you were told of is no longer due. You still hold your seat.");
+
     /// <summary>The refusal of a class a colleague already agreed to teach.</summary>
     public static ApiException<ProblemDetails> HeldByAColleague() => Named(400, "TrainingSession.HeldByAColleague", ClassHeldByAColleague);
 

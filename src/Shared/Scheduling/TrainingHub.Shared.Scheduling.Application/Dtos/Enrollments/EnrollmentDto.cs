@@ -72,6 +72,12 @@ public sealed record EnrollmentDto
     /// </summary>
     public decimal? FullRefundDue { get; init; }
 
+    /// <summary>
+    /// What withdrawing now would give back, or <see langword="null"/> when the seat can no longer
+    /// be given back and when the session is free, where there is nothing to say (ADR 0227).
+    /// </summary>
+    public WithdrawalRefundDto? WithdrawalRefund { get; init; }
+
     /// <summary>Partial refund in euros including VAT, established from the undelivered instruction.</summary>
     public decimal? PartialRefundDue { get; init; }
 
@@ -153,6 +159,9 @@ public sealed record EnrollmentDto
     /// on the way, between the read of the enrollment and the read of its session.
     /// </summary>
     public EnrollmentSessionDto? Session { get; init; }
+
+    /// <summary>Whether a late transfer already lost the refund of a withdrawal, before it is described.</summary>
+    internal bool RefundLostByTransfer { get; init; }
 
     /// <summary>Absence declarations by occurrence, for this participant only.</summary>
     internal IReadOnlyDictionary<Guid, string> AbsenceStatuses { get; init; } = new Dictionary<Guid, string>();

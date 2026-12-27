@@ -30,6 +30,12 @@ public sealed class EnrollInTrainingSessionCommand : ICommand<Result>
     /// <summary>The terms reviewed by the participant for a transfer or late invitation.</summary>
     public string? ReviewedOffer { get; init; }
 
+    /// <summary>
+    /// Whether the caller was told that a transfer keeps the refund of a later withdrawal. When it no
+    /// longer does, the transfer is refused and the seat kept (ADR 0227). Read for transfers only.
+    /// </summary>
+    public bool RefundExpected { get; init; }
+
     /// <summary>The reservation, only for explicit acceptance.</summary>
     public Guid? WaitingEntryId { get; init; }
 
@@ -97,7 +103,8 @@ public sealed class EnrollInTrainingSessionCommandHandler(
             cancellationToken,
             request.WaitingEntryId is { } entryId ? WaitingEntryId.Create(entryId) : null,
             request.TransferFromEnrollmentId,
-            request.ReviewedOffer, request.TravelAcknowledgment, request.PrerequisitesReference);
+            request.ReviewedOffer, request.TravelAcknowledgment, request.PrerequisitesReference,
+            request.RefundExpected);
 
         return enrollmentResult.Match(_ => Result.Success(), Result.Failure);
     }

@@ -194,6 +194,7 @@ public static class HttpToApplicationMappings
             TravelAcknowledgment = request.TravelAcknowledgment,
             TransferFromEnrollmentId = request.TransferFromEnrollmentId,
             ReviewedOffer = request.ReviewedOffer,
+            RefundExpected = request.RefundExpected,
             PrerequisitesReference = request.PrerequisitesReference
         };
     }

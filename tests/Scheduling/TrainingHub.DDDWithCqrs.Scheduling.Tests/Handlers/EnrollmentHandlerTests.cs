@@ -162,6 +162,11 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
         }
 
         (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!.Participation!.Pending.Should().Be(1, "nobody waits for a class declined");
+
+        var other = (await _fixture.ReadSessionAsync(session))!.Occurrences.Single(day => day.Id.Value != agreed.Id);
+        await _fixture.PostponeWithoutDateAsync(session, other.Id.Value);
+        (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!.WithdrawalRefund.Should().Be(
+            new WithdrawalRefundDto(544.50m, moved.StartsAt.AddDays(-7), false), "a class declined is still a class of the session (FIN-27)");
     }
 
     /// <summary>A message that names no enrollment or no class is refused before its handler.</summary>
@@ -936,6 +941,121 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
             saveFails: new ConcurrencyConflictException("The session changed.", new InvalidOperationException()));
 
         result.ShouldContainError(ErrorCodes.ConcurrencyConflict);
+    }
+
+    /// <summary>
+    /// FIN-26, FIN-27, FIN-29. Both queries announce the refund until the deadline, that instant included. A member
+    /// who still counts on it afterward is refused and keeps their seat, and one who does not withdraws without it.
+    /// </summary>
+    /// <param name="ticksFromTheDeadline">When the member withdraws, counted from the refund deadline.</param>
+    /// <param name="refunded">Whether the withdrawal is refunded.</param>
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public async Task Withdraw_AroundTheRefundDeadline_GivesWhatBothReadsAnnounced(long ticksFromTheDeadline, bool refunded)
+    {
+        var trainingSessionId = await _fixture.APublishedSessionAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        var deadline = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!.Session!.Occurrences.Single().StartsAt.AddDays(-7);
+        _fixture.Now = deadline.AddTicks(ticksFromTheDeadline);
+
+        foreach (var read in await ReadBothWaysAsync())
+        {
+            read.WithdrawalRefund.Should().Be(new WithdrawalRefundDto(refunded ? 544.50m : null, deadline, false));
+            read.FullRefundDue.Should().BeNull("nothing is owed before the withdrawal");
+        }
+
+        var expectingARefundResult = await _fixture.SendAsync(new WithdrawEnrollmentCommand(enroll.EnrollmentId, refundExpected: true));
+        if (!refunded)
+        {
+            expectingARefundResult.ShouldContainError(EnrollmentErrorCodes.RefundNoLongerDue);
+            (await _fixture.ReadEnrollmentAsync(enroll.EnrollmentId))!.Status.Should().Be(EnrollmentStatus.Confirmed);
+            (await _fixture.ReadSessionAsync(trainingSessionId))!.Occupancy.Total.Should().Be(1);
+            (await _fixture.SendAsync(new WithdrawEnrollmentCommand(enroll.EnrollmentId))).ShouldBeSuccess();
+        }
+        else
+        {
+            expectingARefundResult.ShouldBeSuccess();
+        }
+
+        foreach (var read in await ReadBothWaysAsync())
+        {
+            read.Status.Should().Be("Withdrawn");
+            read.FullRefundDue.Should().Be(refunded ? 544.50m : null);
+            read.WithdrawalRefund.Should().BeNull();
+        }
+
+        async Task<EnrollmentDto[]> ReadBothWaysAsync() =>
+            [(await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!, (await _fixture.GetMemberEnrollmentsAsync()).Items.Single()];
+    }
+
+    /// <summary>
+    /// FIN-29. A member who changes session counting on a refund that is no longer kept is refused, and neither
+    /// session changes. Told of none, they change session.
+    /// </summary>
+    [Fact]
+    public async Task Transfer_CountingOnARefundNoLongerDue_ChangesNeitherSession()
+    {
+        var (source, destination) = await _fixture.TransferSessionsAsync(refundEndsFirst: true);
+        var original = new EnrollInTrainingSessionCommand { TrainingSessionId = source, Seat = "Onsite" };
+        (await _fixture.SendAsync(original)).ShouldBeSuccess();
+        var enrollment = (await _fixture.GetEnrollmentAsync(original.EnrollmentId))!;
+        _fixture.Now = enrollment.WithdrawalRefund!.Deadline!.Value.AddTicks(1);
+        var offers = await _fixture.GetOfferedSessionsAsync(enrollment.Session!.TrainingId);
+        EnrollInTrainingSessionCommand Transfer(bool refundExpected) => new()
+        {
+            TrainingSessionId = destination,
+            Seat = "Remote",
+            TransferFromEnrollmentId = original.EnrollmentId,
+            ReviewedOffer = offers.Items.Single(item => item.Id == destination).OfferRevision,
+            RefundExpected = refundExpected
+        };
+
+        (await _fixture.SendAsync(Transfer(refundExpected: true))).ShouldContainError(EnrollmentErrorCodes.RefundNoLongerDue);
+
+        (await _fixture.ReadEnrollmentAsync(original.EnrollmentId))!.Status.Should().Be(EnrollmentStatus.Confirmed);
+        (await _fixture.ReadSessionAsync(source))!.Occupancy.Total.Should().Be(1);
+        (await _fixture.ReadSessionAsync(destination))!.Occupancy.Total.Should().Be(0);
+        var accepted = Transfer(refundExpected: false);
+        (await _fixture.SendAsync(accepted)).ShouldBeSuccess();
+        (await _fixture.ReadEnrollmentAsync(accepted.EnrollmentId))!.RefundLostByTransfer.Should().BeTrue();
+    }
+
+    /// <summary>FIN-28. After a transfer made too late the member reads why nothing is refunded, and withdraws without it.</summary>
+    [Fact]
+    public async Task Withdraw_AfterATransferMadeTooLate_RefundsNothing()
+    {
+        var (left, held) = await _fixture.TransferredTooLateAsync();
+
+        var before = (await _fixture.GetEnrollmentAsync(held))!;
+        (await _fixture.SendAsync(new WithdrawEnrollmentCommand(held, refundExpected: true)))
+            .ShouldContainError(EnrollmentErrorCodes.RefundNoLongerDue);
+        (await _fixture.SendAsync(new WithdrawEnrollmentCommand(held))).ShouldBeSuccess();
+        var history = await _fixture.GetMemberEnrollmentsAsync();
+
+        before.WithdrawalRefund.Should().Be(new WithdrawalRefundDto(null, null, true));
+        history.Items.Select(item => item.Id).Should().BeEquivalentTo([left, held]);
+        history.Items.Should().OnlyContain(item => item.Status == "Withdrawn" && item.FullRefundDue == null);
+    }
+
+    /// <summary>FIN-27. With no date left to count from, the query announces the refund without a deadline.</summary>
+    [Fact]
+    public async Task Withdraw_WhileEveryDayAwaitsANewDate_IsRefunded()
+    {
+        var trainingSessionId = await _fixture.APublishedSessionAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        var day = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!.Session!.Occurrences.Single();
+        _fixture.Now = day.StartsAt.AddDays(-1);
+        await _fixture.PostponeWithoutDateAsync(trainingSessionId, day.Id);
+
+        var before = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        (await _fixture.SendAsync(new WithdrawEnrollmentCommand(enroll.EnrollmentId, refundExpected: true))).ShouldBeSuccess();
+        var after = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+
+        before.WithdrawalRefund.Should().Be(new WithdrawalRefundDto(544.50m, null, false));
+        after.FullRefundDue.Should().Be(544.50m);
     }
 
     /// <summary>

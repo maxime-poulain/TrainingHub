@@ -88,6 +88,53 @@ public sealed class EnrollmentErasureConsumerTests : IAsyncLifetime
         stored.AccommodationRequest.Should().BeNull("both requests end with the account (ENR-88)");
     }
 
+    /// <summary>FIN-26. The seat an erased account gives back is refunded as a withdrawal at that instant would be.</summary>
+    /// <param name="daysBeforeTheStart">When the account is erased, counted from the first class.</param>
+    /// <param name="refunded">Whether the enrollment is owed the agreed price.</param>
+    [Theory]
+    [InlineData(7, true)]
+    [InlineData(6, false)]
+    public async Task AnErasedAccount_IsRefundedAsAWithdrawalWouldBe(int daysBeforeTheStart, bool refunded)
+    {
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var toCome = PublishedSessions.Planned(calendar, days: 30);
+        var erased = UserId.Generate();
+        var enrollment = PublishedSessions.Enroll(toCome, erased);
+        await StoreAsync(calendar, [toCome], [enrollment]);
+
+        await DeliverAsync(new AccountErasedIntegrationEvent(erased.Value, "erased@example.com", "erased@example.com", null),
+            Moments.Now.AddDays(30 - daysBeforeTheStart));
+
+        var stored = (await ReadAsync(enrollment.Id))!;
+        stored.Status.Should().Be(EnrollmentStatus.Withdrawn);
+        stored.WithdrawalRefundDue.Should().Be(refunded ? enrollment.AgreedPrice : null);
+    }
+
+    /// <summary>FIN-26. A fact delivered after the refund deadline refunds an account erased before it, and not one erased after.</summary>
+    /// <param name="hoursAfterTheDeadline">When the account was erased, counted from the refund deadline.</param>
+    /// <param name="refunded">Whether the enrollment is owed the agreed price.</param>
+    [Theory]
+    [InlineData(-1, true)]
+    [InlineData(1, false)]
+    public async Task AnErasedAccount_DeliveredLate_IsRefundedAsOnTheDayItWasErased(int hoursAfterTheDeadline, bool refunded)
+    {
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var toCome = PublishedSessions.Planned(calendar, days: 30);
+        var erased = UserId.Generate();
+        var enrollment = PublishedSessions.Enroll(toCome, erased);
+        await StoreAsync(calendar, [toCome], [enrollment]);
+        var deadline = Moments.Now.AddDays(23);
+
+        await DeliverAsync(
+            new AccountErasedIntegrationEvent(erased.Value, "erased@example.com", "erased@example.com", null,
+                ErasedAt: deadline.AddHours(hoursAfterTheDeadline)),
+            deadline.AddHours(5));
+
+        var stored = (await ReadAsync(enrollment.Id))!;
+        stored.WithdrawnAt.Should().Be(deadline.AddHours(5));
+        stored.WithdrawalRefundDue.Should().Be(refunded ? enrollment.AgreedPrice : null);
+    }
+
     /// <summary>The fact delivered twice leaves what the first delivery left.</summary>
     [Fact]
     public async Task AnErasedAccount_DeliveredTwice_LeavesWhatTheFirstDeliveryLeft()

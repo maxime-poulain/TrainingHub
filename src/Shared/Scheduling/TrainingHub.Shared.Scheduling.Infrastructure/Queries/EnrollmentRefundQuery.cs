@@ -91,4 +91,24 @@ public sealed class EnrollmentRefundQuery(SchedulingDbContext schedulingDbContex
 
         return amounts;
     }
+
+    /// <inheritdoc />
+    public async Task<EnrollmentRefundDto?> FindOnWithdrawalAsync(Guid enrollmentId, CancellationToken cancellationToken = default)
+    {
+        var id = EnrollmentId.Create(enrollmentId);
+        var withdrawn = await schedulingDbContext.Enrollments
+            .AsNoTracking()
+            .Where(enrollment => enrollment.Id == id && enrollment.Status == EnrollmentStatus.Withdrawn
+                && enrollment.OutgoingTransferId == null)
+            .Select(enrollment => new { enrollment.AgreedPrice, enrollment.WithdrawnWithRefund })
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return withdrawn is null || withdrawn.AgreedPrice.IsFree
+            ? null
+            : new EnrollmentRefundDto(
+                withdrawn.WithdrawnWithRefund ? withdrawn.AgreedPrice.AmountIncludingVat : null,
+                PartialRefundDue: null,
+                RefundPending: false);
+    }
 }

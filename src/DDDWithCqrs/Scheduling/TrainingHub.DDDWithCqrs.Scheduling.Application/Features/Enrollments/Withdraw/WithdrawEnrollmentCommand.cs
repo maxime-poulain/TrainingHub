@@ -13,10 +13,17 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Wi
 /// else's enrollment answers exactly what one that does not exist does.
 /// </summary>
 /// <param name="enrollmentId">The enrollment.</param>
-public sealed class WithdrawEnrollmentCommand(Guid enrollmentId) : ICommand<Result>
+/// <param name="refundExpected">Whether the caller was told they would be refunded.</param>
+public sealed class WithdrawEnrollmentCommand(Guid enrollmentId, bool refundExpected = false) : ICommand<Result>
 {
     /// <summary>The enrollment.</summary>
     public Guid EnrollmentId { get; } = enrollmentId;
+
+    /// <summary>
+    /// Whether the caller was told they would be refunded. When they no longer would be, they keep
+    /// their seat and decide again (FIN-29).
+    /// </summary>
+    public bool RefundExpected { get; } = refundExpected;
 }
 
 /// <summary>
@@ -50,6 +57,7 @@ public sealed class WithdrawEnrollmentCommandHandler(
             enrollmentRepository,
             unitOfWork,
             request.EnrollmentId,
+            request.RefundExpected,
             UserId.Create(currentUserService.UserId),
             timeProvider.GetUtcNow(),
             cancellationToken);

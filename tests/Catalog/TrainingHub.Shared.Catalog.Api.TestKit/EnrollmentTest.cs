@@ -760,9 +760,120 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         var withdrawn = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
         withdrawn.GetProperty("status").GetString().Should().Be("Withdrawn");
         withdrawn.GetProperty("session").GetProperty("status").GetString().Should().Be("Canceled");
-        (withdrawn.TryGetProperty("fullRefundDue", out var amount) && amount.ValueKind != JsonValueKind.Null)
-            .Should().BeFalse("the participant had already withdrawn");
+        withdrawn.GetProperty("fullRefundDue").GetDecimal()
+            .Should().Be(544.50m, "the withdrawal settled it, and the cancellation changes nothing");
     }
+
+    /// <summary>
+    /// FIN-26, FIN-29. The member reads the amount and the deadline before confirming. Past the deadline the refund
+    /// they were promised refuses the withdrawal, and the seat goes only once they agree to lose it.
+    /// </summary>
+    [Fact]
+    public async Task ARefundNoLongerDue_RefusesTheWithdrawal_UntilTheMemberAgrees()
+    {
+        var deadline = BrusselsMorning(PlanningDay).AddDays(-7);
+        using var trip = Factory.Clock.TravelTo(deadline.AddHours(-2));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await APublishedSessionOfAsync(trainer, "Practical DDD", RefundPlan(PlanningDay));
+        var early = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        var late = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        var earlyUrl = $"/Enrollment/{await (await EnrollAsync(early, sessionId, "Remote")).Content.ReadFromJsonAsync<Guid>()}";
+        var lateUrl = $"/Enrollment/{await (await EnrollAsync(late, sessionId, "Remote")).Content.ReadFromJsonAsync<Guid>()}";
+
+        var announced = (await early.GetFromJsonAsync<JsonElement>(earlyUrl)).GetProperty("withdrawalRefund");
+        announced.GetProperty("amountDue").GetDecimal().Should().Be(544.50m);
+        announced.GetProperty("deadline").GetDateTimeOffset().Should().Be(deadline);
+        announced.GetProperty("lostByTransfer").GetBoolean().Should().BeFalse();
+        (await late.PostAsync($"{earlyUrl}/withdraw?refundExpected=true", content: null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await early.PostAsync($"{earlyUrl}/withdraw?refundExpected=true", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await early.GetFromJsonAsync<JsonElement>(earlyUrl)).GetProperty("fullRefundDue").GetDecimal().Should().Be(544.50m);
+
+        Factory.Clock.Advance(TimeSpan.FromHours(3));
+        await ShouldBeRefusedWithAsync(await late.PostAsync($"{lateUrl}/withdraw?refundExpected=true", content: null),
+            HttpStatusCode.Conflict, "Enrollment.RefundNoLongerDue");
+        var kept = await late.GetFromJsonAsync<JsonElement>(lateUrl);
+        kept.GetProperty("status").GetString().Should().Be("Confirmed");
+        (kept.GetProperty("withdrawalRefund").TryGetProperty("amountDue", out var lost) && lost.ValueKind != JsonValueKind.Null)
+            .Should().BeFalse("the deadline has passed");
+
+        (await late.PostAsync($"{lateUrl}/withdraw", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var withdrawn = await late.GetFromJsonAsync<JsonElement>(lateUrl);
+        withdrawn.GetProperty("status").GetString().Should().Be("Withdrawn");
+        (withdrawn.TryGetProperty("fullRefundDue", out var amount) && amount.ValueKind != JsonValueKind.Null).Should().BeFalse();
+    }
+
+    /// <summary>
+    /// FIN-28, FIN-29. Past the refund deadline a member who still counts on their refund cannot change session,
+    /// until they agree to lose it. The seat they then hold says why it is no longer refunded.
+    /// </summary>
+    [Fact]
+    public async Task ARefundNoLongerKept_RefusesTheTransfer_UntilTheMemberAgrees()
+    {
+        using var trip = Factory.Clock.TravelTo(BrusselsMorning(PlanningDay).AddDays(-7).AddHours(-2));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var source = await APublishedSessionOfAsync(trainer, "Practical DDD", RefundPlan(PlanningDay));
+        var trainingId = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{source}")).GetProperty("trainingId").GetGuid();
+        var draft = await trainer.PostAsJsonAsync("/TrainingSession", new { trainingId });
+        var destination = await PublishSessionAsync(
+            trainer, await draft.Content.ReadFromJsonAsync<Guid>(), RefundPlan(PlanningDay.AddDays(30)), onsiteCapacity: 5);
+        var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        var original = await (await EnrollAsync(member, source, "Remote")).Content.ReadFromJsonAsync<Guid>();
+        var offers = await member.GetFromJsonAsync<JsonElement>($"/OfferedSession/trainings/{trainingId}");
+        var reviewedOffer = offers.GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("id").GetGuid() == destination).GetProperty("offerRevision").GetString();
+        async Task<HttpResponseMessage> TransferAsync(bool refundExpected) => await member.PostAsJsonAsync("/Enrollment", new
+        {
+            trainingSessionId = destination,
+            seat = "Remote",
+            transferFromEnrollmentId = original,
+            reviewedOffer,
+            refundExpected,
+            prerequisitesReference = await ReadPrerequisitesAsync(member, destination)
+        });
+
+        Factory.Clock.Advance(TimeSpan.FromHours(3));
+        await ShouldBeRefusedWithAsync(await TransferAsync(refundExpected: true), HttpStatusCode.Conflict, "Enrollment.RefundNoLongerDue");
+        (await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{original}")).GetProperty("status").GetString().Should().Be("Confirmed");
+
+        var accepted = await TransferAsync(refundExpected: false);
+        accepted.StatusCode.Should().Be(HttpStatusCode.Created);
+        var held = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{await accepted.Content.ReadFromJsonAsync<Guid>()}");
+        held.GetProperty("withdrawalRefund").GetProperty("lostByTransfer").GetBoolean().Should().BeTrue();
+    }
+
+    /// <summary>FIN-26. A free session announces no refund, by itself and in the member's list.</summary>
+    [Fact]
+    public async Task AFreeSession_AnnouncesNoRefund()
+    {
+        using var trip = Factory.Clock.TravelTo(BrusselsMorning(PlanningDay).AddDays(-9));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await APublishedSessionOfAsync(
+            trainer, "A free workshop", RefundPlan(PlanningDay) with { AmountExcludingVat = 0m });
+        var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        var enrollmentId = await (await EnrollAsync(member, sessionId, "Remote")).Content.ReadFromJsonAsync<Guid>();
+
+        var single = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        var listed = (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine"))
+            .GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+
+        foreach (var read in new[] { single, listed })
+        {
+            (read.TryGetProperty("withdrawalRefund", out var refund) && refund.ValueKind != JsonValueKind.Null).Should().BeFalse();
+        }
+    }
+
+    private static DateTimeOffset BrusselsMorning(DateOnly day)
+    {
+        var morning = day.ToDateTime(new TimeOnly(9, 0));
+
+        return new DateTimeOffset(morning, TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels").GetUtcOffset(morning));
+    }
+
+    // Open for enrollment around the refund deadline, a week before PlanningDay.
+    private static SessionPlan RefundPlan(DateOnly day) => new(
+        Day: day, StartsAt: "09:00:00", EndsAt: "12:00:00",
+        OpensOn: PlanningDay.AddDays(-14), OpensAt: "09:00:00",
+        ClosesOn: PlanningDay.AddDays(-1), ClosesAt: "18:00:00", MinimumParticipants: 1);
 
     /// <summary>
     /// A member whose session is canceled reads their enrollment canceled with it, and when: the

@@ -832,7 +832,7 @@ public sealed class EnrollmentsTests : ComponentTest
         await PressEscapeAsync(dialogs);
 
         dialogs.WaitForAssertion(() => dialogs.FindAll(".mud-dialog").Should().BeEmpty());
-        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>()), Times.Never);
+        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>(), It.IsAny<bool?>()), Times.Never);
         _enrollments.Verify(client => client.ReportAbsenceAsync(
             It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<ReportAbsenceHttpRequest>()), Times.Never);
     }
@@ -854,7 +854,7 @@ public sealed class EnrollmentsTests : ComponentTest
         dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain("Withdraw from this session?"));
         dialogs.FindAll("button").Last(button => button.TextContent.Trim() == "Withdraw").Click();
 
-        page.WaitForAssertion(() => _enrollments.Verify(client => client.WithdrawEnrollmentAsync(enrollment.Id), Times.Once));
+        page.WaitForAssertion(() => _enrollments.Verify(client => client.WithdrawEnrollmentAsync(enrollment.Id, false), Times.Once));
         page.WaitForAssertion(() => Shown().Should().Contain(snackbar => snackbar.Message == "You withdrew from the session."));
         _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Exactly(2));
     }
@@ -1267,10 +1267,100 @@ public sealed class EnrollmentsTests : ComponentTest
         var page = await WithdrawFromTheOnlySessionAsync();
 
         page.WaitForAssertion(() => Shown().Should().Contain(snackbar => snackbar.Message == "You withdrew from the session."));
-        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(enrollment.Id), Times.Once);
+        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(enrollment.Id, false), Times.Once);
         page.WaitForAssertion(() => _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Exactly(2)));
         page.WaitForAssertion(() => page.Find(".th-enrollment-status").TextContent.Trim().Should().Be("Withdrawn"));
         page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// FIN-29. The member reads what a withdrawal gives back before confirming it, and what they read goes with their
+    /// answer. A page left open past the deadline promises nothing more.
+    /// </summary>
+    /// <param name="culture">The member's language.</param>
+    /// <param name="amountDue">What the API says is due, in euros including VAT.</param>
+    /// <param name="hoursToTheDeadline">When the refund ends, counted from now, or none without a date.</param>
+    /// <param name="lostByTransfer">Whether an earlier change of session lost the refund.</param>
+    /// <param name="refunded">Whether the member is told of a refund, and expects it.</param>
+    /// <param name="expected">What the dialog says of it, with the day and the time of the deadline.</param>
+    [Theory]
+    [InlineData("en", 544.5, 24, false, true, "You will be owed a full refund of 544.50 € including VAT. You are refunded if you withdraw by {0} at {1}, Brussels time.")]
+    [InlineData("fr", 544.5, 24, false, true, "Un remboursement intégral de 544,50 € TVAC vous sera dû. Vous êtes remboursé si vous vous désinscrivez au plus tard le {0} à {1}, heure de Bruxelles.")]
+    [InlineData("ru", 544.5, 24, false, true, "Вам будет полагаться полный возврат в размере 544,50 € с НДС. Средства возвращаются, если отказаться не позднее {0}, {1} по брюссельскому времени.")]
+    [InlineData("en", 544.5, null, false, true, "You will be owed a full refund of 544.50 € including VAT.")]
+    [InlineData("en", 544.5, -1, false, false, "Nothing will be refunded. The refund deadline was {0} at {1}, Brussels time.")]
+    [InlineData("en", null, -24, false, false, "Nothing will be refunded. The refund deadline was {0} at {1}, Brussels time.")]
+    [InlineData("en", null, null, true, false, "Nothing will be refunded. You changed to this session after the refund deadline of the previous one.")]
+    public async Task Withdrawing_StatesTheRefundBeforeConfirming_AndSendsWhatWasRead(
+        string culture, double? amountDue, int? hoursToTheDeadline, bool lostByTransfer, bool refunded, string expected)
+    {
+        var (previous, previousUi) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var deadline = hoursToTheDeadline is { } hours ? DateTimeOffset.UtcNow.AddHours(hours) : (DateTimeOffset?)null;
+            var enrollment = AnEnrollmentOver(ADay(DateTimeOffset.UtcNow.AddDays(8), "Onsite"));
+            enrollment.WithdrawalRefund = new WithdrawalRefundHttpResponse
+            {
+                AmountDue = amountDue,
+                Deadline = deadline,
+                LostByTransfer = lostByTransfer
+            };
+            Listing(enrollment);
+            var dialogs = Render<MudDialogProvider>();
+            var page = Render<Enrollments>();
+            page.WaitForAssertion(() => page.FindAll(".th-enrollment-withdraw").Should().ContainSingle());
+
+            await page.InvokeAsync(() => page.Find(".th-enrollment-withdraw").Click());
+            dialogs.WaitForAssertion(() => dialogs.FindAll(".mud-dialog-content").Should().ContainSingle());
+
+            dialogs.Find(".mud-dialog-content").TextContent.Trim().Should().EndWith(deadline is { } limit
+                ? string.Format(CultureInfo.InvariantCulture, expected, SessionTimes.Day(limit), SessionTimes.DeadlineTime(limit))
+                : expected);
+            _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>(), It.IsAny<bool?>()), Times.Never);
+            dialogs.FindAll(".mud-dialog-actions button")[^1].Click();
+            page.WaitForAssertion(() => _enrollments.Verify(client => client.WithdrawEnrollmentAsync(enrollment.Id, refunded), Times.Once));
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (previous, previousUi);
+        }
+    }
+
+    /// <summary>FIN-27. A week that crosses the change of clocks reads an hour earlier, in Brussels time.</summary>
+    [Fact]
+    public async Task ADeadlineAcrossTheChangeOfClocks_IsReadInBrusselsTime()
+    {
+        var enrollment = AnEnrollmentOver(ADay(DateTimeOffset.UtcNow.AddDays(3), "Onsite"));
+        var deadline = new DateTimeOffset(2027, 4, 1, 9, 0, 0, TimeSpan.FromHours(2)).AddHours(-7 * 24);
+        enrollment.WithdrawalRefund = new WithdrawalRefundHttpResponse { Deadline = deadline };
+        Listing(enrollment);
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Enrollments>();
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-withdraw").Should().ContainSingle());
+
+        await page.InvokeAsync(() => page.Find(".th-enrollment-withdraw").Click());
+
+        dialogs.WaitForAssertion(() => dialogs.Find(".mud-dialog-content").TextContent
+            .Should().Contain($"The refund deadline was {SessionTimes.Day(new DateTime(2027, 3, 25))} at ").And.Contain("8:00"));
+    }
+
+    /// <summary>A promise the server no longer keeps leaves the seat held, says why, and reads the list again (FIN-29).</summary>
+    [Fact]
+    public async Task ARefundNoLongerDue_KeepsTheSeat_AndReadsTheListAgain()
+    {
+        const string refusal = "The refund you were told of is no longer due. You still hold your seat.";
+        var promised = AnEnrollmentOver(ADay(DateTimeOffset.UtcNow.AddDays(7).AddMinutes(1), "Onsite"));
+        promised.WithdrawalRefund = new WithdrawalRefundHttpResponse { AmountDue = 544.5, Deadline = DateTimeOffset.UtcNow.AddMinutes(1) };
+        Listing(promised);
+        _enrollments.Setup(client => client.WithdrawEnrollmentAsync(promised.Id, true))
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(409, refusal));
+
+        var page = await WithdrawFromTheOnlySessionAsync();
+
+        page.WaitForAssertion(() => Shown().Should().Contain(snackbar => snackbar.Message == refusal));
+        page.WaitForAssertion(() => _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Exactly(2)));
+        page.FindAll(".th-enrollment-withdraw").Should().ContainSingle();
     }
 
     /// <summary>Backing out of a withdrawal sends nothing and reads nothing again.</summary>
@@ -1288,7 +1378,7 @@ public sealed class EnrollmentsTests : ComponentTest
         dialogs.FindAll("button").Last(button => button.TextContent.Trim() == "Cancel").Click();
 
         dialogs.WaitForAssertion(() => dialogs.Markup.Should().NotContain("Withdraw from this session?"));
-        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>()), Times.Never);
+        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>(), It.IsAny<bool?>()), Times.Never);
         _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Once);
         page.FindAll(".th-enrollment-withdraw").Should().ContainSingle();
     }
@@ -1308,7 +1398,7 @@ public sealed class EnrollmentsTests : ComponentTest
         _enrollments.SetupSequence(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()))
             .ReturnsAsync(APageOf(open))
             .ReturnsAsync(APageOf(begun));
-        _enrollments.Setup(client => client.WithdrawEnrollmentAsync(open.Id)).ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(
+        _enrollments.Setup(client => client.WithdrawEnrollmentAsync(open.Id, false)).ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(
             400, "The session has begun. An enrollment can no longer be withdrawn or refused."));
 
         var page = await WithdrawFromTheOnlySessionAsync();
@@ -1319,7 +1409,7 @@ public sealed class EnrollmentsTests : ComponentTest
         page.WaitForAssertion(() => page.FindAll(".th-enrollment-day").Should().HaveCount(2));
         page.Find(".th-enrollment-status").TextContent.Trim().Should().Be("Confirmed");
         page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
-        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(open.Id), Times.Once);
+        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(open.Id, false), Times.Once);
     }
 
     /// <summary>Only the classes still to come appear in the confirmation. Backing out changes nothing.</summary>
@@ -1381,7 +1471,7 @@ public sealed class EnrollmentsTests : ComponentTest
                 .And.Contain(SessionTimes.Time(instant));
             page.FindAll(".th-enrollment-leave, .th-enrollment-withdraw, .th-enrollment-access").Should().BeEmpty();
             _enrollments.Verify(client => client.LeaveEnrollmentAsync(open.Id), Times.Once);
-            _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>()), Times.Never);
+            _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>(), It.IsAny<bool?>()), Times.Never);
         }
         finally
         {
@@ -1800,7 +1890,7 @@ public sealed class EnrollmentsTests : ComponentTest
                 It.IsAny<ReportAbsenceHttpRequest>()), Times.Never);
         }
 
-        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>()), Times.Never);
+        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>(), It.IsAny<bool?>()), Times.Never);
     }
 
     /// <summary>ATT-29. Reporting an absence keeps the right to make the class up, and withdrawing the report gives it up.</summary>
@@ -2358,6 +2448,6 @@ public sealed class EnrollmentsTests : ComponentTest
         page.FindAll(".th-reconfirmed").Should().HaveCount(accepted ? 1 : 0);
         Shown().Should().Contain(message => message.Message == (accepted ? "Attendance reconfirmed." : "Review your enrollment."));
         page.FindAll(".th-enrollment-withdraw").Should().ContainSingle();
-        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>()), Times.Never);
+        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>(), It.IsAny<bool?>()), Times.Never);
     }
 }

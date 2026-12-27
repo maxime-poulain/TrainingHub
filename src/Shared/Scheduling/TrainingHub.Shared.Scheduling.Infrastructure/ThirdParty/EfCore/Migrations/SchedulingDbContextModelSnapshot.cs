@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226122438_CountWarningsForNinetyDays";
+    public override string LastMigrationId => "20261227083109_RefundTimelyWithdrawals";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -286,6 +286,9 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("ReconfirmedScheduleId")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<bool>("RefundLostByTransfer")
+                    .HasColumnType("bit");
+
                 b.Property<DateTimeOffset?>("RefusedAt")
                     .HasPrecision(7)
                     .HasColumnType("datetimeoffset(7)");
@@ -312,6 +315,9 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("WithdrawnAt")
                     .HasPrecision(7)
                     .HasColumnType("datetimeoffset(7)");
+
+                b.Property<bool>("WithdrawnWithRefund")
+                    .HasColumnType("bit");
 
                 b.Property<string>("_absenceReports")
                     .IsRequired()

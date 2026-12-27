@@ -1,6 +1,6 @@
 # 0173 — Derive full refunds in Scheduling
 
-- **Status:** Accepted — amended by [0182](0182-prorate-refunds-by-undelivered-teaching-time.md) for partial refunds and completion
+- **Status:** Accepted — amended by [0182](0182-prorate-refunds-by-undelivered-teaching-time.md) for partial refunds and completion; amended by [0227](0227-refund-a-withdrawal-made-seven-days-before-the-first-class.md): a withdrawal made seven days before the first class is refunded, and settled when it is made
 - **Amends:** [0135](0135-cancel-the-enrollments-with-their-session.md)
 - **Date:** 2026-12-20
 
