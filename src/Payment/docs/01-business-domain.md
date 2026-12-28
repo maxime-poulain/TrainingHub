@@ -129,24 +129,71 @@ continue to evolve independently of its operational status.
 
 ### 3.1. Marketplace Model
 
-TrainingHub’s business model is a **transactional marketplace for training
-services**. Trainers offer their own services through the platform. Members
-can discover a Training, choose a Session and enroll in it. For paid Sessions,
-the model also lets Members pay through TrainingHub.
+TrainingHub is a **transactional marketplace for training services**. Sellers
+offer training services through the platform. Trainers deliver those services.
+A Trainer who sells training in their own name and on their own behalf also
+acts as the Seller. When a training company sells a Session taught by one of
+its employees or contractors, the company is the Seller.
 
-Trainers decide what to teach, how to organize their Sessions, the conditions for
-participation and what price to charge. Each Trainer remains responsible for
-delivering the training they offer.
+Members can discover a Training, choose a Session and enroll in it. For paid
+Sessions, the model also lets Members pay through TrainingHub.
 
-TrainingHub provides the tools to publish offers, manage Enrollments and
-organize Sessions. Under this model, it will coordinate payments and refunds between Members
-and Trainers. This gives Members a single place to follow their payments
-and Trainers a way to track the financial activity of their Sessions.
+TrainingHub provides tools to publish offers, organize Sessions and manage
+Enrollments. It will coordinate payments and refunds between Members and
+Sellers. Members can then follow their payments, and Sellers can track the
+financial activity of the Sessions they sell.
 
 TrainingHub will earn a **commission on payments** made through the platform.
 The commission rate, calculation basis, who bears the cost, when TrainingHub
 earns the commission and how refunds affect it remain open for discussion
 in section 3.4, Revenue Model.
+
+### 3.2. Commercial Responsibilities
+
+#### 3.2.1. Seller Responsibilities
+
+The **Seller** is the individual or legal entity that sells training services
+in its own name and on its own behalf. The Seller remains commercially
+responsible to Participants regardless of which Trainer delivers the Session.
+
+**Identity and representation.** The Seller keeps its business information
+accurate and up to date, supplies the evidence required for verification and
+ensures that each representative acts within the authority granted to them.
+The Seller may delegate tasks while retaining responsibility for the sale.
+
+**Offer and pricing.** The Seller ensures that the description, prerequisites,
+schedule, delivery arrangements and terms accurately reflect the service
+offered. The Seller sets the commercial terms, decides whether to charge for
+a Session and honors the price agreed at Enrollment. It may delegate all or
+part of its pricing authority. A Trainer may set or change prices when acting
+as the Seller or within the limits of an explicit delegation.
+
+**Delivery and refunds.** The Seller must arrange for the agreed service to
+be delivered. It bears the financial responsibility for refunds due under
+the applicable terms and law, including those arising from a change,
+cancellation or partial delivery. For example, if the Seller cancels a paid
+Session before the first class, the Seller owes the full refund. TrainingHub
+coordinates the refund and the payment service provider processes it.
+How the parties handle commissions and processing fees remains open.
+
+**Customer claims.** Participants can submit and track claims through a single
+point of contact at TrainingHub. TrainingHub registers each claim, routes it
+to the responsible party and follows up. The Seller handles claims about the
+offer, the training delivered or the commercial terms. TrainingHub handles
+claims about its own services and consults the payment service provider when
+a transaction requires investigation.
+
+**Compliance and verification.** The Seller meets the professional, commercial,
+tax and legal obligations that apply to its activity, including invoicing and
+consumer protection requirements. TrainingHub remains responsible for the
+checks required of it as a marketplace operator.
+
+TrainingHub uses a hybrid approach to verification. Depending on the information
+and the requirements that apply, it may rely on a Seller declaration, check
+an official register or engage a specialist provider. For example, TrainingHub
+could check a company’s registration against a public register while a payment
+service provider verifies bank account details. Each party retains its own
+obligations when a provider performs a check on its behalf.
 
 ## Related documentation
 
