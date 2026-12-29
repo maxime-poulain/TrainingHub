@@ -32,28 +32,28 @@
   <Folder Name="/docs/">
     <File Path="docs/README.md" />
   </Folder>
-  <Folder Name="/docs/Commerce/">
-    <File Path="docs/Commerce/00-overview.md" />
-    <File Path="docs/Commerce/01-business-domain.md" />
-    <File Path="docs/Commerce/02-ubiquitous-language.md" />
-    <File Path="docs/Commerce/03-bounded-context.md" />
-    <File Path="docs/Commerce/04-context-mapping.md" />
-    <File Path="docs/Commerce/05-business-rules.md" />
-    <File Path="docs/Commerce/06-use-cases.md" />
-    <File Path="docs/Commerce/07-domain-model.md" />
-    <File Path="docs/Commerce/08-aggregates-and-invariants.md" />
-    <File Path="docs/Commerce/09-domain-events.md" />
-    <File Path="docs/Commerce/10-state-machines.md" />
-    <File Path="docs/Commerce/11-integration-contracts.md" />
-    <File Path="docs/Commerce/12-technical-architecture.md" />
-    <File Path="docs/Commerce/13-acceptance-criteria.md" />
-    <File Path="docs/Commerce/14-implementation-plan.md" />
+  <Folder Name="/docs/EducationalServiceProvision/">
+    <File Path="docs/EducationalServiceProvision/00-overview.md" />
+    <File Path="docs/EducationalServiceProvision/01-business-domain.md" />
+    <File Path="docs/EducationalServiceProvision/02-ubiquitous-language.md" />
+    <File Path="docs/EducationalServiceProvision/03-bounded-context.md" />
+    <File Path="docs/EducationalServiceProvision/04-context-mapping.md" />
+    <File Path="docs/EducationalServiceProvision/05-business-rules.md" />
+    <File Path="docs/EducationalServiceProvision/06-use-cases.md" />
+    <File Path="docs/EducationalServiceProvision/07-domain-model.md" />
+    <File Path="docs/EducationalServiceProvision/08-aggregates-and-invariants.md" />
+    <File Path="docs/EducationalServiceProvision/09-domain-events.md" />
+    <File Path="docs/EducationalServiceProvision/10-state-machines.md" />
+    <File Path="docs/EducationalServiceProvision/11-integration-contracts.md" />
+    <File Path="docs/EducationalServiceProvision/12-technical-architecture.md" />
+    <File Path="docs/EducationalServiceProvision/13-acceptance-criteria.md" />
+    <File Path="docs/EducationalServiceProvision/14-implementation-plan.md" />
   </Folder>
-  <Folder Name="/docs/Commerce/adr/">
-    <File Path="docs/Commerce/adr/README.md" />
+  <Folder Name="/docs/EducationalServiceProvision/adr/">
+    <File Path="docs/EducationalServiceProvision/adr/README.md" />
   </Folder>
-  <Folder Name="/docs/Commerce/diagrams/">
-    <File Path="docs/Commerce/diagrams/README.md" />
+  <Folder Name="/docs/EducationalServiceProvision/diagrams/">
+    <File Path="docs/EducationalServiceProvision/diagrams/README.md" />
   </Folder>
   <Folder Name="/docs/Payment/">
     <File Path="docs/Payment/00-overview.md" />
