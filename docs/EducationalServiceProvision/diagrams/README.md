@@ -1,4 +1,4 @@
-# Commerce diagrams
+# Educational Service Provision diagrams
 
 Write flowcharts in a fenced `mermaid` block in the Markdown chapter they illustrate.
 Start the block with `flowchart TD` for a vertical layout or `flowchart LR` for a horizontal layout.

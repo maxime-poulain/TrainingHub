@@ -1,4 +1,4 @@
-# Commerce architecture decisions
+# Educational Service Provision architecture decisions
 
 No local decisions have been recorded yet. Add a link, title and status here for
 each decision. Use the next available number starting at `0001`. Explain the
