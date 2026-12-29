@@ -9,7 +9,7 @@ using Xunit;
 namespace TrainingHub.Architecture.Tests.Rules;
 
 /// <summary>
-/// What the functional rules under <c>docs/functional/</c> may cite as their evidence.
+/// What the functional rules in the shared and bounded context guides may cite as their evidence.
 /// </summary>
 /// <remarks>
 /// A business rule there carries the records that decided it and the tests that prove it (ADR 0134).
@@ -20,7 +20,8 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// </remarks>
 public sealed partial class FunctionalDocumentationRules
 {
-    private static readonly string Folder = Path.Combine(SourceTree.RepositoryRoot, "docs", "functional");
+    private static readonly string Functional = Path.Combine(SourceTree.RepositoryRoot, "docs", "functional");
+    private static readonly string Guides = Path.Combine(SourceTree.RepositoryRoot, "src", "docs");
 
     /// <summary>
     /// Every test the functional rules cite, exists.
@@ -66,9 +67,9 @@ public sealed partial class FunctionalDocumentationRules
             .ShouldHold();
 
     private static IEnumerable<string> Documents() =>
-        Directory.Exists(Folder)
-            ? Directory.EnumerateFiles(Folder, "*.md", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
-            : [];
+        Directory.EnumerateFiles(Functional, "*.md", SearchOption.AllDirectories)
+            .Concat(Directory.EnumerateFiles(Guides, "05-business-rules.md", SearchOption.AllDirectories))
+            .Order(StringComparer.Ordinal);
 
     /// <summary>Every cell under a column headed <c>Tests</c>, with the line it sits on.</summary>
     private static IEnumerable<(string Where, string Text)> TestCells()

@@ -30,75 +30,106 @@
     <Project Path="src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Infrastructure/TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/" />
-  <Folder Name="/src/Payment/" />
-  <Folder Name="/src/Payment/docs/">
-    <File Path="src/Payment/docs/00-overview.md" />
-    <File Path="src/Payment/docs/01-business-domain.md" />
-    <File Path="src/Payment/docs/02-ubiquitous-language.md" />
-    <File Path="src/Payment/docs/03-bounded-context.md" />
-    <File Path="src/Payment/docs/04-context-mapping.md" />
-    <File Path="src/Payment/docs/05-business-rules.md" />
-    <File Path="src/Payment/docs/06-use-cases.md" />
-    <File Path="src/Payment/docs/07-domain-model.md" />
-    <File Path="src/Payment/docs/08-aggregates-and-invariants.md" />
-    <File Path="src/Payment/docs/09-domain-events.md" />
-    <File Path="src/Payment/docs/10-state-machines.md" />
-    <File Path="src/Payment/docs/11-integration-contracts.md" />
-    <File Path="src/Payment/docs/12-technical-architecture.md" />
-    <File Path="src/Payment/docs/13-acceptance-criteria.md" />
-    <File Path="src/Payment/docs/14-implementation-plan.md" />
-    <File Path="src/Payment/docs/README.md" />
+  <Folder Name="/src/docs/">
+    <File Path="src/docs/README.md" />
   </Folder>
-  <Folder Name="/src/Payment/docs/01-product-vision/">
-    <File Path="src/Payment/docs/01-product-vision/product-goal.md" />
-    <File Path="src/Payment/docs/01-product-vision/business-model.md" />
-    <File Path="src/Payment/docs/01-product-vision/stakeholders.md" />
-    <File Path="src/Payment/docs/01-product-vision/scope.md" />
+  <Folder Name="/src/docs/Commerce/">
+    <File Path="src/docs/Commerce/00-overview.md" />
+    <File Path="src/docs/Commerce/01-business-domain.md" />
+    <File Path="src/docs/Commerce/02-ubiquitous-language.md" />
+    <File Path="src/docs/Commerce/03-bounded-context.md" />
+    <File Path="src/docs/Commerce/04-context-mapping.md" />
+    <File Path="src/docs/Commerce/05-business-rules.md" />
+    <File Path="src/docs/Commerce/06-use-cases.md" />
+    <File Path="src/docs/Commerce/07-domain-model.md" />
+    <File Path="src/docs/Commerce/08-aggregates-and-invariants.md" />
+    <File Path="src/docs/Commerce/09-domain-events.md" />
+    <File Path="src/docs/Commerce/10-state-machines.md" />
+    <File Path="src/docs/Commerce/11-integration-contracts.md" />
+    <File Path="src/docs/Commerce/12-technical-architecture.md" />
+    <File Path="src/docs/Commerce/13-acceptance-criteria.md" />
+    <File Path="src/docs/Commerce/14-implementation-plan.md" />
   </Folder>
-  <Folder Name="/src/Payment/docs/02-strategic-design/">
-    <File Path="src/Payment/docs/02-strategic-design/bounded-context.md" />
-    <File Path="src/Payment/docs/02-strategic-design/ubiquitous-language.md" />
-    <File Path="src/Payment/docs/02-strategic-design/context-map.md" />
-    <File Path="src/Payment/docs/02-strategic-design/event-storming.md" />
+  <Folder Name="/src/docs/Commerce/adr/">
+    <File Path="src/docs/Commerce/adr/README.md" />
   </Folder>
-  <Folder Name="/src/Payment/docs/03-business-rules/">
-    <File Path="src/Payment/docs/03-business-rules/README.md" />
-    <File Path="src/Payment/docs/03-business-rules/payment-rules.md" />
-    <File Path="src/Payment/docs/03-business-rules/refund-rules.md" />
-    <File Path="src/Payment/docs/03-business-rules/open-questions.md" />
-    <File Path="src/Payment/docs/03-business-rules/business-decisions.md" />
+  <Folder Name="/src/docs/Commerce/diagrams/">
+    <File Path="src/docs/Commerce/diagrams/README.md" />
   </Folder>
-  <Folder Name="/src/Payment/docs/04-tactical-design/">
-    <File Path="src/Payment/docs/04-tactical-design/domain-model.md" />
-    <File Path="src/Payment/docs/04-tactical-design/aggregates.md" />
-    <File Path="src/Payment/docs/04-tactical-design/entities.md" />
-    <File Path="src/Payment/docs/04-tactical-design/value-objects.md" />
-    <File Path="src/Payment/docs/04-tactical-design/domain-services.md" />
-    <File Path="src/Payment/docs/04-tactical-design/domain-events.md" />
-    <File Path="src/Payment/docs/04-tactical-design/policies.md" />
-    <File Path="src/Payment/docs/04-tactical-design/state-machines.md" />
+  <Folder Name="/src/docs/Payment/">
+    <File Path="src/docs/Payment/00-overview.md" />
+    <File Path="src/docs/Payment/01-business-domain.md" />
+    <File Path="src/docs/Payment/02-ubiquitous-language.md" />
+    <File Path="src/docs/Payment/03-bounded-context.md" />
+    <File Path="src/docs/Payment/04-context-mapping.md" />
+    <File Path="src/docs/Payment/05-business-rules.md" />
+    <File Path="src/docs/Payment/06-use-cases.md" />
+    <File Path="src/docs/Payment/07-domain-model.md" />
+    <File Path="src/docs/Payment/08-aggregates-and-invariants.md" />
+    <File Path="src/docs/Payment/09-domain-events.md" />
+    <File Path="src/docs/Payment/10-state-machines.md" />
+    <File Path="src/docs/Payment/11-integration-contracts.md" />
+    <File Path="src/docs/Payment/12-technical-architecture.md" />
+    <File Path="src/docs/Payment/13-acceptance-criteria.md" />
+    <File Path="src/docs/Payment/14-implementation-plan.md" />
   </Folder>
-  <Folder Name="/src/Payment/docs/05-product-backlog/">
-    <File Path="src/Payment/docs/05-product-backlog/README.md" />
-    <File Path="src/Payment/docs/05-product-backlog/epics.md" />
-    <File Path="src/Payment/docs/05-product-backlog/backlog-order.md" />
+  <Folder Name="/src/docs/Payment/adr/">
+    <File Path="src/docs/Payment/adr/ADR-XXX.md" />
+    <File Path="src/docs/Payment/adr/README.md" />
   </Folder>
-  <Folder Name="/src/Payment/docs/05-product-backlog/user-stories/">
-    <File Path="src/Payment/docs/05-product-backlog/user-stories/README.md" />
+  <Folder Name="/src/docs/Payment/diagrams/">
+    <File Path="src/docs/Payment/diagrams/README.md" />
   </Folder>
-  <Folder Name="/src/Payment/docs/06-integration/">
-    <File Path="src/Payment/docs/06-integration/integration-events.md" />
-    <File Path="src/Payment/docs/06-integration/external-services.md" />
-    <File Path="src/Payment/docs/06-integration/api-contracts.md" />
+  <Folder Name="/src/docs/Payment/notes/">
+    <File Path="src/docs/Payment/notes/README.md" />
   </Folder>
-  <Folder Name="/src/Payment/docs/07-delivery/">
-    <File Path="src/Payment/docs/07-delivery/definition-of-ready.md" />
-    <File Path="src/Payment/docs/07-delivery/definition-of-done.md" />
-    <File Path="src/Payment/docs/07-delivery/testing-strategy.md" />
-    <File Path="src/Payment/docs/07-delivery/implementation-guidelines.md" />
+  <Folder Name="/src/docs/Payment/notes/01-product-vision/">
+    <File Path="src/docs/Payment/notes/01-product-vision/business-model.md" />
+    <File Path="src/docs/Payment/notes/01-product-vision/product-goal.md" />
+    <File Path="src/docs/Payment/notes/01-product-vision/scope.md" />
+    <File Path="src/docs/Payment/notes/01-product-vision/stakeholders.md" />
   </Folder>
-  <Folder Name="/src/Payment/docs/decisions/">
-    <File Path="src/Payment/docs/decisions/ADR-XXX.md" />
+  <Folder Name="/src/docs/Payment/notes/02-strategic-design/">
+    <File Path="src/docs/Payment/notes/02-strategic-design/bounded-context.md" />
+    <File Path="src/docs/Payment/notes/02-strategic-design/context-map.md" />
+    <File Path="src/docs/Payment/notes/02-strategic-design/event-storming.md" />
+    <File Path="src/docs/Payment/notes/02-strategic-design/ubiquitous-language.md" />
+  </Folder>
+  <Folder Name="/src/docs/Payment/notes/03-business-rules/">
+    <File Path="src/docs/Payment/notes/03-business-rules/README.md" />
+    <File Path="src/docs/Payment/notes/03-business-rules/business-decisions.md" />
+    <File Path="src/docs/Payment/notes/03-business-rules/open-questions.md" />
+    <File Path="src/docs/Payment/notes/03-business-rules/payment-rules.md" />
+    <File Path="src/docs/Payment/notes/03-business-rules/refund-rules.md" />
+  </Folder>
+  <Folder Name="/src/docs/Payment/notes/04-tactical-design/">
+    <File Path="src/docs/Payment/notes/04-tactical-design/aggregates.md" />
+    <File Path="src/docs/Payment/notes/04-tactical-design/domain-events.md" />
+    <File Path="src/docs/Payment/notes/04-tactical-design/domain-model.md" />
+    <File Path="src/docs/Payment/notes/04-tactical-design/domain-services.md" />
+    <File Path="src/docs/Payment/notes/04-tactical-design/entities.md" />
+    <File Path="src/docs/Payment/notes/04-tactical-design/policies.md" />
+    <File Path="src/docs/Payment/notes/04-tactical-design/state-machines.md" />
+    <File Path="src/docs/Payment/notes/04-tactical-design/value-objects.md" />
+  </Folder>
+  <Folder Name="/src/docs/Payment/notes/05-product-backlog/">
+    <File Path="src/docs/Payment/notes/05-product-backlog/README.md" />
+    <File Path="src/docs/Payment/notes/05-product-backlog/backlog-order.md" />
+    <File Path="src/docs/Payment/notes/05-product-backlog/epics.md" />
+  </Folder>
+  <Folder Name="/src/docs/Payment/notes/05-product-backlog/user-stories/">
+    <File Path="src/docs/Payment/notes/05-product-backlog/user-stories/README.md" />
+  </Folder>
+  <Folder Name="/src/docs/Payment/notes/06-integration/">
+    <File Path="src/docs/Payment/notes/06-integration/api-contracts.md" />
+    <File Path="src/docs/Payment/notes/06-integration/external-services.md" />
+    <File Path="src/docs/Payment/notes/06-integration/integration-events.md" />
+  </Folder>
+  <Folder Name="/src/docs/Payment/notes/07-delivery/">
+    <File Path="src/docs/Payment/notes/07-delivery/definition-of-done.md" />
+    <File Path="src/docs/Payment/notes/07-delivery/definition-of-ready.md" />
+    <File Path="src/docs/Payment/notes/07-delivery/implementation-guidelines.md" />
+    <File Path="src/docs/Payment/notes/07-delivery/testing-strategy.md" />
   </Folder>
   <Folder Name="/Shared/">
     <Project Path="src/Shared/TrainingHub.Shared.Api/TrainingHub.Shared.Api.csproj" />
