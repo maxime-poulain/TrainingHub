@@ -21,7 +21,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 public sealed partial class FunctionalDocumentationRules
 {
     private static readonly string Functional = Path.Combine(SourceTree.RepositoryRoot, "docs", "functional");
-    private static readonly string Guides = Path.Combine(SourceTree.RepositoryRoot, "src", "docs");
+    private static readonly string Guides = Path.Combine(SourceTree.RepositoryRoot, "docs");
 
     /// <summary>
     /// Every test the functional rules cite, exists.

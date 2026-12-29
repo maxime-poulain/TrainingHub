@@ -40,6 +40,6 @@ flowchart TD
 | Diagrams | [Commerce diagrams](Commerce/diagrams/README.md) | [Payment diagrams](Payment/diagrams/README.md) |
 
 Keep the current wording of each rule in chapter 05. Use stable IDs, statuses and
-test citations as described in the [functional documentation guide](../../docs/functional/README.md).
+test citations as described in the [functional documentation guide](functional/README.md).
 Record the reasons for architectural choices in local ADRs. Keep cross-context
-decisions in the [repository index](../../docs/adr/README.md).
+decisions in the [repository index](adr/README.md).
