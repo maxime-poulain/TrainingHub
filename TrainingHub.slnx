@@ -186,6 +186,7 @@
     <File Path="docs/Scheduling/acceptance-criteria/availability-travel-and-calendars.md" />
     <File Path="docs/Scheduling/acceptance-criteria/cancellation-and-shared-notifications.md" />
     <File Path="docs/Scheduling/acceptance-criteria/delivery-capacity-rooms-and-closures.md" />
+    <File Path="docs/Scheduling/acceptance-criteria/enrollment-withdrawal-and-history.md" />
     <File Path="docs/Scheduling/acceptance-criteria/occurrences-and-recurrence.md" />
     <File Path="docs/Scheduling/acceptance-criteria/session-lifecycle-publication-and-freeze.md" />
     <File Path="docs/Scheduling/acceptance-criteria/trainer-replacement-and-continuity.md" />
@@ -200,6 +201,7 @@
     <File Path="docs/Scheduling/business-rules/availability-travel-and-calendars.md" />
     <File Path="docs/Scheduling/business-rules/cancellation-and-shared-notifications.md" />
     <File Path="docs/Scheduling/business-rules/delivery-capacity-rooms-and-closures.md" />
+    <File Path="docs/Scheduling/business-rules/enrollment-withdrawal-and-history.md" />
     <File Path="docs/Scheduling/business-rules/occurrences-and-recurrence.md" />
     <File Path="docs/Scheduling/business-rules/session-lifecycle-publication-and-freeze.md" />
     <File Path="docs/Scheduling/business-rules/trainer-replacement-and-continuity.md" />

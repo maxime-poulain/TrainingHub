@@ -766,7 +766,7 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   for a member before the opening, the session also stays published and its enrollment period stays
   fixed, until they answer or enrollment opens (WAI-12)
   ([LIF-05 and LIF-07](../Scheduling/business-rules/session-lifecycle-publication-and-freeze.md#session-transitions),
-  [ENR-07 and ENR-23](../functional/scheduling-rules.md#8-enrollment-and-withdrawal)).
+  [ENR-07](../Scheduling/business-rules/enrollment-withdrawal-and-history.md#withdrawal-and-enrollment-history) and [ENR-23](../Scheduling/business-rules/enrollment-withdrawal-and-history.md#offers-and-participant-lists)).
 - A colleague asked to teach an occurrence holds the session as published while they may
   answer and once they accept, until the occurrence returns to its trainer. After they decline,
   answer too late or are no longer available, the trainer who returns the session to draft or

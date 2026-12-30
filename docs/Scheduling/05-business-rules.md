@@ -1,14 +1,15 @@
 # Scheduling business rules
 
-The guide holds 177 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+The guide holds 212 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
 [occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
 [availability, travel and calendars](business-rules/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md),
 [Session lifecycle, publication and freeze](business-rules/session-lifecycle-publication-and-freeze.md),
 [cancellation and shared notifications](business-rules/cancellation-and-shared-notifications.md),
-[withdrawals triggered by Catalog](business-rules/withdrawals-triggered-by-catalog.md) and
-[Trainer replacement and continuity](business-rules/trainer-replacement-and-continuity.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 280.
+[withdrawals triggered by Catalog](business-rules/withdrawals-triggered-by-catalog.md),
+[Trainer replacement and continuity](business-rules/trainer-replacement-and-continuity.md) and
+[Enrollment, withdrawal and history](business-rules/enrollment-withdrawal-and-history.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 245.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -78,8 +79,14 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 10 · Enrollment, withdrawal and history
 
-- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-01`, `ENR-02`, `ENR-03`, `ENR-03a`, `ENR-04`, `ENR-05`, `ENR-06`, `ENR-07`, `ENR-08`, `ENR-09`, `ENR-10`, `ENR-11`, `ENR-12`, `ENR-13`, `ENR-14`, `ENR-16`, `ENR-17`, `ENR-18`, `ENR-19`, `ENR-20`, `ENR-21`, `ENR-22`, `ENR-23`, `ENR-24`, `ENR-25`, `ENR-40`, `ENR-41`, `ENR-42`, `ENR-43`, `ENR-49`, `ENR-50`, `ENR-15`
-- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-15`, `NOT-16`, `NOT-17`
+- [`ENR-01`, `ENR-02`, `ENR-03`, `ENR-03a`, `ENR-04`, `ENR-09`, `ENR-17`, `ENR-18`, `ENR-41`](business-rules/enrollment-withdrawal-and-history.md#eligibility-and-uniqueness)
+- [`ENR-05`, `ENR-06`, `ENR-13`, `ENR-16`](business-rules/enrollment-withdrawal-and-history.md#taking-a-seat)
+- [`ENR-07`, `ENR-08`, `ENR-10`, `ENR-11`, `ENR-12`, `ENR-14`, `ENR-15`, `ENR-19`](business-rules/enrollment-withdrawal-and-history.md#withdrawal-and-enrollment-history)
+- [`ENR-20`, `ENR-21`, `ENR-40`](business-rules/enrollment-withdrawal-and-history.md#account-erasure-and-session-cancellation)
+- [`ENR-22`, `ENR-23`, `ENR-24`](business-rules/enrollment-withdrawal-and-history.md#offers-and-participant-lists)
+- [`ENR-42`, `ENR-43`](business-rules/enrollment-withdrawal-and-history.md#activity-and-attendance)
+- [`ENR-49`, `ENR-50`](business-rules/enrollment-withdrawal-and-history.md#agreed-title)
+- [`ENR-25`, `NOT-15`, `NOT-16`, `NOT-17`](business-rules/enrollment-withdrawal-and-history.md#enrollment-and-withdrawal-notices)
 
 ## 11 · Seats, prerequisites and accommodations
 

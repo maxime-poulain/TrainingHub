@@ -1,7 +1,7 @@
 # Cancellation and shared notifications — Scheduling rules
 
 Start with the scope of the decision. Canceling a Session ends the
-[Enrollments that still hold a seat](../../functional/scheduling-rules.md#8-enrollment-and-withdrawal).
+[Enrollments that still hold a seat](enrollment-withdrawal-and-history.md#account-erasure-and-session-cancellation).
 Canceling one Occurrence leaves the other classes in place. A postponement
 without a date keeps the class open for a new date.
 

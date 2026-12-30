@@ -16,7 +16,7 @@
 ## Example during migration
 
 An issue about withdrawing before the first Occurrence can use BR-01 to refer to
-[ENR-10](../functional/scheduling-rules.md#8-enrollment-and-withdrawal).
+[ENR-10](../Scheduling/business-rules/enrollment-withdrawal-and-history.md#withdrawal-and-enrollment-history).
 A numbered criterion checks the effect on the seat. The PR links the local rule back to
 ENR-10 and cites the evidence for the criterion. Keep that reference when its [Scheduling group](../Scheduling/14-implementation-plan.md) moves.
 A proposed ESP cancellation policy does not change Scheduling's current rule.
