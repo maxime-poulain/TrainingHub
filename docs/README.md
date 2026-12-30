@@ -12,7 +12,8 @@ Use the [Catalog directory](Catalog/05-business-rules.md) to find each rule and 
 
 The [Identity & Access guide](IdentityAndAccess/00-overview.md) indexes the
 [account rules](IdentityAndAccess/05-business-rules.md) by historical ID.
-Follow the [migration plan](IdentityAndAccess/14-implementation-plan.md) for each group.
+The [final reconciliation](IdentityAndAccess/14-implementation-plan.md#final-reconciliation) covers all 139 rules.
+See [contracts](IdentityAndAccess/11-integration-contracts.md) and [architecture](IdentityAndAccess/12-technical-architecture.md) for the shared implementation.
 
 The [Scheduling migration](Scheduling/14-implementation-plan.md#close-the-migration) is complete.
 Use the [rule index](Scheduling/05-business-rules.md) and [scenario index](Scheduling/13-acceptance-criteria.md)

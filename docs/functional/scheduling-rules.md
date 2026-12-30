@@ -203,7 +203,7 @@ reserves a place for all dates until the earlier of three days and the enrollmen
 
 Accounts themselves — registering, proving an address, signing in, roles and policies, a
 suspension's effect on access — are the subject of
-[Identity & Access](identity-and-access-rules.md). Follow the links below for Scheduling.
+[Identity & Access](../IdentityAndAccess/05-business-rules.md). Follow the links below for Scheduling.
 
 Moved to **Actors, roles and access**
 
