@@ -479,7 +479,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [por]: ../Catalog/05-business-rules.md#trainer-portraits
 [prf]: ../Catalog/05-business-rules.md#trainer-profiles
 [pub]: ../Scheduling/business-rules/session-lifecycle-publication-and-freeze.md#publication-and-the-catalog
-[pwd]: ../functional/identity-and-access-rules.md#5-password-recovery-and-change
+[pwd]: ../IdentityAndAccess/business-rules/password-management.md
 [quo]: ../Catalog/05-business-rules.md#catalog-quota
 [res]: ../Scheduling/business-rules/rescheduling-and-pending-dates.md
 [ret]: ../Scheduling/business-rules/evaluations-and-retention.md#visibility-and-cleanup

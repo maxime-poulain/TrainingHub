@@ -1,6 +1,6 @@
 # Identity & Access business rules
 
-The guide holds 54 rules. The [functional register](../functional/identity-and-access-rules.md) holds the remaining 85.
+The guide holds 67 rules. The [functional register](../functional/identity-and-access-rules.md) holds the remaining 72.
 Each section link below opens the table that owns the listed IDs.
 Keep historical IDs when moving rules. For a new permanent rule, use the
 [IDE prefix](../conventions/artifact-identification.md#permanent-business-rule-ids), for example `IDE-BR-0001`.
@@ -12,7 +12,7 @@ The [migration plan](14-implementation-plan.md) tracks each group.
 | [Signing in and the token](business-rules/authentication-and-tokens.md) | 03A | 11 | `AUTH-01`, `AUTH-02`, `AUTH-03`, `AUTH-04`, `AUTH-05`, `AUTH-06`, `AUTH-07`, `AUTH-08`, `AUTH-09`, `AUTH-10`, `AUTH-11` |
 | [Becoming a trainer](../functional/identity-and-access-rules.md#3-becoming-a-trainer) | 05A | 9 | `TRN-01`, `TRN-02`, `TRN-03`, `TRN-04`, `TRN-05`, `TRN-06`, `TRN-07`, `TRN-08`, `TRN-09` |
 | [Email verification](business-rules/email-verification.md) | 02B | 13 | `VER-01`, `VER-02`, `VER-03`, `VER-04`, `VER-05`, `VER-06`, `VER-07`, `VER-08`, `VER-09`, `VER-10`, `VER-11`, `VER-12`, `VER-13` |
-| [Password recovery and change](../functional/identity-and-access-rules.md#5-password-recovery-and-change) | 04A | 13 | `PWD-01`, `PWD-02`, `PWD-03`, `PWD-04`, `PWD-05`, `PWD-06`, `PWD-07`, `PWD-08`, `PWD-09`, `PWD-10`, `PWD-11`, `PWD-12`, `PWD-13` |
+| [Password recovery and change](business-rules/password-management.md) | 04A | 13 | `PWD-01`, `PWD-02`, `PWD-03`, `PWD-04`, `PWD-05`, `PWD-06`, `PWD-07`, `PWD-08`, `PWD-09`, `PWD-10`, `PWD-11`, `PWD-12`, `PWD-13` |
 | [Erasing one's account](../functional/identity-and-access-rules.md#6-erasing-ones-account) | 06B | 11 | `ERA-01`, `ERA-02`, `ERA-03`, `ERA-04`, `ERA-05`, `ERA-06`, `ERA-07`, `ERA-08`, `ERA-09`, `ERA-10`, `ERA-11` |
 | [Roles and authorization policies](../functional/identity-and-access-rules.md#7-roles-and-authorization-policies) | 05B | 12 | `POL-01`, `POL-02`, `POL-03`, `POL-04`, `POL-05`, `POL-06`, `POL-07`, `POL-08`, `POL-09`, `POL-10`, `POL-11`, `POL-12` |
 | [Suspension and access](../functional/identity-and-access-rules.md#8-suspension-and-access) | 05B | 7 | `SUS-01`, `SUS-02`, `SUS-03`, `SUS-04`, `SUS-05`, `SUS-06`, `SUS-07` |
