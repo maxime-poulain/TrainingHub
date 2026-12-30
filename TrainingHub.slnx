@@ -183,6 +183,7 @@
   <Folder Name="/docs/Scheduling/acceptance-criteria/">
     <File Path="docs/Scheduling/acceptance-criteria/README.md" />
     <File Path="docs/Scheduling/acceptance-criteria/actors-roles-and-access.md" />
+    <File Path="docs/Scheduling/acceptance-criteria/occurrences-and-recurrence.md" />
   </Folder>
   <Folder Name="/docs/Scheduling/adr/">
     <File Path="docs/Scheduling/adr/README.md" />
@@ -190,6 +191,7 @@
   <Folder Name="/docs/Scheduling/business-rules/">
     <File Path="docs/Scheduling/business-rules/README.md" />
     <File Path="docs/Scheduling/business-rules/actors-roles-and-access.md" />
+    <File Path="docs/Scheduling/business-rules/occurrences-and-recurrence.md" />
   </Folder>
   <Folder Name="/docs/Scheduling/diagrams/">
     <File Path="docs/Scheduling/diagrams/README.md" />
