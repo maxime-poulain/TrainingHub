@@ -462,7 +462,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [con]: ../Catalog/05-business-rules.md#visitor-contact
 [del]: ../Scheduling/business-rules/delivery-capacity-rooms-and-closures.md
 [dsc]: ../Catalog/05-business-rules.md#public-catalog
-[wai]: ../functional/scheduling-rules.md#waiting-list
+[wai]: ../Scheduling/business-rules/waiting-lists-invitations-and-transfers.md
 [enr]: ../functional/scheduling-rules.md#8-enrollment-and-withdrawal
 [era]: ../functional/identity-and-access-rules.md#6-erasing-ones-account
 [eva]: ../functional/scheduling-rules.md#evaluation

@@ -1,6 +1,6 @@
 # Scheduling acceptance criteria
 
-The guide holds 149 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+The guide holds 165 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
 [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
 [availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md),
@@ -8,9 +8,10 @@ The guide holds 149 entries across [actors, roles and access](acceptance-criteri
 [cancellation and shared notifications](acceptance-criteria/cancellation-and-shared-notifications.md),
 [withdrawals triggered by Catalog](acceptance-criteria/withdrawals-triggered-by-catalog.md),
 [Trainer replacement and continuity](acceptance-criteria/trainer-replacement-and-continuity.md),
-[Enrollment, withdrawal and history](acceptance-criteria/enrollment-withdrawal-and-history.md) and
-[Seats, prerequisites and accommodations](acceptance-criteria/seats-prerequisites-and-accommodations.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 179.
+[Enrollment, withdrawal and history](acceptance-criteria/enrollment-withdrawal-and-history.md),
+[Seats, prerequisites and accommodations](acceptance-criteria/seats-prerequisites-and-accommodations.md) and
+[Waiting lists, invitations and transfers](acceptance-criteria/waiting-lists-invitations-and-transfers.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 163.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -101,8 +102,11 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 12 · Waiting lists, invitations and transfers
 
-- [Waiting list scenarios](../functional/scheduling-rules.md#waiting-list-scenarios) — `AC-WAI-01`, `AC-WAI-02`, `AC-WAI-03`, `AC-WAI-04`, `AC-WAI-05`, `AC-WAI-06`, `AC-WAI-07`, `AC-WAI-08`, `AC-WAI-10`, `AC-WAI-11`, `AC-WAI-12`, `AC-WAI-13`, `AC-WAI-14`, `AC-WAI-09`
-- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-56`, `AC-ENR-57`
+- [`AC-WAI-01`, `AC-WAI-03`, `AC-WAI-04`, `AC-WAI-05`](acceptance-criteria/waiting-lists-invitations-and-transfers.md#queue-order-and-reserved-capacity)
+- [`AC-WAI-02`, `AC-WAI-06`, `AC-WAI-09`](acceptance-criteria/waiting-lists-invitations-and-transfers.md#deadlines-and-invitations)
+- [`AC-WAI-07`, `AC-WAI-08`, `AC-WAI-10`, `AC-WAI-11`, `AC-WAI-12`, `AC-WAI-13`, `AC-WAI-14`](acceptance-criteria/waiting-lists-invitations-and-transfers.md#priority-across-sessions)
+- [`AC-ENR-56`](acceptance-criteria/waiting-lists-invitations-and-transfers.md#inviting-a-member-after-closing)
+- [`AC-ENR-57`](acceptance-criteria/waiting-lists-invitations-and-transfers.md#moving-an-enrollment)
 
 ## 13 · Minimum enrollment and confirmation
 

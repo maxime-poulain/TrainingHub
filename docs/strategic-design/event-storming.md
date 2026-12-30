@@ -968,7 +968,7 @@ No travel decision creates a separate event.
 
 ### Waiting list policy
 
-The [waiting list](../functional/scheduling-rules.md#waiting-list) belongs to Scheduling.
+The [waiting list](../Scheduling/business-rules/waiting-lists-invitations-and-transfers.md) belongs to Scheduling.
 The invitation is dispatched from the Scheduling outbox after commit (ADR 0172).
 
 | Trigger | Scheduling's decision | Member outcome |

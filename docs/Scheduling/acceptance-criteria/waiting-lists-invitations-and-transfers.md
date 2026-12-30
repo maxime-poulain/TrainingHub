@@ -1,0 +1,54 @@
+# Waiting lists, invitations and transfers — Scheduling scenarios
+
+## Queue order and reserved capacity
+
+[Joining the waiting list](../business-rules/waiting-lists-invitations-and-transfers.md#joining-the-waiting-list) · [Offering and releasing seats](../business-rules/waiting-lists-invitations-and-transfers.md#offering-and-releasing-seats)
+
+| ID | Rule | Status | Source | Tests |
+|---|---|---|---|---|
+| AC-WAI-01 | **Given** two members waiting in that order and a full room on both occurrences, **when** a participant moves online for Monday alone, **then** nobody receives an offer. **When** Tuesday also has room, **then** the first member alone receives an invitation for both occurrences. | Implemented | ADR 0172 | `WaitingListTests.ChangeSeat_WhenEveryDayHasRoom_OffersOnlyTheFirstMember` |
+| AC-WAI-03 | **Given** a session one participant short of its minimum with one offer pending, **when** enrollment closes, **then** the offer ends and the session falls below its minimum. A later departure cannot restart the list. | Implemented | ADR 0172, ADR 0161 | `WaitingListTests.SettleEnrollment_OneParticipantAndOneOffer_CancelsAndEndsWaiting` |
+| AC-WAI-04 | **Given** the last onsite seat reserved for a waiting member, **when** a direct enrollment and a change to onsite compete with acceptance, **then** only the invited member can take the reserved place. A second acceptance cannot create a second enrollment. | Implemented | ADR 0172 | `WaitingListTests.EnrollAsync_ReservedSeat_OnlyTheInvitedMemberCanAcceptOnce`, `SchedulingPersistenceTests.TwoAcceptancesOfOneOffer_OnlyOneEnrollmentCommits`, `SchedulingPersistenceTests.AcceptanceAndARivalForTheRoom_OnlyOneTakesTheHeldSeat` |
+| AC-WAI-05 | **Given** a member waiting for an onsite seat in a hybrid session, **when** they enroll remotely before accepting, **then** the waiting entry ends. Any outstanding offer ends, its link stops working and the next eligible member receives a new offer. | Implemented | ADR 0172 | `WaitingListTests.EnrollAsync_RemoteInstead_OffersTheNextMember` |
+
+## Deadlines and invitations
+
+[Offering and releasing seats](../business-rules/waiting-lists-invitations-and-transfers.md#offering-and-releasing-seats) · [Private invitations and email](../business-rules/waiting-lists-invitations-and-transfers.md#private-invitations-and-email)
+
+| ID | Rule | Status | Source | Tests |
+|---|---|---|---|---|
+| AC-WAI-02 | **Given** an offer made 78 hours before close, **when** the member tries to accept exactly three days later, **then** the offer has expired. The next eligible member has at most six hours. A late worker or a retried email cannot extend either deadline. | Implemented | ADR 0172, ADR 0210 | `WaitingListTests.ExpireOffers_AtOrAfterThreeDays_NeverExtendsEnrollment`, `EnrollmentSettlementTests.SettleDueAsync_DelayedPoll_AdvancesThePersistedWaitingList` |
+| AC-WAI-06 | **Given** a member still waiting when enrollment closes, **when** they open the waiting list, **then** they see their request and can leave it, before the first class and after it. After leaving, or after declining a late invitation, the page says that enrollment has closed and offers no new request. | Implemented | WAI-03, WAI-07 | `WaitingEntryQueryTests.ARequestKeptAtTheClose_CanBeReadAndLeftUntilItsPriorityEnds`, `WaitingListTests.LeavingAfterTheClose_DoesNotOfferToJoinAgain`, `EnrollmentTest.AfterClose_OnlyTheOwnerInvitesAndOnlyTheMemberAccepts` |
+| AC-WAI-09 | **Given** a full session with Zoé first and Marc second on its waiting list, **when** a participant withdraws on 10 May at 10:00, well before the enrollment close, **then** Zoé is offered the seat until 13 May at 10:00. **When** she has not answered by then, **then** Marc is offered it for three days. **When** he declines, **then** the seat is open to everybody. | Implemented | ADR 0210, #390, WAI-15 | `WaitingListTests.ExpireOffers_SilentThenDeclined_OpensTheSeatToEverybodyAfterTwoTurns`, `EnrollmentTest.TheWaitingList_HoldsAReleasedSeatThreeDaysForEachMemberInTurn` |
+
+## Priority across Sessions
+
+[Priority for another Session](../business-rules/waiting-lists-invitations-and-transfers.md#priority-for-another-session) · [Offering and releasing seats](../business-rules/waiting-lists-invitations-and-transfers.md#offering-and-releasing-seats)
+
+| ID | Rule | Status | Source | Tests |
+|---|---|---|---|---|
+| AC-WAI-07 | **Given** a member who never got a seat in the March session, **when** the May session of the same training is published to open on Monday 10 May at 10:00, **then** they receive an email on Friday 30 April at 10:00 and may enroll from then on. A visitor may enroll from Monday 10 May at 10:00. | Implemented | ADR 0213, #420, WAI-12 | `WaitingPriorityTests.OfferPrioritySeats_FifteenWaitForTenSeats_ServesThemInOrderUntilTheOpening`, `EnrollmentTest.TheWaitingList_IsServedBeforeTheNextSessionOpens`, `NotificationComposerTests.SeatOffered_BeforeTheOpening_SaysWhatThePriorityGivesAndWhatSilenceCosts` |
+| AC-WAI-08 | **Given** fifteen members waiting and a new session of ten seats that opens to everybody on 10 May, **when** the priority starts on 30 April, **then** the ten who asked first each have a seat held until 7 May. **When** one of them declines on 2 May, **then** the eleventh is offered that seat until 10 May. **When** another has not answered on 7 May, **then** the twelfth is offered that seat until 10 May. **When** the twelfth has not answered by then, **then** the seat is open to everybody, in order of arrival. | Implemented | ADR 0213, #420, WAI-13 | `WaitingPriorityTests.OfferPrioritySeats_FifteenWaitForTenSeats_ServesThemInOrderUntilTheOpening`, `WaitingPrioritySettlementTests.OnePassOfTheWorker_GivesAnUnansweredSeatToTheNextMember` |
+| AC-WAI-10 | **Given** a member who never got a seat in a session that began on 1 March 2027 at 09:00, **when** the priority of the next session of the training starts before 1 March 2028 at 09:00, **then** they have it. **When** it starts at that instant or later, **then** they do not. | Implemented | ADR 0213, #420, WAI-14 | `WaitingPriorityTests.OfferPrioritySeats_AroundTwelveMonthsAfterTheFirstClass_StopsAtThatInstant` |
+| AC-WAI-11 | **Given** members waiting for a training, **when** its trainer publishes a session on 1 May at 10:00 that opens to everybody on 3 May at 10:00, **then** the first members served have a seat held until 3 May at 10:00, and the session opens to everybody at that instant. | Implemented | ADR 0213, #420, WAI-12, WAI-13 | `WaitingPriorityTests.OfferPrioritySeats_PublishedLessThanTenDaysBeforeTheOpening_LastsTheTimeLeft` |
+| AC-WAI-12 | **Given** Zoé, who waits first and Marc second in the full April session, and who never got a seat in the March one, **when** the April session offers her a seat and she declines, or does not answer in time, **then** no request of hers is left for the training, in March or in April, and the seat goes to Marc. **When** she joins a list again, **then** she is ranked by that new request. | Implemented | ADR 0213, #420, WAI-16 | `DeclinedSeatTests.EndRequests_AfterADeclinedSeat_LeavesOnlyTheSeatsStillToBeAnswered`, `DeclinedSeatTests.EndRequestLeftBehind_ThenJoining_MakesANewRequestTheLateWorkerLeaves`, `EnrollmentTest.TheWaitingList_EndsEveryRequestOfWhoeverDeclinesASeat` |
+| AC-WAI-13 | **Given** Zoé waiting for a training, **when** its trainer publishes a session ten minutes before enrollment opens, **then** she is offered no seat before the opening and keeps her request. **When** it is published exactly twenty-four hours before the opening, **then** she has a seat held until then. **When** she declines it during those twenty-four hours, **then** the seat is open to everybody at the opening, and the next member keeps their request. | Implemented | ADR 0213, #420, WAI-12, WAI-13 | `WaitingPriorityTests.OfferPrioritySeats_AroundTwentyFourHoursBeforeTheOpening_LeavesTimeToAnswerOrMakesNoOffer`, `WaitingPriorityTests.OfferPrioritySeats_ASeatDeclinedInTheLastTwentyFourHours_WaitsForTheOpening` |
+| AC-WAI-14 | **Given** Zoé, offered a seat in the April session while another is held for her in the May one, **when** she declines April, **then** the May seat stays hers until she answers or its deadline passes. **When** the May session is then canceled, **then** no request she made before declining comes back. | Implemented | ADR 0213, #420, WAI-14, WAI-16 | `DeclinedSeatTests.EndRequests_AfterADeclinedSeat_LeavesOnlyTheSeatsStillToBeAnswered`, `WaitingPrioritySettlementTests.ADeclinedSeat_EndsEveryOtherRequestOfItsMember_InTheSameSave`, `WaitingPriorityPersistenceTests.ARefusalAndAnAcceptance_OfTheSameMember_BothStandInTheEnd` |
+
+## Inviting a Member after closing
+
+[Late invitations](../business-rules/waiting-lists-invitations-and-transfers.md#late-invitations)
+
+| ID | Rule | Status | Source | Tests |
+|---|---|---|---|---|
+| AC-ENR-56 | **Given** a session confirmed Friday with two members waiting, **when** a place opens Saturday before Monday’s first occurrence, **then** ordinary enrollment stays closed. The trainer can invite the first waiting member. Only that account may accept, before the deadline and before teaching starts. A conflicting appointment or a change to the second date preserves the reservation without enrolling the member. A changed date requires fresh consent. | Implemented | ADR 0192, #328 | `WaitingListTests.InviteAfterClose_WithdrawalPreservesPriorityAndRequiresConsent`, `WaitingListTests.InviteAfterClose_MovedSecondDateRequiresFreshConsent`, `WaitingListTests.InviteAfterClose_OnlyTheOfferedSeatIsTakenBeforeTheFirstStart`, `LateInvitationTests.OnlyTheOwnerCanInvite_AndTheMemberChoosesWhetherToEnroll`, `InviteAfterCloseCommandHandlerTests.OnlyTheOwnerCanInvite_AndTheMemberChoosesWhetherToEnroll`, `EnrollmentTest.AfterClose_OnlyTheOwnerInvitesAndOnlyTheMemberAccepts` |
+
+## Moving an Enrollment
+
+[Enrollment transfers](../business-rules/waiting-lists-invitations-and-transfers.md#enrollment-transfers)
+
+| ID | Rule | Status | Source | Tests |
+|---|---|---|---|---|
+| AC-ENR-57 | **Given** a May participant who reviewed the June group at the same price, **when** they confirm while another member asks for the last June seat, **then** only one gets it. If the participant wins, the May seat returns once under ordinary waiting list rules and June starts a fresh history. Repeating the request creates nothing. If the offer changed or someone else won, May remains confirmed. | Implemented | #324, ENR-62 | `EnrollmentTest.Transfer_RacingForTheLastSeat_NeverLosesBoth`, `EnrollmentsTests.Transfer_ReviewsBothSchedulesAndSendsOnlyTheSelectedOffer`, `EnrollmentApplicationServiceTests.Transfer_CommitsBothSeatsOrNeither`, `EnrollmentTransferTests.Transfer_GivesTheSeatToTheWaitingListAndKeepsBothHistories` |
+
+[All Scheduling scenarios](../13-acceptance-criteria.md) · [Status and evidence](../../functional/README.md#how-to-read-a-rule)

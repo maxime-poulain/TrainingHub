@@ -19,8 +19,9 @@ See [actors, roles and access](Scheduling/business-rules/actors-roles-and-access
 [cancellation and shared notifications](Scheduling/business-rules/cancellation-and-shared-notifications.md),
 [withdrawals triggered by Catalog](Scheduling/business-rules/withdrawals-triggered-by-catalog.md),
 [Trainer replacement and continuity](Scheduling/business-rules/trainer-replacement-and-continuity.md),
-[Enrollment, withdrawal and history](Scheduling/business-rules/enrollment-withdrawal-and-history.md) and
-[Seats, prerequisites and accommodations](Scheduling/business-rules/seats-prerequisites-and-accommodations.md) for the migrated groups.
+[Enrollment, withdrawal and history](Scheduling/business-rules/enrollment-withdrawal-and-history.md),
+[Seats, prerequisites and accommodations](Scheduling/business-rules/seats-prerequisites-and-accommodations.md) and
+[Waiting lists, invitations and transfers](Scheduling/business-rules/waiting-lists-invitations-and-transfers.md) for the migrated groups.
 See the [functional register](functional/scheduling-rules.md) for pending entries.
 
 Educational Service Provision (ESP) covers the conditions under which Providers offer
