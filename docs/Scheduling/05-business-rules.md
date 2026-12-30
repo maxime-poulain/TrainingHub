@@ -1,6 +1,6 @@
 # Scheduling business rules
 
-The guide holds 296 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+The guide holds 326 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
 [occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
 [availability, travel and calendars](business-rules/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md),
@@ -11,9 +11,10 @@ The guide holds 296 entries across [actors, roles and access](business-rules/act
 [Enrollment, withdrawal and history](business-rules/enrollment-withdrawal-and-history.md),
 [Seats, prerequisites and accommodations](business-rules/seats-prerequisites-and-accommodations.md),
 [Waiting lists, invitations and transfers](business-rules/waiting-lists-invitations-and-transfers.md),
-[Minimum enrollment and confirmation](business-rules/minimum-enrollment-and-confirmation.md) and
-[Pricing, refunds and departure](business-rules/pricing-refunds-and-departure.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 161.
+[Minimum enrollment and confirmation](business-rules/minimum-enrollment-and-confirmation.md),
+[Pricing, refunds and departure](business-rules/pricing-refunds-and-departure.md) and
+[Rescheduling and pending dates](business-rules/rescheduling-and-pending-dates.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 131.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -129,9 +130,13 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 15 · Rescheduling and pending dates
 
-- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-52`, `ENR-53`, `ENR-54`, `ENR-55`, `ENR-56`, `ENR-64`, `ENR-65`, `ENR-66`
-- [10. Rescheduling an occurrence](../functional/scheduling-rules.md#10-rescheduling-an-occurrence) — `RES-01`, `RES-02`, `RES-03`, `RES-04`, `RES-05`, `RES-06`, `RES-07`, `RES-08`, `RES-09`, `RES-10`, `RES-11`, `RES-12`, `RES-13`, `RES-14`, `RES-15`, `RES-16`, `RES-17`
-- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-05`, `NOT-32`, `NOT-35`, `NOT-37`, `NOT-38`
+- [`RES-01`, `RES-02`, `RES-03`, `RES-04`, `RES-11`, `RES-12`, `RES-13`, `RES-15`](business-rules/rescheduling-and-pending-dates.md#when-an-occurrence-can-move)
+- [`RES-05`, `RES-06`, `RES-07`, `RES-10`, `RES-16`, `RES-17`](business-rules/rescheduling-and-pending-dates.md#validating-the-new-slot)
+- [`RES-08`, `RES-09`, `RES-14`](business-rules/rescheduling-and-pending-dates.md#history-and-confidential-notes)
+- [`NOT-05`, `NOT-32`, `NOT-35`, `NOT-37`](business-rules/rescheduling-and-pending-dates.md#notices-for-dated-moves)
+- [`ENR-52`, `ENR-53`, `ENR-54`, `ENR-55`](business-rules/rescheduling-and-pending-dates.md#enrollment-while-dates-are-pending)
+- [`ENR-56`, `NOT-38`](business-rules/rescheduling-and-pending-dates.md#tracking-unresolved-dates)
+- [`ENR-64`, `ENR-65`, `ENR-66`](business-rules/rescheduling-and-pending-dates.md#declining-a-moved-occurrence)
 
 ## 16 · Refusals, discipline and exclusions
 

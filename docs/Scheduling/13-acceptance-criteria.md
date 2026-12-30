@@ -1,6 +1,6 @@
 # Scheduling acceptance criteria
 
-The guide holds 197 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+The guide holds 219 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
 [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
 [availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md),
@@ -11,9 +11,10 @@ The guide holds 197 entries across [actors, roles and access](acceptance-criteri
 [Enrollment, withdrawal and history](acceptance-criteria/enrollment-withdrawal-and-history.md),
 [Seats, prerequisites and accommodations](acceptance-criteria/seats-prerequisites-and-accommodations.md),
 [Waiting lists, invitations and transfers](acceptance-criteria/waiting-lists-invitations-and-transfers.md),
-[Minimum enrollment and confirmation](acceptance-criteria/minimum-enrollment-and-confirmation.md) and
-[Pricing, refunds and departure](acceptance-criteria/pricing-refunds-and-departure.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 131.
+[Minimum enrollment and confirmation](acceptance-criteria/minimum-enrollment-and-confirmation.md),
+[Pricing, refunds and departure](acceptance-criteria/pricing-refunds-and-departure.md) and
+[Rescheduling and pending dates](acceptance-criteria/rescheduling-and-pending-dates.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 109.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -127,9 +128,14 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 15 · Rescheduling and pending dates
 
-- [7. Rescheduling](../functional/scheduling-rules.md#7-rescheduling) — `AC-RES-01`, `AC-RES-02`, `AC-RES-03`, `AC-RES-04`
-- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-04`, `AC-NOT-29`, `AC-NOT-35`, `AC-NOT-36`
-- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-RES-05`, `AC-RES-06`, `AC-ENR-38`, `AC-ENR-39`, `AC-ENR-40`, `AC-ENR-51`, `AC-ENR-45`, `AC-ENR-46`, `AC-ENR-47`, `AC-ENR-48`, `AC-ENR-49`, `AC-ENR-50`, `AC-ENR-58`, `AC-ENR-80`
+- [`AC-RES-01`, `AC-RES-02`, `AC-RES-03`, `AC-RES-05`, `AC-RES-06`](acceptance-criteria/rescheduling-and-pending-dates.md#notice-periods-and-the-new-slot)
+- [`AC-RES-04`](acceptance-criteria/rescheduling-and-pending-dates.md#reading-the-history)
+- [`AC-NOT-04`, `AC-NOT-29`, `AC-NOT-35`](acceptance-criteria/rescheduling-and-pending-dates.md#schedule-and-travel-notices)
+- [`AC-ENR-38`, `AC-ENR-39`, `AC-ENR-40`, `AC-ENR-46`, `AC-ENR-80`](acceptance-criteria/rescheduling-and-pending-dates.md#withdrawal-and-refusal-before-teaching-starts)
+- [`AC-ENR-45`, `AC-ENR-47`, `AC-ENR-48`, `AC-ENR-49`](acceptance-criteria/rescheduling-and-pending-dates.md#access-and-activity-while-dates-are-pending)
+- [`AC-ENR-50`, `AC-NOT-36`](acceptance-criteria/rescheduling-and-pending-dates.md#following-up-on-missing-dates)
+- [`AC-ENR-58`](acceptance-criteria/rescheduling-and-pending-dates.md#declining-one-class)
+- [`AC-ENR-51`](acceptance-criteria/rescheduling-and-pending-dates.md#withheld-training-in-my-enrollments)
 
 ## 16 · Refusals, discipline and exclusions
 

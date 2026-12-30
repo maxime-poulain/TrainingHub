@@ -481,7 +481,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [pub]: ../Scheduling/business-rules/session-lifecycle-publication-and-freeze.md#publication-and-the-catalog
 [pwd]: ../functional/identity-and-access-rules.md#5-password-recovery-and-change
 [quo]: ../Catalog/05-business-rules.md#catalog-quota
-[res]: ../functional/scheduling-rules.md#10-rescheduling-an-occurrence
+[res]: ../Scheduling/business-rules/rescheduling-and-pending-dates.md
 [ret]: ../functional/scheduling-rules.md#participant-retention
 [san]: ../Catalog/05-business-rules.md#sanctions
 [ses]: ../functional/scheduling-rules.md#2-sessions-and-occurrences
