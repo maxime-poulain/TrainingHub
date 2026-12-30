@@ -124,7 +124,7 @@ At `GET /Trainer/me`, a Trainer reads their own profile, standing, suspension re
 
 ### PRF-12 Account erasure
 
-Only the Member can erase their Trainer profile, by erasing the account through `POST /Auth/erase-account` with the current password. Suspension preserves this account action ([SUS-03](../functional/identity-and-access-rules.md#8-suspension-and-access)). There is no direct Trainer deletion route or administrative removal action.
+Only the Member can erase their Trainer profile, by erasing the account through `POST /Auth/erase-account` with the current password. Suspension preserves this account action ([SUS-03](../IdentityAndAccess/business-rules/suspension-and-access.md)). There is no direct Trainer deletion route or administrative removal action.
 
 | ID | Status | Source | Tests |
 | --- | --- | --- | --- |

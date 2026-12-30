@@ -488,7 +488,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [repetition]: ../Scheduling/business-rules/occurrences-and-recurrence.md#planning-repeated-occurrences
 [ses-freeze]: ../Scheduling/business-rules/session-lifecycle-publication-and-freeze.md#freeze-after-first-enrollment
 [sta]: ../Catalog/05-business-rules.md#training-lifecycle
-[sus]: ../functional/identity-and-access-rules.md#8-suspension-and-access
+[sus]: ../IdentityAndAccess/business-rules/suspension-and-access.md
 [trg]: ../Catalog/05-business-rules.md#training-content
 [trn]: ../IdentityAndAccess/business-rules/trainer-registration.md
 [usr]: ../functional/scheduling-rules.md#1-identity-members-and-trainers
