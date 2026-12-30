@@ -455,7 +455,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 
 [acc]: ../functional/identity-and-access-rules.md#1-registration-and-the-account
 [adm]: ../functional/identity-and-access-rules.md#9-the-administrator
-[att]: ../functional/scheduling-rules.md#12-attendance
+[att]: ../Scheduling/05-business-rules.md#18--attendance-and-completion
 [auth]: ../functional/identity-and-access-rules.md#2-signing-in-and-the-token
 [cal]: ../functional/scheduling-rules.md#6-trainercalendar-and-availability
 [can]: ../Scheduling/business-rules/cancellation-and-shared-notifications.md

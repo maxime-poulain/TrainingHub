@@ -1,6 +1,6 @@
 # Scheduling acceptance criteria
 
-The guide holds 239 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+The guide holds 256 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
 [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
 [availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md),
@@ -14,9 +14,10 @@ The guide holds 239 entries across [actors, roles and access](acceptance-criteri
 [Minimum enrollment and confirmation](acceptance-criteria/minimum-enrollment-and-confirmation.md),
 [Pricing, refunds and departure](acceptance-criteria/pricing-refunds-and-departure.md),
 [Rescheduling and pending dates](acceptance-criteria/rescheduling-and-pending-dates.md),
-[Refusals, discipline and exclusions](acceptance-criteria/refusals-discipline-and-exclusions.md) and
-[Reminders and reconfirmation](acceptance-criteria/reminders-and-reconfirmation.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 89.
+[Refusals, discipline and exclusions](acceptance-criteria/refusals-discipline-and-exclusions.md),
+[Reminders and reconfirmation](acceptance-criteria/reminders-and-reconfirmation.md) and
+[Attendance and completion](acceptance-criteria/attendance-and-completion.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 72.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -156,8 +157,13 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 18 · Attendance and completion
 
-- [10. Attendance and retention](../functional/scheduling-rules.md#10-attendance-and-retention) — `AC-ATT-01`, `AC-ATT-02`, `AC-ATT-03`, `AC-ATT-04`, `AC-ATT-05`, `AC-ATT-06`, `AC-ATT-07`, `AC-ATT-08`, `AC-ATT-09`, `AC-ATT-10`, `AC-ATT-11`, `AC-ATT-12`, `AC-ATT-14`, `AC-ATT-15`, `AC-ATT-16`
-- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-44`, `AC-ENR-52`
+- [`AC-ATT-01`, `AC-ATT-03`](acceptance-criteria/attendance-and-completion.md#taking-attendance)
+- [`AC-ATT-02`, `AC-ATT-07`, `AC-ATT-14`, `AC-ATT-16`](acceptance-criteria/attendance-and-completion.md#changing-a-mark)
+- [`AC-ATT-11`, `AC-ATT-12`](acceptance-criteria/attendance-and-completion.md#support-and-reported-absences)
+- [`AC-ATT-15`](acceptance-criteria/attendance-and-completion.md#time-on-site)
+- [`AC-ATT-04`, `AC-ATT-05`, `AC-ATT-06`](acceptance-criteria/attendance-and-completion.md#closing-and-completing)
+- [`AC-ATT-09`, `AC-ATT-10`](acceptance-criteria/attendance-and-completion.md#interrupted-and-missing-sheets)
+- [`AC-ATT-08`, `AC-ENR-44`, `AC-ENR-52`](acceptance-criteria/attendance-and-completion.md#personal-evidence-and-statements)
 
 ## 19 · Pauses and make-up sessions
 

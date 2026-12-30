@@ -1,6 +1,6 @@
 # Scheduling business rules
 
-The guide holds 346 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+The guide holds 385 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
 [occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
 [availability, travel and calendars](business-rules/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md),
@@ -14,9 +14,10 @@ The guide holds 346 entries across [actors, roles and access](business-rules/act
 [Minimum enrollment and confirmation](business-rules/minimum-enrollment-and-confirmation.md),
 [Pricing, refunds and departure](business-rules/pricing-refunds-and-departure.md),
 [Rescheduling and pending dates](business-rules/rescheduling-and-pending-dates.md),
-[Refusals, discipline and exclusions](business-rules/refusals-discipline-and-exclusions.md) and
-[Reminders and reconfirmation](business-rules/reminders-and-reconfirmation.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 111.
+[Refusals, discipline and exclusions](business-rules/refusals-discipline-and-exclusions.md),
+[Reminders and reconfirmation](business-rules/reminders-and-reconfirmation.md) and
+[Attendance and completion](business-rules/attendance-and-completion.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 72.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -157,8 +158,15 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 18 · Attendance and completion
 
-- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-51`, `ENR-57`
-- [12. Attendance](../functional/scheduling-rules.md#12-attendance) — `ATT-01`, `ATT-02`, `ATT-03`, `ATT-04`, `ATT-05`, `ATT-06`, `ATT-07`, `ATT-08`, `ATT-09`, `ATT-10`, `ATT-11`, `ATT-12`, `ATT-13`, `ATT-14`, `ATT-15`, `ATT-16`, `ATT-17`, `ATT-18`, `ATT-19`, `ATT-20`, `ATT-21`, `ATT-22`, `ATT-23`, `ATT-24`, `ATT-25`, `ATT-26`, `ATT-27`, `ATT-28`, `ATT-29`, `ATT-30`, `ATT-31`, `ATT-32`, `ATT-33`, `ATT-34`, `ATT-35`, `ATT-36`, `ATT-37`
+- [`ATT-04`, `ATT-08`, `ATT-14`, `ATT-15`, `ATT-16`, `ATT-19`, `ATT-22`, `ATT-24`](business-rules/attendance-and-completion.md#opening-a-sheet)
+- [`ATT-01`, `ATT-02`, `ATT-03`, `ATT-05`, `ATT-06`, `ATT-26`, `ATT-32`](business-rules/attendance-and-completion.md#marks-and-recorded-time)
+- [`ATT-13`, `ATT-27`, `ATT-28`, `ATT-31`](business-rules/attendance-and-completion.md#corrections-and-observations)
+- [`ATT-29`, `ATT-30`](business-rules/attendance-and-completion.md#absence-reports-and-justification)
+- [`ATT-09`, `ATT-11`, `ATT-20`, `ATT-21`, `ATT-25`](business-rules/attendance-and-completion.md#delivery-and-closure)
+- [`ATT-07`, `ATT-10`, `ATT-12`, `ATT-18`](business-rules/attendance-and-completion.md#presumption-and-completion)
+- [`ATT-17`, `ATT-23`](business-rules/attendance-and-completion.md#cancellation-and-interruption)
+- [`ATT-33`, `ATT-34`, `ATT-35`, `ATT-36`, `ATT-37`](business-rules/attendance-and-completion.md#breaks-and-guest-attendance)
+- [`ENR-51`, `ENR-57`](business-rules/attendance-and-completion.md#participant-records)
 
 ## 19 · Pauses and make-up sessions
 
