@@ -492,7 +492,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [trg]: ../Catalog/05-business-rules.md#training-content
 [trn]: ../functional/identity-and-access-rules.md#3-becoming-a-trainer
 [usr]: ../functional/scheduling-rules.md#1-identity-members-and-trainers
-[ver]: ../functional/identity-and-access-rules.md#4-email-verification
+[ver]: ../IdentityAndAccess/business-rules/email-verification.md
 [xfr]: ../Catalog/05-business-rules.md#transfers
 
 ### Temporary replacement
