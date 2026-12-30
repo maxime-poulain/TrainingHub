@@ -11,7 +11,7 @@
 
 ## Calendar conflicts
 
-[SES-11](../business-rules/occurrences-and-recurrence.md#planning-and-calendar-commitments) covers draft commitments. [CAL-02 through CAL-04](../../functional/scheduling-rules.md#6-trainercalendar-and-availability) cover overlapping Sessions and coordinated changes to a Session and its calendar.
+[SES-11](../business-rules/occurrences-and-recurrence.md#planning-and-calendar-commitments) covers draft commitments. [CAL-02 through CAL-04](../business-rules/availability-travel-and-calendars.md#trainer-calendar) cover overlapping Sessions and coordinated changes to a Session and its calendar.
 
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|
