@@ -2,7 +2,7 @@
 
 [Preparation](https://github.com/maxime-poulain/TrainingHub/issues/550) establishes the baseline.
 The sequence numbers below are review order, independent of GitHub numbers.
-Of 785 entries, 641 have moved and 144 remain in the [original register](../functional/scheduling-rules.md).
+Of 785 entries, 689 have moved and 96 remain in the [original register](../functional/scheduling-rules.md).
 Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13-acceptance-criteria.md).
 
 | Step | Capability | Rules | Scenarios | Total | Status |
@@ -25,7 +25,7 @@ Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13
 | 16 | Refusals, discipline and exclusions | [12](business-rules/refusals-discipline-and-exclusions.md) | [12](acceptance-criteria/refusals-discipline-and-exclusions.md) | 24 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/577) |
 | 17 | Reminders and reconfirmation | [8](business-rules/reminders-and-reconfirmation.md) | [8](acceptance-criteria/reminders-and-reconfirmation.md) | 16 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/578) |
 | 18 | Attendance and completion | [39](business-rules/attendance-and-completion.md) | [17](acceptance-criteria/attendance-and-completion.md) | 56 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/584) |
-| 19 | Pauses and make-up sessions | 30 | 18 | 48 | Pending |
+| 19 | Pauses and make-up sessions | [30](business-rules/pauses-and-make-up-sessions.md) | [18](acceptance-criteria/pauses-and-make-up-sessions.md) | 48 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/586) |
 | 20 | Evaluations and retention | 12 | 4 | 16 | Pending |
 | 21 | Surveys and responses | 16 | 19 | 35 | Pending |
 | 22 | Public reviews and moderation | 14 | 31 | 45 | Pending |

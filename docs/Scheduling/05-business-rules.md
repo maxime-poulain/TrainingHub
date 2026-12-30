@@ -1,6 +1,6 @@
 # Scheduling business rules
 
-The guide holds 385 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+The guide holds 415 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
 [occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
 [availability, travel and calendars](business-rules/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md),
@@ -15,9 +15,10 @@ The guide holds 385 entries across [actors, roles and access](business-rules/act
 [Pricing, refunds and departure](business-rules/pricing-refunds-and-departure.md),
 [Rescheduling and pending dates](business-rules/rescheduling-and-pending-dates.md),
 [Refusals, discipline and exclusions](business-rules/refusals-discipline-and-exclusions.md),
-[Reminders and reconfirmation](business-rules/reminders-and-reconfirmation.md) and
-[Attendance and completion](business-rules/attendance-and-completion.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 72.
+[Reminders and reconfirmation](business-rules/reminders-and-reconfirmation.md),
+[Attendance and completion](business-rules/attendance-and-completion.md) and
+[Pauses and make-up sessions](business-rules/pauses-and-make-up-sessions.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 42.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -170,8 +171,13 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 19 · Pauses and make-up sessions
 
-- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-67`, `ENR-68`, `ENR-69`, `ENR-70`, `ENR-71`, `ENR-72`, `ENR-73`, `ENR-74`, `ENR-75`, `ENR-76`, `ENR-77`, `ENR-78`, `ENR-79`, `ENR-80`, `ENR-81`, `ENR-82`, `ENR-83`, `ENR-84`, `ENR-100`, `ENR-101`, `ENR-102`, `ENR-103`, `ENR-104`, `ENR-106`
-- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-39`, `NOT-40`, `NOT-41`, `NOT-42`, `NOT-43`, `NOT-44`
+- [`ENR-67`, `ENR-68`, `ENR-69`, `ENR-70`, `ENR-71`](business-rules/pauses-and-make-up-sessions.md#request-and-approval)
+- [`ENR-72`, `ENR-73`](business-rules/pauses-and-make-up-sessions.md#early-return-and-termination)
+- [`NOT-39`, `NOT-40`](business-rules/pauses-and-make-up-sessions.md#notices-during-a-break)
+- [`ENR-74`, `ENR-75`, `ENR-76`, `ENR-77`, `ENR-81`, `ENR-103`, `ENR-106`](business-rules/pauses-and-make-up-sessions.md#eligibility-and-proposal)
+- [`ENR-78`, `ENR-79`, `ENR-80`, `ENR-100`, `ENR-101`, `ENR-102`, `ENR-104`](business-rules/pauses-and-make-up-sessions.md#capacity-and-calendar-checks)
+- [`ENR-82`, `ENR-83`, `ENR-84`](business-rules/pauses-and-make-up-sessions.md#withdrawal-and-cancellation)
+- [`NOT-41`, `NOT-42`, `NOT-43`, `NOT-44`](business-rules/pauses-and-make-up-sessions.md#guest-and-trainer-notices)
 
 ## 20 · Evaluations and retention
 

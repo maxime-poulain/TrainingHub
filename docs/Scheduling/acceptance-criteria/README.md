@@ -17,6 +17,7 @@
 - [Refusals, discipline and exclusions](refusals-discipline-and-exclusions.md) · 12 entries
 - [Reminders and reconfirmation](reminders-and-reconfirmation.md) · 8 entries
 - [Attendance and completion](attendance-and-completion.md) · 17 entries
+- [Pauses and make-up sessions](pauses-and-make-up-sessions.md) · 18 entries
 
 See [chapter 13](../13-acceptance-criteria.md) for the ID inventory and the [source for pending groups](../../functional/scheduling-rules.md#acceptance-scenarios).
 Add a page when its group moves and link it from the chapter under the corresponding step.

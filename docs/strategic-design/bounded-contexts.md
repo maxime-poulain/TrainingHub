@@ -720,7 +720,7 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - A participant on break keeps every seat, and is expected at none of the classes the break names,
   from the approval of the session's trainer until the return or an earlier end. An enrollment has
   one open break at most, which ends with it
-  ([ENR-67 to ENR-73](../functional/scheduling-rules.md#8-enrollment-and-withdrawal),
+  ([ENR-67 to ENR-73](../Scheduling/business-rules/pauses-and-make-up-sessions.md),
   [ADR 0199](../adr/0199-keep-the-seat-of-a-participant-on-break.md)).
 - An enrollment gives one answer at most to the survey of its session. The answer keeps the account of its
   author, and no response, message or event names them. Its stars count at once. It is changed only until the
@@ -738,14 +738,14 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - A guest who makes up a missed class holds a place on that date alone, taken after the waiting
   list. The host session counts them in the room of that occurrence, and nowhere else. The absence
   stays recorded, and is made up once at most
-  ([ENR-74 to ENR-84](../functional/scheduling-rules.md#8-enrollment-and-withdrawal),
+  ([ENR-74 to ENR-84](../Scheduling/business-rules/pauses-and-make-up-sessions.md),
   [ADR 0200](../adr/0200-make-up-a-missed-class-as-a-guest-of-another-session.md)).
 - That place is held from the trainer's proposal, for three days and never past the start of the class.
   A participant has one make-up place in a class at most, whichever absence it is for.
   A missed class gives three proposals at most, and only what the participant decides uses one. In a
   session held in a room alone, the capacity less the guests of a date stays at or above the minimum
   until enrollment is settled
-  ([ENR-100 to ENR-104](../functional/scheduling-rules.md#8-enrollment-and-withdrawal),
+  ([ENR-100 to ENR-104](../Scheduling/business-rules/pauses-and-make-up-sessions.md),
   [ADR 0211](../adr/0211-hold-a-place-for-a-make-up-class-from-its-proposal.md)).
 - A reservation changes the session and calendar together. A trainer can declare an
   unavailable period independently. It prevents new bookings and flags commitments that
