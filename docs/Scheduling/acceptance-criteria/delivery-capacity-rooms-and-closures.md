@@ -65,7 +65,7 @@ Check [SES-17, SES-19 and SES-20](../business-rules/session-lifecycle-publicatio
 
 ## Return to draft after a replacement request
 
-[SES-35](../../functional/scheduling-rules.md#planning-repeated-occurrences) distinguishes a declined request from one that still awaits an answer.
+[SES-35](../business-rules/trainer-replacement-and-continuity.md#requests-and-returns) distinguishes a declined request from one that still awaits an answer.
 
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|

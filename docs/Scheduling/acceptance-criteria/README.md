@@ -7,6 +7,7 @@
 - [Session lifecycle, publication and freeze](session-lifecycle-publication-and-freeze.md) · 14 entries
 - [Cancellation and shared notifications](cancellation-and-shared-notifications.md) · 17 entries
 - [Withdrawals triggered by Catalog](withdrawals-triggered-by-catalog.md) · 8 entries
+- [Trainer replacement and continuity](trainer-replacement-and-continuity.md) · 13 entries
 
 See [chapter 13](../13-acceptance-criteria.md) for the ID inventory and the [source for pending groups](../../functional/scheduling-rules.md#acceptance-scenarios).
 Add a page when its group moves and link it from the chapter under the corresponding step.
