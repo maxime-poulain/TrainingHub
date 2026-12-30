@@ -1,6 +1,6 @@
 # Scheduling acceptance criteria
 
-The guide holds 278 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+The guide holds 297 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
 [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
 [availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md),
@@ -17,9 +17,10 @@ The guide holds 278 entries across [actors, roles and access](acceptance-criteri
 [Refusals, discipline and exclusions](acceptance-criteria/refusals-discipline-and-exclusions.md),
 [Reminders and reconfirmation](acceptance-criteria/reminders-and-reconfirmation.md),
 [Attendance and completion](acceptance-criteria/attendance-and-completion.md),
-[Pauses and make-up sessions](acceptance-criteria/pauses-and-make-up-sessions.md) and
-[Evaluations and retention](acceptance-criteria/evaluations-and-retention.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 50.
+[Pauses and make-up sessions](acceptance-criteria/pauses-and-make-up-sessions.md),
+[Evaluations and retention](acceptance-criteria/evaluations-and-retention.md) and
+[Surveys and responses](acceptance-criteria/surveys-and-responses.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 31.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -184,8 +185,11 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 21 · Surveys and responses
 
-- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-26`, `AC-NOT-49`, `AC-NOT-50`, `AC-NOT-56`, `AC-NOT-57`, `AC-NOT-58`, `AC-NOT-59`, `AC-NOT-61`
-- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-75`, `AC-ENR-76`, `AC-ENR-77`, `AC-ENR-78`, `AC-ENR-79`, `AC-ENR-91`, `AC-ENR-92`, `AC-ENR-93`, `AC-ENR-94`, `AC-ENR-95`, `AC-ENR-96`
+- [`AC-NOT-26`, `AC-NOT-49`, `AC-NOT-50`, `AC-ENR-75`, `AC-ENR-79`](acceptance-criteria/surveys-and-responses.md#opening-and-thanking-participants)
+- [`AC-NOT-56`, `AC-NOT-57`, `AC-NOT-58`, `AC-NOT-59`, `AC-NOT-61`](acceptance-criteria/surveys-and-responses.md#delivering-a-reminder-once)
+- [`AC-ENR-76`, `AC-ENR-78`, `AC-ENR-91`, `AC-ENR-92`, `AC-ENR-93`](acceptance-criteria/surveys-and-responses.md#submitting-and-changing-an-answer)
+- [`AC-ENR-94`, `AC-ENR-95`, `AC-ENR-96`](acceptance-criteria/surveys-and-responses.md#privacy-and-account-erasure)
+- [`AC-ENR-77`](acceptance-criteria/surveys-and-responses.md#withdrawn-scenario)
 
 ## 22 · Public reviews and moderation
 

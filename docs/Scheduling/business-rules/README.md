@@ -19,6 +19,7 @@
 - [Attendance and completion](attendance-and-completion.md) · 39 entries
 - [Pauses and make-up sessions](pauses-and-make-up-sessions.md) · 30 entries
 - [Evaluations and retention](evaluations-and-retention.md) · 12 entries
+- [Surveys and responses](surveys-and-responses.md) · 16 entries
 
 See [chapter 05](../05-business-rules.md) for the ID inventory and the [source for pending groups](../../functional/scheduling-rules.md#rules).
 Add a page when its group moves and link it from the chapter under the corresponding step.
