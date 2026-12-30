@@ -1,6 +1,6 @@
 # Scheduling acceptance criteria
 
-The guide holds 177 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+The guide holds 197 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
 [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
 [availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md),
@@ -10,9 +10,10 @@ The guide holds 177 entries across [actors, roles and access](acceptance-criteri
 [Trainer replacement and continuity](acceptance-criteria/trainer-replacement-and-continuity.md),
 [Enrollment, withdrawal and history](acceptance-criteria/enrollment-withdrawal-and-history.md),
 [Seats, prerequisites and accommodations](acceptance-criteria/seats-prerequisites-and-accommodations.md),
-[Waiting lists, invitations and transfers](acceptance-criteria/waiting-lists-invitations-and-transfers.md) and
-[Minimum enrollment and confirmation](acceptance-criteria/minimum-enrollment-and-confirmation.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 151.
+[Waiting lists, invitations and transfers](acceptance-criteria/waiting-lists-invitations-and-transfers.md),
+[Minimum enrollment and confirmation](acceptance-criteria/minimum-enrollment-and-confirmation.md) and
+[Pricing, refunds and departure](acceptance-criteria/pricing-refunds-and-departure.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 131.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -118,8 +119,11 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 14 · Pricing, refunds and departure
 
-- [6. Enrollment and finance](../functional/scheduling-rules.md#6-enrollment-and-finance) — `AC-FIN-01`, `AC-FIN-02`, `AC-FIN-03`, `AC-FIN-04`, `AC-FIN-05`, `AC-FIN-07`, `AC-FIN-08`, `AC-FIN-10`, `AC-FIN-11`, `AC-FIN-12`, `AC-FIN-13`, `AC-FIN-14`, `AC-FIN-15`, `AC-FIN-16`, `AC-FIN-17`, `AC-FIN-18`, `AC-FIN-19`
-- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-53`, `AC-FIN-09`, `AC-FIN-06`
+- [`AC-FIN-01`, `AC-FIN-03`, `AC-FIN-04`, `AC-FIN-05`, `AC-FIN-06`](acceptance-criteria/pricing-refunds-and-departure.md#setting-and-freezing-a-price)
+- [`AC-FIN-02`, `AC-FIN-07`, `AC-FIN-08`, `AC-FIN-09`](acceptance-criteria/pricing-refunds-and-departure.md#delivered-time-and-rounding)
+- [`AC-FIN-10`, `AC-FIN-11`, `AC-FIN-12`, `AC-FIN-13`, `AC-FIN-15`, `AC-FIN-16`, `AC-FIN-17`, `AC-FIN-18`](acceptance-criteria/pricing-refunds-and-departure.md#withdrawal-at-the-deadline)
+- [`AC-FIN-14`, `AC-FIN-19`](acceptance-criteria/pricing-refunds-and-departure.md#transfers-between-sessions)
+- [`AC-ENR-53`](acceptance-criteria/pricing-refunds-and-departure.md#leaving-after-teaching-begins)
 
 ## 15 · Rescheduling and pending dates
 

@@ -466,7 +466,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [enr]: ../functional/scheduling-rules.md#8-enrollment-and-withdrawal
 [era]: ../functional/identity-and-access-rules.md#6-erasing-ones-account
 [eva]: ../functional/scheduling-rules.md#evaluation
-[fin]: ../functional/scheduling-rules.md#9-price-and-refunds
+[fin]: ../Scheduling/business-rules/pricing-refunds-and-departure.md
 [int]: ../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts
 [int-invariants]: ../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#integration-and-concurrency
 [lif]: ../Scheduling/business-rules/session-lifecycle-publication-and-freeze.md#session-transitions
