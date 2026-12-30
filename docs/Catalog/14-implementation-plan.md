@@ -11,7 +11,9 @@ rules and [discovery](05-business-rules.md#public-catalog) into chapter 05.
 [Group 3](https://github.com/maxime-poulain/TrainingHub/issues/544) covers
 [Trainer profiles](05-business-rules.md#trainer-profiles), [permissions](05-business-rules.md#permissions),
 [sanctions](05-business-rules.md#sanctions) and [administration lists](05-business-rules.md#administration-lists).
-The original register remains authoritative for the 29 entries in group 4.
+[Group 4](https://github.com/maxime-poulain/TrainingHub/issues/548) completes the migration with
+[transfers](05-business-rules.md#transfers), [contact](05-business-rules.md#visitor-contact),
+[notices](05-business-rules.md#notices) and [integration contracts](11-integration-contracts.md).
 
 | Order | Scope | Existing IDs | Entries |
 | --- | --- | --- | ---: |
@@ -20,14 +22,14 @@ The original register remains authoritative for the 29 entries in group 4.
 | 3 | Actors and administration | PRF, OWN, SAN and ADL | 34 |
 | 4 | Transfers, contact, notices and integrations | XFR, CON, NTF and FCT | 29 |
 
-## Checks for each group
+## Final reconciliation
 
-1. Compare IDs, delivery statuses, sources and test citations before and after the move.
-   Keep observed behavior separate from business approval. Flag discrepancies for review.
-2. Keep one definition per entry. Preserve the [original ID](../conventions/artifact-identification.md)
-   and the original section heading. At that location, replace each moved row with its
-   ID and a direct link to the new definition. Leave unmigrated rows in place.
-3. Link scenarios to rules, and technical choices to their historical decisions.
-   Check the evidence in both application styles and run the architecture suite.
-4. Follow the old section links and the updated directory from GitHub. Verify the
-   solution folders and reconcile all 114 original IDs after the final group.
+The [original register](../functional/catalog-rules.md#rules) keeps its section headings
+and links all 114 IDs to their current entries. Chapter 05 holds 109 entries, chapters
+11 and 12 hold two each, and chapter 13 holds STA-11. Update the linked entry and
+its evidence when behavior changes.
+
+The original evidence gaps remain visible. PRF-04, PRF-07, TRG-01 and NTF-07 have
+no recorded decision source. SAN-10, XFR-07 and XFR-10 have no cited test.
+[XFR-07](05-business-rules.md#xfr-07-observed-draft-transfer-behavior) remains
+Observed. Revisit draft capacity separately before changing that behavior.

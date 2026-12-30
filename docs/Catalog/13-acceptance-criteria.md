@@ -122,3 +122,45 @@ These examples use the linked rules and their original test citations in both ap
 5. **Given** a Trainer token, **when** the caller requests the administrative
    Training list, **then** the API returns 403.
    [ADL-02](05-business-rules.md#adl-02-training-list) · [ADL-04](05-business-rules.md#adl-04-list-access)
+
+## Transfer outcomes
+
+1. **Given** a published Training and an eligible recipient with room and a free title,
+   **when** its owner transfers it, **then** the recipient alone owns the unchanged
+   Training. [XFR-01](05-business-rules.md#xfr-01-change-of-owner)
+2. **Given** a withheld Training and a distinct recipient who is suspended,
+   **when** an active owner attempts the transfer, **then** the domain returns
+   `Training.Withheld` before checking the recipient’s standing.
+   [XFR-08](05-business-rules.md#xfr-08-withheld-training)
+3. **Given** a recipient with an unverified account and ten counted Trainings,
+   **when** an eligible owner transfers a published Training to that recipient,
+   **then** the first refusal is `Training.RecipientUnverified`.
+   [XFR-05](05-business-rules.md#xfr-05-recipient-verification-and-capacity)
+4. **Given** a published Session of the former owner with enrolled Participants,
+   **when** Scheduling handles the transfer, **then** the Session remains available
+   to those Participants and closes to new enrollments.
+   [FCT-02](11-integration-contracts.md#fct-02-scheduling-consumers) · [INT-01 and INT-02](../functional/scheduling-rules.md#51-withdrawal-rules)
+
+The [draft transfer observation](05-business-rules.md#xfr-07-observed-draft-transfer-behavior)
+remains separate from these acceptance scenarios.
+
+## Contact and notices
+
+1. **Given** a visitor and a Trainer with no current offer, **when** the visitor
+   submits a valid message, **then** the API returns 404 and publishes no fact.
+   [CON-02](05-business-rules.md#con-02-unavailable-trainer)
+2. **Given** an otherwise valid message with a filled honeypot, **when** the API
+   receives it, **then** the caller receives 202 and no message is sent.
+   [CON-04](05-business-rules.md#con-04-honeypot)
+3. **Given** a message accepted for an existing Trainer and a Training taken off
+   offer before delivery, **when** the email is sent, **then** it omits the Training.
+   [CON-07](05-business-rules.md#con-07-delivery-checks)
+4. **Given** an owner with different contact and account addresses, **when** an
+   administrator withholds the Training, **then** the owner’s account address
+   receives the title and reason. [NTF-05](05-business-rules.md#ntf-05-withholding)
+5. **Given** a pending sanction notice for a missing account, **when** the consumer
+   handles it, **then** it logs the skip without scheduling a retry.
+   [NTF-07](05-business-rules.md#ntf-07-missing-account)
+6. **Given** two Trainers with different account languages, **when** their transfer
+   notices are delivered, **then** each receives the message in their own language.
+   [NTF-08](05-business-rules.md#ntf-08-transfer-recipients)

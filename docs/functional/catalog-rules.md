@@ -1,33 +1,13 @@
 # Catalog — business rules
 
-The [Catalog directory](../Catalog/05-business-rules.md) locates every entry. The original section
-headings and IDs link to migrated entries. This page still defines transfers, contact, notices
-and exchanges with other contexts.
+The [Catalog directory](../Catalog/05-business-rules.md) lists all 114 entries.
+Use the [original section links](#rules) below to reach each current definition,
+delivery status, source and test reference. This page retains the overview,
+glossary, error codes and decision history for existing links.
 
-For the remaining entries, this page records what master implements and the evidence for it. Accounts, sign-in and
-erasure are in [Identity & Access](identity-and-access-rules.md); sessions and enrollments in
-[Scheduling](scheduling-rules.md). The records under [`docs/adr/`](../adr/README.md) say how the
-system is built; this page says what it does.
-
-A rule keeps its identifier for life, so a rule met in a pull request, a test or a conversation can
-always be found here. A rule the business abandons keeps its row, struck through.
-
-**Statuses.** Each says what master does, not what was hoped:
-
-- **Implemented**: the code does it, and a use case reaches it.
-- **Domain only**: the aggregate does it, but no use case or endpoint triggers it yet.
-- **Decided**: the business agreed on it; nothing builds it yet.
-- **Observed**: what the code does, with no business decision behind it.
-- **Known gap**: the product differs from a decided rule, on purpose, for now.
-- **Open (OPEN-nn)**: it waits for a decision, listed under [Open questions](#open-questions).
-- **Withdrawn**: abandoned by a decision; the row says what replaced it.
-
-**Evidence.** *Source* names the records (`ADR 0127`) and the pull requests (`#179`) that decided or
-built a rule. *Tests* names the tests that prove it, as `ClassName.MethodName`; a test of the
-TestKit runs against both hosts. Two architecture rules hold this page to the code: every cited test
-exists, and every cited record exists ([ADR 0134](../adr/0134-hold-the-functional-rules-to-the-code.md)).
-Whether a status is true, and whether a test proves what its row says, is a reviewer's call: a
-change that alters a business rule changes its row in the same commit.
+See [Identity & Access](identity-and-access-rules.md) for accounts and sign-in
+and [Scheduling](scheduling-rules.md) for Sessions and enrollments.
+The [status guide](README.md#how-to-read-a-rule) explains delivery labels.
 
 ## Overview
 
@@ -216,18 +196,18 @@ Moved to the Catalog guide.
 
 ### 6. Transfer (XFR)
 
-| ID | Rule | Status | Source | Tests |
-|---|---|---|---|---|
-| XFR-01 | A training's owner hands it to another trainer (`POST /Training/{id}/transfer` with the recipient's trainer identifier). On success the recipient owns it and the giver keeps nothing; its status and content are unchanged; it is reindexed under its new owner; and Scheduling withdraws the former owner's sessions (INT-02). | Implemented | ADR 0036, ADR 0118 | `TrainingTransferTest.ATransferredTraining_ChangesHands_AndCommitsTheTransferredFact`, `TrainingTransferDomainServiceTests.TransferAsync_RecipientHasRoomAndTheTitleIsFree_ReassignsTheOwner`, `ReindexTrainingWhenTrainingTransferredIntegrationEventHandlerTests.Handle_ReindexesTheTraining_UnderItsNewOwner` |
-| XFR-02 | An empty recipient is refused at the door (400 naming the field); a recipient no trainer answers to is `Training.UnknownRecipient` (400), asked before any transfer rule. | Implemented | ADR 0036, ADR 0046 | `EmptyIdentifierTest.TransferringToTheEmptyRecipient_IsRefused_NamingTheField`, `TrainingApplicationServiceTests.TransferAsync_AGhostRecipient_IsRefusedBeforeTheServiceIsConsulted`, `TransferTrainingCommandHandlerTests.Handle_AGhostRecipient_IsRefusedBeforeTheServiceIsConsulted` |
-| XFR-03 | A training cannot be transferred to its current owner (`Training.TransferToSelf`), asked first. | Implemented | ADR 0036 | `TrainingTransferDomainServiceTests.TransferAsync_ATransferToTheCurrentOwner_AnswersTransferToSelf` |
-| XFR-04 | Neither side may be suspended: a suspended giver is `Training.TrainerSuspended`, a suspended recipient is `Training.RecipientSuspended`, asked before anything else about the recipient. At the API, a suspended giver is refused by the `ActiveTrainer` policy before the domain is asked. | Implemented | ADR 0050, ADR 0053 | `TrainingTransferDomainServiceTests.TransferAsync_ASuspendedGiver_AnswersTrainerSuspended`, `TrainingTransferDomainServiceTests.TransferAsync_ASuspendedRecipient_AnswersRecipientSuspended`, `SuspendedTrainerTest.ASuspendedTrainer_IsRefusedEveryWriteOfTheirOwnSurface` |
-| XFR-05 | The recipient must have proven their account's address (`Training.RecipientUnverified`) and must have room under the ten (`Training.RecipientCatalogFull`). That code is distinct from `CatalogFull` on purpose: it tells the giver to pick another colleague rather than to delete one of their own. Verification is asked before the quota. The giver is not asked verification. | Implemented | ADR 0090, ADR 0015 | `EmailVerificationTest.TransferringToAnUnverifiedRecipient_IsRefusedByTheDomain`, `TrainingTransferDomainServiceTests.TransferAsync_AnUnverifiedRecipient_RefusesBeforeMeasuringTheirCatalog`, `TrainingTransferDomainServiceTests.TransferAsync_ARecipientAtTheLimit_AnswersRecipientCatalogFull` |
-| XFR-06 | The recipient may not already have a training under that title (`Training.DuplicateTitle`, 409), asked last. | Implemented | ADR 0036 | `TrainingTransferTest.ARecipientWithTheSameTitle_RefusesTheTransfer`, `TrainingTransferDomainServiceTests.TransferAsync_ARecipientWithTheSameTitle_AnswersDuplicateTitle`, `TrainingTransferDomainServiceTests.TransferAsync_AFullRecipient_RefusesBeforeAskingTheTitle` |
-| XFR-07 | The giver learns nothing about the recipient's catalog but the refusal itself. A draft can be transferred and stays a draft, finished or not. The recipient still needs room under the quota (XFR-05), even though this training will not count toward it (QUO-02). The recipient's consent is not asked. | Observed | ADR 0036, ADR 0155 | — |
-| XFR-09 | Both trainers are told by email once a training has changed hands, each at their account's address and in their own language: the giver whom it went to, the recipient whom it came from. When the other trainer's account is gone, the notice says "another trainer"; a training gone since is told to nobody. | Implemented | ADR 0155 | `TransferNoticeIntegrationEventHandlerTests.Handle_ATransfer_TellsBothTrainers_EachInTheirLanguage`, `TransferNoticeIntegrationEventHandlerTests.Handle_AGiverWithNoAccount_StillTellsTheRecipient_WithoutAName`, `TransferNoticeIntegrationEventHandlerTests.Handle_ATrainingGoneSince_TellsNobody`, `NotificationComposerTests.ATransfer_NamesTheTrainingAndTheOtherTrainer_OrNobodyInTheReadersLanguage`, `TrainingTransferTest.ATransfer_IsToldToBothTrainers_ThroughRealSmtp`, `EmailDeliveryRules.ATransfer_IsToldToTheTrainersByAConsumerThatWritesToThem` |
-| XFR-08 | After ruling out a transfer to the same owner, the domain refuses a withheld training (`Training.Withheld`, 400) before checking either trainer's standing. The sanction stays in the original catalog. | Implemented | ADR 0151 | `TrainingTransferDomainServiceTests.TransferAsync_AWithheldTraining_AnswersWithheld` |
-| XFR-10 | The site offers no transfer: a training changes hands through the API alone (XFR-01). The owner confirmed this choice after a session replacement showed that a trainer can be named by the link of their public page (USR-07), so the lack of a directory is no longer the reason. | Implemented | ADR 0036, #398 | — |
+Moved to the Catalog guide.
+
+- [XFR-01 · Change of owner](../Catalog/05-business-rules.md#xfr-01-change-of-owner)
+- [XFR-02 · Recipient identifier](../Catalog/05-business-rules.md#xfr-02-recipient-identifier)
+- [XFR-03 · Transfer to self](../Catalog/05-business-rules.md#xfr-03-transfer-to-self)
+- [XFR-04 · Standing of both Trainers](../Catalog/05-business-rules.md#xfr-04-standing-of-both-trainers)
+- [XFR-05 · Recipient verification and capacity](../Catalog/05-business-rules.md#xfr-05-recipient-verification-and-capacity)
+- [XFR-06 · Title conflict](../Catalog/05-business-rules.md#xfr-06-title-conflict)
+- [XFR-07 · Observed draft transfer behavior](../Catalog/05-business-rules.md#xfr-07-observed-draft-transfer-behavior)
+- [XFR-08 · Withheld Training](../Catalog/05-business-rules.md#xfr-08-withheld-training)
+- [XFR-09 · Transfer notices](../Catalog/05-business-rules.md#xfr-09-transfer-notices)
+- [XFR-10 · API access](../Catalog/05-business-rules.md#xfr-10-api-access)
 
 ### 7. Who may do what (OWN)
 
@@ -283,39 +263,37 @@ Moved to the Catalog guide.
 
 ### 11. Contacting a trainer (CON)
 
-| ID | Rule | Status | Source | Tests |
-|---|---|---|---|---|
-| CON-01 | A visitor writes to an offering trainer (`POST /Catalog/trainers/{id}/contact`) without learning their address. The message is accepted (202) as a fact and emailed later to the trainer's contact address, with the visitor's address as `Reply-To`. | Implemented | ADR 0082, #133 | `ContactTrainerTest.ContactingAnOfferedTrainer_DeliversToTheContactAddress_ThroughRealSmtp`, `SendContactMessageWhenTrainerContactedIntegrationEventHandlerTests.Handle_AKnownTrainer_SendsToTheContactAddressWithReplyToTheVisitor`, `CatalogApplicationServiceTests.ContactAsync_AnOfferedTrainer_PublishesTheFactAsWrittenAndCommits` |
-| CON-02 | A trainer the catalog will not show (suspended, nothing on offer, unknown) cannot be written to (404), and nothing is published. | Implemented | ADR 0082 | `ContactTrainerTest.ATrainerTheCatalogWillNotShow_CannotBeWrittenTo`, `CatalogApplicationServiceTests.ContactAsync_ATrainerTheCatalogWillNotShow_AnswersNotFoundAndPublishesNothing` |
-| CON-03 | The message gives the visitor's first and last name (1 to 100 characters each), address (1 to 320 characters, and one the domain accepts: `Trainer.InvalidEmail`, 400) and text (10 to 2,000 characters), and may name the training they were reading, which must be one the trainer offers (404 otherwise). The checks are `TrainerContact.AdmitAsync`'s, shared by both stacks. | Implemented | ADR 0082, ADR 0153 | `ContactTrainerTest.AMessage_FromAnAddressNoMailboxHas_OrAboutAColleaguesTraining_IsRefused`, `CatalogApplicationServiceTests.ContactAsync_AnAddressTheDomainRefuses_AnswersItAndPublishesNothing`, `ContactTrainerCommandHandlerTests.Handle_ATrainingOfAnotherTrainer_AnswersNotFoundAndPublishesNothing`, `CatalogDoorRules.EveryMessageToATrainer_IsAdmittedByTheCatalogsOneRule`, `ContactTrainerDialogTests.WritingAMessageShorterThanTheFloor_RefusesItAndNamesTheFloor` |
-| CON-04 | On a valid request, a filled honeypot (`Website`, at most 200 characters) is answered exactly like a real message (202) and nothing is sent. | Implemented | ADR 0082 | `ContactTrainerTest.TheHoneypotFilled_IsAnsweredLikeAnyOtherMessage_AndNothingEverLeaves`, `CatalogApplicationServiceTests.ContactAsync_TheHoneypotFilled_AnswersSuccessAndTouchesNothing` |
-| CON-05 | One trainer receives at most 20 messages a minute through the API, whoever sends them, counted by the trainer's identifier (429 beyond, no queue). One visitor sends at most 5 a minute through the BFF, counted by their address. | Implemented | ADR 0082 | `ContactTrainerTest.TheWindowOnOneTrainer_ClosesAgainstTheFlood_AndForNobodyElse`, `ContactTrainerTest.TheWindowOnOneTrainer_CountsEveryMessage_ByTheTrainersIdentifier`, `BffTests.A_visitors_sixth_contact_in_a_minute_is_refused_at_this_door` |
-| CON-06 | The BFF demands a Cloudflare Turnstile token before forwarding a message: a missing or refused token answers 403 (it fails closed). With no key pair configured, the message is forwarded without a challenge. The API never learns a challenge existed. | Implemented | ADR 0083 | `BffTests.A_contact_message_with_no_token_is_refused_without_asking_cloudflare`, `BffTests.A_contact_message_with_a_genuine_token_reaches_the_api_and_never_the_proxy`, `BffTests.With_no_key_pair_a_contact_message_is_forwarded_without_a_token` |
-| CON-07 | When the message names a training, the email names it only if it is still offered when the message is delivered; otherwise the message is delivered without it. A trainer erased in between receives nothing (logged). | Implemented | ADR 0082 | `SendContactMessageWhenTrainerContactedIntegrationEventHandlerTests.Handle_TheTrainingStillOffered_HandsItsTitleToTheComposer`, `SendContactMessageWhenTrainerContactedIntegrationEventHandlerTests.Handle_ATrainingWithdrawnSince_StillCarriesTheMessageWithoutNamingIt`, `SendContactMessageWhenTrainerContactedIntegrationEventHandlerTests.Handle_ATrainerWhoNoLongerExists_SendsNothing` |
+Moved to the Catalog guide.
+
+- [CON-01 · Private contact](../Catalog/05-business-rules.md#con-01-private-contact)
+- [CON-02 · Unavailable Trainer](../Catalog/05-business-rules.md#con-02-unavailable-trainer)
+- [CON-03 · Message fields](../Catalog/05-business-rules.md#con-03-message-fields)
+- [CON-04 · Honeypot](../Catalog/05-business-rules.md#con-04-honeypot)
+- [CON-05 · Rate limits](../Catalog/05-business-rules.md#con-05-rate-limits)
+- [CON-06 · Visitor challenge](../Catalog/05-business-rules.md#con-06-visitor-challenge)
+- [CON-07 · Delivery checks](../Catalog/05-business-rules.md#con-07-delivery-checks)
 
 ### 12. Notices (NTF)
 
-All are emails sent after the commit by an outbox consumer, composed by `INotificationComposer` in the recipient's language, read where the address is read (ADR 0091).
+Moved to the Catalog guide.
 
-| ID | Rule | Status | Source | Tests |
-|---|---|---|---|---|
-| NTF-01 | Becoming a trainer sends a welcome email to the new trainer's contact address, in the language recorded on the account. | Implemented | ADR 0126, ADR 0091, ADR 0158 | `EmailTest.RegisteringATrainer_DeliversTheWelcomeEmail_ThroughRealSmtp`, `SendWelcomeEmailWhenTrainerCreatedIntegrationEventHandlerTests.Handle_SendsTheWelcomeEmail_ToTheCreatedTrainer`, `EmailTest.TheWelcome_IsWrittenInTheLanguageTheAccountRecorded` |
-| NTF-02 | Changing the contact address warns the address that lost it, naming the new one. | Implemented | ADR 0091 | `EmailTest.ChangingTheContactEmail_WarnsTheAddressThatLostIt`, `NotifyPreviousAddressWhenTrainerContactEmailChangedIntegrationEventHandlerTests.Handle_WarnsTheOldAddress_AndNamesTheNewOne` |
-| NTF-03 | A suspension tells the trainer why, at their **account's** address (not the contact address), in the account's language. | Implemented | ADR 0053, ADR 0056, ADR 0091 | `AdministrativeNoticeTest.SuspendingATrainer_SendsTheReason_ToTheAccountRatherThanTheContactAddress`, `AdministrativeNoticeTest.SuspendingARussianSpeakingTrainer_WritesToThemInRussian`, `SanctionNoticeIntegrationEventHandlerTests.Handle_ASuspension_SendsTheReasonToTheAccountAddress` |
-| NTF-04 | A reinstatement tells the same account the sanction is over. | Implemented | ADR 0056 | `AdministrativeNoticeTest.ReinstatingATrainer_TellsTheSameAccount_TheSanctionIsOver`, `SanctionNoticeIntegrationEventHandlerTests.Handle_AReinstatement_TellsTheAccountTheSanctionIsOver` |
-| NTF-05 | Withholding a training tells its owner's account which training and why. | Implemented | ADR 0052 | `AdministrativeNoticeTest.WithholdingATraining_NamesItAndItsReason_ToItsOwner`, `SanctionNoticeIntegrationEventHandlerTests.Handle_AWithholding_NamesTheTrainingAndItsReason` |
-| NTF-06 | Releasing a training notifies nobody. | Implemented | ADR 0052 | `AdministrativeNoticeTest.ReleasingATraining_NotifiesNobody` |
-| NTF-07 | A sanction notice whose account cannot be found is skipped and logged, never retried as a failure. | Implemented | — | `SanctionNoticeIntegrationEventHandlerTests.Handle_AnAccountTheQueryCannotFind_SendsNothingAndDoesNotThrow` |
-| NTF-08 | A transfer is told to both trainers, each at their account's address and in their own language (XFR-09). | Implemented | ADR 0155 | `TrainingTransferTest.ATransfer_IsToldToBothTrainers_ThroughRealSmtp` |
+- [NTF-01 · Welcome](../Catalog/05-business-rules.md#ntf-01-welcome)
+- [NTF-02 · Contact address change](../Catalog/05-business-rules.md#ntf-02-contact-address-change)
+- [NTF-03 · Suspension](../Catalog/05-business-rules.md#ntf-03-suspension)
+- [NTF-04 · Reinstatement](../Catalog/05-business-rules.md#ntf-04-reinstatement)
+- [NTF-05 · Withholding](../Catalog/05-business-rules.md#ntf-05-withholding)
+- [NTF-06 · Release](../Catalog/05-business-rules.md#ntf-06-release)
+- [NTF-07 · Missing account](../Catalog/05-business-rules.md#ntf-07-missing-account)
+- [NTF-08 · Transfer recipients](../Catalog/05-business-rules.md#ntf-08-transfer-recipients)
 
 ### 13. Facts and questions for other contexts (FCT)
 
-| ID | Rule | Status | Source | Tests |
-|---|---|---|---|---|
-| FCT-01 | The search index is kept by nine idempotent consumers of the Catalog's own facts. `TrainingCreated`, `TrainingPublished` and `TrainingEdited` index or reindex the training from the write model, and a training that is not published is never served from there; `TrainingTransferred` reindexes it under the new owner. `TrainingUnpublished`, `TrainingWithheld` and `TrainingDeleted` remove it. `TrainerSuspended` hides every entry of the trainer, and `TrainerReinstated` shows them again. Each consumer follows the present state: a late removal keeps a training that is published again, a late suspension keeps the catalog of a trainer who is active again, a late reinstatement shows nothing of a trainer who is suspended or erased, and a late edit files the training under its current owner. | Implemented | ADR 0056, ADR 0059, ADR 0034 | `TrainingLifecycleIndexIntegrationEventHandlerTests.HandleAsync_AWithdrawal_RemovesTheTrainingAndIndexesNothing`, `SanctionIndexIntegrationEventHandlerTests.Handle_ASuspension_HidesTheCatalogInOneCallAboutTheTrainer`, `TrainingSearchIndexerTests.IndexAsync_TheSameFactTwice_ConvergesOnOneEntry`, `TrainingSearchIndexerTests.IndexAsync_AFactNamingAFormerOwner_FilesTheTrainingUnderItsCurrentOne`, `TrainingSearchIndexerTests.ShowTrainerCatalogAsync_ATrainerErasedSince_ShowsNothing`, `TrainingSearchIndexerTests.IndexAsync_AfterARemovalInTheSameSession_WritesTheTrainingAgain` |
-| FCT-02 | Scheduling hears `TrainingUnpublished`, `TrainingWithheld`, `TrainingDeleted`, `TrainingTransferred`, `TrainerSuspended` and `TrainerDeleted`, and decides itself what becomes of the sessions (Scheduling INT-01 to INT-06). `TrainerReinstated` is published but Scheduling does not consume it (INT-07). | Implemented | ADR 0118, ADR 0120 | `PublishIntegrationEventWhenASanctionIsDecidedTests.Handle_ASuspension_PublishesTheTrainerAndTheReasonAsAString`, `PublishIntegrationEventWhenTrainingTransferredDomainEventHandlerTests.Handle_PublishesTheTransferredFact_CarryingBothOwners`, `PublishIntegrationEventWhenTrainerDeletedDomainEventHandlerTests.Handle_ATrainerWithAPortrait_PublishesBothIdentities` |
-| FCT-03 | A fact is staged in the Catalog's own outbox in the same commit as the change, and delivered after it, once per consumer. A fact carries primitives, never a domain type: a withholding fact carries the title and the reason, a suspension fact the reason, a deletion fact the portrait's identity. | Implemented | ADR 0002, ADR 0024, ADR 0034, ADR 0132 | `PublishIntegrationEventWhenASanctionIsDecidedTests.Handle_AWithholding_PublishesTheTitleBesideTheReason`, `PublishIntegrationEventWhenTrainerCreatedDomainEventHandlerTests.Handle_PublishesTheTrainerCreatedFact_FlattenedToPrimitives` |
-| FCT-04 | Other contexts ask the Catalog through ports and never read its tables: who owns a training (`ITrainingOwnerQuery`); whether it is on offer, meaning `Published` and its trainer not suspended, and which of several trainings the administration withholds, as identifiers and never the reason, both read from the write model (`ITrainingOfferQuery`); its indicative price and its title in any status (`ITrainingIndicativePriceQuery`, `ITrainingTitleQuery`); its prerequisites in any status (`ITrainingPrerequisitesQuery`); a trainer's account address and language (`ITrainerAccountQuery`); which trainer an account is (`ITrainerIdentityQuery`); and which of several trainers have a public page, as the page itself answers (`ITrainerPublicPageQuery`). | Implemented | ADR 0116, ADR 0119, ADR 0120, ADR 0187, ADR 0203, ADR 0208 | `CatalogDetailQueryTests.FindWithPublicPageAsync_NamesExactlyTheTrainersWhosePageAnswers`, `TrainingPrerequisitesQueryTests.ThePrerequisites_ComeBackAsTheyWereWritten`, `TrainingOfferQueryTests.AWithheldTraining_IsNotOnOffer`, `TrainingOfferQueryTests.APublishedTrainingOfAnActiveTrainer_IsOnOffer`, `TrainingOfferQueryTests.OfSeveralTrainings_OnlyThoseWithheldAreNamed`, `WithheldTrainingRules.AParticipant_IsToldThatTheirTrainingIsWithheld_AndNeverWhy`, `TrainingTitleQueryTests.TheTitlesAskedFor_ComeBack_AndTheUnknownAreLeftOut` |
+Moved to the Catalog guide.
+
+- [FCT-01 · Search index consumers](../Catalog/12-technical-architecture.md#fct-01-search-index-consumers)
+- [FCT-02 · Scheduling consumers](../Catalog/11-integration-contracts.md#fct-02-scheduling-consumers)
+- [FCT-03 · Outbox delivery](../Catalog/12-technical-architecture.md#fct-03-outbox-delivery)
+- [FCT-04 · Catalog query ports](../Catalog/11-integration-contracts.md#fct-04-catalog-query-ports)
 
 ## Error codes
 

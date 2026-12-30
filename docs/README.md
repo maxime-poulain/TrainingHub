@@ -7,7 +7,7 @@ Classic DDD and DDD with CQRS share the same business rules and acceptance crite
 Start with the overview. For an implementation, follow the rule IDs from the use case
 to the acceptance criteria and check chapter 12 for differences between the two stacks.
 
-Catalog is being migrated in [four groups](Catalog/14-implementation-plan.md).
+The [four Catalog migration groups](Catalog/14-implementation-plan.md) are complete.
 Use the [Catalog directory](Catalog/05-business-rules.md) to find each rule and its evidence.
 
 Educational Service Provision (ESP) covers the conditions under which Providers offer

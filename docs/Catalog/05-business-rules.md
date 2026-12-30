@@ -1,8 +1,9 @@
 # Catalog business rules
 
-Use this directory for all 114 entries in both application styles. This chapter defines
-84 rules. Chapter 13 holds the display criterion STA-11. The other 29 entries remain
-in the [functional register](../functional/catalog-rules.md#rules).
+This directory covers all 114 Catalog entries in both application styles. Chapter 05
+holds 109 entries. The four FCT entries live in [integration contracts](11-integration-contracts.md)
+and [technical architecture](12-technical-architecture.md#fct-01-search-index-consumers).
+[STA-11](13-acceptance-criteria.md#sta-11-draft-appearance) describes the draft card in chapter 13.
 
 The original IDs remain permanent. Status records [delivery](../functional/README.md#how-to-read-a-rule).
 The original register recorded no separate approval state. This migration carries
@@ -16,14 +17,15 @@ forward the cited decisions without inferring approval from implementation.
 | [Lifecycle](#training-lifecycle) | STA-01 to STA-10 | 10 |
 | [Draft appearance](13-acceptance-criteria.md#sta-11-draft-appearance) | STA-11 | 1 |
 | [Catalog quota](#catalog-quota) | QUO-01 to QUO-04 | 4 |
-| [Transfer](../functional/catalog-rules.md#6-transfer-xfr) | XFR-01 to XFR-10 | 10 |
+| [Transfer](#transfers) | XFR-01 to XFR-10 | 10 |
 | [Who may do what](#permissions) | OWN-01 to OWN-06 | 6 |
 | [Sanctions](#sanctions) | SAN-01 to SAN-10 | 10 |
 | [Administration lists](#administration-lists) | ADL-01 to ADL-04 | 4 |
 | [Public catalog](#public-catalog) | DSC-01 to DSC-12 | 12 |
-| [Contacting a trainer](../functional/catalog-rules.md#11-contacting-a-trainer-con) | CON-01 to CON-07 | 7 |
-| [Notices](../functional/catalog-rules.md#12-notices-ntf) | NTF-01 to NTF-08 | 8 |
-| [Facts and questions for other contexts](../functional/catalog-rules.md#13-facts-and-questions-for-other-contexts-fct) | FCT-01 to FCT-04 | 4 |
+| [Contacting a trainer](#visitor-contact) | CON-01 to CON-07 | 7 |
+| [Notices](#notices) | NTF-01 to NTF-08 | 8 |
+| [Integration contracts](11-integration-contracts.md) | FCT-02 and FCT-04 | 2 |
+| [Index and outbox](12-technical-architecture.md#catalog-fact-delivery) | FCT-01 and FCT-03 | 2 |
 
 For refusals, see [error codes](../functional/catalog-rules.md#error-codes). For earlier decisions,
 see [open questions and their resolutions](../functional/catalog-rules.md#open-questions).
@@ -106,7 +108,7 @@ Submit the profile version previously read in `If-Match`. A missing version retu
 
 ### PRF-10 Profile change events
 
-A name change raises `TrainerNameChangedDomainEvent` for logging only. A contact address change raises `TrainerContactEmailChangedDomainEvent` for publication ([NTF-02](../functional/catalog-rules.md#12-notices-ntf)). A biography-only edit or an edit that changes nothing raises no event.
+A name change raises `TrainerNameChangedDomainEvent` for logging only. A contact address change raises `TrainerContactEmailChangedDomainEvent` for publication ([NTF-02](#ntf-02-contact-address-change)). A biography-only edit or an edit that changes nothing raises no event.
 
 | ID | Status | Source | Tests |
 | --- | --- | --- | --- |
@@ -480,7 +482,7 @@ Exclude only drafts. Nine published Trainings and one withheld Training fill the
 
 ### QUO-03 Capacity checks
 
-Check capacity on direct publication, publication of a draft, an edit that publishes and receipt of a transfer ([XFR-05](../functional/catalog-rules.md#6-transfer-xfr)). Creating a draft and edits that do not publish skip the check. A Trainer already above the limit keeps the existing Trainings but cannot grow the catalog.
+Check capacity on direct publication, publication of a draft, an edit that publishes and receipt of a transfer ([XFR-05](#xfr-05-recipient-verification-and-capacity)). Creating a draft and edits that do not publish skip the check. A Trainer already above the limit keeps the existing Trainings but cannot grow the catalog.
 
 See the [last-place invariant](08-aggregates-and-invariants.md#one-place-left) and [quota lock](12-technical-architecture.md#quota-lock).
 
@@ -495,6 +497,99 @@ A Trainer may create any number of drafts, even with a full catalog. At capacity
 | ID | Status | Source | Tests |
 | --- | --- | --- | --- |
 | QUO-04 | Implemented | ADR 0226, #492 | `CatalogCapacityTest.AFullCatalog_StillTakesADraft_AndRefusesToPublishIt`, `CatalogCapacityTest.ManyDrafts_TakeNoPlaceInTheQuota`, `TrainingDraftTests.ADraft_HoldsNoPlaceInTheQuota`, `TrainingDraftRules.NoDraft_AsksTheQuota` |
+
+## Transfers
+
+Ownership changes as a single action. The domain checks self-transfer, withholding, standing, verification, capacity and title in that order. See [transfer scenarios](13-acceptance-criteria.md#transfer-outcomes).
+
+### XFR-01 Change of owner
+
+The owner sends the recipient’s Trainer identifier to `POST /Training/{id}/transfer`. On success, the recipient becomes the sole owner. The former owner retains no rights. Status and content stay unchanged. Catalog [reindexes the Training](12-technical-architecture.md#fct-01-search-index-consumers) under the new owner.
+
+[Scheduling](11-integration-contracts.md#fct-02-scheduling-consumers) applies final withdrawal to the former owner’s Sessions. A published Session with Participants stays available to them and closes to new enrollments ([INT-01 and INT-02](../functional/scheduling-rules.md#51-withdrawal-rules)).
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| XFR-01 | Implemented | ADR 0036, ADR 0118 | `TrainingTransferTest.ATransferredTraining_ChangesHands_AndCommitsTheTransferredFact`, `TrainingTransferDomainServiceTests.TransferAsync_RecipientHasRoomAndTheTitleIsFree_ReassignsTheOwner`, `ReindexTrainingWhenTrainingTransferredIntegrationEventHandlerTests.Handle_ReindexesTheTraining_UnderItsNewOwner` |
+
+### XFR-02 Recipient identifier
+
+An empty recipient identifier returns 400 naming the field. An identifier that matches no Trainer returns `Training.UnknownRecipient` (400) before any transfer rule runs.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| XFR-02 | Implemented | ADR 0036, ADR 0046 | `EmptyIdentifierTest.TransferringToTheEmptyRecipient_IsRefused_NamingTheField`, `TrainingApplicationServiceTests.TransferAsync_AGhostRecipient_IsRefusedBeforeTheServiceIsConsulted`, `TransferTrainingCommandHandlerTests.Handle_AGhostRecipient_IsRefusedBeforeTheServiceIsConsulted` |
+
+### XFR-03 Transfer to self
+
+Once the recipient exists, the first domain check rejects a transfer to the current owner (`Training.TransferToSelf`).
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| XFR-03 | Implemented | ADR 0036 | `TrainingTransferDomainServiceTests.TransferAsync_ATransferToTheCurrentOwner_AnswersTransferToSelf` |
+
+### XFR-04 Standing of both Trainers
+
+Both Trainers must be active. A suspended giver fails with `Training.TrainerSuspended` in the domain. At the API, the `ActiveTrainer` policy refuses the giver before the domain runs. A suspended recipient fails with `Training.RecipientSuspended` before verification, capacity or title checks.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| XFR-04 | Implemented | ADR 0050, ADR 0053 | `TrainingTransferDomainServiceTests.TransferAsync_ASuspendedGiver_AnswersTrainerSuspended`, `TrainingTransferDomainServiceTests.TransferAsync_ASuspendedRecipient_AnswersRecipientSuspended`, `SuspendedTrainerTest.ASuspendedTrainer_IsRefusedEveryWriteOfTheirOwnSurface` |
+
+### XFR-05 Recipient verification and capacity
+
+Check the recipient’s verified account address first (`Training.RecipientUnverified`), then capacity under the [ten-Training limit](#quo-01-publication-limit) (`Training.RecipientCatalogFull`). The distinct capacity code tells the giver which catalog is full. The giver’s email verification is not required for transfer.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| XFR-05 | Implemented | ADR 0090, ADR 0015 | `EmailVerificationTest.TransferringToAnUnverifiedRecipient_IsRefusedByTheDomain`, `TrainingTransferDomainServiceTests.TransferAsync_AnUnverifiedRecipient_RefusesBeforeMeasuringTheirCatalog`, `TrainingTransferDomainServiceTests.TransferAsync_ARecipientAtTheLimit_AnswersRecipientCatalogFull` |
+
+### XFR-06 Title conflict
+
+Check the title last. A [duplicate title](#trg-02-title-uniqueness) in the recipient’s catalog returns `Training.DuplicateTitle` (409).
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| XFR-06 | Implemented | ADR 0036 | `TrainingTransferTest.ARecipientWithTheSameTitle_RefusesTheTransfer`, `TrainingTransferDomainServiceTests.TransferAsync_ARecipientWithTheSameTitle_AnswersDuplicateTitle`, `TrainingTransferDomainServiceTests.TransferAsync_AFullRecipient_RefusesBeforeAskingTheTitle` |
+
+### XFR-07 Observed draft transfer behavior
+
+The functional register records these observations together and cites no test for the combined entry.
+
+- The giver sees the refusal without details of the recipient’s catalog.
+- A complete or incomplete draft can change owners and remains a draft.
+- The recipient still needs a free place under [XFR-05](#xfr-05-recipient-verification-and-capacity), even though the draft occupies none under [QUO-02](#quo-02-counted-states).
+- The transfer proceeds without asking the recipient for consent.
+
+Whether to retain the capacity check for a draft remains an open business question. The migration preserves the observed behavior.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| XFR-07 | Observed | ADR 0036, ADR 0155 | — |
+
+### XFR-08 Withheld Training
+
+After excluding a transfer to self, the domain rejects a withheld Training (`Training.Withheld`, 400) before checking either Trainer’s standing. The sanction stays in the original catalog.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| XFR-08 | Implemented | ADR 0151 | `TrainingTransferDomainServiceTests.TransferAsync_AWithheldTraining_AnswersWithheld` |
+
+### XFR-09 Transfer notices
+
+After a transfer, [notify both Trainers](#ntf-08-transfer-recipients). Tell the giver who received the Training and the recipient who gave it. If the other account has disappeared, use “another trainer”. If the Training has disappeared, send neither notice.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| XFR-09 | Implemented | ADR 0155 | `TransferNoticeIntegrationEventHandlerTests.Handle_ATransfer_TellsBothTrainers_EachInTheirLanguage`, `TransferNoticeIntegrationEventHandlerTests.Handle_AGiverWithNoAccount_StillTellsTheRecipient_WithoutAName`, `TransferNoticeIntegrationEventHandlerTests.Handle_ATrainingGoneSince_TellsNobody`, `NotificationComposerTests.ATransfer_NamesTheTrainingAndTheOtherTrainer_OrNobodyInTheReadersLanguage`, `TrainingTransferTest.ATransfer_IsToldToBothTrainers_ThroughRealSmtp`, `EmailDeliveryRules.ATransfer_IsToldToTheTrainersByAConsumerThatWritesToThem` |
+
+### XFR-10 API access
+
+Transfer is available only through the [API](#xfr-01-change-of-owner). The site offers no transfer action. The owner confirmed this choice in #398 even after Session replacement supported identifying a Trainer by public page link ([USR-07](../functional/scheduling-rules.md#1-identity-members-and-trainers)). The original register cites no test for this entry.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| XFR-10 | Implemented | ADR 0036, #398 | — |
 
 ## Permissions
 
@@ -693,7 +788,7 @@ A Training is on offer when it is published and its Trainer is active. The list,
 
 ### DSC-03 Index updates
 
-The index follows committed changes asynchronously ([FCT-01](../functional/catalog-rules.md#13-facts-and-questions-for-other-contexts-fct)). While it catches up after [a return to draft](#sta-09-save-and-change-status), a visitor may briefly see the Training with the changes saved in that action. If its description, prerequisites or acquired skills are gone, the detail page immediately returns 404. A stale reference that cannot be resolved yields no result. After delivery, the index reflects current state regardless of delivery order or repetitions.
+The index follows committed changes asynchronously ([FCT-01](12-technical-architecture.md#fct-01-search-index-consumers)). While it catches up after [a return to draft](#sta-09-save-and-change-status), a visitor may briefly see the Training with the changes saved in that action. If its description, prerequisites or acquired skills are gone, the detail page immediately returns 404. A stale reference that cannot be resolved yields no result. After delivery, the index reflects current state regardless of delivery order or repetitions.
 
 | ID | Status | Source | Tests |
 | --- | --- | --- | --- |
@@ -770,3 +865,131 @@ A visitor may retrieve a [sanitized portrait](#por-08-public-eligibility) only t
 | ID | Status | Source | Tests |
 | --- | --- | --- | --- |
 | DSC-12 | Implemented | ADR 0062, ADR 0063, ADR 0070 | `CatalogDetailTest.AWithheldTraining_MakesItsOwnersPortraitUnreachable`, `CatalogDetailTest.APhotoTheOwnerDoesNotHave_AnswersNothing`, `CatalogTrainerProfileTest.AnOfferingTrainersPortrait_IsServedToACallerWithNoToken` |
+
+## Visitor contact
+
+Visitors can reach a Trainer without disclosure of the Trainer’s email address. See [contact scenarios](13-acceptance-criteria.md#contact-and-notices).
+
+### CON-01 Private contact
+
+A visitor uses `POST /Catalog/trainers/{id}/contact` without learning the Trainer’s address. The API accepts the message as a fact (202). Delivery happens later by email to the Trainer’s contact address with the visitor’s address as `Reply-To`.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| CON-01 | Implemented | ADR 0082, #133 | `ContactTrainerTest.ContactingAnOfferedTrainer_DeliversToTheContactAddress_ThroughRealSmtp`, `SendContactMessageWhenTrainerContactedIntegrationEventHandlerTests.Handle_AKnownTrainer_SendsToTheContactAddressWithReplyToTheVisitor`, `CatalogApplicationServiceTests.ContactAsync_AnOfferedTrainer_PublishesTheFactAsWrittenAndCommits` |
+
+### CON-02 Unavailable Trainer
+
+If the Trainer is unknown, suspended or has nothing on offer, return 404 and publish no contact fact. Apply the same [visibility rule](#dsc-11-trainer-page) as the public profile.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| CON-02 | Implemented | ADR 0082 | `ContactTrainerTest.ATrainerTheCatalogWillNotShow_CannotBeWrittenTo`, `CatalogApplicationServiceTests.ContactAsync_ATrainerTheCatalogWillNotShow_AnswersNotFoundAndPublishesNothing` |
+
+### CON-03 Message fields
+
+Both application styles use `TrainerContact.AdmitAsync`. Require a first and last name of 1–100 characters each, an email address of 1–320 characters accepted by the domain (`Trainer.InvalidEmail`, 400) and a message of 10–2,000 characters. An optional Training must be on offer from this Trainer or the request returns 404.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| CON-03 | Implemented | ADR 0082, ADR 0153 | `ContactTrainerTest.AMessage_FromAnAddressNoMailboxHas_OrAboutAColleaguesTraining_IsRefused`, `CatalogApplicationServiceTests.ContactAsync_AnAddressTheDomainRefuses_AnswersItAndPublishesNothing`, `ContactTrainerCommandHandlerTests.Handle_ATrainingOfAnotherTrainer_AnswersNotFoundAndPublishesNothing`, `CatalogDoorRules.EveryMessageToATrainer_IsAdmittedByTheCatalogsOneRule`, `ContactTrainerDialogTests.WritingAMessageShorterThanTheFloor_RefusesItAndNamesTheFloor` |
+
+### CON-04 Honeypot
+
+When an otherwise valid request fills the `Website` honeypot (up to 200 characters), return the same 202 as for a real message and send nothing.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| CON-04 | Implemented | ADR 0082 | `ContactTrainerTest.TheHoneypotFilled_IsAnsweredLikeAnyOtherMessage_AndNothingEverLeaves`, `CatalogApplicationServiceTests.ContactAsync_TheHoneypotFilled_AnswersSuccessAndTouchesNothing` |
+
+### CON-05 Rate limits
+
+The API accepts at most 20 messages per minute per Trainer identifier across all senders. Further requests return 429 without queuing. The browser backend (BFF) also limits each visitor IP address to five messages per minute.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| CON-05 | Implemented | ADR 0082 | `ContactTrainerTest.TheWindowOnOneTrainer_ClosesAgainstTheFlood_AndForNobodyElse`, `ContactTrainerTest.TheWindowOnOneTrainer_CountsEveryMessage_ByTheTrainersIdentifier`, `BffTests.A_visitors_sixth_contact_in_a_minute_is_refused_at_this_door` |
+
+### CON-06 Visitor challenge
+
+When configured, the BFF requires a Cloudflare Turnstile token before forwarding the message. A missing or rejected token returns 403. With no key pair configured, the BFF forwards without a challenge. The API receives no challenge information.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| CON-06 | Implemented | ADR 0083 | `BffTests.A_contact_message_with_no_token_is_refused_without_asking_cloudflare`, `BffTests.A_contact_message_with_a_genuine_token_reaches_the_api_and_never_the_proxy`, `BffTests.With_no_key_pair_a_contact_message_is_forwarded_without_a_token` |
+
+### CON-07 Delivery checks
+
+Name the Training in the email only if it is still on offer at delivery. Otherwise deliver the message without naming it. If the Trainer has been erased, skip delivery and log the outcome.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| CON-07 | Implemented | ADR 0082 | `SendContactMessageWhenTrainerContactedIntegrationEventHandlerTests.Handle_TheTrainingStillOffered_HandsItsTitleToTheComposer`, `SendContactMessageWhenTrainerContactedIntegrationEventHandlerTests.Handle_ATrainingWithdrawnSince_StillCarriesTheMessageWithoutNamingIt`, `SendContactMessageWhenTrainerContactedIntegrationEventHandlerTests.Handle_ATrainerWhoNoLongerExists_SendsNothing` |
+
+## Notices
+
+An outbox consumer sends these emails after commit. `INotificationComposer` uses the recipient’s language, read alongside the address (ADR 0091). See [delivery scenarios](13-acceptance-criteria.md#contact-and-notices).
+
+### NTF-01 Welcome
+
+When a Member becomes a Trainer, send a welcome email to the new Trainer’s contact address in the account language.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| NTF-01 | Implemented | ADR 0126, ADR 0091, ADR 0158 | `EmailTest.RegisteringATrainer_DeliversTheWelcomeEmail_ThroughRealSmtp`, `SendWelcomeEmailWhenTrainerCreatedIntegrationEventHandlerTests.Handle_SendsTheWelcomeEmail_ToTheCreatedTrainer`, `EmailTest.TheWelcome_IsWrittenInTheLanguageTheAccountRecorded` |
+
+### NTF-02 Contact address change
+
+When the contact address changes, warn the previous contact address and name the new one.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| NTF-02 | Implemented | ADR 0091 | `EmailTest.ChangingTheContactEmail_WarnsTheAddressThatLostIt`, `NotifyPreviousAddressWhenTrainerContactEmailChangedIntegrationEventHandlerTests.Handle_WarnsTheOldAddress_AndNamesTheNewOne` |
+
+### NTF-03 Suspension
+
+Send the suspension reason to the Trainer’s account address in the account language. The [contact address](#prf-06-contact-and-sign-in-addresses) is separate.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| NTF-03 | Implemented | ADR 0053, ADR 0056, ADR 0091 | `AdministrativeNoticeTest.SuspendingATrainer_SendsTheReason_ToTheAccountRatherThanTheContactAddress`, `AdministrativeNoticeTest.SuspendingARussianSpeakingTrainer_WritesToThemInRussian`, `SanctionNoticeIntegrationEventHandlerTests.Handle_ASuspension_SendsTheReasonToTheAccountAddress` |
+
+### NTF-04 Reinstatement
+
+Notify the same Trainer account when reinstatement ends the suspension.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| NTF-04 | Implemented | ADR 0056 | `AdministrativeNoticeTest.ReinstatingATrainer_TellsTheSameAccount_TheSanctionIsOver`, `SanctionNoticeIntegrationEventHandlerTests.Handle_AReinstatement_TellsTheAccountTheSanctionIsOver` |
+
+### NTF-05 Withholding
+
+Tell the owner’s account which Training was withheld and why.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| NTF-05 | Implemented | ADR 0052 | `AdministrativeNoticeTest.WithholdingATraining_NamesItAndItsReason_ToItsOwner`, `SanctionNoticeIntegrationEventHandlerTests.Handle_AWithholding_NamesTheTrainingAndItsReason` |
+
+### NTF-06 Release
+
+Releasing a withheld Training sends no notification.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| NTF-06 | Implemented | ADR 0052 | `AdministrativeNoticeTest.ReleasingATraining_NotifiesNobody` |
+
+### NTF-07 Missing account
+
+If the account for a sanction notice cannot be found, skip and log the notice. Do not retry it as a failure. The original register gives no decision source for this entry.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| NTF-07 | Implemented | — | `SanctionNoticeIntegrationEventHandlerTests.Handle_AnAccountTheQueryCannotFind_SendsNothingAndDoesNotThrow` |
+
+### NTF-08 Transfer recipients
+
+Send each Trainer a [transfer notice](#xfr-09-transfer-notices) at their own account address in their own language. XFR-09 defines the content and exceptions.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| NTF-08 | Implemented | ADR 0155 | `TrainingTransferTest.ATransfer_IsToldToBothTrainers_ThroughRealSmtp` |
