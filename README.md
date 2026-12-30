@@ -2996,6 +2996,10 @@ one the analysis of `master` produces.
 
 ## Repository conventions
 
+- **Documentation.** Follow the [shared conventions](docs/conventions/README.md) to find
+  the owning context, preserve historical IDs and trace local issue criteria to tested
+  behavior in both stacks. Use the same procedure for Claude and Codex.
+
 - **Codex.** [AGENTS.md](AGENTS.md) links to the guides for each stack, the shared model,
   the web application, tests and documentation. Try `$traininghub-use-case` to trace a use case
   through both hosts. [Codex skills](.agents/skills/) load the [same instructions](.claude/skills/)

@@ -11,6 +11,12 @@ Never report a suite, a coverage figure or a duplication figure that no tool pro
 
 ## Workflow
 
+For documentation, use the [traceability checklist](../../../docs/conventions/traceability.md).
+Check chapter and issue links, unique IDs, legacy aliases, rule-to-scenario coverage and the
+actual assertions behind citations. Compare approval with delivery in both stacks. Check
+Mermaid rendering when diagrams change. For Codex entry changes run `python3 scripts/check-codex.py`
+and report CLI or trust limitations separately from static checks.
+
 Copy this checklist and tick it as you go:
 
 ```

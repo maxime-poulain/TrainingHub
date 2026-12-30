@@ -1,11 +1,14 @@
 # Bounded context guides
 
+Use the [documentation conventions](conventions/README.md) for rule ownership, IDs,
+evidence and migration from the current functional pages.
+
 Classic DDD and DDD with CQRS share the same business rules and acceptance criteria.
 Start with the overview. For an implementation, follow the rule IDs from the use case
 to the acceptance criteria and check chapter 12 for differences between the two stacks.
 
 Educational Service Provision (ESP) covers the conditions under which Providers offer
-free and paid educational services. Its chapters are reserved for discovery.
+free and paid educational services. Its overview describes the target model.
 Payment includes [earlier discovery notes](Payment/notes/README.md).
 
 ## Suggested reading order

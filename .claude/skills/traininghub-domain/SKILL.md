@@ -64,8 +64,9 @@ Domain change:
 - [ ] 7. Verification loop green
 ```
 
-1. **Find the owner.** Read the rule in `docs/functional/` and the terms in
-   `docs/strategic-design/ubiquitous-language.md`. Place the rule on the aggregate of its own context,
+1. **Find the owner.** Resolve the [current rule](../../../docs/conventions/README.md).
+   Read chapters 02, 07 and 08 where available for vocabulary, model and invariants.
+   Check the shared glossary for existing terms. Place the rule on the aggregate of its own context,
    using the context map in `CLAUDE.md`. Name what another context owns by value, with this context's
    own identifier, and ask for it through a port. Open the closest existing behavior and copy its shape.
 2. **Type the inputs.** Swap two parameters of the same primitive type in your head. If the swap

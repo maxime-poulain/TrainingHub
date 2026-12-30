@@ -1,5 +1,9 @@
 # Documentation and decisions
 
+- Follow the [documentation conventions](conventions/README.md) for chapter ownership,
+  issue references, lasting IDs and historical aliases. An empty chapter never overrides
+  the current functional page. Separate business conditions from architectural rationale.
+
 - Keep functional IDs stable. Update the rule, status, ADR references and test citations together
   when behavior changes. Separate implemented, decided and open work.
 - Read the cited test before treating a rule as covered. ADR 0134 checks that the citation

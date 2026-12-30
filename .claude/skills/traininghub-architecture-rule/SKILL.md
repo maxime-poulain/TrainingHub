@@ -12,6 +12,11 @@ failure tells a reader, and it is worth nothing if it can pass while checking no
 
 ## Rules that hold for every rule
 
+- **Check the register.** Follow the [ADR conventions](../../../docs/conventions/architecture-decision-records.md).
+  The global registry expects global numbers. Keep context IDs distinct. When migrating
+  documentation, check guarded paths and both tests and record citations. Demonstrate a
+  broken reference fails before trusting a new check, including one for a legacy alias.
+
 - **A `[Fact]` that names its decision.** Put `[ArchitectureRule("NNNN", "the decision in the
   record's own words")]` on it, or `"README#anchor"` for a README section. The attribute repeats
   for a rule that answers to an amendment too. `EveryRule_NamesWhatItDefends` and

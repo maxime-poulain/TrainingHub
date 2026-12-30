@@ -234,6 +234,12 @@ the defect first when possible and check both stacks for callers of the shared c
 
 ## Choose a workflow
 
+- [Documentation conventions](docs/conventions/README.md) apply to both stacks. Resolve
+  the owning context and the active rule before editing. Follow the issue-to-PR trace.
+- [Issues and pull requests](.agents/skills/traininghub-issue/SKILL.md) — use `$traininghub-issue`.
+- [Architecture tests](.agents/skills/traininghub-architecture-rule/SKILL.md) — use
+  `$traininghub-architecture-rule` for executable decisions and guarded documentation.
+
 - [Shared domain and EF Core](src/Shared/AGENTS.md) — use `$traininghub-domain` for behavior,
   `$traininghub-invariants` for transitions and races, and `$traininghub-persistence` for storage.
 - [Classic DDD](src/DDD/AGENTS.md) and [CQRS](src/DDDWithCqrs/AGENTS.md) — use
