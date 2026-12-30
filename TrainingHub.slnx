@@ -190,6 +190,7 @@
     <File Path="docs/Scheduling/acceptance-criteria/minimum-enrollment-and-confirmation.md" />
     <File Path="docs/Scheduling/acceptance-criteria/occurrences-and-recurrence.md" />
     <File Path="docs/Scheduling/acceptance-criteria/pricing-refunds-and-departure.md" />
+    <File Path="docs/Scheduling/acceptance-criteria/refusals-discipline-and-exclusions.md" />
     <File Path="docs/Scheduling/acceptance-criteria/rescheduling-and-pending-dates.md" />
     <File Path="docs/Scheduling/acceptance-criteria/seats-prerequisites-and-accommodations.md" />
     <File Path="docs/Scheduling/acceptance-criteria/session-lifecycle-publication-and-freeze.md" />
@@ -210,6 +211,7 @@
     <File Path="docs/Scheduling/business-rules/minimum-enrollment-and-confirmation.md" />
     <File Path="docs/Scheduling/business-rules/occurrences-and-recurrence.md" />
     <File Path="docs/Scheduling/business-rules/pricing-refunds-and-departure.md" />
+    <File Path="docs/Scheduling/business-rules/refusals-discipline-and-exclusions.md" />
     <File Path="docs/Scheduling/business-rules/rescheduling-and-pending-dates.md" />
     <File Path="docs/Scheduling/business-rules/seats-prerequisites-and-accommodations.md" />
     <File Path="docs/Scheduling/business-rules/session-lifecycle-publication-and-freeze.md" />

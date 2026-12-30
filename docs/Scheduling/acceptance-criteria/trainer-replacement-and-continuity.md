@@ -20,7 +20,7 @@
 
 ## Access during an assignment
 
-[USR-07](../business-rules/trainer-replacement-and-continuity.md#temporary-cover) defines the assignment. [ENR-44](../../functional/scheduling-rules.md#8-enrollment-and-withdrawal) covers the authority to end an enrollment.
+[USR-07](../business-rules/trainer-replacement-and-continuity.md#temporary-cover) defines the assignment. [ENR-44](../business-rules/refusals-discipline-and-exclusions.md#authority-and-grounds-for-exclusion) covers the authority to end an enrollment.
 
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|
