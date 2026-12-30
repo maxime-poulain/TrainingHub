@@ -2,7 +2,21 @@
 
 Start with the [aggregate boundaries](../strategic-design/bounded-contexts.md#aggregates)
 and [invariants](../strategic-design/bounded-contexts.md#invariants).
-For concurrent publication, compare the [quota rules](../functional/catalog-rules.md#5-catalog-quota-quo)
-with the [decision on serialization](adr/README.md).
 
-[Catalog overview](00-overview.md) · [Migration plan](14-implementation-plan.md)
+## One place left
+
+The [capacity check](05-business-rules.md#quo-03-capacity-checks) spans a Trainer’s
+catalog. Two different Trainings can compete for the same place. Checking either
+Training in isolation cannot protect that place.
+
+With one place left, at most one competing publication may take it. A rejected
+publication leaves its draft unchanged. This holds even when different hosts
+handle the requests. See [scenario 8](13-acceptance-criteria.md#publication-scenarios)
+and the [quota lock](12-technical-architecture.md#quota-lock).
+
+## Atomic edits
+
+A change of content and publication state succeeds or fails together. An unsuccessful
+return to draft must preserve the previous public content and state, including when
+the proposed title conflicts with another Training. See [STA-09](05-business-rules.md#sta-09-save-and-change-status)
+and [shared editing](12-technical-architecture.md#shared-editing).
