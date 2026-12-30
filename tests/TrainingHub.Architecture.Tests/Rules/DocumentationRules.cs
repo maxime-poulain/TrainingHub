@@ -105,8 +105,8 @@ public sealed partial class DocumentationRules
         ("README.md", @"Scheduling raises (?<count>[\w-]+) more, from a",
             "Scheduling domain events", SchedulingDomainEvents),
 
-        // The functional rules
-        ("docs/functional/scheduling-rules.md", @"Scheduling raises (?<count>[\w-]+), about a session",
+        // The Scheduling architecture register (ARC-12)
+        ("docs/Scheduling/12-technical-architecture.md", @"Scheduling raises (?<count>[\w-]+), about a session",
             "Scheduling domain events", SchedulingDomainEvents),
 
         // The strategic design — the same discipline ADR 0023 gave the model itself

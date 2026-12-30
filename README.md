@@ -598,14 +598,14 @@ represent the first enrollment. The two HTTP controllers and generated client ex
 `DeclareDayNotGivenAsync`. The application uses `DeclareOccurrenceNotGivenAsync` in
 classic DDD and `DeclareOccurrenceNotGivenCommand` in CQRS.
 
-In Planning, trainers can add one occurrence or [repeat it](docs/functional/scheduling-rules.md#planning-repeated-occurrences).
+In Planning, trainers can add one occurrence or [repeat it](docs/Scheduling/business-rules/occurrences-and-recurrence.md#planning-repeated-occurrences).
 For example, enter Thursday, 21:00 to 00:00 in Brussels, choose weekly repetition and
 enter three. The first Thursday counts. A Thursday that falls on a Belgian statutory
 holiday is skipped. Planning requests the dates from Scheduling, so preview and save
 share one holiday calendar. The trainer can correct conflicts before saving the whole
 selection. Each occurrence keeps its own identity and can be rescheduled independently.
 
-In [My calendar](docs/functional/scheduling-rules.md#travel-and-unavailability)
+In [My calendar](docs/Scheduling/business-rules/availability-travel-and-calendars.md#travel-and-unavailability)
 (`/calendar`), trainers can block time and see which occurrences they need to
 move. No reason or certificate is recorded. Between different physical addresses
 the calendar requires 60 free minutes. Teaching remotely occupies time during
@@ -687,7 +687,7 @@ at `/make-ups`.
 The session trainer grades each present or late participant from the Evaluations tab.
 Each occurrence has its own deadline, seven days after its end. Scores below 6 require a
 comment. A score below 3 or a conduct concern makes an entry negative. Missing scores never
-enter the session average, and zero counts. See [EVA-01 to EVA-05](docs/functional/scheduling-rules.md#evaluation).
+enter the session average, and zero counts. See [EVA-01 to EVA-05](docs/Scheduling/business-rules/evaluations-and-retention.md#eligibility-and-scores).
 
 Trainers can open [participant history](docs/adr/0171-read-participant-history-across-trainers.md)
 at `/participants`. Enter the exact first and last name, then select a member. A withdrawn
@@ -710,7 +710,7 @@ The participant can sign on paper or electronically through the 31st calendar da
 handover in Brussels. A refusal can be followed by a signature. Staff record the evidence.
 The right to a prorated amount is distinct from authorization to pay it. TrainingHub moves
 no funds. See [ADR 0181](docs/adr/0181-separate-exclusion-and-correction-authority.md)
-and [ENR-44 through ENR-48](docs/functional/scheduling-rules.md).
+and [ENR-44 through ENR-48](docs/Scheduling/business-rules/refusals-discipline-and-exclusions.md#authority-and-grounds-for-exclusion).
 
 A new enrollment can trigger a separate, private alert to its trainer. An effective exclusion, a refusal, a grade
 below 3/10 or an evaluation with a conduct motive counts once from another session.
@@ -746,18 +746,18 @@ Only the worker completes a published session once all its occurrences have outc
 `FeedbackSurvey`, which participants who attended can answer for 14 days. Each `FeedbackAnswer` rates the trainer
 and the training from 1 to 5 stars, with a comment on each if its author wishes, and counts as soon as it is written.
 The platform keeps the author and shows them to nobody ([ADR 0220](docs/adr/0220-keep-the-author-of-every-answer-and-never-show-them.md),
-[ENR-95 to ENR-114](docs/functional/scheduling-rules.md#feedback-after-a-session)).
+[ENR-95 to ENR-114](docs/Scheduling/business-rules/surveys-and-responses.md)).
 Anybody can report an insulting or discriminatory comment. The administration keeps it or removes the whole answer, which
 then leaves a `RemovedAnswer` and warns its author. A `FeedbackRight` keeps the warnings that still count against a member,
 90 days each, and the third active one suspends their stars and comments for 90 days
 ([ADR 0225](docs/adr/0225-count-warnings-for-ninety-days-on-one-row-per-member.md)). An administrator
 who looks for that author leaves an `AuthorSearch` with their reason
 ([ADR 0222](docs/adr/0222-remove-the-whole-answer-and-count-it-as-a-warning.md),
-[ENR-115 to ENR-123](docs/functional/scheduling-rules.md#feedback-after-a-session)).
+[ENR-115 to ENR-123](docs/Scheduling/business-rules/public-reviews-and-moderation.md#reporting-a-comment)).
 Anybody reads the average, with a range in place of the number of ratings, and the comments without a name or a date,
 on the public pages of the training and of the trainer
 ([ADR 0223](docs/adr/0223-publish-the-reviews-without-saying-who-when-or-how-many.md),
-[ENR-125 to ENR-128](docs/functional/scheduling-rules.md#feedback-after-a-session)).
+[ENR-125 to ENR-128](docs/Scheduling/business-rules/public-reviews-and-moderation.md#public-ratings-and-comments)).
 Canceled and completed sessions are final. A discarded draft also ends its lifecycle
 and is removed in the same transaction. The trainer opens each started occurrence's attendance sheet from Planning. The page
 shows the seat for that occurrence and saves a mark immediately. Closing warns about missing
@@ -769,7 +769,7 @@ A correction to absent excludes the grade from all calculations while preserving
 The trainer has until seven days after the scheduled end, even after completion. An occurrence
 interrupted or declared not given freezes immediately
 ([ADR 0168](docs/adr/0168-keep-attendance-corrections-for-each-occurrence.md)).
-See [the attendance rules](docs/functional/scheduling-rules.md#12-attendance).
+See [the attendance rules](docs/Scheduling/business-rules/attendance-and-completion.md).
 
 ```csharp
 public static Result<AttendanceSheet> Open(

@@ -272,7 +272,7 @@ A participant can withdraw from a session. A trainer can cancel a session. Sched
 | **Refusal** | Before the first occurrence starts, the session trainer ends a confirmed enrollment and records a conduct motive. The participant cannot rejoin that session and is entitled to a refund of the full agreed price. | `EnrollmentStatus.Refused`, `Enrollment.RefusalRefundDue` | [ENR-35–37][enr], [FIN-23][fin] |
 | **Reprimand** | A justified warning for a minor or serious incident. Three minor warnings, two serious warnings or one of each meet the threshold. Reaching the threshold permits an explicit decision. | `Reprimand`, `ReprimandSeverity` | [ENR-45][enr] |
 | **Exclusion** | From the first start until the session ends, the principal, an assigned replacement or administration can end a participant's enrollment immediately. The session continues for everyone else. | `EnrollmentStatus.Excluded`, `ExclusionMotive`, `CorrectedExclusion` | [ENR-44][enr], [FIN-24][fin] |
-| **Exclusion document** | States when the session began and when the exclusion was decided, never an end of the session. Staff record the individual handover and the response. A timely signature permits payment of an established amount. | `ExclusionDocument` | [ENR-47, ENR-105](../functional/scheduling-rules.md) |
+| **Exclusion document** | States when the session began and when the exclusion was decided, never an end of the session. Staff record the individual handover and the response. A timely signature permits payment of an established amount. | `ExclusionDocument` | [ENR-47, ENR-105](../Scheduling/business-rules/refusals-discipline-and-exclusions.md#documents-and-signatures) |
 | **Consumed hours** | Hours of instruction delivered before exclusion, including any the participant missed. Breaks and gaps between occurrences do not count. | `EnrollmentStatus.RefundDueOnExclusion` | [FIN-13][fin], [FIN-24][fin] |
 | **Full refund due** | The entire agreed price including VAT owed after a refusal, after a withdrawal made by the refund deadline or when no teaching was delivered. Zero means the session was free. | `EnrollmentStatus.RefundDue`, `Enrollment.RefusalRefundDue`, `Enrollment.WithdrawalRefundDue` | [FIN-07][fin], [FIN-10–12][fin], [FIN-23][fin], [FIN-26][fin] |
 | **Refund deadline** | The last instant at which a withdrawal gives a full refund: seven times 24 hours before the first occurrence that has a date. None can be counted while every occurrence awaits a new date, and a withdrawal is then refunded unless a late transfer lost the refund. | `Enrollment.RefundDeadlineOf`, `Enrollment.IsBeforeRefundDeadline` | [FIN-27–28][fin] |
@@ -447,7 +447,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 
 | Looking for | Read |
 | --- | --- |
-| Conditions, deadlines, edge cases, and examples | [Functional rules](../functional/README.md) for [Identity and Access](../functional/identity-and-access-rules.md), [Catalog](../functional/catalog-rules.md), and [Scheduling](../functional/scheduling-rules.md) |
+| Conditions, deadlines, edge cases, and examples | [Functional rules](../functional/README.md) for [Identity and Access](../functional/identity-and-access-rules.md), [Catalog](../functional/catalog-rules.md), and [Scheduling](../Scheduling/05-business-rules.md) |
 | Which context owns a concept and why | [Bounded contexts](bounded-contexts.md) and the [context map](context-map.md) |
 | Events and the actions they trigger | [Event storming](event-storming.md) |
 | HTTP, CQRS, the outbox, authorization policies, projects, and hosts | [Engineering reference](../../.claude/references/engineering.md) |
@@ -485,7 +485,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [ret]: ../Scheduling/business-rules/evaluations-and-retention.md#visibility-and-cleanup
 [san]: ../Catalog/05-business-rules.md#sanctions
 [ses]: ../functional/scheduling-rules.md#2-sessions-and-occurrences
-[repetition]: ../functional/scheduling-rules.md#planning-repeated-occurrences
+[repetition]: ../Scheduling/business-rules/occurrences-and-recurrence.md#planning-repeated-occurrences
 [ses-freeze]: ../Scheduling/business-rules/session-lifecycle-publication-and-freeze.md#freeze-after-first-enrollment
 [sta]: ../Catalog/05-business-rules.md#training-lifecycle
 [sus]: ../functional/identity-and-access-rules.md#8-suspension-and-access

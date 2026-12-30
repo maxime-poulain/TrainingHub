@@ -41,7 +41,7 @@ Academy. Maya accepts one place and later chooses a session taught by Alex.
 
 A **Training** describes what someone teaches. A **Training Session** is one delivery of that
 Training to a group. An **Occurrence** is one scheduled part of the Session. Under
-[Scheduling rule ENR-01](../functional/scheduling-rules.md), a Member enrolls in the whole Session.
+[Scheduling rule ENR-01](../Scheduling/business-rules/enrollment-withdrawal-and-history.md#eligibility-and-uniqueness), a Member enrolls in the whole Session.
 
 The marketplace also needs to account for the time before enrollment. Northwind may know how
 many people it wants to train months before it knows their names. Maya may need a choice of dates.

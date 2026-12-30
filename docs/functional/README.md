@@ -29,7 +29,7 @@ the 12-month alert window (OPEN-25).
   Prefixes are unique across the three pages: `ACC`, `AUTH`, `TRN`, `VER`, `PWD`, `ERA`, `POL`,
   `SUS`, `ADM`, `BFF`, `ABU`, `LNG` and `NTC` are the accounts'; `PRF`, `POR`, `TRG`, `STA`, `QUO`,
   `XFR`, `OWN`, `SAN`, `ADL`, `DSC`, `CON`, `NTF` and `FCT` the Catalog's; the others, and the
-  acceptance scenarios `AC-*` and the architecture decisions `ARC-*`, Scheduling's. Open questions
+  acceptance scenarios `AC-*` and the [architecture decisions](../Scheduling/12-technical-architecture.md) `ARC-*`, Scheduling's. Open questions
   share one numbering across the three pages: `OPEN-01` to `OPEN-25` are Scheduling's, `OPEN-26` to
   `OPEN-35` the accounts', `OPEN-36` to `OPEN-46` the Catalog's. Scheduling also owns
   the resolved participant notice questions `OPEN-47`, `OPEN-48` and `OPEN-49`
@@ -68,7 +68,7 @@ the 12-month alert window (OPEN-25).
    enrolled in; the fewest participants worth delivering it to; and its price, which starts from
    the training's indicative price. The trainer's calendar rejects overlapping occurrences. Then the
    trainer publishes the session.
-   The trainer can [preview and save repeated occurrences](scheduling-rules.md#planning-repeated-occurrences).
+   The trainer can [preview and save repeated occurrences](../Scheduling/business-rules/occurrences-and-recurrence.md#planning-repeated-occurrences).
    The calendar checks [travel and unavailability](../Scheduling/business-rules/availability-travel-and-calendars.md#travel-and-unavailability).
 6. **A member with a proven address enrolls**, holding one seat per session, in the room while it
    has one left for every occurrence, or remotely. They may change the seat they hold for one occurrence until

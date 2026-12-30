@@ -10,28 +10,10 @@ to the acceptance criteria and check chapter 12 for differences between the two 
 The [four Catalog migration groups](Catalog/14-implementation-plan.md) are complete.
 Use the [Catalog directory](Catalog/05-business-rules.md) to find each rule and its evidence.
 
-The [Scheduling migration plan](Scheduling/14-implementation-plan.md) tracks each group.
-See [actors, roles and access](Scheduling/business-rules/actors-roles-and-access.md),
-[occurrences and recurrence](Scheduling/business-rules/occurrences-and-recurrence.md),
-[availability, travel and calendars](Scheduling/business-rules/availability-travel-and-calendars.md),
-[delivery, capacity, rooms and closures](Scheduling/business-rules/delivery-capacity-rooms-and-closures.md),
-[Session lifecycle, publication and freeze](Scheduling/business-rules/session-lifecycle-publication-and-freeze.md),
-[cancellation and shared notifications](Scheduling/business-rules/cancellation-and-shared-notifications.md),
-[withdrawals triggered by Catalog](Scheduling/business-rules/withdrawals-triggered-by-catalog.md),
-[Trainer replacement and continuity](Scheduling/business-rules/trainer-replacement-and-continuity.md),
-[Enrollment, withdrawal and history](Scheduling/business-rules/enrollment-withdrawal-and-history.md),
-[Seats, prerequisites and accommodations](Scheduling/business-rules/seats-prerequisites-and-accommodations.md),
-[Waiting lists, invitations and transfers](Scheduling/business-rules/waiting-lists-invitations-and-transfers.md),
-[Minimum enrollment and confirmation](Scheduling/business-rules/minimum-enrollment-and-confirmation.md),
-[Pricing, refunds and departure](Scheduling/business-rules/pricing-refunds-and-departure.md),
-[Rescheduling and pending dates](Scheduling/business-rules/rescheduling-and-pending-dates.md),
-[Refusals, discipline and exclusions](Scheduling/business-rules/refusals-discipline-and-exclusions.md),
-[Reminders and reconfirmation](Scheduling/business-rules/reminders-and-reconfirmation.md),
-[Attendance and completion](Scheduling/business-rules/attendance-and-completion.md),
-[Pauses and make-up sessions](Scheduling/business-rules/pauses-and-make-up-sessions.md),
-[Evaluations and retention](Scheduling/business-rules/evaluations-and-retention.md),
-[Surveys and responses](Scheduling/business-rules/surveys-and-responses.md) and
-[Public reviews and moderation](Scheduling/business-rules/public-reviews-and-moderation.md) for the migrated groups.
+The [Scheduling migration](Scheduling/14-implementation-plan.md#close-the-migration) is complete.
+Use the [rule index](Scheduling/05-business-rules.md) and [scenario index](Scheduling/13-acceptance-criteria.md)
+to find a topic or historical ID. Follow [contracts](Scheduling/11-integration-contracts.md)
+to the [technical architecture](Scheduling/12-technical-architecture.md) for implementation decisions.
 The [functional register](functional/scheduling-rules.md) retains historical headings and open questions.
 
 Educational Service Provision (ESP) covers the conditions under which Providers offer
