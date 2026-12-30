@@ -1,6 +1,6 @@
 # Identity & Access business rules
 
-The guide holds 102 rules. The [functional register](../functional/identity-and-access-rules.md) holds the remaining 37.
+The guide holds 111 rules. The [functional register](../functional/identity-and-access-rules.md) holds the remaining 28.
 Each section link below opens the table that owns the listed IDs.
 Keep historical IDs when moving rules. For a new permanent rule, use the
 [IDE prefix](../conventions/artifact-identification.md#permanent-business-rule-ids), for example `IDE-BR-0001`.
@@ -16,7 +16,7 @@ The [migration plan](14-implementation-plan.md) tracks each group.
 | [Erasing one's account](../functional/identity-and-access-rules.md#6-erasing-ones-account) | 06B | 11 | `ERA-01`, `ERA-02`, `ERA-03`, `ERA-04`, `ERA-05`, `ERA-06`, `ERA-07`, `ERA-08`, `ERA-09`, `ERA-10`, `ERA-11` |
 | [Roles and authorization policies](business-rules/roles-and-authorization.md) | 05B | 12 | `POL-01`, `POL-02`, `POL-03`, `POL-04`, `POL-05`, `POL-06`, `POL-07`, `POL-08`, `POL-09`, `POL-10`, `POL-11`, `POL-12` |
 | [Suspension and access](business-rules/suspension-and-access.md) | 05B | 7 | `SUS-01`, `SUS-02`, `SUS-03`, `SUS-04`, `SUS-05`, `SUS-06`, `SUS-07` |
-| [The administrator](../functional/identity-and-access-rules.md#9-the-administrator) | 06A | 9 | `ADM-01`, `ADM-02`, `ADM-03`, `ADM-04`, `ADM-05`, `ADM-06`, `ADM-07`, `ADM-08`, `ADM-09` |
+| [The administrator](business-rules/administration.md) | 06A | 9 | `ADM-01`, `ADM-02`, `ADM-03`, `ADM-04`, `ADM-05`, `ADM-06`, `ADM-07`, `ADM-08`, `ADM-09` |
 | [The browser session (BFF)](business-rules/browser-session.md) | 03B | 14 | `BFF-01`, `BFF-02`, `BFF-03`, `BFF-04`, `BFF-05`, `BFF-06`, `BFF-07`, `BFF-08`, `BFF-09`, `BFF-10`, `BFF-11`, `BFF-12`, `BFF-13`, `BFF-14` |
 | [Anti-abuse](business-rules/abuse-prevention.md) | 04B | 7 | `ABU-01`, `ABU-02`, `ABU-03`, `ABU-04`, `ABU-05`, `ABU-06`, `ABU-07` |
 | [Languages](../functional/identity-and-access-rules.md#12-languages) | 07 | 10 | `LNG-01`, `LNG-02`, `LNG-03`, `LNG-04`, `LNG-05`, `LNG-06`, `LNG-07`, `LNG-08`, `LNG-09`, `LNG-10` |

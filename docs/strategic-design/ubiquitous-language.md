@@ -454,7 +454,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 | The reasoning behind a design decision | [Architecture decision records](../adr/README.md) |
 
 [acc]: ../IdentityAndAccess/business-rules/registration-and-account.md
-[adm]: ../functional/identity-and-access-rules.md#9-the-administrator
+[adm]: ../IdentityAndAccess/business-rules/administration.md
 [att]: ../Scheduling/05-business-rules.md#18--attendance-and-completion
 [auth]: ../IdentityAndAccess/business-rules/authentication-and-tokens.md
 [cal]: ../functional/scheduling-rules.md#6-trainercalendar-and-availability
