@@ -116,6 +116,7 @@
     <File Path="docs/IdentityAndAccess/business-rules/authentication-and-tokens.md" />
     <File Path="docs/IdentityAndAccess/business-rules/browser-session.md" />
     <File Path="docs/IdentityAndAccess/business-rules/email-verification.md" />
+    <File Path="docs/IdentityAndAccess/business-rules/password-management.md" />
     <File Path="docs/IdentityAndAccess/business-rules/registration-and-account.md" />
   </Folder>
   <Folder Name="/docs/IdentityAndAccess/diagrams/">
