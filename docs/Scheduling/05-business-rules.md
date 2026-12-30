@@ -1,6 +1,6 @@
 # Scheduling business rules
 
-The guide holds 415 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+The guide holds 427 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
 [occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
 [availability, travel and calendars](business-rules/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md),
@@ -16,9 +16,10 @@ The guide holds 415 entries across [actors, roles and access](business-rules/act
 [Rescheduling and pending dates](business-rules/rescheduling-and-pending-dates.md),
 [Refusals, discipline and exclusions](business-rules/refusals-discipline-and-exclusions.md),
 [Reminders and reconfirmation](business-rules/reminders-and-reconfirmation.md),
-[Attendance and completion](business-rules/attendance-and-completion.md) and
-[Pauses and make-up sessions](business-rules/pauses-and-make-up-sessions.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 42.
+[Attendance and completion](business-rules/attendance-and-completion.md),
+[Pauses and make-up sessions](business-rules/pauses-and-make-up-sessions.md) and
+[Evaluations and retention](business-rules/evaluations-and-retention.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 30.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -181,8 +182,9 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 20 · Evaluations and retention
 
-- [Evaluation](../functional/scheduling-rules.md#evaluation) — `EVA-01`, `EVA-02`, `EVA-03`, `EVA-04`, `EVA-05`
-- [Participant retention](../functional/scheduling-rules.md#participant-retention) — `RET-01`, `RET-02`, `RET-03`, `RET-04`, `RET-05`, `RET-06`, `RET-07`
+- [`EVA-01`, `EVA-02`, `EVA-03`, `EVA-04`, `EVA-05`](business-rules/evaluations-and-retention.md#eligibility-and-scores)
+- [`RET-01`, `RET-02`, `RET-03`, `RET-04`, `RET-05`](business-rules/evaluations-and-retention.md#visibility-and-cleanup)
+- [`RET-06`, `RET-07`](business-rules/evaluations-and-retention.md#discipline-and-warnings)
 
 ## 21 · Surveys and responses
 

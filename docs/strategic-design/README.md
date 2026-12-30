@@ -135,7 +135,7 @@ mark with a confidential reason after that window closes until attendance expire
 Scheduling keeps each evaluation on the attendance sheet of its occurrence. The evaluation
 window is independent of session completion. Trainers can also find a participant by
 both names and read eligible evaluations and refusals across sessions without seeing another
-trainer's attendance sheet (ENR-38, ADR 0171). See [EVA-01 to EVA-05](../functional/scheduling-rules.md#evaluation).
+trainer's attendance sheet (ENR-38, ADR 0171). See [EVA-01 to EVA-05](../Scheduling/business-rules/evaluations-and-retention.md#eligibility-and-scores).
 
 ## How this stays true
 

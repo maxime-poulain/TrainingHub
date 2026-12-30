@@ -2,7 +2,7 @@
 
 [Preparation](https://github.com/maxime-poulain/TrainingHub/issues/550) establishes the baseline.
 The sequence numbers below are review order, independent of GitHub numbers.
-Of 785 entries, 689 have moved and 96 remain in the [original register](../functional/scheduling-rules.md).
+Of 785 entries, 705 have moved and 80 remain in the [original register](../functional/scheduling-rules.md).
 Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13-acceptance-criteria.md).
 
 | Step | Capability | Rules | Scenarios | Total | Status |
@@ -26,7 +26,7 @@ Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13
 | 17 | Reminders and reconfirmation | [8](business-rules/reminders-and-reconfirmation.md) | [8](acceptance-criteria/reminders-and-reconfirmation.md) | 16 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/578) |
 | 18 | Attendance and completion | [39](business-rules/attendance-and-completion.md) | [17](acceptance-criteria/attendance-and-completion.md) | 56 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/584) |
 | 19 | Pauses and make-up sessions | [30](business-rules/pauses-and-make-up-sessions.md) | [18](acceptance-criteria/pauses-and-make-up-sessions.md) | 48 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/586) |
-| 20 | Evaluations and retention | 12 | 4 | 16 | Pending |
+| 20 | Evaluations and retention | [12](business-rules/evaluations-and-retention.md) | [4](acceptance-criteria/evaluations-and-retention.md) | 16 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/588) |
 | 21 | Surveys and responses | 16 | 19 | 35 | Pending |
 | 22 | Public reviews and moderation | 14 | 31 | 45 | Pending |
 | 23 | Reconcile references and close migration | 0 | 0 | 0 | Pending |

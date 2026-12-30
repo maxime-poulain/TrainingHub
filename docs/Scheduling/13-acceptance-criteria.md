@@ -1,6 +1,6 @@
 # Scheduling acceptance criteria
 
-The guide holds 274 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+The guide holds 278 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
 [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
 [availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md),
@@ -16,9 +16,10 @@ The guide holds 274 entries across [actors, roles and access](acceptance-criteri
 [Rescheduling and pending dates](acceptance-criteria/rescheduling-and-pending-dates.md),
 [Refusals, discipline and exclusions](acceptance-criteria/refusals-discipline-and-exclusions.md),
 [Reminders and reconfirmation](acceptance-criteria/reminders-and-reconfirmation.md),
-[Attendance and completion](acceptance-criteria/attendance-and-completion.md) and
-[Pauses and make-up sessions](acceptance-criteria/pauses-and-make-up-sessions.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 54.
+[Attendance and completion](acceptance-criteria/attendance-and-completion.md),
+[Pauses and make-up sessions](acceptance-criteria/pauses-and-make-up-sessions.md) and
+[Evaluations and retention](acceptance-criteria/evaluations-and-retention.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 50.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -178,7 +179,8 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 20 · Evaluations and retention
 
-- [10. Attendance and retention](../functional/scheduling-rules.md#10-attendance-and-retention) — `AC-RET-01`, `AC-RET-02`, `AC-RET-03`, `AC-RET-04`
+- [`AC-RET-01`, `AC-RET-02`](acceptance-criteria/evaluations-and-retention.md#session-history-and-individual-deadlines)
+- [`AC-RET-03`, `AC-RET-04`](acceptance-criteria/evaluations-and-retention.md#discipline-and-warning-expiry)
 
 ## 21 · Surveys and responses
 
