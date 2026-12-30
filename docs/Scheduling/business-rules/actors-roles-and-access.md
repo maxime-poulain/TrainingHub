@@ -1,7 +1,7 @@
 # Actors, roles and access — Scheduling rules
 
 Start with the account that acts and the Trainer responsible for the Session.
-For account policies, see [Identity & Access](../../functional/identity-and-access-rules.md).
+For account policies, see [Identity & Access](../../IdentityAndAccess/business-rules/roles-and-authorization.md#policy-matrix).
 For the scope of a replacement assignment, see [USR-07](trainer-replacement-and-continuity.md#temporary-cover).
 
 ## Account and Trainer identity

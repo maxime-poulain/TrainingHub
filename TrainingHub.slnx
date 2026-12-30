@@ -119,6 +119,8 @@
     <File Path="docs/IdentityAndAccess/business-rules/email-verification.md" />
     <File Path="docs/IdentityAndAccess/business-rules/password-management.md" />
     <File Path="docs/IdentityAndAccess/business-rules/registration-and-account.md" />
+    <File Path="docs/IdentityAndAccess/business-rules/roles-and-authorization.md" />
+    <File Path="docs/IdentityAndAccess/business-rules/suspension-and-access.md" />
     <File Path="docs/IdentityAndAccess/business-rules/trainer-registration.md" />
   </Folder>
   <Folder Name="/docs/IdentityAndAccess/diagrams/">

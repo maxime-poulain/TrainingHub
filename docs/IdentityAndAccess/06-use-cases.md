@@ -1,6 +1,6 @@
 # Identity & Access use cases
 
-Start with the operation and check [Roles and authorization policies](../functional/identity-and-access-rules.md#7-roles-and-authorization-policies) for the caller's authority.
+Start with the operation and check [Roles and authorization policies](business-rules/roles-and-authorization.md) for the caller's authority.
 
 - Join and establish access through [Registration and the account](business-rules/registration-and-account.md) and [Email verification](business-rules/email-verification.md).
 - Regain access through [Password recovery and change](business-rules/password-management.md).
