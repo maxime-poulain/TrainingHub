@@ -10,6 +10,7 @@
 - [Trainer replacement and continuity](trainer-replacement-and-continuity.md) · 11 entries
 - [Enrollment, withdrawal and history](enrollment-withdrawal-and-history.md) · 35 entries
 - [Seats, prerequisites and accommodations](seats-prerequisites-and-accommodations.md) · 23 entries
+- [Waiting lists, invitations and transfers](waiting-lists-invitations-and-transfers.md) · 18 entries
 
 See [chapter 05](../05-business-rules.md) for the ID inventory and the [source for pending groups](../../functional/scheduling-rules.md#rules).
 Add a page when its group moves and link it from the chapter under the corresponding step.

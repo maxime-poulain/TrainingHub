@@ -1,6 +1,6 @@
 # Scheduling business rules
 
-The guide holds 235 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+The guide holds 253 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
 [occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
 [availability, travel and calendars](business-rules/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md),
@@ -8,9 +8,10 @@ The guide holds 235 entries across [actors, roles and access](business-rules/act
 [cancellation and shared notifications](business-rules/cancellation-and-shared-notifications.md),
 [withdrawals triggered by Catalog](business-rules/withdrawals-triggered-by-catalog.md),
 [Trainer replacement and continuity](business-rules/trainer-replacement-and-continuity.md),
-[Enrollment, withdrawal and history](business-rules/enrollment-withdrawal-and-history.md) and
-[Seats, prerequisites and accommodations](business-rules/seats-prerequisites-and-accommodations.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 222.
+[Enrollment, withdrawal and history](business-rules/enrollment-withdrawal-and-history.md),
+[Seats, prerequisites and accommodations](business-rules/seats-prerequisites-and-accommodations.md) and
+[Waiting lists, invitations and transfers](business-rules/waiting-lists-invitations-and-transfers.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 204.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -99,8 +100,12 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 12 · Waiting lists, invitations and transfers
 
-- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-61`, `ENR-62`
-- [Waiting list](../functional/scheduling-rules.md#waiting-list) — `WAI-01`, `WAI-02`, `WAI-03`, `WAI-04`, `WAI-05`, `WAI-06`, `WAI-08`, `WAI-09`, `WAI-10`, `WAI-11`, `WAI-12`, `WAI-13`, `WAI-14`, `WAI-15`, `WAI-16`, `WAI-07`
+- [`WAI-01`, `WAI-02`, `WAI-03`, `WAI-08`](business-rules/waiting-lists-invitations-and-transfers.md#joining-the-waiting-list)
+- [`WAI-04`, `WAI-05`, `WAI-06`, `WAI-07`, `WAI-15`](business-rules/waiting-lists-invitations-and-transfers.md#offering-and-releasing-seats)
+- [`WAI-09`, `WAI-10`, `WAI-11`](business-rules/waiting-lists-invitations-and-transfers.md#private-invitations-and-email)
+- [`WAI-12`, `WAI-13`, `WAI-14`, `WAI-16`](business-rules/waiting-lists-invitations-and-transfers.md#priority-for-another-session)
+- [`ENR-61`](business-rules/waiting-lists-invitations-and-transfers.md#late-invitations)
+- [`ENR-62`](business-rules/waiting-lists-invitations-and-transfers.md#enrollment-transfers)
 
 ## 13 · Minimum enrollment and confirmation
 

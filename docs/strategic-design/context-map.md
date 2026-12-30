@@ -181,7 +181,7 @@ Scheduling (ERA-07, RET-04–06,
 **Waiting list.** Scheduling owns request order, offer deadlines and room capacity.
 Identity supplies the same account verification and recipient details used for enrollment.
 Erasing the account ends the request and releases any reserved capacity for the next member
-([WAI-01–08](../functional/scheduling-rules.md#waiting-list)). The priority for the next session of a
+([WAI-01–08](../Scheduling/business-rules/waiting-lists-invitations-and-transfers.md)). The priority for the next session of a
 training, and what declining a seat ends in the other sessions, are read and decided within Scheduling
 too (WAI-12–14, WAI-16). No new context is involved.
 

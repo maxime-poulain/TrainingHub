@@ -152,7 +152,7 @@ the 12-month alert window (OPEN-25).
 A negative record in other sessions triggers an additional private alert to the trainer at enrollment (ENR-39).
 Notices are written in their recipient's language: English, French or Russian.
 
-Members may join the [waiting list for an onsite seat](scheduling-rules.md#waiting-list).
+Members may join the [waiting list for an onsite seat](../Scheduling/business-rules/waiting-lists-invitations-and-transfers.md).
 When all dates have room, the first eligible member receives a private invitation.
 They have up to three days to enroll, bounded by the close of enrollment (ADR 0172, ADR 0210).
 
