@@ -1,6 +1,6 @@
 # Identity & Access business rules
 
-The guide holds 122 rules. The [functional register](../functional/identity-and-access-rules.md) holds the remaining 17.
+All 139 rules are grouped by topic. The [original register](../functional/identity-and-access-rules.md) explains statuses and evidence.
 Each section link below opens the table that owns the listed IDs.
 Keep historical IDs when moving rules. For a new permanent rule, use the
 [IDE prefix](../conventions/artifact-identification.md#permanent-business-rule-ids), for example `IDE-BR-0001`.
@@ -19,7 +19,7 @@ The [migration plan](14-implementation-plan.md) tracks each group.
 | [The administrator](business-rules/administration.md) | 06A | 9 | `ADM-01`, `ADM-02`, `ADM-03`, `ADM-04`, `ADM-05`, `ADM-06`, `ADM-07`, `ADM-08`, `ADM-09` |
 | [The browser session (BFF)](business-rules/browser-session.md) | 03B | 14 | `BFF-01`, `BFF-02`, `BFF-03`, `BFF-04`, `BFF-05`, `BFF-06`, `BFF-07`, `BFF-08`, `BFF-09`, `BFF-10`, `BFF-11`, `BFF-12`, `BFF-13`, `BFF-14` |
 | [Anti-abuse](business-rules/abuse-prevention.md) | 04B | 7 | `ABU-01`, `ABU-02`, `ABU-03`, `ABU-04`, `ABU-05`, `ABU-06`, `ABU-07` |
-| [Languages](../functional/identity-and-access-rules.md#12-languages) | 07 | 10 | `LNG-01`, `LNG-02`, `LNG-03`, `LNG-04`, `LNG-05`, `LNG-06`, `LNG-07`, `LNG-08`, `LNG-09`, `LNG-10` |
-| [Notices to accounts](../functional/identity-and-access-rules.md#13-notices-to-accounts) | 07 | 7 | `NTC-01`, `NTC-02`, `NTC-03`, `NTC-04`, `NTC-05`, `NTC-06`, `NTC-07` |
+| [Languages](business-rules/languages.md) | 07 | 10 | `LNG-01`, `LNG-02`, `LNG-03`, `LNG-04`, `LNG-05`, `LNG-06`, `LNG-07`, `LNG-08`, `LNG-09`, `LNG-10` |
+| [Notices to accounts](business-rules/account-notifications.md) | 07 | 7 | `NTC-01`, `NTC-02`, `NTC-03`, `NTC-04`, `NTC-05`, `NTC-06`, `NTC-07` |
 
 See the [topic page instructions](business-rules/README.md) before moving a group.
