@@ -1,6 +1,6 @@
 # Scheduling business rules
 
-The guide holds 326 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+The guide holds 338 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
 [occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
 [availability, travel and calendars](business-rules/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md),
@@ -12,9 +12,10 @@ The guide holds 326 entries across [actors, roles and access](business-rules/act
 [Seats, prerequisites and accommodations](business-rules/seats-prerequisites-and-accommodations.md),
 [Waiting lists, invitations and transfers](business-rules/waiting-lists-invitations-and-transfers.md),
 [Minimum enrollment and confirmation](business-rules/minimum-enrollment-and-confirmation.md),
-[Pricing, refunds and departure](business-rules/pricing-refunds-and-departure.md) and
-[Rescheduling and pending dates](business-rules/rescheduling-and-pending-dates.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 131.
+[Pricing, refunds and departure](business-rules/pricing-refunds-and-departure.md),
+[Rescheduling and pending dates](business-rules/rescheduling-and-pending-dates.md) and
+[Refusals, discipline and exclusions](business-rules/refusals-discipline-and-exclusions.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 119.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -140,7 +141,11 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 16 · Refusals, discipline and exclusions
 
-- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-35`, `ENR-36`, `ENR-37`, `ENR-38`, `ENR-39`, `ENR-44`, `ENR-45`, `ENR-46`, `ENR-47`, `ENR-48`, `ENR-105`, `ENR-107`
+- [`ENR-35`, `ENR-36`, `ENR-37`, `ENR-107`](business-rules/refusals-discipline-and-exclusions.md#refusal-before-the-first-start)
+- [`ENR-38`, `ENR-39`](business-rules/refusals-discipline-and-exclusions.md#history-and-alerts)
+- [`ENR-44`, `ENR-45`, `ENR-46`](business-rules/refusals-discipline-and-exclusions.md#authority-and-grounds-for-exclusion)
+- [`ENR-47`, `ENR-105`](business-rules/refusals-discipline-and-exclusions.md#documents-and-signatures)
+- [`ENR-48`](business-rules/refusals-discipline-and-exclusions.md#administrative-correction)
 
 ## 17 · Reminders and reconfirmation
 

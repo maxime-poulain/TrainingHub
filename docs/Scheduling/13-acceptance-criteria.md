@@ -1,6 +1,6 @@
 # Scheduling acceptance criteria
 
-The guide holds 219 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+The guide holds 231 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
 [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
 [availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md),
@@ -12,9 +12,10 @@ The guide holds 219 entries across [actors, roles and access](acceptance-criteri
 [Seats, prerequisites and accommodations](acceptance-criteria/seats-prerequisites-and-accommodations.md),
 [Waiting lists, invitations and transfers](acceptance-criteria/waiting-lists-invitations-and-transfers.md),
 [Minimum enrollment and confirmation](acceptance-criteria/minimum-enrollment-and-confirmation.md),
-[Pricing, refunds and departure](acceptance-criteria/pricing-refunds-and-departure.md) and
-[Rescheduling and pending dates](acceptance-criteria/rescheduling-and-pending-dates.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 109.
+[Pricing, refunds and departure](acceptance-criteria/pricing-refunds-and-departure.md),
+[Rescheduling and pending dates](acceptance-criteria/rescheduling-and-pending-dates.md) and
+[Refusals, discipline and exclusions](acceptance-criteria/refusals-discipline-and-exclusions.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 97.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -139,7 +140,11 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 16 · Refusals, discipline and exclusions
 
-- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-27`, `AC-ENR-28`, `AC-ENR-29`, `AC-ENR-31`, `AC-ENR-32`, `AC-ENR-33`, `AC-ENR-34`, `AC-ENR-35`, `AC-ENR-36`, `AC-ENR-37`, `AC-ENR-86`, `AC-ENR-88`
+- [`AC-ENR-27`, `AC-ENR-88`](acceptance-criteria/refusals-discipline-and-exclusions.md#refusal-and-notice)
+- [`AC-ENR-28`, `AC-ENR-29`, `AC-ENR-36`](acceptance-criteria/refusals-discipline-and-exclusions.md#access-to-prior-decisions)
+- [`AC-ENR-31`, `AC-ENR-32`, `AC-ENR-33`, `AC-ENR-34`](acceptance-criteria/refusals-discipline-and-exclusions.md#reprimands-and-exclusion)
+- [`AC-ENR-35`, `AC-ENR-86`](acceptance-criteria/refusals-discipline-and-exclusions.md#signature-and-decision-dates)
+- [`AC-ENR-37`](acceptance-criteria/refusals-discipline-and-exclusions.md#restoring-an-omitted-entry)
 
 ## 17 · Reminders and reconfirmation
 

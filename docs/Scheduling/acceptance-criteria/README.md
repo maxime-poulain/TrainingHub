@@ -14,6 +14,7 @@
 - [Minimum enrollment and confirmation](minimum-enrollment-and-confirmation.md) · 12 entries
 - [Pricing, refunds and departure](pricing-refunds-and-departure.md) · 20 entries
 - [Rescheduling and pending dates](rescheduling-and-pending-dates.md) · 22 entries
+- [Refusals, discipline and exclusions](refusals-discipline-and-exclusions.md) · 12 entries
 
 See [chapter 13](../13-acceptance-criteria.md) for the ID inventory and the [source for pending groups](../../functional/scheduling-rules.md#acceptance-scenarios).
 Add a page when its group moves and link it from the chapter under the corresponding step.
