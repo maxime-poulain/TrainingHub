@@ -38,3 +38,22 @@ A committed change reaches that projection through asynchronous consumers.
 difference between search and details. A portrait also requires a sanitization
 stamp and the current photo identity. See [ADR 0059](../adr/0059-give-the-search-index-a-body-and-a-query-surface.md)
 and [ADR 0063](../adr/0063-strip-the-metadata-before-the-bytes-are-stored.md).
+
+## Trainer identity and access
+
+The unique index on `UserId` guards [PRF-02](05-business-rules.md#prf-02-one-profile-per-account)
+when two requests pass the initial check. Profile validation uses `EmailValidation`
+for the [contact address](05-business-rules.md#prf-05-contact-address-validation).
+
+The token identifies the Trainer. Reading standing from the database allows
+[reinstatement](05-business-rules.md#own-04-restored-access) to take effect with the
+existing token. A refusal by `TrainingOwnerPolicy` maps to the
+[ownership response](05-business-rules.md#own-02-ownership-checks) to avoid disclosing
+whether a Training exists.
+
+## Administrative audit
+
+The [Catalog event handlers](../../src/Shared/Catalog/TrainingHub.Shared.Catalog.Application/EventHandlers)
+write the entries described by [SAN-10](05-business-rules.md#san-10-audit-history).
+The [current reason](05-business-rules.md#san-09-reason-lifetime) comes from the
+Trainer or Training. A cleared reason is no longer part of the current state.
