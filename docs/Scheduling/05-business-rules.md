@@ -1,12 +1,13 @@
 # Scheduling business rules
 
-The guide holds 148 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+The guide holds 166 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
 [occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
 [availability, travel and calendars](business-rules/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md),
-[Session lifecycle, publication and freeze](business-rules/session-lifecycle-publication-and-freeze.md) and
-[cancellation and shared notifications](business-rules/cancellation-and-shared-notifications.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 309.
+[Session lifecycle, publication and freeze](business-rules/session-lifecycle-publication-and-freeze.md),
+[cancellation and shared notifications](business-rules/cancellation-and-shared-notifications.md) and
+[withdrawals triggered by Catalog](business-rules/withdrawals-triggered-by-catalog.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 291.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -62,9 +63,10 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 08 · Withdrawals triggered by Catalog
 
-- [5.1 Withdrawal rules](../functional/scheduling-rules.md#51-withdrawal-rules) — `INT-01`, `INT-02`, `INT-03`, `INT-04`, `INT-05`, `INT-06`, `INT-07`
-- [5.2 Invariants and integration](../functional/scheduling-rules.md#52-invariants-and-integration) — `INT-08`, `INT-09`, `INT-10`, `INT-11`, `INT-12`, `INT-13`, `INT-14`, `INT-15`, `INT-16`, `INT-17`
-- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-12`
+- [`INT-01`, `INT-02`, `INT-03`, `INT-04`, `INT-05`, `INT-06`, `INT-07`](business-rules/withdrawals-triggered-by-catalog.md#catalog-facts)
+- [`INT-10`, `INT-11`, `INT-12`](business-rules/withdrawals-triggered-by-catalog.md#sessions-kept-for-participants)
+- [`INT-08`, `INT-09`, `INT-13`, `INT-14`, `INT-15`, `INT-16`, `INT-17`](business-rules/withdrawals-triggered-by-catalog.md#integration-and-concurrency)
+- [`NOT-12`](business-rules/withdrawals-triggered-by-catalog.md#notice-of-continued-delivery)
 
 ## 09 · Trainer replacement and continuity
 

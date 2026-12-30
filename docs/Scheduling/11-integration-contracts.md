@@ -1,5 +1,12 @@
 # Scheduling integration contracts
 
-Trace [Catalog withdrawals](../functional/scheduling-rules.md#5-withdrawal-of-a-training-or-a-trainer-the-scheduling-consumers) and the [Scheduling response scenarios](../functional/scheduling-rules.md#9-facts-from-the-catalog).
+## Withdrawals triggered by Catalog
 
-This chapter links to existing sources during the [migration](14-implementation-plan.md).
+[Catalog publishes seven facts](../Catalog/11-integration-contracts.md#fct-02-scheduling-consumers).
+Scheduling handles six of them. Reinstatement has no consumer and does not restore canceled Sessions.
+
+- [Receiving rules](business-rules/withdrawals-triggered-by-catalog.md#catalog-facts) describe the effect of each fact.
+- [Integration and concurrency](business-rules/withdrawals-triggered-by-catalog.md#integration-and-concurrency) cover ownership checks, retries and concurrent seat reservations.
+- [Scenarios](acceptance-criteria/withdrawals-triggered-by-catalog.md) show when a Session continues and what Participants are told.
+
+See the [migration plan](14-implementation-plan.md) for pending groups.

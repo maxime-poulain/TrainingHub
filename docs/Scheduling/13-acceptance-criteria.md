@@ -1,12 +1,13 @@
 # Scheduling acceptance criteria
 
-The guide holds 81 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+The guide holds 89 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
 [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
 [availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md),
-[Session lifecycle, publication and freeze](acceptance-criteria/session-lifecycle-publication-and-freeze.md) and
-[cancellation and shared notifications](acceptance-criteria/cancellation-and-shared-notifications.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 247.
+[Session lifecycle, publication and freeze](acceptance-criteria/session-lifecycle-publication-and-freeze.md),
+[cancellation and shared notifications](acceptance-criteria/cancellation-and-shared-notifications.md) and
+[withdrawals triggered by Catalog](acceptance-criteria/withdrawals-triggered-by-catalog.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 239.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -61,8 +62,11 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 08 · Withdrawals triggered by Catalog
 
-- [9. Facts from the Catalog](../functional/scheduling-rules.md#9-facts-from-the-catalog) — `AC-INT-01`, `AC-INT-02`, `AC-INT-03`, `AC-INT-04`, `AC-INT-05`, `AC-INT-06`
-- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-32`, `AC-NOT-33`
+- [`AC-INT-01`, `AC-INT-02`](acceptance-criteria/withdrawals-triggered-by-catalog.md#training-deletion-and-transfer)
+- [`AC-INT-03`](acceptance-criteria/withdrawals-triggered-by-catalog.md#unpublishing-and-withholding)
+- [`AC-INT-04`, `AC-INT-05`](acceptance-criteria/withdrawals-triggered-by-catalog.md#trainer-deletion-and-suspension)
+- [`AC-INT-06`](acceptance-criteria/withdrawals-triggered-by-catalog.md#trainer-reinstatement)
+- [`AC-NOT-32`, `AC-NOT-33`](acceptance-criteria/withdrawals-triggered-by-catalog.md#notice-of-continued-delivery)
 
 ## 09 · Trainer replacement and continuity
 

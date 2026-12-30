@@ -2,7 +2,7 @@
 
 [Preparation](https://github.com/maxime-poulain/TrainingHub/issues/550) establishes the baseline.
 The sequence numbers below are review order, independent of GitHub numbers.
-Of 785 entries, 229 have moved and 556 remain in the [original register](../functional/scheduling-rules.md).
+Of 785 entries, 255 have moved and 530 remain in the [original register](../functional/scheduling-rules.md).
 Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13-acceptance-criteria.md).
 
 | Step | Capability | Rules | Scenarios | Total | Status |
@@ -14,7 +14,7 @@ Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13
 | 05 | Delivery, capacity, rooms and closures | [29](business-rules/delivery-capacity-rooms-and-closures.md) | [22](acceptance-criteria/delivery-capacity-rooms-and-closures.md) | 51 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/558) |
 | 06 | Session lifecycle, publication and freeze | [38](business-rules/session-lifecycle-publication-and-freeze.md) | [14](acceptance-criteria/session-lifecycle-publication-and-freeze.md) | 52 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/560) |
 | 07 | Cancellation and shared notifications | [25](business-rules/cancellation-and-shared-notifications.md) | [17](acceptance-criteria/cancellation-and-shared-notifications.md) | 42 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/562) |
-| 08 | Withdrawals triggered by Catalog | 18 | 8 | 26 | Pending |
+| 08 | Withdrawals triggered by Catalog | [18](business-rules/withdrawals-triggered-by-catalog.md) | [8](acceptance-criteria/withdrawals-triggered-by-catalog.md) | 26 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/564) |
 | 09 | Trainer replacement and continuity | 11 | 13 | 24 | Pending |
 | 10 | Enrollment, withdrawal and history | 35 | 26 | 61 | Pending |
 | 11 | Seats, prerequisites and accommodations | 23 | 21 | 44 | Pending |

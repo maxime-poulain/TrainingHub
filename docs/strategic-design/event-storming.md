@@ -655,7 +655,7 @@ keeps drafts and their calendar reservations. A final withdrawal (`TrainingDelet
 without enrollment history. For a legacy draft with history, Scheduling records a cancellation
 and raises `TrainingSessionCanceledDomainEvent` unless every occurrence has ended. In that case
 it preserves the draft without announcing a cancellation
-([INT-01–06](../functional/scheduling-rules.md#5-withdrawal-of-a-training-or-a-trainer-the-scheduling-consumers),
+([INT-01–06](../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts),
 [ADR 0165](../adr/0165-preserve-a-session-after-its-first-enrollment.md)).
 
 

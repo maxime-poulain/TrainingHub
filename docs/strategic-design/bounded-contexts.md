@@ -1004,7 +1004,7 @@ releases the draft's calendar reservations. Scheduling discards the draft only i
 enrolled. Earlier versions allowed a return to draft after the last withdrawal. Scheduling
 cancels such a legacy draft unless all its occurrences have ended, in which case it remains
 a draft. Both outcomes preserve enrollment history
-([INT-01, INT-02 and INT-05](../functional/scheduling-rules.md#5-withdrawal-of-a-training-or-a-trainer-the-scheduling-consumers),
+([INT-01, INT-02 and INT-05](../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts),
 [ADR 0165](../adr/0165-preserve-a-session-after-its-first-enrollment.md)).
 
 | Fact | What happens to the sessions |

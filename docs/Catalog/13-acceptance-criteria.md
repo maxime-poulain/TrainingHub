@@ -139,7 +139,7 @@ These examples use the linked rules and their original test citations in both ap
 4. **Given** a published Session of the former owner with enrolled Participants,
    **when** Scheduling handles the transfer, **then** the Session remains available
    to those Participants and closes to new enrollments.
-   [FCT-02](11-integration-contracts.md#fct-02-scheduling-consumers) · [INT-01 and INT-02](../functional/scheduling-rules.md#51-withdrawal-rules)
+   [FCT-02](11-integration-contracts.md#fct-02-scheduling-consumers) · [INT-01 and INT-02](../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts)
 
 The [draft transfer observation](05-business-rules.md#xfr-07-observed-draft-transfer-behavior)
 remains separate from these acceptance scenarios.

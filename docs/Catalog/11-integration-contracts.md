@@ -8,17 +8,17 @@ for the outbox and the local projection.
 
 ### FCT-02 Scheduling consumers
 
-Scheduling decides the effect on Sessions. The receiving rules are [INT-01 through INT-07](../functional/scheduling-rules.md#51-withdrawal-rules).
+Scheduling decides the effect on Sessions. The receiving rules are [INT-01 through INT-07](../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts).
 
 | Catalog fact | Scheduling rule |
 | --- | --- |
-| `TrainingDeleted` | INT-01 |
-| `TrainingTransferred` | INT-02, with ownership checked again at delivery |
-| `TrainingUnpublished` | INT-03 |
-| `TrainingWithheld` | INT-04 |
-| `TrainerDeleted` | INT-05 |
-| `TrainerSuspended` | INT-06 |
-| `TrainerReinstated` | INT-07 records that Scheduling has no consumer for this published fact. |
+| `TrainingDeleted` | [INT-01](../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts) |
+| `TrainingTransferred` | [INT-02](../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts), with ownership checked again at delivery |
+| `TrainingUnpublished` | [INT-03](../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts) |
+| `TrainingWithheld` | [INT-04](../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts) |
+| `TrainerDeleted` | [INT-05](../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts) |
+| `TrainerSuspended` | [INT-06](../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts) |
+| `TrainerReinstated` | [INT-07](../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts) records that Scheduling has no consumer for this published fact. |
 
 See the [context relationship](../strategic-design/context-map.md#training-catalog--scheduling) and [ownership change](05-business-rules.md#xfr-01-change-of-owner).
 
