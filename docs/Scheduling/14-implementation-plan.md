@@ -2,14 +2,14 @@
 
 [Preparation](https://github.com/maxime-poulain/TrainingHub/issues/550) establishes the baseline.
 The sequence numbers below are review order, independent of GitHub numbers.
-Of 785 entries, 18 have moved and 767 remain in the [original register](../functional/scheduling-rules.md).
+Of 785 entries, 48 have moved and 737 remain in the [original register](../functional/scheduling-rules.md).
 Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13-acceptance-criteria.md).
 
 | Step | Capability | Rules | Scenarios | Total | Status |
 | --- | --- | ---: | ---: | ---: | --- |
 | 01 | Guide and citation checks | 0 | 0 | 0 | Prepared |
 | 02 | Actors, roles and access | [15](business-rules/actors-roles-and-access.md) | [3](acceptance-criteria/actors-roles-and-access.md) | 18 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/552) |
-| 03 | Occurrences and recurrence | 19 | 11 | 30 | Pending |
+| 03 | Occurrences and recurrence | [19](business-rules/occurrences-and-recurrence.md) | [11](acceptance-criteria/occurrences-and-recurrence.md) | 30 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/554) |
 | 04 | Availability, travel and calendars | 22 | 14 | 36 | Pending |
 | 05 | Delivery, capacity, rooms and closures | 29 | 22 | 51 | Pending |
 | 06 | Session lifecycle, publication and freeze | 38 | 14 | 52 | Pending |
