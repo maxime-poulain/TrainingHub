@@ -2,7 +2,7 @@
 
 [Preparation](https://github.com/maxime-poulain/TrainingHub/issues/550) establishes the baseline.
 The sequence numbers below are review order, independent of GitHub numbers.
-Of 785 entries, 340 have moved and 445 remain in the [original register](../functional/scheduling-rules.md).
+Of 785 entries, 384 have moved and 401 remain in the [original register](../functional/scheduling-rules.md).
 Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13-acceptance-criteria.md).
 
 | Step | Capability | Rules | Scenarios | Total | Status |
@@ -17,7 +17,7 @@ Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13
 | 08 | Withdrawals triggered by Catalog | [18](business-rules/withdrawals-triggered-by-catalog.md) | [8](acceptance-criteria/withdrawals-triggered-by-catalog.md) | 26 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/564) |
 | 09 | Trainer replacement and continuity | [11](business-rules/trainer-replacement-and-continuity.md) | [13](acceptance-criteria/trainer-replacement-and-continuity.md) | 24 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/566) |
 | 10 | Enrollment, withdrawal and history | [35](business-rules/enrollment-withdrawal-and-history.md) | [26](acceptance-criteria/enrollment-withdrawal-and-history.md) | 61 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/568) |
-| 11 | Seats, prerequisites and accommodations | 23 | 21 | 44 | Pending |
+| 11 | Seats, prerequisites and accommodations | [23](business-rules/seats-prerequisites-and-accommodations.md) | [21](acceptance-criteria/seats-prerequisites-and-accommodations.md) | 44 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/569) |
 | 12 | Waiting lists, invitations and transfers | 18 | 16 | 34 | Pending |
 | 13 | Minimum enrollment and confirmation | 13 | 12 | 25 | Pending |
 | 14 | Pricing, refunds and departure | 30 | 20 | 50 | Pending |

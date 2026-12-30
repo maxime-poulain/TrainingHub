@@ -1,15 +1,16 @@
 # Scheduling acceptance criteria
 
-The guide holds 128 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+The guide holds 149 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
 [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
 [availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md),
 [Session lifecycle, publication and freeze](acceptance-criteria/session-lifecycle-publication-and-freeze.md),
 [cancellation and shared notifications](acceptance-criteria/cancellation-and-shared-notifications.md),
 [withdrawals triggered by Catalog](acceptance-criteria/withdrawals-triggered-by-catalog.md),
-[Trainer replacement and continuity](acceptance-criteria/trainer-replacement-and-continuity.md) and
-[Enrollment, withdrawal and history](acceptance-criteria/enrollment-withdrawal-and-history.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 200.
+[Trainer replacement and continuity](acceptance-criteria/trainer-replacement-and-continuity.md),
+[Enrollment, withdrawal and history](acceptance-criteria/enrollment-withdrawal-and-history.md) and
+[Seats, prerequisites and accommodations](acceptance-criteria/seats-prerequisites-and-accommodations.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 179.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -92,9 +93,11 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 11 · Seats, prerequisites and accommodations
 
-- [6. Enrollment and finance](../functional/scheduling-rules.md#6-enrollment-and-finance) — `AC-ENR-05`
-- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-22`, `AC-NOT-23`, `AC-NOT-45`, `AC-NOT-46`
-- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-21`, `AC-ENR-22`, `AC-ENR-23`, `AC-ENR-24`, `AC-ENR-25`, `AC-ENR-26`, `AC-ENR-65`, `AC-ENR-66`, `AC-ENR-67`, `AC-ENR-68`, `AC-ENR-69`, `AC-ENR-70`, `AC-ENR-71`, `AC-ENR-72`, `AC-ENR-73`, `AC-ENR-74`
+- [`AC-ENR-70`, `AC-ENR-71`, `AC-ENR-72`, `AC-ENR-73`, `AC-ENR-74`](acceptance-criteria/seats-prerequisites-and-accommodations.md#confirming-the-current-prerequisites)
+- [`AC-ENR-05`, `AC-ENR-21`, `AC-ENR-22`, `AC-ENR-23`, `AC-ENR-24`](acceptance-criteria/seats-prerequisites-and-accommodations.md#seat-availability-and-deadlines)
+- [`AC-ENR-25`, `AC-ENR-26`, `AC-NOT-22`, `AC-NOT-23`](acceptance-criteria/seats-prerequisites-and-accommodations.md#seat-display-and-notifications)
+- [`AC-ENR-65`, `AC-ENR-66`, `AC-ENR-67`, `AC-ENR-68`](acceptance-criteria/seats-prerequisites-and-accommodations.md#sharing-and-deleting-requests)
+- [`AC-ENR-69`, `AC-NOT-45`, `AC-NOT-46`](acceptance-criteria/seats-prerequisites-and-accommodations.md#moving-to-another-room)
 
 ## 12 · Waiting lists, invitations and transfers
 
