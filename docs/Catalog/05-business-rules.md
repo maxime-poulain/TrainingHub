@@ -402,7 +402,7 @@ The owner publishes or republishes a draft through `POST /Training/{id}/publish`
 4. Full quota (`Training.CatalogFull`, 400).
 5. Incomplete content (`Training.Incomplete`, 400, [TRG-15](#trg-15-publication-requirements)).
 
-A rejected draft stays a draft. Republication does not restore withdrawn Sessions ([Scheduling INT-11](../functional/scheduling-rules.md#51-withdrawal-rules)).
+A rejected draft stays a draft. Republication does not restore withdrawn Sessions ([Scheduling INT-11](../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#sessions-kept-for-participants)).
 
 | ID | Status | Source | Tests |
 | --- | --- | --- | --- |
@@ -420,7 +420,7 @@ Each successful transition announces its change. A request to enter the current 
 
 The owner may permanently delete a complete or incomplete draft through `DELETE /Training/{id}` (204). A published Training must first return to draft (`Training.StillPublished`, 400). The owner cannot delete a withheld Training (`Training.Withheld`, 400).
 
-Deletion raises `TrainingDeletedDomainEvent`, removes the Training from the index and triggers final withdrawal in [Scheduling INT-01](../functional/scheduling-rules.md#51-withdrawal-rules). Account erasure alone calls `Training.EraseWithItsTrainer` to remove every Training regardless of state.
+Deletion raises `TrainingDeletedDomainEvent`, removes the Training from the index and triggers final withdrawal in [Scheduling INT-01](../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts). Account erasure alone calls `Training.EraseWithItsTrainer` to remove every Training regardless of state.
 
 | ID | Status | Source | Tests |
 | --- | --- | --- | --- |
@@ -454,7 +454,7 @@ On `PUT /Training/{id}`, the owner can save content and change publication statu
 
 ### STA-10 Confirm withdrawal
 
-Before returning a published Training to draft from its form, the owner must confirm. The dialog explains removal from the catalog, cancellation of empty published Sessions and closure of the others to new Participants even after republication. Canceling the action saves nothing and keeps the Training on offer. See [Scheduling INT-03 and INT-11](../functional/scheduling-rules.md#51-withdrawal-rules) for the effects on Sessions.
+Before returning a published Training to draft from its form, the owner must confirm. The dialog explains removal from the catalog, cancellation of empty published Sessions and closure of the others to new Participants even after republication. Canceling the action saves nothing and keeps the Training on offer. See [Scheduling INT-03](../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts) and [INT-11](../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#sessions-kept-for-participants) for the effects on Sessions.
 
 | ID | Status | Source | Tests |
 | --- | --- | --- | --- |
@@ -506,7 +506,7 @@ Ownership changes as a single action. The domain checks self-transfer, withholdi
 
 The owner sends the recipient’s Trainer identifier to `POST /Training/{id}/transfer`. On success, the recipient becomes the sole owner. The former owner retains no rights. Status and content stay unchanged. Catalog [reindexes the Training](12-technical-architecture.md#fct-01-search-index-consumers) under the new owner.
 
-[Scheduling](11-integration-contracts.md#fct-02-scheduling-consumers) applies final withdrawal to the former owner’s Sessions. A published Session with Participants stays available to them and closes to new enrollments ([INT-01 and INT-02](../functional/scheduling-rules.md#51-withdrawal-rules)).
+[Scheduling](11-integration-contracts.md#fct-02-scheduling-consumers) applies final withdrawal to the former owner’s Sessions. A published Session with Participants stays available to them and closes to new enrollments ([INT-01 and INT-02](../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts)).
 
 | ID | Status | Source | Tests |
 | --- | --- | --- | --- |
