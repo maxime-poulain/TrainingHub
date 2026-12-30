@@ -35,3 +35,17 @@ each source to its current owner and destination. Move one coherent group at a t
 the old IDs searchable. Compare before and after inventories and check the evidence in both
 stacks. Record unresolved differences explicitly. A documentation move alone changes neither
 the implemented behavior nor the authority of a context.
+
+## Topic pages
+
+For a large guide, keep chapters 05 and 13 as indexes. Group entries by capability
+under `business-rules/` and `acceptance-criteria/` beside those indexes. Use the same
+kebab-case filename on both sides when a capability has both rules and scenarios.
+Link each group from its index and link the scenario to the rule it exercises.
+A pending group links to the current functional section until its definitions move.
+
+Keep one definition per ID. Check the index, topic pages and pending entries before
+allocating an ID. Retain the exact `Tests` column and its citations on topic pages.
+The architecture suite checks Markdown in both directories recursively for test and
+repository ADR references. Include each page in the matching solution folder.
+See the [Scheduling migration plan](../Scheduling/14-implementation-plan.md).

@@ -72,7 +72,15 @@ public sealed partial class FunctionalDocumentationRules
             .Concat(Directory.EnumerateFiles(Guides, "11-integration-contracts.md", SearchOption.AllDirectories))
             .Concat(Directory.EnumerateFiles(Guides, "12-technical-architecture.md", SearchOption.AllDirectories))
             .Concat(Directory.EnumerateFiles(Guides, "13-acceptance-criteria.md", SearchOption.AllDirectories))
+            .Concat(TopicPages("business-rules"))
+            .Concat(TopicPages("acceptance-criteria"))
             .Order(StringComparer.Ordinal);
+
+    private static IEnumerable<string> TopicPages(string chapter) =>
+        Directory.EnumerateDirectories(Guides)
+            .Select(context => Path.Combine(context, chapter))
+            .Where(Directory.Exists)
+            .SelectMany(directory => Directory.EnumerateFiles(directory, "*.md", SearchOption.AllDirectories));
 
     /// <summary>Every cell under a column headed <c>Tests</c>, with the line it sits on.</summary>
     private static IEnumerable<(string Where, string Text)> TestCells()

@@ -1,0 +1,47 @@
+# Scheduling migration plan
+
+[Preparation](https://github.com/maxime-poulain/TrainingHub/issues/550) establishes the baseline.
+The sequence numbers below are review order, independent of GitHub numbers.
+The [original register](../functional/scheduling-rules.md) still owns all 785 entries.
+Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13-acceptance-criteria.md).
+
+| Step | Capability | Rules | Scenarios | Total | Status |
+| --- | --- | ---: | ---: | ---: | --- |
+| 01 | Guide and citation checks | 0 | 0 | 0 | Prepared |
+| 02 | Actors, roles and access | 15 | 3 | 18 | Pending |
+| 03 | Occurrences and recurrence | 19 | 11 | 30 | Pending |
+| 04 | Availability, travel and calendars | 22 | 14 | 36 | Pending |
+| 05 | Delivery, capacity, rooms and closures | 29 | 22 | 51 | Pending |
+| 06 | Session lifecycle, publication and freeze | 38 | 14 | 52 | Pending |
+| 07 | Cancellation and shared notifications | 25 | 17 | 42 | Pending |
+| 08 | Withdrawals triggered by Catalog | 18 | 8 | 26 | Pending |
+| 09 | Trainer replacement and continuity | 11 | 13 | 24 | Pending |
+| 10 | Enrollment, withdrawal and history | 35 | 26 | 61 | Pending |
+| 11 | Seats, prerequisites and accommodations | 23 | 21 | 44 | Pending |
+| 12 | Waiting lists, invitations and transfers | 18 | 16 | 34 | Pending |
+| 13 | Minimum enrollment and confirmation | 13 | 12 | 25 | Pending |
+| 14 | Pricing, refunds and departure | 30 | 20 | 50 | Pending |
+| 15 | Rescheduling and pending dates | 30 | 22 | 52 | Pending |
+| 16 | Refusals, discipline and exclusions | 12 | 12 | 24 | Pending |
+| 17 | Reminders and reconfirmation | 8 | 8 | 16 | Pending |
+| 18 | Attendance and completion | 39 | 17 | 56 | Pending |
+| 19 | Pauses and make-up sessions | 30 | 18 | 48 | Pending |
+| 20 | Evaluations and retention | 12 | 4 | 16 | Pending |
+| 21 | Surveys and responses | 16 | 19 | 35 | Pending |
+| 22 | Public reviews and moderation | 14 | 31 | 45 | Pending |
+| 23 | Reconcile references and close migration | 0 | 0 | 0 | Pending |
+| **Total** | | **457** | **328** | **785** | |
+
+## Review each group
+
+1. Start with step 02 as a pilot. Compare the selected IDs, wording, statuses, decision history and test citations against the functional tables. Include complementary scenarios with their capability. Check the relationship by reading the scenario, even when numbers match.
+2. Follow the [topic page conventions](../conventions/documentation-structure.md#topic-pages). Replace each migrated definition with a forwarding link at its original section. Keep struck-through entries and their history. Check links to groups still pending.
+3. Link the Feature and destination pages from this plan and both indexes. Update solution items. Compare the union of pending and migrated IDs with the baseline and check for duplicates. Run the architecture suite and inspect evidence for both stacks.
+
+## Close the migration
+
+Reconcile the 785 entries above separately from these historical materials.
+
+- Map the [35 architectural entries](../functional/scheduling-rules.md#architectural-context) to chapter 12 and link relevant contracts from chapter 11. Move the Scheduling event count check in DocumentationRules with ARC-12.
+- Preserve the [15 open questions](../functional/scheduling-rules.md#open-questions), [33 settled questions](../functional/scheduling-rules.md#settled-questions) and [25 reversals](../functional/scheduling-rules.md#decisions-reversed-since-the-first-register). Keep links to [participant retention](../functional/participant-retention.md).
+- Verify each historical link leads to one active destination. Keep the original page available for incoming links.

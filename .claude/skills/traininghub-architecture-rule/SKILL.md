@@ -44,6 +44,8 @@ failure tells a reader, and it is worth nothing if it can pass while checking no
 
 Prefer compiled metadata when it carries the decision. Read source text only for what compiles away.
 
+For split guides, check [topic pages](../../../docs/conventions/documentation-structure.md#topic-pages) under both chapter indexes. When changing discovery, prove both test and record citations fail in each directory with temporary invalid references.
+
 ## The method
 
 1. **Find the record and its exact sentence** in `docs/adr/`. Search `Rules/` for a rule that already

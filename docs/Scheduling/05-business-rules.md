@@ -1,0 +1,117 @@
+# Scheduling business rules
+
+The [functional register](../functional/scheduling-rules.md#rules) holds all 457 entries below, including their status and evidence.
+Each step in the [migration plan](14-implementation-plan.md) will link to its [topic pages](business-rules/README.md) as ownership moves.
+
+Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
+
+## 02 · Actors, roles and access
+
+- [1. Identity, members and trainers](../functional/scheduling-rules.md#1-identity-members-and-trainers) — `USR-01`, `USR-02`, `USR-03`, `USR-04`, `USR-05`, `USR-06`, `USR-08`, `USR-09`, `USR-10`, `USR-11`, `USR-12`, `USR-13`, `USR-14`, `USR-15`, `USR-16`
+
+## 03 · Occurrences and recurrence
+
+- [2. Sessions and occurrences](../functional/scheduling-rules.md#2-sessions-and-occurrences) — `SES-01`, `SES-02`, `SES-04`, `SES-05`, `SES-06`, `SES-07`, `SES-08`, `SES-09`, `SES-10`, `SES-11`, `SES-12`, `SES-03`
+- [Freeze details](../functional/scheduling-rules.md#freeze-details) — `SES-21`, `SES-22`
+- [Planning repeated occurrences](../functional/scheduling-rules.md#planning-repeated-occurrences) — `SES-23`, `SES-24`, `SES-25`, `SES-26`, `SES-27`
+
+## 04 · Availability, travel and calendars
+
+- [1. Identity, members and trainers](../functional/scheduling-rules.md#1-identity-members-and-trainers) — `USR-17`, `USR-18`
+- [6. TrainerCalendar and availability](../functional/scheduling-rules.md#6-trainercalendar-and-availability) — `CAL-01`, `CAL-02`, `CAL-03`, `CAL-04`, `CAL-05`, `CAL-06`, `CAL-07`
+- [Travel and unavailability](../functional/scheduling-rules.md#travel-and-unavailability) — `CAL-08`, `CAL-09`, `CAL-10`, `CAL-11`, `CAL-12`, `CAL-13`, `CAL-14`, `CAL-15`, `CAL-16`, `CAL-17`, `CAL-18`, `CAL-19`
+- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-60`
+
+## 05 · Delivery, capacity, rooms and closures
+
+- [Planning repeated occurrences](../functional/scheduling-rules.md#planning-repeated-occurrences) — `SES-28`, `SES-29`, `SES-30`, `SES-31`, `SES-32`, `SES-33`, `SES-34`
+- [7. Delivery, capacity and access](../functional/scheduling-rules.md#7-delivery-capacity-and-access) — `DEL-01`, `DEL-02`, `DEL-03`, `DEL-04`, `DEL-05`, `DEL-06`, `DEL-07`, `DEL-09`, `DEL-10`, `DEL-13`, `DEL-14`, `DEL-15`, `DEL-16`, `DEL-17`, `DEL-18`, `DEL-08`, `DEL-11`, `DEL-12`
+- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-63`
+- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-19`, `NOT-30`, `NOT-51`
+
+## 06 · Session lifecycle, publication and freeze
+
+- [Freeze details](../functional/scheduling-rules.md#freeze-details) — `SES-13`, `SES-14`, `SES-15`, `SES-16`, `SES-17`, `SES-18`, `SES-19`, `SES-20`
+- [3. Lifecycle of a training session](../functional/scheduling-rules.md#3-lifecycle-of-a-training-session) — `LIF-01`, `LIF-02`, `LIF-03`, `LIF-04`, `LIF-05`, `LIF-06`, `LIF-07`, `LIF-09`, `LIF-11`, `LIF-12`, `LIF-13`, `LIF-14`, `LIF-15`, `LIF-16`, `LIF-17`, `LIF-18`, `LIF-08`, `LIF-10`
+- [4. Publication and the Catalog](../functional/scheduling-rules.md#4-publication-and-the-catalog) — `PUB-01`, `PUB-02`, `PUB-03`, `PUB-04`, `PUB-05`, `PUB-06`, `PUB-07`, `PUB-08`, `PUB-09`, `PUB-10`, `PUB-11`, `PUB-12`
+
+## 07 · Cancellation and shared notifications
+
+- [3.1 Cancellation and its cause](../functional/scheduling-rules.md#31-cancellation-and-its-cause) — `CAN-01`, `CAN-02`, `CAN-03`, `CAN-04`, `CAN-05`, `CAN-06`, `CAN-07`, `CAN-08`, `CAN-09`
+- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-01`, `NOT-02`, `NOT-03`, `NOT-04`, `NOT-06`, `NOT-07`, `NOT-08`, `NOT-09`, `NOT-10`, `NOT-11`, `NOT-13`, `NOT-14`, `NOT-18`, `NOT-27`, `NOT-28`, `NOT-36`
+
+## 08 · Withdrawals triggered by Catalog
+
+- [5.1 Withdrawal rules](../functional/scheduling-rules.md#51-withdrawal-rules) — `INT-01`, `INT-02`, `INT-03`, `INT-04`, `INT-05`, `INT-06`, `INT-07`
+- [5.2 Invariants and integration](../functional/scheduling-rules.md#52-invariants-and-integration) — `INT-08`, `INT-09`, `INT-10`, `INT-11`, `INT-12`, `INT-13`, `INT-14`, `INT-15`, `INT-16`, `INT-17`
+- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-12`
+
+## 09 · Trainer replacement and continuity
+
+- [1. Identity, members and trainers](../functional/scheduling-rules.md#1-identity-members-and-trainers) — `USR-07`
+- [Planning repeated occurrences](../functional/scheduling-rules.md#planning-repeated-occurrences) — `SES-35`, `SES-36`, `SES-37`, `SES-38`
+- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-31`, `NOT-33`, `NOT-52`, `NOT-53`, `NOT-54`, `NOT-55`
+
+## 10 · Enrollment, withdrawal and history
+
+- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-01`, `ENR-02`, `ENR-03`, `ENR-03a`, `ENR-04`, `ENR-05`, `ENR-06`, `ENR-07`, `ENR-08`, `ENR-09`, `ENR-10`, `ENR-11`, `ENR-12`, `ENR-13`, `ENR-14`, `ENR-16`, `ENR-17`, `ENR-18`, `ENR-19`, `ENR-20`, `ENR-21`, `ENR-22`, `ENR-23`, `ENR-24`, `ENR-25`, `ENR-40`, `ENR-41`, `ENR-42`, `ENR-43`, `ENR-49`, `ENR-50`, `ENR-15`
+- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-15`, `NOT-16`, `NOT-17`
+
+## 11 · Seats, prerequisites and accommodations
+
+- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-26`, `ENR-27`, `ENR-29`, `ENR-30`, `ENR-31`, `ENR-32`, `ENR-33`, `ENR-34`, `ENR-85`, `ENR-86`, `ENR-87`, `ENR-88`, `ENR-89`, `ENR-90`, `ENR-91`, `ENR-92`, `ENR-93`, `ENR-94`, `ENR-28`
+- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-24`, `NOT-25`, `NOT-45`, `NOT-46`
+
+## 12 · Waiting lists, invitations and transfers
+
+- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-61`, `ENR-62`
+- [Waiting list](../functional/scheduling-rules.md#waiting-list) — `WAI-01`, `WAI-02`, `WAI-03`, `WAI-04`, `WAI-05`, `WAI-06`, `WAI-08`, `WAI-09`, `WAI-10`, `WAI-11`, `WAI-12`, `WAI-13`, `WAI-14`, `WAI-15`, `WAI-16`, `WAI-07`
+
+## 13 · Minimum enrollment and confirmation
+
+- [11. Minimum of participants and settlement](../functional/scheduling-rules.md#11-minimum-of-participants-and-settlement) — `MIN-01`, `MIN-02`, `MIN-03`, `MIN-04`, `MIN-05`, `MIN-06`, `MIN-07`, `MIN-08`, `MIN-09`, `MIN-10`, `MIN-11`, `MIN-12`, `MIN-13`
+
+## 14 · Pricing, refunds and departure
+
+- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-58`
+- [9. Price and refunds](../functional/scheduling-rules.md#9-price-and-refunds) — `FIN-01`, `FIN-02`, `FIN-03`, `FIN-04`, `FIN-05`, `FIN-06`, `FIN-07`, `FIN-08`, `FIN-09`, `FIN-10`, `FIN-11`, `FIN-12`, `FIN-13`, `FIN-14`, `FIN-15`, `FIN-16`, `FIN-17`, `FIN-18`, `FIN-19`, `FIN-20`, `FIN-21`, `FIN-23`, `FIN-24`, `FIN-25`, `FIN-26`, `FIN-27`, `FIN-28`, `FIN-29`, `FIN-22`
+
+## 15 · Rescheduling and pending dates
+
+- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-52`, `ENR-53`, `ENR-54`, `ENR-55`, `ENR-56`, `ENR-64`, `ENR-65`, `ENR-66`
+- [10. Rescheduling an occurrence](../functional/scheduling-rules.md#10-rescheduling-an-occurrence) — `RES-01`, `RES-02`, `RES-03`, `RES-04`, `RES-05`, `RES-06`, `RES-07`, `RES-08`, `RES-09`, `RES-10`, `RES-11`, `RES-12`, `RES-13`, `RES-14`, `RES-15`, `RES-16`, `RES-17`
+- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-05`, `NOT-32`, `NOT-35`, `NOT-37`, `NOT-38`
+
+## 16 · Refusals, discipline and exclusions
+
+- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-35`, `ENR-36`, `ENR-37`, `ENR-38`, `ENR-39`, `ENR-44`, `ENR-45`, `ENR-46`, `ENR-47`, `ENR-48`, `ENR-105`, `ENR-107`
+
+## 17 · Reminders and reconfirmation
+
+- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-59`, `ENR-108`
+- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-20`, `NOT-21`, `NOT-22`, `NOT-23`, `NOT-26`, `NOT-34`
+
+## 18 · Attendance and completion
+
+- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-51`, `ENR-57`
+- [12. Attendance](../functional/scheduling-rules.md#12-attendance) — `ATT-01`, `ATT-02`, `ATT-03`, `ATT-04`, `ATT-05`, `ATT-06`, `ATT-07`, `ATT-08`, `ATT-09`, `ATT-10`, `ATT-11`, `ATT-12`, `ATT-13`, `ATT-14`, `ATT-15`, `ATT-16`, `ATT-17`, `ATT-18`, `ATT-19`, `ATT-20`, `ATT-21`, `ATT-22`, `ATT-23`, `ATT-24`, `ATT-25`, `ATT-26`, `ATT-27`, `ATT-28`, `ATT-29`, `ATT-30`, `ATT-31`, `ATT-32`, `ATT-33`, `ATT-34`, `ATT-35`, `ATT-36`, `ATT-37`
+
+## 19 · Pauses and make-up sessions
+
+- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-67`, `ENR-68`, `ENR-69`, `ENR-70`, `ENR-71`, `ENR-72`, `ENR-73`, `ENR-74`, `ENR-75`, `ENR-76`, `ENR-77`, `ENR-78`, `ENR-79`, `ENR-80`, `ENR-81`, `ENR-82`, `ENR-83`, `ENR-84`, `ENR-100`, `ENR-101`, `ENR-102`, `ENR-103`, `ENR-104`, `ENR-106`
+- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-39`, `NOT-40`, `NOT-41`, `NOT-42`, `NOT-43`, `NOT-44`
+
+## 20 · Evaluations and retention
+
+- [Evaluation](../functional/scheduling-rules.md#evaluation) — `EVA-01`, `EVA-02`, `EVA-03`, `EVA-04`, `EVA-05`
+- [Participant retention](../functional/scheduling-rules.md#participant-retention) — `RET-01`, `RET-02`, `RET-03`, `RET-04`, `RET-05`, `RET-06`, `RET-07`
+
+## 21 · Surveys and responses
+
+- [Feedback after a session](../functional/scheduling-rules.md#feedback-after-a-session) — `ENR-95`, `ENR-96`, `ENR-97`, `ENR-98`, `ENR-99`, `ENR-109`, `ENR-110`, `ENR-111`, `ENR-112`, `ENR-113`, `ENR-114`, `ENR-129`
+- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-29`, `NOT-49`, `NOT-50`, `NOT-56`
+
+## 22 · Public reviews and moderation
+
+- [Feedback after a session](../functional/scheduling-rules.md#feedback-after-a-session) — `ENR-115`, `ENR-116`, `ENR-117`, `ENR-118`, `ENR-119`, `ENR-120`, `ENR-121`, `ENR-122`, `ENR-123`, `ENR-125`, `ENR-126`, `ENR-127`, `ENR-128`
+- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-57`
