@@ -193,6 +193,7 @@
     <File Path="docs/Scheduling/acceptance-criteria/occurrences-and-recurrence.md" />
     <File Path="docs/Scheduling/acceptance-criteria/pauses-and-make-up-sessions.md" />
     <File Path="docs/Scheduling/acceptance-criteria/pricing-refunds-and-departure.md" />
+    <File Path="docs/Scheduling/acceptance-criteria/public-reviews-and-moderation.md" />
     <File Path="docs/Scheduling/acceptance-criteria/refusals-discipline-and-exclusions.md" />
     <File Path="docs/Scheduling/acceptance-criteria/reminders-and-reconfirmation.md" />
     <File Path="docs/Scheduling/acceptance-criteria/rescheduling-and-pending-dates.md" />
@@ -219,6 +220,7 @@
     <File Path="docs/Scheduling/business-rules/occurrences-and-recurrence.md" />
     <File Path="docs/Scheduling/business-rules/pauses-and-make-up-sessions.md" />
     <File Path="docs/Scheduling/business-rules/pricing-refunds-and-departure.md" />
+    <File Path="docs/Scheduling/business-rules/public-reviews-and-moderation.md" />
     <File Path="docs/Scheduling/business-rules/refusals-discipline-and-exclusions.md" />
     <File Path="docs/Scheduling/business-rules/reminders-and-reconfirmation.md" />
     <File Path="docs/Scheduling/business-rules/rescheduling-and-pending-dates.md" />
