@@ -1,15 +1,16 @@
 # Scheduling business rules
 
-The guide holds 212 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+The guide holds 235 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
 [occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
 [availability, travel and calendars](business-rules/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md),
 [Session lifecycle, publication and freeze](business-rules/session-lifecycle-publication-and-freeze.md),
 [cancellation and shared notifications](business-rules/cancellation-and-shared-notifications.md),
 [withdrawals triggered by Catalog](business-rules/withdrawals-triggered-by-catalog.md),
-[Trainer replacement and continuity](business-rules/trainer-replacement-and-continuity.md) and
-[Enrollment, withdrawal and history](business-rules/enrollment-withdrawal-and-history.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 245.
+[Trainer replacement and continuity](business-rules/trainer-replacement-and-continuity.md),
+[Enrollment, withdrawal and history](business-rules/enrollment-withdrawal-and-history.md) and
+[Seats, prerequisites and accommodations](business-rules/seats-prerequisites-and-accommodations.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 222.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -90,8 +91,11 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 11 · Seats, prerequisites and accommodations
 
-- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-26`, `ENR-27`, `ENR-29`, `ENR-30`, `ENR-31`, `ENR-32`, `ENR-33`, `ENR-34`, `ENR-85`, `ENR-86`, `ENR-87`, `ENR-88`, `ENR-89`, `ENR-90`, `ENR-91`, `ENR-92`, `ENR-93`, `ENR-94`, `ENR-28`
-- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-24`, `NOT-25`, `NOT-45`, `NOT-46`
+- [`ENR-90`, `ENR-91`, `ENR-92`, `ENR-93`, `ENR-94`](business-rules/seats-prerequisites-and-accommodations.md#prerequisite-declarations)
+- [`ENR-26`, `ENR-27`, `ENR-28`, `ENR-29`, `ENR-30`, `ENR-31`](business-rules/seats-prerequisites-and-accommodations.md#seat-changes-by-occurrence)
+- [`ENR-32`, `ENR-33`, `ENR-34`, `NOT-24`, `NOT-25`](business-rules/seats-prerequisites-and-accommodations.md#seat-information-and-notices)
+- [`ENR-85`, `ENR-86`, `ENR-87`, `ENR-88`](business-rules/seats-prerequisites-and-accommodations.md#consent-and-access-to-requests)
+- [`ENR-89`, `NOT-45`, `NOT-46`](business-rules/seats-prerequisites-and-accommodations.md#room-changes-and-confidentiality)
 
 ## 12 · Waiting lists, invitations and transfers
 

@@ -2,6 +2,8 @@
 
 An Enrollment covers a whole Session. A Participant can change the seat for one Occurrence without opening another Enrollment. Enrolling again after withdrawal creates a separate episode.
 
+For individual seat changes, see [seat changes by Occurrence](seats-prerequisites-and-accommodations.md#seat-changes-by-occurrence).
+
 See the [acceptance scenarios](../acceptance-criteria/enrollment-withdrawal-and-history.md).
 
 ## Eligibility and uniqueness
