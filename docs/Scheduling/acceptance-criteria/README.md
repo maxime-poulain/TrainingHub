@@ -11,6 +11,7 @@
 - [Enrollment, withdrawal and history](enrollment-withdrawal-and-history.md) · 26 entries
 - [Seats, prerequisites and accommodations](seats-prerequisites-and-accommodations.md) · 21 entries
 - [Waiting lists, invitations and transfers](waiting-lists-invitations-and-transfers.md) · 16 entries
+- [Minimum enrollment and confirmation](minimum-enrollment-and-confirmation.md) · 12 entries
 
 See [chapter 13](../13-acceptance-criteria.md) for the ID inventory and the [source for pending groups](../../functional/scheduling-rules.md#acceptance-scenarios).
 Add a page when its group moves and link it from the chapter under the corresponding step.

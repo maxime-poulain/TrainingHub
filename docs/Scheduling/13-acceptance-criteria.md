@@ -1,6 +1,6 @@
 # Scheduling acceptance criteria
 
-The guide holds 165 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+The guide holds 177 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
 [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
 [availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md),
@@ -9,9 +9,10 @@ The guide holds 165 entries across [actors, roles and access](acceptance-criteri
 [withdrawals triggered by Catalog](acceptance-criteria/withdrawals-triggered-by-catalog.md),
 [Trainer replacement and continuity](acceptance-criteria/trainer-replacement-and-continuity.md),
 [Enrollment, withdrawal and history](acceptance-criteria/enrollment-withdrawal-and-history.md),
-[Seats, prerequisites and accommodations](acceptance-criteria/seats-prerequisites-and-accommodations.md) and
-[Waiting lists, invitations and transfers](acceptance-criteria/waiting-lists-invitations-and-transfers.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 163.
+[Seats, prerequisites and accommodations](acceptance-criteria/seats-prerequisites-and-accommodations.md),
+[Waiting lists, invitations and transfers](acceptance-criteria/waiting-lists-invitations-and-transfers.md) and
+[Minimum enrollment and confirmation](acceptance-criteria/minimum-enrollment-and-confirmation.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 151.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -110,7 +111,10 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 13 · Minimum enrollment and confirmation
 
-- [8. Settlement of the minimum](../functional/scheduling-rules.md#8-settlement-of-the-minimum) — `AC-MIN-01`, `AC-MIN-02`, `AC-MIN-03`, `AC-MIN-04`, `AC-MIN-05`, `AC-MIN-06`, `AC-MIN-07`, `AC-MIN-08`, `AC-MIN-09`, `AC-MIN-10`, `AC-MIN-11`, `AC-MIN-12`
+- [`AC-MIN-01`, `AC-MIN-02`, `AC-MIN-03`, `AC-MIN-05`](acceptance-criteria/minimum-enrollment-and-confirmation.md#settlement-at-closing)
+- [`AC-MIN-04`, `AC-MIN-10`](acceptance-criteria/minimum-enrollment-and-confirmation.md#departures-and-repeat-checks)
+- [`AC-MIN-06`, `AC-MIN-08`, `AC-MIN-11`, `AC-MIN-12`](acceptance-criteria/minimum-enrollment-and-confirmation.md#settlement-after-the-first-start)
+- [`AC-MIN-07`, `AC-MIN-09`](acceptance-criteria/minimum-enrollment-and-confirmation.md#cancellation-and-the-trainer-view)
 
 ## 14 · Pricing, refunds and departure
 
