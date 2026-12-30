@@ -2,13 +2,13 @@
 
 [Preparation](https://github.com/maxime-poulain/TrainingHub/issues/550) establishes the baseline.
 The sequence numbers below are review order, independent of GitHub numbers.
-The [original register](../functional/scheduling-rules.md) still owns all 785 entries.
+Of 785 entries, 18 have moved and 767 remain in the [original register](../functional/scheduling-rules.md).
 Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13-acceptance-criteria.md).
 
 | Step | Capability | Rules | Scenarios | Total | Status |
 | --- | --- | ---: | ---: | ---: | --- |
 | 01 | Guide and citation checks | 0 | 0 | 0 | Prepared |
-| 02 | Actors, roles and access | 15 | 3 | 18 | Pending |
+| 02 | Actors, roles and access | [15](business-rules/actors-roles-and-access.md) | [3](acceptance-criteria/actors-roles-and-access.md) | 18 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/552) |
 | 03 | Occurrences and recurrence | 19 | 11 | 30 | Pending |
 | 04 | Availability, travel and calendars | 22 | 14 | 36 | Pending |
 | 05 | Delivery, capacity, rooms and closures | 29 | 22 | 51 | Pending |
@@ -34,7 +34,7 @@ Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13
 
 ## Review each group
 
-1. Start with step 02 as a pilot. Compare the selected IDs, wording, statuses, decision history and test citations against the functional tables. Include complementary scenarios with their capability. Check the relationship by reading the scenario, even when numbers match.
+1. Compare the selected IDs, wording, statuses, decision history and test citations against the functional tables. Include complementary scenarios with their capability. Check the relationship by reading the scenario, even when numbers match.
 2. Follow the [topic page conventions](../conventions/documentation-structure.md#topic-pages). Replace each migrated definition with a forwarding link at its original section. Keep struck-through entries and their history. Check links to groups still pending.
 3. Link the Feature and destination pages from this plan and both indexes. Update solution items. Compare the union of pending and migrated IDs with the baseline and check for duplicates. Run the architecture suite and inspect evidence for both stacks.
 

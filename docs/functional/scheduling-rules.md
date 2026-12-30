@@ -1,7 +1,8 @@
 # Scheduling — business rules and acceptance scenarios
 
-This page holds what the business asked of Scheduling, rule by rule, and says for each one whether
-master does it and what proves it. The records under [`docs/adr/`](../adr/README.md) say how the
+Use the [rule index](../Scheduling/05-business-rules.md) and [scenario index](../Scheduling/13-acceptance-criteria.md)
+to find current definitions. This page retains pending entries and links to migrated groups
+under their original headings. The records under [`docs/adr/`](../adr/README.md) say how the
 system is built; this page says what it is for. When the two meet, a rule cites the record that
 decided it.
 
@@ -20,7 +21,7 @@ always be found here. A rule the business abandons keeps its row, struck through
 
 **Evidence.** *Source* names the records (`ADR 0127`) and the pull requests (`#179`) that decided or
 built a rule. *Tests* names the tests that prove it, as `ClassName.MethodName`; a test of the
-TestKit runs against both hosts. Two architecture rules hold this page to the code: every cited test
+TestKit runs against both hosts. Two architecture rules check this page and the migrated topics: every cited test
 exists, and every cited record exists ([ADR 0134](../adr/0134-hold-the-functional-rules-to-the-code.md)).
 Whether a status is true, and whether a test proves what its row says, is a reviewer's call: a
 change that alters a business rule changes its row in the same commit.
@@ -202,26 +203,17 @@ reserves a place for all dates until the earlier of three days and the enrollmen
 
 Accounts themselves — registering, proving an address, signing in, roles and policies, a
 suspension's effect on access — are the subject of
-[Identity & Access](identity-and-access-rules.md); the rows below say what Scheduling makes of them.
+[Identity & Access](identity-and-access-rules.md); follow the links and remaining rows below for Scheduling.
+
+Moved to **Actors, roles and access**
+
+- [USR-01, USR-02, USR-03, USR-04, USR-05, USR-06, USR-14](../Scheduling/business-rules/actors-roles-and-access.md#account-and-trainer-identity)
+- [USR-08, USR-09, USR-13, USR-15](../Scheduling/business-rules/actors-roles-and-access.md#membership-and-enrollment)
+- [USR-10, USR-11, USR-12, USR-16](../Scheduling/business-rules/actors-roles-and-access.md#session-ownership-and-access)
 
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|
-| USR-01 | An existing account is identified by the kernel's `UserId`. | Implemented | ADR 0112 | `AccountIdentifierRules.TheAccountIdentifier_IsDeclaredInTheKernel_AndNowhereElse` |
-| USR-02 | `UserId` names the account that acts, never the trainer as a business party. | Implemented | ADR 0120 | `AccountIdentifierRules.NoSchedulingType_NamesATrainerByAnAccount` |
-| USR-03 | A participant is identified by the `UserId` of their member account; there is no `MemberId`. `Enrollment.Participant` is a `UserId`. | Implemented | ADR 0126, ADR 0127, #178, #179 | `AccountIdentifierRules.TheAccountIdentifier_IsDeclaredInTheKernel_AndNowhereElse` |
-| USR-04 | One user can be both a member (a participant) and a trainer: a trainer remains a member. | Implemented | ADR 0126, #178, #179 | `EnrollmentDomainServiceTests.EnrollAsync_ATrainerInSomebodyElsesSession_IsEnrolled` |
-| USR-05 | A trainer is a natural person who manages their own trainings. The Catalog owns the concept of trainer. | Implemented | — | — |
-| USR-06 | A session is delivered by a trainer, not by an Identity account: it names its trainer with Scheduling's own `TrainerId`, whose value is the Catalog's. | Implemented | ADR 0120 | `AccountIdentifierRules.NoSchedulingType_NamesATrainerByAnAccount` |
 | USR-07 | The responsible trainer stays with the session. The principal trainer or an administrator can request temporary cover for one or more future occurrences of a published session, including after another occurrence has started. The proposer confirms the colleague’s competence. The invited colleague must accept before any assignment changes. Validate active standing, account verification, availability, travel and absence of a participant seat again at acceptance. Release any waiting-list place and transfer calendar commitments for the whole selection together. The class returns to the responsible trainer as SES-36 and SES-37 say, and never by an invitation to themselves. While a colleague holds a class, nobody else is asked to teach it (SES-38). The colleague may adapt teaching methods and modules within agreed objectives and commitments without seeking participant approval or sending a notice solely for that adaptation. | Implemented | #256, ADR 0183, ADR 0212, ADR 0214 | `TrainerReplacementTests.Acceptance_DuringSession_LeavesEarlierTeachingWithItsTrainer`, `ClassReturnTests.ProposeReplacement_OfTheSessionsTrainer_IsRefusedWhileAColleagueTeaches`, `HeldClassTests.AHeldClass_WhateverIsAskedNext_IsTaughtByTheColleagueWhoAgreed` |
-| USR-08 | Registering opens a **member** account, and nothing else. A member becomes a trainer by choice, once, through `POST /Auth/become-trainer`; a second request answers `409`. Nobody goes back to being a plain member: only erasing the account ends it. | Implemented | ADR 0126, #178 | `MemberTest.Register_AsAMember_AnswersTheAccount_AndReadsItBack`, `MemberTest.AMember_BecomesATrainer_AndIsHandedATokenThatSaysSo` |
-| USR-09 | A trainer can take part in another trainer's session as a member. | Implemented | ADR 0127, #179 | `EnrollmentDomainServiceTests.EnrollAsync_ATrainerInSomebodyElsesSession_IsEnrolled` |
-| USR-10 | A session is private to its trainer: only they read all of it and change it. Exceptions: anybody reads the public subset of an offered session (ENR-22), and a member reads the session of their own enrollments (ENR-23). Invited colleagues see selected teaching times. Administrators may manage invitations but cannot accept (USR-07). | Implemented | ADR 0122, ADR 0128 | `SessionOwnershipRules.NoUseCase_LoadsASessionPastTheOwnershipGuard`, `TrainingSessionTest.TheSessionsOfATraining_AreReadByItsTrainerAlone`, `EnrollmentTest.AVisitor_ReadsTheOffer_AndAMember_ReadsWhatTheyEnrolledIn` |
-| USR-11 | Another trainer's session is "not found" (404) for every operation, never "forbidden" (403): a 403 would reveal that the session exists. | Implemented | ADR 0122 | `TrainingSessionTest.SomebodyElsesSession_IsNotFound_WhateverIsAskedOfIt`, `SessionOwnershipRules.NoUseCase_LoadsASessionPastTheOwnershipGuard` |
-| USR-12 | A suspended trainer keeps reading their sessions and loses every write (403). | Implemented | ADR 0053 | `AuthorizationRules.EveryWriteOfTheTrainerSurface_IsRefusedToASuspendedTrainer`, `AuthorizationRules.NoReadOrAdministrativeAction_IsBehindTheStandingPolicy` |
-| USR-13 | A member follows trainings; a trainer offers them. What a member does with their own account (address verification, reading `GET /Auth/me`, erasure, enrolling in a session) is guarded by `MemberPolicy`, not `TrainerPolicy`; the enrollment controllers derive from `MemberControllerBase`. The account's language and password are open to every signed-in account, an administrator's included (POL-12). | Implemented | ADR 0126, ADR 0127, ADR 0160, ADR 0206, #178, #179 | `MemberRules.AMembersOwnAccount_IsGuardedByTheMemberPolicy_OnTheApiAndInTheBrowser`, `MemberTest.AMember_IsRefusedTheTrainerSurface_AndKeepsTheirAccountsDoors` |
-| USR-14 | A person's first and last name belong to the account (`AccountName`), not to the trainer. The name is read where it is stored, when it is needed, and never copied onto an enrollment: the participant list and the notices read the current name. The one exception is the trainer: a notice greets a trainer, and the reminder names them, by their public name in the Catalog (`Trainer.Name`), read through `ITrainerAccountQuery`; only their address and language come from the account. | Implemented | ADR 0126, ADR 0127, #178, #179 | `EnrollmentApplicationServiceTests.Roster_ListsWhoHoldsASeat_ByName`, `ParticipantAccountQueryTests.TheAccountsHoldingASeat_AnswerWithTheirAddressNameAndLanguage` |
-| USR-15 | A trainer does not enroll in their own session (`Enrollment.OwnSession`); see ENR-17. | Implemented | ADR 0127, #179 | `EnrollmentDomainServiceTests.EnrollAsync_TheSessionsOwnTrainer_IsRefused` |
-| USR-16 | The trainer's session and attendance operations need the trainer policy, and their writes an active trainer. The enrollment operations need the member policy: any signed-in account but an administrator's; a suspended trainer still enrolls, withdraws and changes seat in another trainer's session, on purpose (SUS-05, ADR 0157). Anybody reads the offer; an anonymous enrollment answers 401. | Implemented | ADR 0053, ADR 0062, ADR 0126, ADR 0127, ADR 0128, ADR 0157 | `SessionPoliciesTests.TheMemberPolicy_GrantsEveryAccountButAnAdministrators`, `MemberTest.AMember_IsRefusedTheTrainerSurface_AndKeepsTheirAccountsDoors`, `EnrollmentTest.AnEnrollment_IsRefused_ForEachReasonTheModelGives` |
 | USR-17 | Check every dated occurrence against the member’s confirmed attendance and assigned teaching across published sessions. Refuse overlaps at enrollment, offer acceptance, publication and acceptance of cover. A draft reserves trainer time under CAL-03 but creates no cross-role commitment. A later move preserves seats and privately warns affected participants. Screens name the day and hours of the other class in Brussels time and in the reader’s language. | Implemented | #311, CAL-02, ENR-03 | `MemberCommitmentsTests.Check_RejectsOverlapOnTheSecondDay`, `ProblemDetailsMessagesTests.Read_ACommitmentConflict_SaysTheHoursInBrusselsTime`, `TrainerReplacementChangeTests.AConflictingEnrollment_PreventsTemporaryTeaching`, `SessionNoticeConsumerTests.AMovedDay_IsWrittenToEveryParticipant_WithBothSchedules` |
 | USR-18 | Adding an occurrence to a published session, alone or in a repeated selection, or changing the time of one of its occurrences is refused when its trainer attends an occurrence of another session at that time, as at publication (USR-17). They choose another time, or leave that session first. | Implemented | #426, USR-17 | `MemberCommitmentsTests.CheckSelection_ReportsEveryConflictAtItsPosition`, `TrainingSessionApplicationServiceTests.AddOccurrences_WhileTheTrainerAttendsAnotherSession_ReportsEachDateAndAddsNone`, `TrainingSessionApplicationServiceTests.ChangeOccurrenceSchedule_WhileTheTrainerAttendsAnotherSession_LeavesThePublishedClassWhereItWas`, `TrainingOccurrenceChangeCommandHandlerTests.AddOccurrences_WhileTheTrainerAttendsAnotherSession_ReportsEachDateAndAddsNone`, `TrainingOccurrenceChangeCommandHandlerTests.ChangeOccurrenceSchedule_WhileTheTrainerAttendsAnotherSession_LeavesThePublishedClassWhereItWas`, `SchedulingPersistenceTests.AnEnrollmentThatComesFirst_RefusesTheClassThatWaitedForIt` |
 
@@ -898,10 +890,13 @@ Each scenario is written as the business would check it. Its status says whether
 
 ### 1. Identity and responsibility
 
+Moved to **Actors, roles and access**
+
+- [AC-USR-01](../Scheduling/acceptance-criteria/actors-roles-and-access.md#ac-usr-01)
+- [AC-USR-02](../Scheduling/acceptance-criteria/actors-roles-and-access.md#ac-usr-02)
+
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|
-| AC-USR-01 | **Given** an authenticated account linked to a trainer, **when** Scheduling creates a session, **then** the session's owner is the Catalog's `TrainerId`, not the account's `UserId`. | Implemented | ADR 0120 | `TrainingSessionApplicationServiceTests.Create_ForOnesOwnTraining_StoresADraftOfThatTrainer`, `CreateTrainingSessionCommandHandlerTests.ForOnesOwnTraining_StoresADraftOfThatTrainer` |
-| AC-USR-02 | **Given** a training that belongs to another trainer, **when** a trainer tries to create a session of it, **then** the request is refused with the code `NotFound`, exactly as for a training that does not exist, so the training's existence is not revealed. | Implemented | ADR 0120, ADR 0122 | `TrainingSessionApplicationServiceTests.Create_ForSomebodyElsesTraining_IsNotFound`, `CreateTrainingSessionCommandHandlerTests.ForSomebodyElsesTraining_IsNotFound_AndStoresNothing`, `TrainingSessionTest.ASession_ForSomebodyElsesTraining_OrForNone_IsRefused` |
 | AC-USR-03 | **Given** a session already underway, **when** a colleague accepts a future class, **then** only that class changes hands. Earlier attendance remains with its original trainer. | Implemented | #256, ADR 0183 | `TrainerReplacementTests.Acceptance_DuringSession_LeavesEarlierTeachingWithItsTrainer` |
 | AC-USR-04 | **Given** a selection of future classes, **when** a colleague answers, **then** the whole selection transfers only upon consent with current eligibility and availability. | Implemented | #256, ADR 0183 | `TrainerReplacementTests.Answer_RechecksEveryOccurrenceBeforeTransfer`, `TrainerReplacementChangeTests.OnlyTheInvitedColleague_CanAnswerAnAuthorizedRequest`, `TrainerCalendarTest.Replacement_RequiresTheColleaguesConsentAndKeepsTheSessionPrivate`, `WaitingListTests.AnswerReplacement_ConfirmedColleagueReleasesTheirWaitingPlace`, `TrainerReplacementsTests.Qualification_MustBeConfirmedForTheSelectedColleague` |
 | AC-USR-05 | **Given** an explicitly uncovered class, **when** no colleague agrees in time, **then** postpone once with no invented date and accept a new future slot only by agreement. | Implemented | #256, ADR 0183 | `TrainerReplacementTests.Deadline_PostponesOnceWithoutInventingADate_ThenAllowsAnAgreedFutureStart` |
@@ -963,13 +958,16 @@ Each scenario is written as the business would check it. Its status says whether
 
 ### 4. Cancellation, discarding and access
 
+Moved to **Actors, roles and access**
+
+- [AC-ACC-01](../Scheduling/acceptance-criteria/actors-roles-and-access.md#ac-acc-01)
+
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|
 | AC-CAN-01 | **Given** a published session, **when** its trainer cancels it for `TrainerUnavailable` with a note, **then** it becomes Canceled, its hours are freed, and reading it shows the cause, the instant, that the system did not decide it, and the note. | Implemented | #172 | `TrainingSessionCancellationTests.Cancel_ByTheTrainer_KeepsWhyWhenAndWho`, `TrainingSessionApplicationServiceTests.Cancel_APublishedSession_RecordsWhy_AndGivesItsHoursBack`, `TrainingSessionTest.APublishedSession_IsCanceledForACause_AndReadsWhy` |
 | AC-CAN-02 | **Given** a published session, **when** its trainer cancels it for `BelowMinimum`, **then** the cancellation is refused with `TrainingSession.UnknownCancellationCause`: only the system records that cause. | Implemented | #172 | `TrainingSessionCancellationTests.ChosenByTheTrainer_ASystemCauseOrAnUnknownOne_IsRefused`, `CancelAndDiscardTrainingSessionCommandHandlerTests.Cancel_ForACauseOnlyTheSystemRecords_IsRefused`, `TrainingSessionTest.APublishedSession_IsCanceledForACause_AndReadsWhy` |
 | AC-CAN-03 | **Given** a session already canceled, **when** its trainer cancels it again, **then** the request is refused as a conflict (409). | Implemented | #172 | `CancelAndDiscardTrainingSessionCommandHandlerTests.Cancel_KeepsTheCause_FreesTheCalendar_AndIsRefusedTwice`, `TrainingSessionTest.APublishedSession_IsCanceledForACause_AndReadsWhy` |
 | AC-CAN-04 | **Given** a draft without enrollment history, **when** its trainer discards it, **then** it disappears and its hours are freed; a published session cannot be discarded (409, `TrainingSession.NotDraft`). | Implemented | #172 | `TrainingSessionApplicationServiceTests.Discard_ADraft_DeletesIt_AndGivesItsHoursBack`, `TrainingSessionApplicationServiceTests.Discard_APublishedSession_IsRefused_AndSomebodyElsesIsNotFound`, `TrainingSessionTest.ADraft_IsDiscarded_AndAPublishedSessionIsNot` |
-| AC-ACC-01 | **Given** another trainer's session whose identifier is known, **when** a trainer reads it, plans in it, describes, publishes, unpublishes, cancels or discards it, or moves, removes or reschedules one of its occurrences, **then** every request answers not found (404), even with the owner's current version, and the session does not change. | Implemented | ADR 0122, #174 | `TrainingSessionTest.SomebodyElsesSession_IsNotFound_WhateverIsAskedOfIt`, `SessionOwnershipRules.NoUseCase_LoadsASessionPastTheOwnershipGuard` |
 
 ### 5. Delivery and capacity
 

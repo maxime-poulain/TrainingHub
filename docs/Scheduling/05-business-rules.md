@@ -1,13 +1,16 @@
 # Scheduling business rules
 
-The [functional register](../functional/scheduling-rules.md#rules) holds all 457 entries below, including their status and evidence.
-Each step in the [migration plan](14-implementation-plan.md) will link to its [topic pages](business-rules/README.md) as ownership moves.
+[Actors, roles and access](business-rules/actors-roles-and-access.md) holds 15 entries.
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 442.
+Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
 
 ## 02 · Actors, roles and access
 
-- [1. Identity, members and trainers](../functional/scheduling-rules.md#1-identity-members-and-trainers) — `USR-01`, `USR-02`, `USR-03`, `USR-04`, `USR-05`, `USR-06`, `USR-08`, `USR-09`, `USR-10`, `USR-11`, `USR-12`, `USR-13`, `USR-14`, `USR-15`, `USR-16`
+- [`USR-01`, `USR-02`, `USR-03`, `USR-04`, `USR-05`, `USR-06`, `USR-14`](business-rules/actors-roles-and-access.md#account-and-trainer-identity)
+- [`USR-08`, `USR-09`, `USR-13`, `USR-15`](business-rules/actors-roles-and-access.md#membership-and-enrollment)
+- [`USR-10`, `USR-11`, `USR-12`, `USR-16`](business-rules/actors-roles-and-access.md#session-ownership-and-access)
 
 ## 03 · Occurrences and recurrence
 
