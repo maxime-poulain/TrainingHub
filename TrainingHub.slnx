@@ -113,6 +113,7 @@
   </Folder>
   <Folder Name="/docs/IdentityAndAccess/business-rules/">
     <File Path="docs/IdentityAndAccess/business-rules/README.md" />
+    <File Path="docs/IdentityAndAccess/business-rules/registration-and-account.md" />
   </Folder>
   <Folder Name="/docs/IdentityAndAccess/diagrams/">
     <File Path="docs/IdentityAndAccess/diagrams/README.md" />

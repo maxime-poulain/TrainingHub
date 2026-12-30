@@ -1,18 +1,23 @@
 # Identity & Access migration plan
 
 [Preparation](https://github.com/maxime-poulain/TrainingHub/issues/598) established a baseline of 139 rules across 13 sections.
-The [register](../functional/identity-and-access-rules.md) marks 136 as implemented and three as observed
+The [original register](../functional/identity-and-access-rules.md) marked 136 as implemented and three as observed
 (`ACC-04`, `ACC-05` and `NTC-06`). The [rule index](05-business-rules.md) tracks the current location of each ID.
-Step numbers indicate review order.
+Steps 02 through 06 each have two reviews, A followed by B. The letters preserve the original step numbers.
 
 | Step | Scope | Groups | Rules | Status |
 |---|---|---|---:|---|
 | 01 | Guide, inventory and solution folders | — | 0 | [Prepared](https://github.com/maxime-poulain/TrainingHub/issues/598) |
-| 02 | Registration and email verification | ACC (16), VER (13) | 29 | Pending |
-| 03 | Authentication and browser sessions | AUTH (11), BFF (14) | 25 | Pending |
-| 04 | Passwords and abuse prevention | PWD (13), ABU (7) | 20 | Pending |
-| 05 | Trainer registration, authorization and suspension | TRN (9), POL (12), SUS (7) | 28 | Pending |
-| 06 | Administration and account erasure | ADM (9), ERA (11) | 20 | Pending |
+| 02A | Registration and account details | ACC (16) | 16 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/600) |
+| 02B | Email verification | VER (13) | 13 | Pending |
+| 03A | Sign-in and tokens | AUTH (11) | 11 | Pending |
+| 03B | Browser sessions | BFF (14) | 14 | Pending |
+| 04A | Password recovery and changes | PWD (13) | 13 | Pending |
+| 04B | Abuse prevention | ABU (7) | 7 | Pending |
+| 05A | Trainer registration | TRN (9) | 9 | Pending |
+| 05B | Authorization and suspension | POL (12), SUS (7) | 19 | Pending |
+| 06A | Administration | ADM (9) | 9 | Pending |
+| 06B | Account erasure | ERA (11) | 11 | Pending |
 | 07 | Languages and account notices | LNG (10), NTC (7) | 17 | Pending |
 | 08 | Historical reconciliation and closure | — | 0 | Pending |
 | **Total** | | | **139** | |
