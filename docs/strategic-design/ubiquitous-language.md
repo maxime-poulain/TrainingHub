@@ -464,7 +464,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [dsc]: ../Catalog/05-business-rules.md#public-catalog
 [wai]: ../Scheduling/business-rules/waiting-lists-invitations-and-transfers.md
 [enr]: ../functional/scheduling-rules.md#8-enrollment-and-withdrawal
-[era]: ../functional/identity-and-access-rules.md#6-erasing-ones-account
+[era]: ../IdentityAndAccess/business-rules/account-erasure.md
 [eva]: ../Scheduling/business-rules/evaluations-and-retention.md#eligibility-and-scores
 [fin]: ../Scheduling/business-rules/pricing-refunds-and-departure.md
 [int]: ../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts
