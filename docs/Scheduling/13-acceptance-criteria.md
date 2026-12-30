@@ -1,9 +1,10 @@
 # Scheduling acceptance criteria
 
-The guide holds 28 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
-[occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md) and
-[availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 300.
+The guide holds 50 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+[occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
+[availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md) and
+[delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 278.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -31,10 +32,13 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 05 · Delivery, capacity, rooms and closures
 
-- [2. Creation, occurrences and calendar](../functional/scheduling-rules.md#2-creation-occurrences-and-calendar) — `AC-SES-14`, `AC-SES-15`, `AC-SES-16`, `AC-SES-17`, `AC-SES-18`, `AC-SES-19`
-- [5. Delivery and capacity](../functional/scheduling-rules.md#5-delivery-and-capacity) — `AC-DEL-01`, `AC-DEL-02`, `AC-DEL-03`
-- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-13`, `AC-NOT-14`, `AC-NOT-15`, `AC-NOT-16`, `AC-NOT-27`, `AC-NOT-51`
-- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-DEL-04`, `AC-DEL-05`, `AC-DEL-06`, `AC-DEL-07`, `AC-DEL-08`, `AC-DEL-09`, `AC-DEL-10`
+- [`AC-DEL-01`](acceptance-criteria/delivery-capacity-rooms-and-closures.md#delivery-modes)
+- [`AC-DEL-02`, `AC-DEL-03`, `AC-DEL-05`, `AC-DEL-06`](acceptance-criteria/delivery-capacity-rooms-and-closures.md#capacity-and-occupancy)
+- [`AC-DEL-07`, `AC-DEL-08`, `AC-DEL-09`, `AC-DEL-10`](acceptance-criteria/delivery-capacity-rooms-and-closures.md#joining-details)
+- [`AC-DEL-04`, `AC-NOT-13`, `AC-NOT-14`, `AC-NOT-15`, `AC-NOT-16`](acceptance-criteria/delivery-capacity-rooms-and-closures.md#remote-access-changes)
+- [`AC-SES-14`, `AC-SES-15`, `AC-NOT-27`](acceptance-criteria/delivery-capacity-rooms-and-closures.md#room-bookings-and-venue-changes)
+- [`AC-SES-16`, `AC-SES-17`, `AC-SES-18`, `AC-NOT-51`](acceptance-criteria/delivery-capacity-rooms-and-closures.md#room-closures)
+- [`AC-SES-19`](acceptance-criteria/delivery-capacity-rooms-and-closures.md#return-to-draft-after-a-replacement-request)
 
 ## 06 · Session lifecycle, publication and freeze
 
