@@ -2,7 +2,7 @@
 
 [Preparation](https://github.com/maxime-poulain/TrainingHub/issues/550) establishes the baseline.
 The sequence numbers below are review order, independent of GitHub numbers.
-All 785 rules and scenarios have moved. The [original register](../functional/scheduling-rules.md) retains the historical headings, architectural context and decision history for step 23.
+All 785 rules and scenarios have moved. [Step 23](#close-the-migration) reconciled the historical references and closed the migration.
 Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13-acceptance-criteria.md).
 
 | Step | Capability | Rules | Scenarios | Total | Status |
@@ -29,19 +29,29 @@ Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13
 | 20 | Evaluations and retention | [12](business-rules/evaluations-and-retention.md) | [4](acceptance-criteria/evaluations-and-retention.md) | 16 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/588) |
 | 21 | Surveys and responses | [16](business-rules/surveys-and-responses.md) | [19](acceptance-criteria/surveys-and-responses.md) | 35 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/589) |
 | 22 | Public reviews and moderation | [14](business-rules/public-reviews-and-moderation.md) | [31](acceptance-criteria/public-reviews-and-moderation.md) | 45 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/590) |
-| 23 | Reconcile references and close migration | 0 | 0 | 0 | Pending |
+| 23 | Reconcile references and close migration | 0 | 0 | 0 | [Closed](https://github.com/maxime-poulain/TrainingHub/issues/596) |
 | **Total** | | **457** | **328** | **785** | |
 
 ## Review each group
 
-1. Compare the selected IDs, wording, statuses, decision history and test citations against the functional tables. Include complementary scenarios with their capability. Check the relationship by reading the scenario, even when numbers match.
-2. Follow the [topic page conventions](../conventions/documentation-structure.md#topic-pages). Replace each migrated definition with a forwarding link at its original section. Keep struck-through entries and their history. Check links to groups still pending.
-3. Link the Feature and destination pages from this plan and both indexes. Update solution items. Compare the union of pending and migrated IDs with the baseline and check for duplicates. Run the architecture suite and inspect evidence for both stacks.
+Follow the counts in each row to the topic pages. The [original register](../functional/scheduling-rules.md)
+keeps the original headings for incoming links. Each ID points to a single definition,
+including withdrawn entries, which remain struck through. The indexes retain the same IDs.
 
 ## Close the migration
 
-Reconcile the 785 entries above separately from these historical materials.
+The [final reconciliation](https://github.com/maxime-poulain/TrainingHub/issues/596)
+matched 457 rules and 328 scenarios to their original entries. The following material
+is counted separately.
 
-- Map the [35 architectural entries](../functional/scheduling-rules.md#architectural-context) to chapter 12 and link relevant contracts from chapter 11. Move the Scheduling event count check in DocumentationRules with ARC-12.
-- Preserve the [15 open questions](../functional/scheduling-rules.md#open-questions), [33 settled questions](../functional/scheduling-rules.md#settled-questions) and [25 reversals](../functional/scheduling-rules.md#decisions-reversed-since-the-first-register). Keep links to [participant retention](../functional/participant-retention.md).
-- Verify each historical link leads to one active destination. Keep the original page available for incoming links.
+| Historical material | Entries | Where to look |
+|---|---:|---|
+| Architecture | 35 | [Chapter 12](12-technical-architecture.md) holds ARC-01 through ARC-35. The [old section](../functional/scheduling-rules.md#architectural-context) links to each group. |
+| Open questions | 15 | [Current behavior and affected rules](../functional/scheduling-rules.md#open-questions) |
+| Settled questions | 33 | [Answers under the original IDs](../functional/scheduling-rules.md#settled-questions) |
+| Reversed decisions | 25 | [Earlier wording, replacement and record](../functional/scheduling-rules.md#decisions-reversed-since-the-first-register) |
+
+[Chapter 11](11-integration-contracts.md) connects contracts to their implementation
+decisions. The architecture suite checks the event count in
+[ARC-12](12-technical-architecture.md#domain-events-and-the-outbox) against the code.
+The [participant retention policy](../functional/participant-retention.md) remains the reference for deadlines.

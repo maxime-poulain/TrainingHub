@@ -203,7 +203,7 @@ reserves a place for all dates until the earlier of three days and the enrollmen
 
 Accounts themselves — registering, proving an address, signing in, roles and policies, a
 suspension's effect on access — are the subject of
-[Identity & Access](identity-and-access-rules.md); follow the links and remaining rows below for Scheduling.
+[Identity & Access](identity-and-access-rules.md). Follow the links below for Scheduling.
 
 Moved to **Actors, roles and access**
 
@@ -971,9 +971,9 @@ Kept so that an identifier met elsewhere still leads somewhere.
 ## Decisions reversed since the first register
 
 The first registers, written in French before this page (version 1.5 of 17 December 2026 and
-earlier), decided some rules that later decisions reversed. A row above that kept its identifier
-states the rule as it stands; this table says what it replaced, so that an older document or a
-conversation quoting the former rule can be read against the current one.
+earlier), decided some rules that later decisions reversed. Use the [rule index](../Scheduling/05-business-rules.md)
+and [scenario index](../Scheduling/13-acceptance-criteria.md) to check the status and evidence for each ID.
+The table below preserves what changed and which decision superseded the old wording.
 
 | ID | Was | Is now | Record |
 |---|---|---|---|
@@ -1005,44 +1005,14 @@ conversation quoting the former rule can be read against the current one.
 
 ## Architectural context
 
-These are decisions about how Scheduling is built, not business rules. They are listed so that a
-rule above can be read against them; the records are the reference. ARC-01 to ARC-20 keep the
-identifiers of the first register.
+The [technical architecture](../Scheduling/12-technical-architecture.md) now holds the original decisions and their ADR references.
+Follow the identifiers below for implementation details or see [integration contracts](../Scheduling/11-integration-contracts.md) for exchanges between contexts.
 
-| ID | Decision | Record |
-|---|---|---|
-| ARC-01 | Two stacks, layered and CQRS, share one domain model, and every use case exists in both. | ADR 0110, ADR 0111 |
-| ARC-02 | `TrainingHub.Shared.Scheduling.Domain` holds the shared model; a stack's own `*.Domain` project stays empty and only relays it. | ADR 0110, ADR 0111 |
-| ARC-03 | The domain is pure: it references the kernel alone. | — |
-| ARC-04 | No Scheduling project references the Catalog; a question to the Catalog goes through a port no context owns. | ADR 0109, ADR 0116 |
-| ARC-05 | An account is the kernel's `UserId`; a trainer is Scheduling's own `TrainerId`, whose value is the Catalog's. | ADR 0112, ADR 0120 |
-| ARC-06 | The facts crossing contexts and the ports no context owns are declared in `TrainingHub.Shared.Application`. | ADR 0116, ADR 0119, ADR 0120 |
-| ARC-07 | `ITrainingOwnerQuery` answers the training's owning trainer, `ITrainingOfferQuery` whether it is on offer, and the session asks the latter through `ITrainingOffer`, a port beside the aggregate. | ADR 0119, ADR 0120 |
-| ARC-08 | A change to a session and to its trainer's calendar goes through `TrainingSessionPlanningDomainService`. | ADR 0117 |
-| ARC-09 | Scheduling has its own `DbContext`, unit of work and `scheduling` schema, in the shared database. | ADR 0114 |
-| ARC-10 | The domain is handed the present instant and never reads a clock. | ADR 0113 |
-| ARC-11 | A repository returns whole aggregates and answers named questions, never arbitrary criteria. | ADR 0028 |
-| ARC-12 | A domain event comes with its first real handler. Scheduling raises twenty-four, about a session, an enrollment, an attendance sheet, a make-up, a room closure or a removed answer. | ADR 0132 |
-| ARC-13 | `EnrollmentSettlementWorker` settles each session once, at the close of its enrollment, in every host; it decides nothing itself. It first gives back the places of the make-up proposals nobody answered in time, and last offers the seats of the sessions that open soon to the members who waited. | ADR 0121, ADR 0211, ADR 0213 |
-| ARC-14 | The consumers, the settlements and the reminders commit through `ISchedulingUnitOfWork`, under optimistic concurrency. | ADR 0114, ADR 0118, ADR 0121 |
-| ARC-15 | Every use case that targets a session by its identifier finds it through one guard, which answers somebody else's session as not found. | ADR 0122 |
-| ARC-16 | The settlement never cancels for its minimum a session that has already begun. | ADR 0123 |
-| ARC-17 | `Enrollment` is an aggregate of its own; the session keeps the count of seats, and only `EnrollmentDomainService` takes or gives one back; a filtered unique index allows one confirmed enrollment per member and session. | ADR 0127 |
-| ARC-18 | The price is Scheduling's value object, held by the session; the Catalog holds only a suggested price, read once when a session is created. | ADR 0124, ADR 0125 |
-| ARC-19 | The offered sessions are read anonymously, through one definition both stacks share. | ADR 0128 |
-| ARC-20 | Scheduling stages its facts in an outbox of its own; a fact carries a cause, never a note, and the recipients are read when it is delivered. | ADR 0132 |
-| ARC-21 | A canceled session ends its enrollments in the save that cancels it, through a domain event handler. | ADR 0135 |
-| ARC-22 | `OccurrenceReminderWorker` stages each reminder once, from a ledger, in every host. | ADR 0140 |
-| ARC-23 | Only the room has a capacity, and it is judged per occurrence; a participant holds one seat per occurrence. | ADR 0141, ADR 0142 |
-| ARC-24 | One `AttendanceSheet` per occurrence, an aggregate of its own; `AttendanceSettlementWorker` presumes an occurrence seven days after it ends and completes a session, in every host. | ADR 0145 |
-| ARC-25 | A sheet is opened by its trainer, by a cancellation for each occurrence its session held, or by the settlement, and by nothing else. | ADR 0149 |
-| ARC-26 | A sheet keeps its occurrence's schedule, and moves with the occurrence when the occurrence is rescheduled, in the same save. | ADR 0150 |
-| ARC-27 | An enrollment keeps the title its training carried when the seat was taken: one value set by `Enrollment.Start`, read from the Catalog once by the step both stacks enroll through, and carried by the member's own reads alone. | ADR 0185 |
-| ARC-28 | An occurrence says whether it awaits a new date (`TrainingOccurrence.AwaitsNewDate`), and its session says what is still scheduled (`TrainingSession.FirstScheduledStart`, `TrainingSession.LastScheduledEnd`). Every read of activity, of the way in and of a seat fact's start leaves the former slots out through one or the other. That a seat awaits new dates is derived at each read and stored nowhere. | ADR 0186 |
-| ARC-29 | A canceled occurrence leaves `TrainingSession.Occurrences` for `TrainingSession.CanceledOccurrences`, so no reader of the schedule has to exclude it. | ADR 0194 |
-| ARC-30 | `PendingDates` stages each follow-up once, from a ledger of its own, on the timer of `OccurrenceReminderWorker`. | ADR 0197 |
-| ARC-31 | One `FeedbackSurvey` per completed session says who may answer and until when. Each answer is a `FeedbackAnswer`, an aggregate of its own that names its author and shows them to nobody. | ADR 0220 |
-| ARC-32 | `FeedbackReminders` stages the reminders of a survey once, from a ledger that names nobody, on the timer of `OccurrenceReminderWorker`. | ADR 0221 |
-| ARC-33 | Reports are entities of the `FeedbackAnswer`. A removal deletes that answer and leaves a `RemovedAnswer`, an aggregate of its own. An `AuthorSearch` records who looked for an author and why, never whom they found. | ADR 0222 |
-| ARC-34 | Scheduling serves the public ratings and comments itself, beside the sessions it offers, and asks the Catalog whether their page is public. Which ones are read, and in which order, is defined once for both stacks. | ADR 0223 |
-| ARC-35 | One `FeedbackRight` per warned member holds their active warnings and the end of their suspension. Its version settles two removals at once, time alone ends what it holds, and the nightly review erases what has ended. | ADR 0225 |
+- [ARC-01, ARC-02, ARC-03, ARC-04, ARC-05, ARC-06](../Scheduling/12-technical-architecture.md#shared-model-and-dependency-boundaries) — Shared model and dependency boundaries
+- [ARC-07, ARC-18, ARC-19, ARC-27, ARC-34](../Scheduling/12-technical-architecture.md#catalog-queries-and-public-reads) — Catalog queries and public reads
+- [ARC-08, ARC-09, ARC-10, ARC-11, ARC-14, ARC-15](../Scheduling/12-technical-architecture.md#planning-and-persistence) — Planning and persistence
+- [ARC-12, ARC-20, ARC-21](../Scheduling/12-technical-architecture.md#domain-events-and-the-outbox) — Domain events and the outbox
+- [ARC-13, ARC-16, ARC-17, ARC-23](../Scheduling/12-technical-architecture.md#enrollment-and-settlement) — Enrollment and settlement
+- [ARC-24, ARC-25, ARC-26, ARC-28, ARC-29](../Scheduling/12-technical-architecture.md#attendance-and-schedule-changes) — Attendance and schedule changes
+- [ARC-22, ARC-30, ARC-32](../Scheduling/12-technical-architecture.md#reminder-delivery) — Reminder delivery
+- [ARC-31, ARC-33, ARC-35](../Scheduling/12-technical-architecture.md#feedback-and-moderation) — Feedback and moderation

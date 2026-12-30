@@ -21,7 +21,7 @@ The guide holds 328 entries across [actors, roles and access](acceptance-criteri
 [Evaluations and retention](acceptance-criteria/evaluations-and-retention.md),
 [Surveys and responses](acceptance-criteria/surveys-and-responses.md) and
 [Public reviews and moderation](acceptance-criteria/public-reviews-and-moderation.md).
-The [original register](../functional/scheduling-rules.md) preserves historical links. See the [migration plan](14-implementation-plan.md) for the final reconciliation.
+The [original register](../functional/scheduling-rules.md) preserves historical links. See the [migration plan](14-implementation-plan.md) for the completed reconciliation.
 
 ## 02 · Actors, roles and access
 

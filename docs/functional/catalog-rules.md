@@ -6,7 +6,7 @@ delivery status, source and test reference. This page retains the overview,
 glossary, error codes and decision history for existing links.
 
 See [Identity & Access](identity-and-access-rules.md) for accounts and sign-in
-and [Scheduling](scheduling-rules.md) for Sessions and enrollments.
+and [Scheduling](../Scheduling/05-business-rules.md) for Sessions and enrollments.
 The [status guide](README.md#how-to-read-a-rule) explains delivery labels.
 
 ## Overview

@@ -46,8 +46,10 @@ A confirmed payment means money was collected. Each fact needs its own evidence.
 
 Scheduling currently confirms an Enrollment immediately, including for a paid
 Session. It can also leave a refund decision pending when information is missing.
-TrainingHub currently moves no funds. See [Scheduling rules](../functional/scheduling-rules.md)
-FIN-03, FIN-05 and FIN-10.
+TrainingHub currently moves no funds. See Scheduling rules
+[FIN-03](../Scheduling/business-rules/pricing-refunds-and-departure.md#session-price-and-vat),
+[FIN-05](../Scheduling/business-rules/pricing-refunds-and-departure.md#indicative-and-agreed-prices) and
+[FIN-10](../Scheduling/business-rules/pricing-refunds-and-departure.md#refund-calculation-and-delivery-evidence).
 
 We propose treating payment management as a **supporting subdomain**. It supports
 the work of organizing and delivering training. A payment provider can process

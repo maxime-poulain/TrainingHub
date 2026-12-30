@@ -21,7 +21,7 @@ The guide holds 457 entries across [actors, roles and access](business-rules/act
 [Evaluations and retention](business-rules/evaluations-and-retention.md),
 [Surveys and responses](business-rules/surveys-and-responses.md) and
 [Public reviews and moderation](business-rules/public-reviews-and-moderation.md).
-The [original register](../functional/scheduling-rules.md) preserves historical links. See the [migration plan](14-implementation-plan.md) for the final reconciliation.
+The [original register](../functional/scheduling-rules.md) preserves historical links. See the [migration plan](14-implementation-plan.md) for the completed reconciliation.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
 
