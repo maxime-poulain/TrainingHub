@@ -115,10 +115,12 @@
     <File Path="docs/IdentityAndAccess/business-rules/README.md" />
     <File Path="docs/IdentityAndAccess/business-rules/abuse-prevention.md" />
     <File Path="docs/IdentityAndAccess/business-rules/account-erasure.md" />
+    <File Path="docs/IdentityAndAccess/business-rules/account-notifications.md" />
     <File Path="docs/IdentityAndAccess/business-rules/administration.md" />
     <File Path="docs/IdentityAndAccess/business-rules/authentication-and-tokens.md" />
     <File Path="docs/IdentityAndAccess/business-rules/browser-session.md" />
     <File Path="docs/IdentityAndAccess/business-rules/email-verification.md" />
+    <File Path="docs/IdentityAndAccess/business-rules/languages.md" />
     <File Path="docs/IdentityAndAccess/business-rules/password-management.md" />
     <File Path="docs/IdentityAndAccess/business-rules/registration-and-account.md" />
     <File Path="docs/IdentityAndAccess/business-rules/roles-and-authorization.md" />
