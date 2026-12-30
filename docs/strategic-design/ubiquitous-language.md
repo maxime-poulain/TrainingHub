@@ -465,7 +465,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [wai]: ../Scheduling/business-rules/waiting-lists-invitations-and-transfers.md
 [enr]: ../functional/scheduling-rules.md#8-enrollment-and-withdrawal
 [era]: ../functional/identity-and-access-rules.md#6-erasing-ones-account
-[eva]: ../functional/scheduling-rules.md#evaluation
+[eva]: ../Scheduling/business-rules/evaluations-and-retention.md#eligibility-and-scores
 [fin]: ../Scheduling/business-rules/pricing-refunds-and-departure.md
 [int]: ../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts
 [int-invariants]: ../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#integration-and-concurrency
@@ -482,7 +482,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [pwd]: ../functional/identity-and-access-rules.md#5-password-recovery-and-change
 [quo]: ../Catalog/05-business-rules.md#catalog-quota
 [res]: ../Scheduling/business-rules/rescheduling-and-pending-dates.md
-[ret]: ../functional/scheduling-rules.md#participant-retention
+[ret]: ../Scheduling/business-rules/evaluations-and-retention.md#visibility-and-cleanup
 [san]: ../Catalog/05-business-rules.md#sanctions
 [ses]: ../functional/scheduling-rules.md#2-sessions-and-occurrences
 [repetition]: ../functional/scheduling-rules.md#planning-repeated-occurrences
