@@ -1,7 +1,8 @@
 # Catalog — business rules
 
-The [Catalog directory](../Catalog/05-business-rules.md) locates every entry. The sections
-for portraits, content, lifecycle, quota and public discovery link to migrated definitions under their original IDs.
+The [Catalog directory](../Catalog/05-business-rules.md) locates every entry. The original section
+headings and IDs link to migrated entries. This page still defines transfers, contact, notices
+and exchanges with other contexts.
 
 For the remaining entries, this page records what master implements and the evidence for it. Accounts, sign-in and
 erasure are in [Identity & Access](identity-and-access-rules.md); sessions and enrollments in
@@ -137,22 +138,22 @@ All verified in the code:
 
 ### 1. Trainer: becoming one, profile, erasure (PRF)
 
-| ID | Rule | Status | Source | Tests |
-|---|---|---|---|---|
-| PRF-01 | Registering opens a member, never a trainer; a member becomes a trainer by choice through `POST /Auth/become-trainer`, giving a first name, a last name and a contact address (no bio). The answer is 201 with `Location: /Trainer/me` and a new token naming the trainer. | Implemented | ADR 0126, #178 | `AuthTest.Register_CreatesNoTrainer`, `MemberTest.AMember_BecomesATrainer_AndIsHandedATokenThatSaysSo`, `AuthTest.BecomingATrainer_WithoutABio_AnswersANullBio` |
-| PRF-02 | An account offers trainings once: a second request answers 409, also when two requests race (unique index on `UserId`). | Implemented | ADR 0126 | `MemberTest.AMember_BecomesATrainer_AndIsHandedATokenThatSaysSo` |
-| PRF-03 | An administrator cannot become a trainer, and an anonymous caller cannot either. | Implemented | ADR 0051, ADR 0126 | `MemberTest.AnAdministrator_CannotBecomeATrainer`, `MemberTest.AnAnonymousCaller_CannotBecomeATrainer` |
-| PRF-04 | HTTP checks each name for 2 to 50 characters before trimming. The domain applies the same bounds after trimming and reports both refusals together (`Trainer.InvalidFirstname`, `Trainer.InvalidLastname`). | Implemented | — | `NameTests.Create_BothNamesTooShort_ReturnsFailureWithTwoErrors`, `NameTests.Create_FirstnameTooLong_ReturnsFailure`, `NameTests.Create_SurroundingWhitespace_StoresTheTrimmedName` |
-| PRF-05 | The contact address must be a valid email address of at most 320 characters (`Trainer.InvalidEmail`, checked by the `EmailValidation` package); it is not trimmed or lower-cased, and its comparison is exact. | Implemented | ADR 0043, ADR 0153 | `EmailTests.Create_LongerThanAnyMailbox_IsRefused`, `EmailTests.Create_InvalidFormat_ReturnsFailure`, `EmailTests.Create_WhitespaceOnly_ReturnsFailure`, `ErrorFormatTest.MalformedEmail_IsRefusedByTheDomain_WithTheSameCodeOnBothHosts` |
-| PRF-06 | The contact address is not the login and carries no uniqueness rule: two trainers may share one, and changing it leaves the account's email untouched. | Implemented | ADR 0126 | `TrainerProfileTest.EditMe_ChangedContactEmail_LeavesTheAccountLoginUntouched` |
-| PRF-07 | A bio is optional. HTTP caps the raw input at 500 characters. The domain rejects a trimmed value that is blank (`Trainer.BioEmpty`) or longer than 500 characters (`Trainer.BioExceeds500Characters`). | Implemented | — | `BioTests.Create_WhitespaceOnlyBio_ReturnsFailure`, `BioTests.Create_ExceedsMaxLength_ReturnsFailure`, `TrainerProfileFactoryTests.Create_NullBio_IsValidAndYieldsNoBio` |
-| PRF-08 | The profile is edited as a whole (`PUT /Trainer/me`): name, contact address and bio together; a bio left out clears the existing one. Every invalid field is reported at once. | Implemented | ADR 0130 | `TrainerTests.Edit_NullBio_ClearsTheExistingBio`, `TrainerProfileFactoryTests.Create_SeveralInvalidInputs_ReportsThemAllAtOnce`, `TrainerProfileTest.EditMe_Authenticated_Returns200WithUpdatedProfile` |
-| PRF-09 | Editing the profile requires the version read (`If-Match`): without it 428, with a stale one 412 and the first edit is kept. | Implemented | ADR 0010 | `TrainerProfileTest.EditMe_WithoutIfMatch_Returns428`, `TrainerProfileTest.EditMe_WithStaleIfMatch_Returns412AndKeepsTheFirstEdit` |
-| PRF-10 | Changing only the bio raises no event. A changed name raises `TrainerNameChangedDomainEvent` (logged only), a changed contact address raises `TrainerContactEmailChangedDomainEvent` (published, NTF-02); an edit that changes nothing raises nothing. | Implemented | ADR 0002 | `TrainerTests.Edit_ChangedName_RaisesNameChangedEventCarryingOldAndNewNames`, `TrainerTests.Edit_ChangedContactEmail_RaisesContactEmailChangedEventCarryingOldAndNewAddresses`, `TrainerTests.Edit_UnchangedValues_RaisesNoEvent` |
-| PRF-11 | A trainer reads their own profile (`GET /Trainer/me`), with their standing, the suspension reason while it lasts, and whether their account's address is verified. | Implemented | ADR 0053, ADR 0057, ADR 0090 | `SuspendedTrainerTest.ASuspendedTrainer_ReadsTheirStandingAndItsReason`, `ConditionalRequestTest.GetMe_Authenticated_Returns200WithETag` |
-| PRF-12 | A trainer is erased only with their account, by the member themself (`POST /Auth/erase-account`, current password required); a suspended trainer keeps this write (SUS-03). The administration has no way to remove a trainer, and no route deletes a trainer directly. | Implemented | ADR 0085, ADR 0053, #136 | `AccountErasureTest.ASuspendedTrainer_MayStillEraseTheirAccount`, `AccountErasureTest.TheWrongPassword_IsRefusedOnItsField_AndErasesNothing`, `TrainerProfileTest.Delete_IsNotExposed_OnAnyRoute` |
-| PRF-13 | A trainer never disappears alone: erasing them deletes every training they own in the same commit, each training announcing its own deletion (so it leaves the index and Scheduling hears it). | Implemented | ADR 0050, ADR 0085, ADR 0118 | `DomainEventPipelineTest.DeletingATrainer_RemovesTheirTrainings_WithinTheSameCommit`, `DomainEventPipelineTest.DeletingATrainer_AnnouncesEveryTrainingItTakesWithIt`, `AccountErasureTest.AnErasedTrainersCatalog_LeavesPublicView` |
-| PRF-14 | The erased trainer's portrait bytes are deleted after the commit, by a consumer of `TrainerDeletedIntegrationEvent`, which carries the photo's identity. | Implemented | ADR 0021, ADR 0085 | `AccountErasureTest.TheErasedPortrait_LeavesTheObjectStore`, `RemovePortraitWhenTrainerDeletedIntegrationEventHandlerTests.Handle_DeletesTheBytesTheFactNames`, `RemovePortraitWhenTrainerDeletedIntegrationEventHandlerTests.Handle_ATrainerWhoHadNoPortrait_DeletesNothing` |
+Moved to the Catalog guide.
+
+- [PRF-01 · Becoming a Trainer](../Catalog/05-business-rules.md#prf-01-becoming-a-trainer)
+- [PRF-02 · One profile per account](../Catalog/05-business-rules.md#prf-02-one-profile-per-account)
+- [PRF-03 · Eligible callers](../Catalog/05-business-rules.md#prf-03-eligible-callers)
+- [PRF-04 · First and last names](../Catalog/05-business-rules.md#prf-04-first-and-last-names)
+- [PRF-05 · Contact address validation](../Catalog/05-business-rules.md#prf-05-contact-address-validation)
+- [PRF-06 · Contact and sign-in addresses](../Catalog/05-business-rules.md#prf-06-contact-and-sign-in-addresses)
+- [PRF-07 · Optional biography](../Catalog/05-business-rules.md#prf-07-optional-biography)
+- [PRF-08 · Profile replacement](../Catalog/05-business-rules.md#prf-08-profile-replacement)
+- [PRF-09 · Profile version](../Catalog/05-business-rules.md#prf-09-profile-version)
+- [PRF-10 · Profile change events](../Catalog/05-business-rules.md#prf-10-profile-change-events)
+- [PRF-11 · Reading the profile](../Catalog/05-business-rules.md#prf-11-reading-the-profile)
+- [PRF-12 · Account erasure](../Catalog/05-business-rules.md#prf-12-account-erasure)
+- [PRF-13 · Owned Trainings on erasure](../Catalog/05-business-rules.md#prf-13-owned-trainings-on-erasure)
+- [PRF-14 · Portrait cleanup](../Catalog/05-business-rules.md#prf-14-portrait-cleanup)
 
 ### 2. Portrait (POR)
 
@@ -230,38 +231,38 @@ Moved to the Catalog guide.
 
 ### 7. Who may do what (OWN)
 
-| ID | Rule | Status | Source | Tests |
-|---|---|---|---|---|
-| OWN-01 | The trainer surface (`/Trainer`, `/Training`) requires a token naming a trainer: anonymous 401; a member who is nobody's trainer, or an administrator, 403. | Implemented | ADR 0051, ADR 0126 | `AdministratorTest.AnAdministrator_IsRefusedTheTrainerSurface`, `MemberTest.AMember_IsRefusedTheTrainerSurface_AndKeepsTheirAccountsDoors`, `TrainingLifecycleTest.Create_NoToken_Returns401` |
-| OWN-02 | A trainer acts only on their own trainings. Reading somebody else's (`GET /Training/{id}`) answers 404, like a training that does not exist, and so does writing to it (edit, delete, publish, unpublish, transfer): `TrainingOwnerPolicy`'s refusal is answered as not found. A suspended trainer's write still answers 403 (OWN-03). | Implemented | ADR 0028, ADR 0152 | `OwnTrainingsTest.TrainingById_BelongingToAnotherTrainer_IsNotFound`, `TrainingLifecycleTest.Edit_AsNonOwner_Returns404`, `TrainingLifecycleTest.Delete_AsNonOwner_Returns404`, `TrainingLifecycleTest.Unpublish_AsNonOwner_Returns404`, `AuthorizationRules.EveryRequirementOfOwnership_IsAnsweredAsNotFound` |
-| OWN-03 | A suspended trainer keeps every read (profile, own trainings, one training, standing and reason) and loses every write of the trainer surface, unpublishing included (403, empty body). | Implemented | ADR 0053 | `SuspendedTrainerTest.ASuspendedTrainer_IsRefusedEveryWriteOfTheirOwnSurface`, `SuspendedTrainerTest.ASuspendedTrainer_KeepsEveryRead`, `SuspendedTrainerTest.ASuspendedTrainersUnpublish_IsRefusedToo` |
-| OWN-04 | A reinstated trainer writes again at once, without signing in again (standing is read from the database, not the token). | Implemented | ADR 0053 | `SuspendedTrainerTest.AReinstatedTrainer_WritesAgainWithoutSigningInAgain`, `ActiveTrainerAuthorizationHandlerTests.Handle_ATrainerInGoodStanding_GrantsTheRequirement` |
-| OWN-05 | Creating a training, a draft included, also requires a verified account: an unverified trainer is refused 403 on `POST /Training` and admitted as soon as the address is confirmed, with the same token. Everything else (profile, portrait, erasure) is open to an unverified trainer. | Implemented | ADR 0090, ADR 0226, #142 | `TrainingDraftTests.CreateDraftAsync_AnUnverifiedTrainer_IsRefused`, `EmailVerificationTest.Registering_DeliversALinkThatOpensTheCatalogDoor_ThroughRealSmtp` |
-| OWN-06 | A trainer account and an administrator account are distinct: an administrator's token names no trainer, and the administrative surface refuses a trainer (403) and an anonymous caller (401). | Implemented | ADR 0051, ADR 0054 | `AdministratorTest.ATrainer_IsRefusedTheAdministrativeSurface`, `AdministratorTest.AnAnonymousCaller_IsRefusedTheAdministrativeSurfaceWithUnauthorized`, `AdministratorTest.AnAccountWithNoTrainer_SignsInAndReceivesATokenThatNamesNoTrainer` |
+Moved to the Catalog guide.
+
+- [OWN-01 · Trainer access](../Catalog/05-business-rules.md#own-01-trainer-access)
+- [OWN-02 · Ownership checks](../Catalog/05-business-rules.md#own-02-ownership-checks)
+- [OWN-03 · Suspended access](../Catalog/05-business-rules.md#own-03-suspended-access)
+- [OWN-04 · Restored access](../Catalog/05-business-rules.md#own-04-restored-access)
+- [OWN-05 · Account verification](../Catalog/05-business-rules.md#own-05-account-verification)
+- [OWN-06 · Administrative access](../Catalog/05-business-rules.md#own-06-administrative-access)
 
 ### 8. Sanctions (SAN)
 
-| ID | Rule | Status | Source | Tests |
-|---|---|---|---|---|
-| SAN-01 | An administrator suspends a trainer with a written reason (`POST /Administration/trainers/{id}/suspend`): trimmed, not blank (`Trainer.SuspensionReasonEmpty`), at most 500 characters (`Trainer.SuspensionReasonTooLong`). The reason is judged before the trainer is touched. | Implemented | ADR 0052 | `SuspensionReasonTests.Create_NothingToSay_IsRefused`, `SuspensionReasonTests.Create_LongerThanTheFieldHolds_IsRefused`, `TrainerSanctionServiceTests.SuspendAsync_AReasonTheDomainRefuses_LeavesTheTrainerActive` |
-| SAN-02 | Suspending a suspended trainer is refused (`Trainer.AlreadySuspended`, 409) and keeps the first reason; an unknown trainer answers 404. | Implemented | ADR 0052 | `ModerationTest.ASecondSuspension_IsRefusedAsAConflict`, `TrainerSanctionServiceTests.SuspendAsync_ATrainerAlreadyUnderSanction_KeepsTheReasonItWasHolding`, `ModerationTest.SuspendingATrainerThatDoesNotExist_AnswersNotFound` |
-| SAN-03 | A suspension writes one field on the trainer and touches none of their trainings. Their whole catalog leaves public view because they did: search, facets, training pages, their page, portraits and contact. None of it is on offer to Scheduling. | Implemented | ADR 0050, ADR 0056 | `CatalogSearchTest.ASuspendedTrainersCatalog_LeavesPublicView_AndComesBackWhenTheSanctionIsLifted`, `CatalogTrainerProfileTest.ASuspension_TakesThePageDown_AndAReinstatementBringsItBack`, `TrainingOfferQueryTests.APublishedTrainingOfASuspendedTrainer_IsNotOnOffer`, `TrainingSearchIndexerTests.HideTrainerCatalogAsync_ATrainerReinstatedSince_KeepsTheCatalogInPublicView` |
-| SAN-04 | An administrator reinstates a suspended trainer (`.../reinstate`): the reason is cleared and the catalog comes back exactly as the trainer left it (a draft stays a draft). Reinstating an active trainer is refused (`Trainer.NotSuspended`, 409). | Implemented | ADR 0050, ADR 0052 | `ModerationTest.ASuspendedTrainer_ComesBackExactlyAsTheyLeft`, `ModerationTest.ReinstatingATrainerNobodySuspended_IsRefusedAsAConflict`, `TrainerStandingTests.TheReason_IsPresentExactlyWhileTheSanctionIs`, `TrainingSearchIndexerTests.ShowTrainerCatalogAsync_ATrainerSuspendedAgainSince_KeepsTheCatalogHidden` |
-| SAN-05 | An administrator withholds a training with a written reason (`POST /Administration/trainings/{id}/withhold`): trimmed, not blank (`Training.WithholdingReasonEmpty`), at most 500 characters (`Training.WithholdingReasonTooLong`). It works from `Published` or `Draft`: withholding a draft, finished or not, is what stops its owner publishing it. | Implemented | ADR 0052, ADR 0226 | `TrainingWithholdingTests.Withhold_APublishedTraining_MovesItAndAnnouncesTheReason`, `TrainingWithholdingTests.Withhold_AnAlreadyWithdrawnTraining_IsStillPermitted`, `WithholdingReasonTests.Create_NothingToSay_IsRefused` |
-| SAN-06 | Withholding a withheld training is refused (`Training.AlreadyWithheld`, 409); an unknown training answers 404; a refused reason leaves the training as it was. | Implemented | ADR 0052 | `ModerationTest.ASecondWithholding_IsRefusedAsAConflict`, `ModerationTest.WithholdingATrainingThatDoesNotExist_AnswersNotFound`, `TrainingModerationServiceTests.WithholdAsync_AReasonTheDomainRefuses_LeavesTheTrainingOnOffer` |
-| SAN-07 | A withheld training leaves public view and the index, and its owner can leave `Withheld` by no door: publishing, taking back to a draft, deleting and transferring are all refused (`Training.Withheld`), from the list, the form and the API alike. | Implemented | ADR 0052, ADR 0151, ADR 0226 | `ModerationTest.AWithheldTraining_IsOneItsOwnerCannotPutBackByEitherDoor`, `TrainingWithholdingTests.PublishAsync_AWithheldTraining_IsRefusedByName`, `TrainingWithholdingTests.Unpublish_AWithheldTraining_IsRefusedToo` |
-| SAN-08 | An administrator releases a withheld training (`.../release`). It is a draft, never `Published`, whatever it was before, and its reason is cleared; publishing it again is the owner's call. Releasing a training that is not withheld is refused (`Training.NotWithheld`, 409). | Implemented | ADR 0052, ADR 0226 | `TrainingWithholdingTests.Release_ATrainingThatWasPublished_StillLandsItAsADraft`, `ModerationTest.AnUnfinishedDraft_WithheldThenReleased_IsADraftAgain`, `ModerationTest.AReleasedTraining_IsTheOwnersToPublishAgain`, `ModerationTest.ReleasingATrainingNobodyWithheld_IsRefusedAsAConflict` |
-| SAN-09 | A reason is present exactly while its state lasts (withheld / suspended), on both aggregates; the owner reads it afterwards from the aggregate, not from the fact. | Implemented | ADR 0052, ADR 0033 | `TrainingWithholdingTests.TheReason_IsPresentExactlyWhileTheStateIs`, `TrainerStandingTests.TheReason_IsPresentExactlyWhileTheSanctionIs` |
-| SAN-10 | Every sanction and every lift is written to the log: suspensions and withholdings with their reason, and reinstatements and releases too, as is a trainer's rename. Nothing else keeps a history of them. | Implemented | ADR 0052 | — |
+Moved to the Catalog guide.
+
+- [SAN-01 · Suspension reason](../Catalog/05-business-rules.md#san-01-suspension-reason)
+- [SAN-02 · Repeated suspension](../Catalog/05-business-rules.md#san-02-repeated-suspension)
+- [SAN-03 · Suspension effects](../Catalog/05-business-rules.md#san-03-suspension-effects)
+- [SAN-04 · Reinstatement](../Catalog/05-business-rules.md#san-04-reinstatement)
+- [SAN-05 · Withholding reason](../Catalog/05-business-rules.md#san-05-withholding-reason)
+- [SAN-06 · Repeated withholding](../Catalog/05-business-rules.md#san-06-repeated-withholding)
+- [SAN-07 · Withholding effects](../Catalog/05-business-rules.md#san-07-withholding-effects)
+- [SAN-08 · Release](../Catalog/05-business-rules.md#san-08-release)
+- [SAN-09 · Reason lifetime](../Catalog/05-business-rules.md#san-09-reason-lifetime)
+- [SAN-10 · Audit history](../Catalog/05-business-rules.md#san-10-audit-history)
 
 ### 9. Administration lists (ADL)
 
-| ID | Rule | Status | Source | Tests |
-|---|---|---|---|---|
-| ADL-01 | The administration lists trainers (`GET /Administration/trainers`), newest first and paged, each with first and last name, contact address, standing and suspension reason. The list filters by standing (`Active`, `Suspended`, exact case) and by a term of at most 100 characters, matched as a substring of the first name, last name or contact address. | Implemented | ADR 0055 | `AdministrationListTest.ASuspendedTrainer_IsFindableByStandingAndByName`, `AdministrationListTest.AStatusNoDomainTypeDeclares_IsRefusedByNamingTheParameter`, `AdministrationListTest.ATermNothingAnswersTo_EmptiesThePageWithoutEmptyingTheEnvelope` |
-| ADL-02 | The administration lists trainings (`GET /Administration/trainings`) in every status, newest first and paged, each naming its owner, with its status and withholding reason. The list filters by status and by a term matched as a substring of the title; filters compose and apply before the page is cut. | Implemented | ADR 0055, ADR 0059 | `AdministrationListTest.AWithheldTraining_IsFindableByStateAndCarriesItsReason`, `AdministrationListTest.AWithheldTraining_IsFindableByAWordOfItsTitle_AndTheTwoCriteriaCompose`, `AdministrationListTest.ATrainingRow_NamesItsOwnerRatherThanOnlyIdentifyingThem` |
-| ADL-03 | A page is at most 100 rows (20 by default); a larger page size is refused rather than narrowed. A page past the last one, however large its number, is empty and still gives the total. | Implemented | ADR 0001, ADR 0029 | `AdministrationListTest.APageBeyondThePublishedMaximum_IsRefusedRatherThanServed`, `PaginationTest.PageSizeBeyondTheCap_IsRejected_NamingTheParameter`, `AdministrationListTest.APagePastTheLast_HoweverLargeItsNumber_IsEmptyAndStillCounts`, `PaginationTest.APagePastTheLast_HoweverLargeItsNumber_IsEmptyAndStillCounts` |
-| ADL-04 | Trainers and anonymous callers are refused both lists (403, 401). | Implemented | ADR 0051, ADR 0055 | `AdministrationListTest.ATrainer_IsRefusedBothListings`, `AdministrationListTest.AnAnonymousCaller_IsRefusedBothListingsWithUnauthorized` |
+Moved to the Catalog guide.
+
+- [ADL-01 · Trainer list](../Catalog/05-business-rules.md#adl-01-trainer-list)
+- [ADL-02 · Training list](../Catalog/05-business-rules.md#adl-02-training-list)
+- [ADL-03 · Page boundaries](../Catalog/05-business-rules.md#adl-03-page-boundaries)
+- [ADL-04 · List access](../Catalog/05-business-rules.md#adl-04-list-access)
 
 ### 10. Public catalog (DSC)
 

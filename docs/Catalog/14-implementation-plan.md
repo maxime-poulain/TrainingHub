@@ -8,7 +8,10 @@ now lives in [chapter 05](05-business-rules.md#training-content) and
 [chapter 13](13-acceptance-criteria.md#sta-11-draft-appearance). [Group 2](https://github.com/maxime-poulain/TrainingHub/issues/542)
 brings [portraits](05-business-rules.md#trainer-portraits), the remaining content
 rules and [discovery](05-business-rules.md#public-catalog) into chapter 05.
-The original register remains authoritative for the 63 entries in groups 3 and 4.
+[Group 3](https://github.com/maxime-poulain/TrainingHub/issues/544) covers
+[Trainer profiles](05-business-rules.md#trainer-profiles), [permissions](05-business-rules.md#permissions),
+[sanctions](05-business-rules.md#sanctions) and [administration lists](05-business-rules.md#administration-lists).
+The original register remains authoritative for the 29 entries in group 4.
 
 | Order | Scope | Existing IDs | Entries |
 | --- | --- | --- | ---: |

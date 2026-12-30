@@ -80,3 +80,45 @@ These examples use the linked rules and their original test citations in both ap
 3. **Given** a replacement portrait with a new identity, **when** a visitor opens
    the previous public photo address, **then** it no longer resolves.
    [POR-07](05-business-rules.md#por-07-replacement-and-removal) · [DSC-12](05-business-rules.md#dsc-12-public-portrait-access)
+
+## Profiles and access
+
+1. **Given** a Member with no Trainer profile, **when** two valid requests to become
+   a Trainer race, **then** one creates the profile and the other returns 409.
+   [PRF-01](05-business-rules.md#prf-01-becoming-a-trainer) · [PRF-02](05-business-rules.md#prf-02-one-profile-per-account)
+2. **Given** an active Trainer whose sign-in and contact addresses are different,
+   **when** the Trainer changes the contact address, **then** the sign-in address stays unchanged.
+   [PRF-06](05-business-rules.md#prf-06-contact-and-sign-in-addresses)
+3. **Given** an active Trainer, **when** they request another Trainer’s Training by ID
+   through the owner route, **then** they receive the same 404 as for an unknown ID.
+   [OWN-02](05-business-rules.md#own-02-ownership-checks)
+4. **Given** a suspended Trainer, **when** they read their own profile, **then** they
+   can see their standing and the reason for suspension.
+   [PRF-11](05-business-rules.md#prf-11-reading-the-profile) · [OWN-03](05-business-rules.md#own-03-suspended-access)
+5. **Given** a suspended Trainer with a published Training, **when** they request
+   unpublication, **then** the API returns 403 with an empty body.
+   [OWN-03](05-business-rules.md#own-03-suspended-access)
+6. **Given** a suspended Trainer, **when** they erase their account with the current
+   password, **then** their profile and Trainings disappear in the same commit.
+   [PRF-12](05-business-rules.md#prf-12-account-erasure) · [PRF-13](05-business-rules.md#prf-13-owned-trainings-on-erasure)
+
+## Sanctions and administration
+
+1. **Given** a suspended Trainer with a draft, a published Training and a withheld
+   Training, **when** an administrator reinstates them, **then** the three states
+   stay unchanged and only the published Training returns to public view after indexing.
+   [SAN-04](05-business-rules.md#san-04-reinstatement) · [DSC-03](05-business-rules.md#dsc-03-index-updates)
+2. **Given** a Training withheld after publication, **when** an administrator releases
+   it, **then** it becomes a draft without a withholding reason. Publication remains
+   the owner’s decision.
+   [SAN-08](05-business-rules.md#san-08-release)
+3. **Given** a suspended Trainer with an existing reason, **when** an administrator
+   attempts a second suspension with a different valid reason, **then** the API
+   returns 409 and preserves the first reason.
+   [SAN-02](05-business-rules.md#san-02-repeated-suspension)
+4. **Given** an administrator, **when** they request 101 Trainers per page,
+   **then** the request fails instead of silently returning 100 rows.
+   [ADL-01](05-business-rules.md#adl-01-trainer-list) · [ADL-03](05-business-rules.md#adl-03-page-boundaries)
+5. **Given** a Trainer token, **when** the caller requests the administrative
+   Training list, **then** the API returns 403.
+   [ADL-02](05-business-rules.md#adl-02-training-list) · [ADL-04](05-business-rules.md#adl-04-list-access)

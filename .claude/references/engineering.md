@@ -311,6 +311,10 @@ set the verified author explicitly and rewrite the message to remove stale attri
 
 ### Pull requests
 
+- **Add `maxime-poulain` as an assignee on every new TrainingHub pull request,**
+  including PRs authored by that account. Preserve existing assignees and verify
+  the assignment on GitHub. Request a review only when separately asked.
+
 - **Pushing a `claude/*` branch means opening its pull request** against the default branch, without
   asking: one per branch, updated by every later push, its description rewritten to describe what the
   branch now holds. A merged pull request is finished; follow-up work restarts the branch from the
