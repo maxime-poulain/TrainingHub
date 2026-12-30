@@ -1,0 +1,114 @@
+# Scheduling acceptance criteria
+
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds all 328 entries below, including their status and evidence.
+Each step in the [migration plan](14-implementation-plan.md) will link to its [topic pages](acceptance-criteria/README.md) as ownership moves.
+
+## 02 · Actors, roles and access
+
+- [1. Identity and responsibility](../functional/scheduling-rules.md#1-identity-and-responsibility) — `AC-USR-01`, `AC-USR-02`
+- [4. Cancellation, discarding and access](../functional/scheduling-rules.md#4-cancellation-discarding-and-access) — `AC-ACC-01`
+
+## 03 · Occurrences and recurrence
+
+- [2. Creation, occurrences and calendar](../functional/scheduling-rules.md#2-creation-occurrences-and-calendar) — `AC-SES-01`, `AC-SES-02`, `AC-SES-03`, `AC-SES-04`, `AC-SES-05`, `AC-SES-08`, `AC-SES-09`, `AC-SES-10`, `AC-SES-11`, `AC-SES-12`, `AC-SES-13`
+
+## 04 · Availability, travel and calendars
+
+- [1. Identity and responsibility](../functional/scheduling-rules.md#1-identity-and-responsibility) — `AC-USR-09`, `AC-USR-10`
+- [2. Creation, occurrences and calendar](../functional/scheduling-rules.md#2-creation-occurrences-and-calendar) — `AC-CAL-01`, `AC-CAL-02`, `AC-CAL-03`, `AC-CAL-04`, `AC-CAL-05`, `AC-CAL-06`, `AC-CAL-07`, `AC-CAL-08`, `AC-CAL-09`
+- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-SES-06`, `AC-SES-07`, `AC-ENR-55`
+
+## 05 · Delivery, capacity, rooms and closures
+
+- [2. Creation, occurrences and calendar](../functional/scheduling-rules.md#2-creation-occurrences-and-calendar) — `AC-SES-14`, `AC-SES-15`, `AC-SES-16`, `AC-SES-17`, `AC-SES-18`, `AC-SES-19`
+- [5. Delivery and capacity](../functional/scheduling-rules.md#5-delivery-and-capacity) — `AC-DEL-01`, `AC-DEL-02`, `AC-DEL-03`
+- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-13`, `AC-NOT-14`, `AC-NOT-15`, `AC-NOT-16`, `AC-NOT-27`, `AC-NOT-51`
+- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-DEL-04`, `AC-DEL-05`, `AC-DEL-06`, `AC-DEL-07`, `AC-DEL-08`, `AC-DEL-09`, `AC-DEL-10`
+
+## 06 · Session lifecycle, publication and freeze
+
+- [3. Publication and freeze](../functional/scheduling-rules.md#3-publication-and-freeze) — `AC-PUB-01`, `AC-PUB-02`, `AC-PUB-03`, `AC-PUB-04`, `AC-PUB-05`, `AC-PUB-06`, `AC-PUB-07`, `AC-PUB-08`, `AC-PUB-09`, `AC-PUB-10`, `AC-PUB-11`
+- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-PUB-12`, `AC-PUB-13`, `AC-PUB-14`
+
+## 07 · Cancellation and shared notifications
+
+- [4. Cancellation, discarding and access](../functional/scheduling-rules.md#4-cancellation-discarding-and-access) — `AC-CAN-01`, `AC-CAN-02`, `AC-CAN-03`, `AC-CAN-04`
+- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-01`, `AC-NOT-02`, `AC-NOT-03`, `AC-NOT-05`, `AC-NOT-06`, `AC-NOT-07`, `AC-NOT-09`, `AC-NOT-24`, `AC-NOT-25`, `AC-NOT-31`, `AC-NOT-08`
+- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-CAN-05`, `AC-CAN-06`
+
+## 08 · Withdrawals triggered by Catalog
+
+- [9. Facts from the Catalog](../functional/scheduling-rules.md#9-facts-from-the-catalog) — `AC-INT-01`, `AC-INT-02`, `AC-INT-03`, `AC-INT-04`, `AC-INT-05`, `AC-INT-06`
+- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-32`, `AC-NOT-33`
+
+## 09 · Trainer replacement and continuity
+
+- [1. Identity and responsibility](../functional/scheduling-rules.md#1-identity-and-responsibility) — `AC-USR-03`, `AC-USR-04`, `AC-USR-05`, `AC-USR-06`, `AC-USR-07`, `AC-USR-08`
+- [2. Creation, occurrences and calendar](../functional/scheduling-rules.md#2-creation-occurrences-and-calendar) — `AC-SES-20`, `AC-SES-21`, `AC-SES-22`
+- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-28`, `AC-NOT-30`, `AC-NOT-54`, `AC-NOT-55`
+
+## 10 · Enrollment, withdrawal and history
+
+- [6. Enrollment and finance](../functional/scheduling-rules.md#6-enrollment-and-finance) — `AC-ENR-01`, `AC-ENR-02`, `AC-ENR-03`, `AC-ENR-04`, `AC-ENR-06`, `AC-ENR-07`, `AC-ENR-08`, `AC-ENR-09`, `AC-ENR-10`, `AC-ENR-11`, `AC-ENR-13`, `AC-ENR-14`, `AC-ENR-15`, `AC-ENR-16`, `AC-ENR-17`, `AC-ENR-18`, `AC-ENR-12`
+- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-10`, `AC-NOT-11`, `AC-NOT-12`
+- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-19`, `AC-ENR-20`, `AC-ENR-30`, `AC-ENR-41`, `AC-ENR-42`, `AC-ENR-43`
+
+## 11 · Seats, prerequisites and accommodations
+
+- [6. Enrollment and finance](../functional/scheduling-rules.md#6-enrollment-and-finance) — `AC-ENR-05`
+- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-22`, `AC-NOT-23`, `AC-NOT-45`, `AC-NOT-46`
+- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-21`, `AC-ENR-22`, `AC-ENR-23`, `AC-ENR-24`, `AC-ENR-25`, `AC-ENR-26`, `AC-ENR-65`, `AC-ENR-66`, `AC-ENR-67`, `AC-ENR-68`, `AC-ENR-69`, `AC-ENR-70`, `AC-ENR-71`, `AC-ENR-72`, `AC-ENR-73`, `AC-ENR-74`
+
+## 12 · Waiting lists, invitations and transfers
+
+- [Waiting list scenarios](../functional/scheduling-rules.md#waiting-list-scenarios) — `AC-WAI-01`, `AC-WAI-02`, `AC-WAI-03`, `AC-WAI-04`, `AC-WAI-05`, `AC-WAI-06`, `AC-WAI-07`, `AC-WAI-08`, `AC-WAI-10`, `AC-WAI-11`, `AC-WAI-12`, `AC-WAI-13`, `AC-WAI-14`, `AC-WAI-09`
+- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-56`, `AC-ENR-57`
+
+## 13 · Minimum enrollment and confirmation
+
+- [8. Settlement of the minimum](../functional/scheduling-rules.md#8-settlement-of-the-minimum) — `AC-MIN-01`, `AC-MIN-02`, `AC-MIN-03`, `AC-MIN-04`, `AC-MIN-05`, `AC-MIN-06`, `AC-MIN-07`, `AC-MIN-08`, `AC-MIN-09`, `AC-MIN-10`, `AC-MIN-11`, `AC-MIN-12`
+
+## 14 · Pricing, refunds and departure
+
+- [6. Enrollment and finance](../functional/scheduling-rules.md#6-enrollment-and-finance) — `AC-FIN-01`, `AC-FIN-02`, `AC-FIN-03`, `AC-FIN-04`, `AC-FIN-05`, `AC-FIN-07`, `AC-FIN-08`, `AC-FIN-10`, `AC-FIN-11`, `AC-FIN-12`, `AC-FIN-13`, `AC-FIN-14`, `AC-FIN-15`, `AC-FIN-16`, `AC-FIN-17`, `AC-FIN-18`, `AC-FIN-19`
+- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-53`, `AC-FIN-09`, `AC-FIN-06`
+
+## 15 · Rescheduling and pending dates
+
+- [7. Rescheduling](../functional/scheduling-rules.md#7-rescheduling) — `AC-RES-01`, `AC-RES-02`, `AC-RES-03`, `AC-RES-04`
+- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-04`, `AC-NOT-29`, `AC-NOT-35`, `AC-NOT-36`
+- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-RES-05`, `AC-RES-06`, `AC-ENR-38`, `AC-ENR-39`, `AC-ENR-40`, `AC-ENR-51`, `AC-ENR-45`, `AC-ENR-46`, `AC-ENR-47`, `AC-ENR-48`, `AC-ENR-49`, `AC-ENR-50`, `AC-ENR-58`, `AC-ENR-80`
+
+## 16 · Refusals, discipline and exclusions
+
+- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-27`, `AC-ENR-28`, `AC-ENR-29`, `AC-ENR-31`, `AC-ENR-32`, `AC-ENR-33`, `AC-ENR-34`, `AC-ENR-35`, `AC-ENR-36`, `AC-ENR-37`, `AC-ENR-86`, `AC-ENR-88`
+
+## 17 · Reminders and reconfirmation
+
+- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-17`, `AC-NOT-18`, `AC-NOT-19`, `AC-NOT-20`, `AC-NOT-21`, `AC-NOT-34`
+- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-54`, `AC-ENR-89`
+
+## 18 · Attendance and completion
+
+- [10. Attendance and retention](../functional/scheduling-rules.md#10-attendance-and-retention) — `AC-ATT-01`, `AC-ATT-02`, `AC-ATT-03`, `AC-ATT-04`, `AC-ATT-05`, `AC-ATT-06`, `AC-ATT-07`, `AC-ATT-08`, `AC-ATT-09`, `AC-ATT-10`, `AC-ATT-11`, `AC-ATT-12`, `AC-ATT-14`, `AC-ATT-15`, `AC-ATT-16`
+- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-44`, `AC-ENR-52`
+
+## 19 · Pauses and make-up sessions
+
+- [10. Attendance and retention](../functional/scheduling-rules.md#10-attendance-and-retention) — `AC-ATT-17`, `AC-ATT-18`, `AC-ATT-19`
+- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-37`, `AC-NOT-38`, `AC-NOT-39`
+- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-59`, `AC-ENR-60`, `AC-ENR-61`, `AC-ENR-82`, `AC-ENR-62`, `AC-ENR-63`, `AC-ENR-64`, `AC-ENR-83`, `AC-ENR-84`, `AC-ENR-85`, `AC-ENR-90`, `AC-ENR-87`
+
+## 20 · Evaluations and retention
+
+- [10. Attendance and retention](../functional/scheduling-rules.md#10-attendance-and-retention) — `AC-RET-01`, `AC-RET-02`, `AC-RET-03`, `AC-RET-04`
+
+## 21 · Surveys and responses
+
+- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-26`, `AC-NOT-49`, `AC-NOT-50`, `AC-NOT-56`, `AC-NOT-57`, `AC-NOT-58`, `AC-NOT-59`, `AC-NOT-61`
+- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-75`, `AC-ENR-76`, `AC-ENR-77`, `AC-ENR-78`, `AC-ENR-79`, `AC-ENR-91`, `AC-ENR-92`, `AC-ENR-93`, `AC-ENR-94`, `AC-ENR-95`, `AC-ENR-96`
+
+## 22 · Public reviews and moderation
+
+- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-60`
+- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-97`, `AC-ENR-98`, `AC-ENR-99`, `AC-ENR-100`, `AC-ENR-101`, `AC-ENR-102`, `AC-ENR-103`, `AC-ENR-104`, `AC-ENR-105`, `AC-ENR-106`, `AC-ENR-107`, `AC-ENR-108`, `AC-ENR-110`, `AC-ENR-111`, `AC-ENR-112`, `AC-ENR-113`, `AC-ENR-114`, `AC-ENR-115`, `AC-ENR-116`, `AC-ENR-117`, `AC-ENR-118`, `AC-ENR-119`, `AC-ENR-120`, `AC-ENR-121`, `AC-ENR-122`, `AC-ENR-123`, `AC-ENR-124`, `AC-ENR-125`, `AC-ENR-126`, `AC-ENR-127`

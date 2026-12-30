@@ -163,6 +163,35 @@
     <File Path="docs/Payment/notes/07-delivery/implementation-guidelines.md" />
     <File Path="docs/Payment/notes/07-delivery/testing-strategy.md" />
   </Folder>
+  <Folder Name="/docs/Scheduling/">
+    <File Path="docs/Scheduling/00-overview.md" />
+    <File Path="docs/Scheduling/01-business-domain.md" />
+    <File Path="docs/Scheduling/02-ubiquitous-language.md" />
+    <File Path="docs/Scheduling/03-bounded-context.md" />
+    <File Path="docs/Scheduling/04-context-mapping.md" />
+    <File Path="docs/Scheduling/05-business-rules.md" />
+    <File Path="docs/Scheduling/06-use-cases.md" />
+    <File Path="docs/Scheduling/07-domain-model.md" />
+    <File Path="docs/Scheduling/08-aggregates-and-invariants.md" />
+    <File Path="docs/Scheduling/09-domain-events.md" />
+    <File Path="docs/Scheduling/10-state-machines.md" />
+    <File Path="docs/Scheduling/11-integration-contracts.md" />
+    <File Path="docs/Scheduling/12-technical-architecture.md" />
+    <File Path="docs/Scheduling/13-acceptance-criteria.md" />
+    <File Path="docs/Scheduling/14-implementation-plan.md" />
+  </Folder>
+  <Folder Name="/docs/Scheduling/acceptance-criteria/">
+    <File Path="docs/Scheduling/acceptance-criteria/README.md" />
+  </Folder>
+  <Folder Name="/docs/Scheduling/adr/">
+    <File Path="docs/Scheduling/adr/README.md" />
+  </Folder>
+  <Folder Name="/docs/Scheduling/business-rules/">
+    <File Path="docs/Scheduling/business-rules/README.md" />
+  </Folder>
+  <Folder Name="/docs/Scheduling/diagrams/">
+    <File Path="docs/Scheduling/diagrams/README.md" />
+  </Folder>
   <Folder Name="/Shared/">
     <Project Path="src/Shared/TrainingHub.Shared.Api/TrainingHub.Shared.Api.csproj" />
     <Project Path="src/Shared/TrainingHub.Shared.Application/TrainingHub.Shared.Application.csproj" />

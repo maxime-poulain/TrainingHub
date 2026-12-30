@@ -19,6 +19,7 @@ criteria for classic DDD and DDD with CQRS. Start with the decision the reader n
    and the [context guides](../README.md). Label future ownership explicitly.
 2. Use the owning context's chapter 05 for a rule documented there. The
    [Catalog directory](../Catalog/05-business-rules.md) lists all migrated entries.
+   Check the [Scheduling groups](../Scheduling/14-implementation-plan.md) for pending moves.
    For unmigrated rules, use [Scheduling](../functional/scheduling-rules.md)
    or [Identity & Access](../functional/identity-and-access-rules.md). Follow links for related
    policies such as [participant retention](../functional/participant-retention.md).

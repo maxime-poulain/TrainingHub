@@ -42,6 +42,8 @@ and `IDE-BR-0001`. Keep historical IDs on moved rules. If two names yield the
 same prefix, require a recorded product owner decision before allocation.
 Follow the [BR prefix registry](../../../docs/conventions/artifact-identification.md#permanent-business-rule-ids).
 
+Follow chapter 05 and 13 indexes to their [topic pages](../../../docs/conventions/documentation-structure.md#topic-pages). Cite the section that owns the ID today. For pending groups, use the functional register.
+
 ## Workflow
 
 Copy this checklist and tick it as you go:
