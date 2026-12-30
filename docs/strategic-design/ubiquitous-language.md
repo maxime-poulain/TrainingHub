@@ -490,7 +490,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [sta]: ../Catalog/05-business-rules.md#training-lifecycle
 [sus]: ../functional/identity-and-access-rules.md#8-suspension-and-access
 [trg]: ../Catalog/05-business-rules.md#training-content
-[trn]: ../functional/identity-and-access-rules.md#3-becoming-a-trainer
+[trn]: ../IdentityAndAccess/business-rules/trainer-registration.md
 [usr]: ../functional/scheduling-rules.md#1-identity-members-and-trainers
 [ver]: ../IdentityAndAccess/business-rules/email-verification.md
 [xfr]: ../Catalog/05-business-rules.md#transfers

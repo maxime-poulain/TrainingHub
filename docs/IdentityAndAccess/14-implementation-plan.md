@@ -14,7 +14,7 @@ Steps 02 through 06 each have two reviews, A followed by B. The letters preserve
 | 03B | Browser sessions | BFF (14) | 14 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/603) |
 | 04A | Password recovery and changes | PWD (13) | 13 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/604) |
 | 04B | Abuse prevention | ABU (7) | 7 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/605) |
-| 05A | Trainer registration | TRN (9) | 9 | Pending |
+| 05A | Trainer registration | TRN (9) | 9 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/606) |
 | 05B | Authorization and suspension | POL (12), SUS (7) | 19 | Pending |
 | 06A | Administration | ADM (9) | 9 | Pending |
 | 06B | Account erasure | ERA (11) | 11 | Pending |
