@@ -9,7 +9,7 @@ Steps 02 through 06 each have two reviews, A followed by B. The letters preserve
 |---|---|---|---:|---|
 | 01 | Guide, inventory and solution folders | — | 0 | [Prepared](https://github.com/maxime-poulain/TrainingHub/issues/598) |
 | 02A | Registration and account details | ACC (16) | 16 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/600) |
-| 02B | Email verification | VER (13) | 13 | Pending |
+| 02B | Email verification | VER (13) | 13 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/601) |
 | 03A | Sign-in and tokens | AUTH (11) | 11 | Pending |
 | 03B | Browser sessions | BFF (14) | 14 | Pending |
 | 04A | Password recovery and changes | PWD (13) | 13 | Pending |
