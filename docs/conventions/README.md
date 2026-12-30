@@ -20,7 +20,7 @@ criteria for classic DDD and DDD with CQRS. Start with the decision the reader n
 2. Use the owning context's chapter 05 for a rule documented there. The
    [Catalog directory](../Catalog/05-business-rules.md) lists all migrated entries.
    Use the [Scheduling directory](../Scheduling/05-business-rules.md) for all Scheduling rules.
-   For account rules, see [Identity & Access](../functional/identity-and-access-rules.md). Follow links for related
+   For account rules, use the [Identity & Access index](../IdentityAndAccess/05-business-rules.md). Follow links for related
    policies such as [participant retention](../functional/participant-retention.md).
 3. Resolve each rule individually. A reserved file or a target overview does not transfer
    ownership. A migrated entry points from the old reference to the single current definition.
