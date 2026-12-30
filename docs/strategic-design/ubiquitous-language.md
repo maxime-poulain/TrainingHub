@@ -469,7 +469,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [fin]: ../functional/scheduling-rules.md#9-price-and-refunds
 [int]: ../functional/scheduling-rules.md#51-withdrawal-rules
 [int-invariants]: ../functional/scheduling-rules.md#52-invariants-and-integration
-[lif]: ../functional/scheduling-rules.md#3-lifecycle-of-a-training-session
+[lif]: ../Scheduling/business-rules/session-lifecycle-publication-and-freeze.md#session-transitions
 [lng]: ../functional/identity-and-access-rules.md#12-languages
 [min]: ../functional/scheduling-rules.md#11-minimum-of-participants-and-settlement
 [not]: ../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer
@@ -478,7 +478,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [own]: ../Catalog/05-business-rules.md#permissions
 [por]: ../Catalog/05-business-rules.md#trainer-portraits
 [prf]: ../Catalog/05-business-rules.md#trainer-profiles
-[pub]: ../functional/scheduling-rules.md#4-publication-and-the-catalog
+[pub]: ../Scheduling/business-rules/session-lifecycle-publication-and-freeze.md#publication-and-the-catalog
 [pwd]: ../functional/identity-and-access-rules.md#5-password-recovery-and-change
 [quo]: ../Catalog/05-business-rules.md#catalog-quota
 [res]: ../functional/scheduling-rules.md#10-rescheduling-an-occurrence
@@ -486,7 +486,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [san]: ../Catalog/05-business-rules.md#sanctions
 [ses]: ../functional/scheduling-rules.md#2-sessions-and-occurrences
 [repetition]: ../functional/scheduling-rules.md#planning-repeated-occurrences
-[ses-freeze]: ../functional/scheduling-rules.md#freeze-details
+[ses-freeze]: ../Scheduling/business-rules/session-lifecycle-publication-and-freeze.md#freeze-after-first-enrollment
 [sta]: ../Catalog/05-business-rules.md#training-lifecycle
 [sus]: ../functional/identity-and-access-rules.md#8-suspension-and-access
 [trg]: ../Catalog/05-business-rules.md#training-content

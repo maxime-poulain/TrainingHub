@@ -1,10 +1,11 @@
 # Scheduling business rules
 
-The guide holds 85 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+The guide holds 123 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
 [occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
-[availability, travel and calendars](business-rules/availability-travel-and-calendars.md) and
-[delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 372.
+[availability, travel and calendars](business-rules/availability-travel-and-calendars.md),
+[delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md) and
+[Session lifecycle, publication and freeze](business-rules/session-lifecycle-publication-and-freeze.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 334.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -42,9 +43,12 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 06 · Session lifecycle, publication and freeze
 
-- [Freeze details](../functional/scheduling-rules.md#freeze-details) — `SES-13`, `SES-14`, `SES-15`, `SES-16`, `SES-17`, `SES-18`, `SES-19`, `SES-20`
-- [3. Lifecycle of a training session](../functional/scheduling-rules.md#3-lifecycle-of-a-training-session) — `LIF-01`, `LIF-02`, `LIF-03`, `LIF-04`, `LIF-05`, `LIF-06`, `LIF-07`, `LIF-09`, `LIF-11`, `LIF-12`, `LIF-13`, `LIF-14`, `LIF-15`, `LIF-16`, `LIF-17`, `LIF-18`, `LIF-08`, `LIF-10`
-- [4. Publication and the Catalog](../functional/scheduling-rules.md#4-publication-and-the-catalog) — `PUB-01`, `PUB-02`, `PUB-03`, `PUB-04`, `PUB-05`, `PUB-06`, `PUB-07`, `PUB-08`, `PUB-09`, `PUB-10`, `PUB-11`, `PUB-12`
+- [`LIF-01`, `LIF-02`, `LIF-03`, `LIF-04`, `LIF-05`, `LIF-06`, `LIF-07`](business-rules/session-lifecycle-publication-and-freeze.md#session-transitions)
+- [`LIF-08`, `LIF-09`, `LIF-10`, `LIF-11`, `LIF-12`, `LIF-13`, `LIF-14`, `LIF-18`](business-rules/session-lifecycle-publication-and-freeze.md#statuses-and-completion)
+- [`LIF-15`, `LIF-16`, `LIF-17`](business-rules/session-lifecycle-publication-and-freeze.md#editing-and-reading-sessions)
+- [`PUB-01`, `PUB-02`, `PUB-03`, `PUB-04`, `PUB-05`, `PUB-12`](business-rules/session-lifecycle-publication-and-freeze.md#publication-and-the-catalog)
+- [`PUB-06`, `PUB-07`, `PUB-08`, `PUB-09`, `PUB-10`, `PUB-11`](business-rules/session-lifecycle-publication-and-freeze.md#enrollment-period-and-minimum)
+- [`SES-13`, `SES-14`, `SES-15`, `SES-16`, `SES-17`, `SES-18`, `SES-19`, `SES-20`](business-rules/session-lifecycle-publication-and-freeze.md#freeze-after-first-enrollment)
 
 ## 07 · Cancellation and shared notifications
 

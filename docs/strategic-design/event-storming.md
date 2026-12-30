@@ -609,7 +609,7 @@ back there as well, with the `MakeUp` that says whose it is, from the proposal o
 member under the usual rules. The first enrollment permanently sets `HasEverHadAnEnrollment`,
 so the trainer cannot return the session to draft and discard it. The withdrawn enrollment
 still leads to the session in My enrollments. A refused command raises no event
-([LIF-05 and LIF-07](../functional/scheduling-rules.md#3-lifecycle-of-a-training-session),
+([LIF-05 and LIF-07](../Scheduling/business-rules/session-lifecycle-publication-and-freeze.md#session-transitions),
 [ENR-07 and ENR-23](../functional/scheduling-rules.md#8-enrollment-and-withdrawal)).
 
 **The seat is taken under a title (ENR-49–50).** Enrolling asks the Catalog once what the training

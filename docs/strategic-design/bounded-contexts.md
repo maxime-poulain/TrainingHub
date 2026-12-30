@@ -765,7 +765,7 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   usual enrollment rules, and the member can still read it in My enrollments. While a seat is held
   for a member before the opening, the session also stays published and its enrollment period stays
   fixed, until they answer or enrollment opens (WAI-12)
-  ([LIF-05 and LIF-07](../functional/scheduling-rules.md#3-lifecycle-of-a-training-session),
+  ([LIF-05 and LIF-07](../Scheduling/business-rules/session-lifecycle-publication-and-freeze.md#session-transitions),
   [ENR-07 and ENR-23](../functional/scheduling-rules.md#8-enrollment-and-withdrawal)).
 - A colleague asked to teach an occurrence holds the session as published while they may
   answer and once they accept, until the occurrence returns to its trainer. After they decline,

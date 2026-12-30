@@ -2,7 +2,7 @@
 
 [Preparation](https://github.com/maxime-poulain/TrainingHub/issues/550) establishes the baseline.
 The sequence numbers below are review order, independent of GitHub numbers.
-Of 785 entries, 135 have moved and 650 remain in the [original register](../functional/scheduling-rules.md).
+Of 785 entries, 187 have moved and 598 remain in the [original register](../functional/scheduling-rules.md).
 Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13-acceptance-criteria.md).
 
 | Step | Capability | Rules | Scenarios | Total | Status |
@@ -12,7 +12,7 @@ Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13
 | 03 | Occurrences and recurrence | [19](business-rules/occurrences-and-recurrence.md) | [11](acceptance-criteria/occurrences-and-recurrence.md) | 30 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/554) |
 | 04 | Availability, travel and calendars | [22](business-rules/availability-travel-and-calendars.md) | [14](acceptance-criteria/availability-travel-and-calendars.md) | 36 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/556) |
 | 05 | Delivery, capacity, rooms and closures | [29](business-rules/delivery-capacity-rooms-and-closures.md) | [22](acceptance-criteria/delivery-capacity-rooms-and-closures.md) | 51 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/558) |
-| 06 | Session lifecycle, publication and freeze | 38 | 14 | 52 | Pending |
+| 06 | Session lifecycle, publication and freeze | [38](business-rules/session-lifecycle-publication-and-freeze.md) | [14](acceptance-criteria/session-lifecycle-publication-and-freeze.md) | 52 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/560) |
 | 07 | Cancellation and shared notifications | 25 | 17 | 42 | Pending |
 | 08 | Withdrawals triggered by Catalog | 18 | 8 | 26 | Pending |
 | 09 | Trainer replacement and continuity | 11 | 13 | 24 | Pending |
