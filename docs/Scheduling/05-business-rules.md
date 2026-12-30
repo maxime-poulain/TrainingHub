@@ -1,6 +1,6 @@
 # Scheduling business rules
 
-The guide holds 253 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+The guide holds 266 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
 [occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
 [availability, travel and calendars](business-rules/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md),
@@ -9,9 +9,10 @@ The guide holds 253 entries across [actors, roles and access](business-rules/act
 [withdrawals triggered by Catalog](business-rules/withdrawals-triggered-by-catalog.md),
 [Trainer replacement and continuity](business-rules/trainer-replacement-and-continuity.md),
 [Enrollment, withdrawal and history](business-rules/enrollment-withdrawal-and-history.md),
-[Seats, prerequisites and accommodations](business-rules/seats-prerequisites-and-accommodations.md) and
-[Waiting lists, invitations and transfers](business-rules/waiting-lists-invitations-and-transfers.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 204.
+[Seats, prerequisites and accommodations](business-rules/seats-prerequisites-and-accommodations.md),
+[Waiting lists, invitations and transfers](business-rules/waiting-lists-invitations-and-transfers.md) and
+[Minimum enrollment and confirmation](business-rules/minimum-enrollment-and-confirmation.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 191.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -109,7 +110,10 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 13 · Minimum enrollment and confirmation
 
-- [11. Minimum of participants and settlement](../functional/scheduling-rules.md#11-minimum-of-participants-and-settlement) — `MIN-01`, `MIN-02`, `MIN-03`, `MIN-04`, `MIN-05`, `MIN-06`, `MIN-07`, `MIN-08`, `MIN-09`, `MIN-10`, `MIN-11`, `MIN-12`, `MIN-13`
+- [`MIN-01`, `MIN-02`](business-rules/minimum-enrollment-and-confirmation.md#setting-the-minimum)
+- [`MIN-03`, `MIN-04`, `MIN-05`, `MIN-06`, `MIN-07`, `MIN-08`](business-rules/minimum-enrollment-and-confirmation.md#decision-at-closing)
+- [`MIN-09`, `MIN-10`, `MIN-12`](business-rules/minimum-enrollment-and-confirmation.md#delayed-settlement)
+- [`MIN-11`, `MIN-13`](business-rules/minimum-enrollment-and-confirmation.md#notices-and-the-recorded-verdict)
 
 ## 14 · Pricing, refunds and departure
 

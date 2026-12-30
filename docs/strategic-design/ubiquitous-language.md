@@ -471,7 +471,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [int-invariants]: ../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#integration-and-concurrency
 [lif]: ../Scheduling/business-rules/session-lifecycle-publication-and-freeze.md#session-transitions
 [lng]: ../functional/identity-and-access-rules.md#12-languages
-[min]: ../functional/scheduling-rules.md#11-minimum-of-participants-and-settlement
+[min]: ../Scheduling/business-rules/minimum-enrollment-and-confirmation.md
 [not]: ../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer
 [ntc]: ../functional/identity-and-access-rules.md#13-notices-to-accounts
 [ntf]: ../Catalog/05-business-rules.md#notices
