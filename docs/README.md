@@ -25,8 +25,9 @@ See [actors, roles and access](Scheduling/business-rules/actors-roles-and-access
 [Minimum enrollment and confirmation](Scheduling/business-rules/minimum-enrollment-and-confirmation.md),
 [Pricing, refunds and departure](Scheduling/business-rules/pricing-refunds-and-departure.md),
 [Rescheduling and pending dates](Scheduling/business-rules/rescheduling-and-pending-dates.md),
-[Refusals, discipline and exclusions](Scheduling/business-rules/refusals-discipline-and-exclusions.md) and
-[Reminders and reconfirmation](Scheduling/business-rules/reminders-and-reconfirmation.md) for the migrated groups.
+[Refusals, discipline and exclusions](Scheduling/business-rules/refusals-discipline-and-exclusions.md),
+[Reminders and reconfirmation](Scheduling/business-rules/reminders-and-reconfirmation.md) and
+[Attendance and completion](Scheduling/business-rules/attendance-and-completion.md) for the migrated groups.
 See the [functional register](functional/scheduling-rules.md) for pending entries.
 
 Educational Service Provision (ESP) covers the conditions under which Providers offer

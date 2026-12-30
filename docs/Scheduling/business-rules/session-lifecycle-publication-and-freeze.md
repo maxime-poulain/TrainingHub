@@ -21,7 +21,7 @@ For causes and notices, see [Cancellation and shared notifications](cancellation
 
 ## Statuses and completion
 
-The [attendance rules](../../functional/scheduling-rules.md#12-attendance) explain how each Occurrence receives an outcome. LIF-13 supersedes the withdrawn LIF-10.
+The [attendance rules](attendance-and-completion.md#presumption-and-completion) explain how each Occurrence receives an outcome. LIF-13 supersedes the withdrawn LIF-10.
 
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|
