@@ -1,12 +1,10 @@
 # Identity & Access — business rules
 
 Use the [Identity & Access rule index](../IdentityAndAccess/05-business-rules.md) to find each definition,
-its status and the evidence behind it. This register keeps the original section links. Identity & Access is bought rather than modeled: ASP.NET Core
-Identity (`IdentityUser<Guid>`, `IdentityRole<Guid>`) in `TrainingHub.Shared.Infrastructure`, its
-own `TrainingIdentityDbContext`, four tables this repository adds beside Identity's, and one set of
-endpoints, `AuthControllerBase` in `TrainingHub.Shared.Api`, that both hosts publish identically
-([Bounded contexts](../strategic-design/bounded-contexts.md#context--identity--access)). The
-records under [`docs/adr/`](../adr/README.md) say how it is built; this page says what it does.
+its status and the evidence behind it. This register keeps the original section links.
+
+For shared services and storage, see [technical architecture](../IdentityAndAccess/12-technical-architecture.md).
+For the behavior of each operation, follow the topic links below.
 
 A rule keeps its identifier for life, so a rule met in a pull request, a test or a conversation can
 always be found here. A rule the business abandons keeps its row, struck through.
@@ -123,6 +121,8 @@ Each item below was checked in the code.
 
 ## Rules
 
+Each group links to the section that holds the definitions and their test evidence.
+
 ### 1. Registration and the account
 
 - [ACC-01, ACC-02, ACC-03, ACC-04](../IdentityAndAccess/business-rules/registration-and-account.md#creating-the-account) — Creating the account
@@ -196,6 +196,8 @@ Each item below was checked in the code.
 
 ## Open questions
 
+All ten questions below are settled. The original heading and IDs preserve incoming links.
+
 | ID | Question | What master does meanwhile | Rules |
 |---|---|---|---|
 | ~~OPEN-26~~ | Should registration stop saying which username or address is taken? | ADR 0156: no; the account doors' window bounds it. | ACC-10 |
@@ -211,14 +213,9 @@ Each item below was checked in the code.
 
 ## Architectural context
 
-| Decision | Record |
-|---|---|
-| Identity & Access is bought, not modeled: `IdentityUser<Guid>` and `IdentityRole<Guid>` unmodified, in `TrainingIdentityDbContext`, beside four tables keyed by the account (reset credential, verification credential, language, name) that cascade with it. | ADR 0084, ADR 0090, ADR 0091, ADR 0126 |
-| An account is named everywhere by the kernel's `UserId`; a trainer is not an account. | ADR 0112, ADR 0120 |
-| Both hosts publish one set of account endpoints from `AuthControllerBase`. Each host supplies only how a trainer is created and erased. | ADR 0126, ADR 0085 |
-| Recovery and verification are shared Identity services (`PasswordRecoveryService`, `EmailVerificationService`), not use cases of either stack. | ADR 0084, ADR 0090 |
-| Account facts are staged in the Catalog's outbox (`IIntegrationEventPublisher<IUnitOfWork>`), inside the transaction that makes the change. | ADR 0002, ADR 0040, ADR 0132 |
-| Another context asks about an account only through ports no context owns: `IAccountVerificationQuery`, `ITrainerIdentityQuery`, `ITrainerAccountQuery`, `IAccountLanguageQuery`, `IAccountNameStore`. | ADR 0116 |
-| The access token stays in the BFF; the browser talks only to its own origin. | ADR 0009 |
-| Every page is served without a session, and the application's router asks for the sign-in. | ADR 0215 |
-| Authorization lives at the API; the browser mirrors it as a courtesy. | ADR 0051, ADR 0057, ADR 0078 |
+The nine decision summaries and their records are grouped in chapter 12.
+
+- [Account storage and identity](../IdentityAndAccess/12-technical-architecture.md#account-storage-and-identity)
+- [Shared account services](../IdentityAndAccess/12-technical-architecture.md#shared-account-services)
+- [Account queries and the outbox](../IdentityAndAccess/12-technical-architecture.md#account-queries-and-the-outbox)
+- [Browser sessions and API authorization](../IdentityAndAccess/12-technical-architecture.md#browser-sessions-and-api-authorization)
