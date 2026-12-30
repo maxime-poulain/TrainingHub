@@ -2,6 +2,7 @@
 
 - [Actors, roles and access](actors-roles-and-access.md) · 3 entries
 - [Occurrences and recurrence](occurrences-and-recurrence.md) · 11 entries
+- [Availability, travel and calendars](availability-travel-and-calendars.md) · 14 entries
 
 See [chapter 13](../13-acceptance-criteria.md) for the ID inventory and the [source for pending groups](../../functional/scheduling-rules.md#acceptance-scenarios).
 Add a page when its group moves and link it from the chapter under the corresponding step.

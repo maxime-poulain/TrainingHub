@@ -1,8 +1,9 @@
 # Scheduling business rules
 
-The guide holds 34 entries across [actors, roles and access](business-rules/actors-roles-and-access.md)
-and [occurrences and recurrence](business-rules/occurrences-and-recurrence.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 423.
+The guide holds 56 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+[occurrences and recurrence](business-rules/occurrences-and-recurrence.md) and
+[availability, travel and calendars](business-rules/availability-travel-and-calendars.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 401.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -22,10 +23,12 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 04 · Availability, travel and calendars
 
-- [1. Identity, members and trainers](../functional/scheduling-rules.md#1-identity-members-and-trainers) — `USR-17`, `USR-18`
-- [6. TrainerCalendar and availability](../functional/scheduling-rules.md#6-trainercalendar-and-availability) — `CAL-01`, `CAL-02`, `CAL-03`, `CAL-04`, `CAL-05`, `CAL-06`, `CAL-07`
-- [Travel and unavailability](../functional/scheduling-rules.md#travel-and-unavailability) — `CAL-08`, `CAL-09`, `CAL-10`, `CAL-11`, `CAL-12`, `CAL-13`, `CAL-14`, `CAL-15`, `CAL-16`, `CAL-17`, `CAL-18`, `CAL-19`
-- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-60`
+- [`CAL-01`, `CAL-02`, `CAL-03`, `CAL-04`, `CAL-05`, `CAL-06`, `CAL-07`](business-rules/availability-travel-and-calendars.md#trainer-calendar)
+- [`USR-17`, `USR-18`](business-rules/availability-travel-and-calendars.md#attendance-and-teaching)
+- [`CAL-08`, `CAL-09`, `CAL-10`, `CAL-11`](business-rules/availability-travel-and-calendars.md#travel-and-unavailability)
+- [`ENR-60`](business-rules/availability-travel-and-calendars.md#participant-travel)
+- [`CAL-12`](business-rules/availability-travel-and-calendars.md#my-commitments)
+- [`CAL-13`, `CAL-14`, `CAL-15`, `CAL-16`, `CAL-17`, `CAL-18`, `CAL-19`](business-rules/availability-travel-and-calendars.md#calendar-downloads)
 
 ## 05 · Delivery, capacity, rooms and closures
 

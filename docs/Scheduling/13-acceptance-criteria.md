@@ -1,8 +1,9 @@
 # Scheduling acceptance criteria
 
-The guide holds 14 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md)
-and [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 314.
+The guide holds 28 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+[occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md) and
+[availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 300.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -21,9 +22,12 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 04 · Availability, travel and calendars
 
-- [1. Identity and responsibility](../functional/scheduling-rules.md#1-identity-and-responsibility) — `AC-USR-09`, `AC-USR-10`
-- [2. Creation, occurrences and calendar](../functional/scheduling-rules.md#2-creation-occurrences-and-calendar) — `AC-CAL-01`, `AC-CAL-02`, `AC-CAL-03`, `AC-CAL-04`, `AC-CAL-05`, `AC-CAL-06`, `AC-CAL-07`, `AC-CAL-08`, `AC-CAL-09`
-- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-SES-06`, `AC-SES-07`, `AC-ENR-55`
+- [`AC-SES-06`, `AC-SES-07`](acceptance-criteria/availability-travel-and-calendars.md#calendar-reservations)
+- [`AC-USR-09`, `AC-USR-10`](acceptance-criteria/availability-travel-and-calendars.md#attendance-and-teaching)
+- [`AC-CAL-01`, `AC-CAL-02`](acceptance-criteria/availability-travel-and-calendars.md#trainer-travel-and-unavailability)
+- [`AC-ENR-55`](acceptance-criteria/availability-travel-and-calendars.md#participant-travel)
+- [`AC-CAL-03`, `AC-CAL-04`](acceptance-criteria/availability-travel-and-calendars.md#my-commitments)
+- [`AC-CAL-05`, `AC-CAL-06`, `AC-CAL-07`, `AC-CAL-08`, `AC-CAL-09`](acceptance-criteria/availability-travel-and-calendars.md#calendar-downloads)
 
 ## 05 · Delivery, capacity, rooms and closures
 
