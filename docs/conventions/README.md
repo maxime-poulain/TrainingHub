@@ -17,8 +17,9 @@ criteria for classic DDD and DDD with CQRS. Start with the decision the reader n
 
 1. Identify the context that makes the decision. Check the [current context map](../strategic-design/context-map.md)
    and the [context guides](../README.md). Label future ownership explicitly.
-2. Use the owning context's chapter 05 for a rule documented there. For unmigrated rules, use
-   [Catalog](../functional/catalog-rules.md), [Scheduling](../functional/scheduling-rules.md)
+2. Use the owning context's chapter 05 for a rule documented there. The
+   [Catalog directory](../Catalog/05-business-rules.md) lists all migrated entries.
+   For unmigrated rules, use [Scheduling](../functional/scheduling-rules.md)
    or [Identity & Access](../functional/identity-and-access-rules.md). Follow links for related
    policies such as [participant retention](../functional/participant-retention.md).
 3. Resolve each rule individually. A reserved file or a target overview does not transfer

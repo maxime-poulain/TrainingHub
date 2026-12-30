@@ -459,7 +459,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [auth]: ../functional/identity-and-access-rules.md#2-signing-in-and-the-token
 [cal]: ../functional/scheduling-rules.md#6-trainercalendar-and-availability
 [can]: ../functional/scheduling-rules.md#31-cancellation-and-its-cause
-[con]: ../functional/catalog-rules.md#11-contacting-a-trainer-con
+[con]: ../Catalog/05-business-rules.md#visitor-contact
 [del]: ../functional/scheduling-rules.md#7-delivery-capacity-and-access
 [dsc]: ../Catalog/05-business-rules.md#public-catalog
 [wai]: ../functional/scheduling-rules.md#waiting-list
@@ -474,7 +474,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [min]: ../functional/scheduling-rules.md#11-minimum-of-participants-and-settlement
 [not]: ../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer
 [ntc]: ../functional/identity-and-access-rules.md#13-notices-to-accounts
-[ntf]: ../functional/catalog-rules.md#12-notices-ntf
+[ntf]: ../Catalog/05-business-rules.md#notices
 [own]: ../Catalog/05-business-rules.md#permissions
 [por]: ../Catalog/05-business-rules.md#trainer-portraits
 [prf]: ../Catalog/05-business-rules.md#trainer-profiles
@@ -493,7 +493,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [trn]: ../functional/identity-and-access-rules.md#3-becoming-a-trainer
 [usr]: ../functional/scheduling-rules.md#1-identity-members-and-trainers
 [ver]: ../functional/identity-and-access-rules.md#4-email-verification
-[xfr]: ../functional/catalog-rules.md#6-transfer-xfr
+[xfr]: ../Catalog/05-business-rules.md#transfers
 
 ### Temporary replacement
 

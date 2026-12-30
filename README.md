@@ -77,12 +77,14 @@ does a term the document and the code spell differently. See
 documents *list* is derived from the code as well, by
 [ADR 0041](docs/adr/0041-derive-every-named-list-from-the-code.md).
 
-What the business asked of each context, rule by rule, is in
-**[`docs/functional/`](docs/functional/README.md)**: accounts, the Catalog and Scheduling, each on a
-page of its own, introduced by a walk through the platform end to end. Each rule has
-an identifier, a status that says what master does, the records that decided it and the tests that
-prove it; the open business questions sit beside the rules they hold back. A cited test or record
-that no longer exists fails the build
+Use the [Catalog directory](docs/Catalog/05-business-rules.md) for all 114 Catalog
+entries. The [functional guide](docs/functional/README.md) walks through the platform
+and links to the Identity & Access and Scheduling rules. Earlier Catalog links
+still resolve through the [original sections](docs/functional/catalog-rules.md#rules).
+
+Each entry keeps its identifier, delivery status and available evidence. The
+architecture suite flags missing test and global ADR references on the functional
+pages and in guide chapters 05, 11, 12 and 13
 ([ADR 0134](docs/adr/0134-hold-the-functional-rules-to-the-code.md)).
 
 [Participant retention](docs/functional/participant-retention.md) limits access to grades and
