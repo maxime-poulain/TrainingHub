@@ -12,8 +12,9 @@ Use the [Catalog directory](Catalog/05-business-rules.md) to find each rule and 
 
 The [Scheduling migration plan](Scheduling/14-implementation-plan.md) tracks each group.
 See [actors, roles and access](Scheduling/business-rules/actors-roles-and-access.md),
-[occurrences and recurrence](Scheduling/business-rules/occurrences-and-recurrence.md) and
-[availability, travel and calendars](Scheduling/business-rules/availability-travel-and-calendars.md) for the migrated groups.
+[occurrences and recurrence](Scheduling/business-rules/occurrences-and-recurrence.md),
+[availability, travel and calendars](Scheduling/business-rules/availability-travel-and-calendars.md) and
+[delivery, capacity, rooms and closures](Scheduling/business-rules/delivery-capacity-rooms-and-closures.md) for the migrated groups.
 See the [functional register](functional/scheduling-rules.md) for pending entries.
 
 Educational Service Provision (ESP) covers the conditions under which Providers offer

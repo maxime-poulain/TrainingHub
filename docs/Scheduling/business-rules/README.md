@@ -3,6 +3,7 @@
 - [Actors, roles and access](actors-roles-and-access.md) · 15 entries
 - [Occurrences and recurrence](occurrences-and-recurrence.md) · 19 entries
 - [Availability, travel and calendars](availability-travel-and-calendars.md) · 22 entries
+- [Delivery, capacity, rooms and closures](delivery-capacity-rooms-and-closures.md) · 29 entries
 
 See [chapter 05](../05-business-rules.md) for the ID inventory and the [source for pending groups](../../functional/scheduling-rules.md#rules).
 Add a page when its group moves and link it from the chapter under the corresponding step.

@@ -1,9 +1,10 @@
 # Scheduling business rules
 
-The guide holds 56 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
-[occurrences and recurrence](business-rules/occurrences-and-recurrence.md) and
-[availability, travel and calendars](business-rules/availability-travel-and-calendars.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 401.
+The guide holds 85 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+[occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
+[availability, travel and calendars](business-rules/availability-travel-and-calendars.md) and
+[delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 372.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -32,10 +33,12 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 05 · Delivery, capacity, rooms and closures
 
-- [Planning repeated occurrences](../functional/scheduling-rules.md#planning-repeated-occurrences) — `SES-28`, `SES-29`, `SES-30`, `SES-31`, `SES-32`, `SES-33`, `SES-34`
-- [7. Delivery, capacity and access](../functional/scheduling-rules.md#7-delivery-capacity-and-access) — `DEL-01`, `DEL-02`, `DEL-03`, `DEL-04`, `DEL-05`, `DEL-06`, `DEL-07`, `DEL-09`, `DEL-10`, `DEL-13`, `DEL-14`, `DEL-15`, `DEL-16`, `DEL-17`, `DEL-18`, `DEL-08`, `DEL-11`, `DEL-12`
-- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-63`
-- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-19`, `NOT-30`, `NOT-51`
+- [`DEL-01`, `DEL-02`, `DEL-03`, `DEL-04`, `DEL-10`, `DEL-16`, `DEL-17`](business-rules/delivery-capacity-rooms-and-closures.md#delivery-modes-and-places)
+- [`DEL-05`, `DEL-06`, `DEL-07`, `DEL-08`, `DEL-09`, `DEL-15`, `DEL-18`](business-rules/delivery-capacity-rooms-and-closures.md#capacity-and-occupancy)
+- [`DEL-11`, `DEL-13`, `DEL-14`](business-rules/delivery-capacity-rooms-and-closures.md#joining-details)
+- [`DEL-12`, `NOT-19`](business-rules/delivery-capacity-rooms-and-closures.md#remote-access-changes)
+- [`SES-28`, `SES-29`, `ENR-63`, `NOT-30`](business-rules/delivery-capacity-rooms-and-closures.md#room-bookings-and-venue-changes)
+- [`SES-30`, `SES-31`, `SES-32`, `SES-33`, `SES-34`, `NOT-51`](business-rules/delivery-capacity-rooms-and-closures.md#room-closures)
 
 ## 06 · Session lifecycle, publication and freeze
 

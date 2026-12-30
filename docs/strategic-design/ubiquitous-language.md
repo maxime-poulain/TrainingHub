@@ -460,7 +460,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [cal]: ../functional/scheduling-rules.md#6-trainercalendar-and-availability
 [can]: ../functional/scheduling-rules.md#31-cancellation-and-its-cause
 [con]: ../Catalog/05-business-rules.md#visitor-contact
-[del]: ../functional/scheduling-rules.md#7-delivery-capacity-and-access
+[del]: ../Scheduling/business-rules/delivery-capacity-rooms-and-closures.md
 [dsc]: ../Catalog/05-business-rules.md#public-catalog
 [wai]: ../functional/scheduling-rules.md#waiting-list
 [enr]: ../functional/scheduling-rules.md#8-enrollment-and-withdrawal
