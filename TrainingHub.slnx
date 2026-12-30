@@ -42,6 +42,29 @@
     <File Path="docs/conventions/documentation-structure.md" />
     <File Path="docs/conventions/traceability.md" />
   </Folder>
+  <Folder Name="/docs/Catalog/">
+    <File Path="docs/Catalog/00-overview.md" />
+    <File Path="docs/Catalog/01-business-domain.md" />
+    <File Path="docs/Catalog/02-ubiquitous-language.md" />
+    <File Path="docs/Catalog/03-bounded-context.md" />
+    <File Path="docs/Catalog/04-context-mapping.md" />
+    <File Path="docs/Catalog/05-business-rules.md" />
+    <File Path="docs/Catalog/06-use-cases.md" />
+    <File Path="docs/Catalog/07-domain-model.md" />
+    <File Path="docs/Catalog/08-aggregates-and-invariants.md" />
+    <File Path="docs/Catalog/09-domain-events.md" />
+    <File Path="docs/Catalog/10-state-machines.md" />
+    <File Path="docs/Catalog/11-integration-contracts.md" />
+    <File Path="docs/Catalog/12-technical-architecture.md" />
+    <File Path="docs/Catalog/13-acceptance-criteria.md" />
+    <File Path="docs/Catalog/14-implementation-plan.md" />
+  </Folder>
+  <Folder Name="/docs/Catalog/adr/">
+    <File Path="docs/Catalog/adr/README.md" />
+  </Folder>
+  <Folder Name="/docs/Catalog/diagrams/">
+    <File Path="docs/Catalog/diagrams/README.md" />
+  </Folder>
   <Folder Name="/docs/EducationalServiceProvision/">
     <File Path="docs/EducationalServiceProvision/00-overview.md" />
     <File Path="docs/EducationalServiceProvision/01-business-domain.md" />
