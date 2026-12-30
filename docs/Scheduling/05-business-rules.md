@@ -1,6 +1,6 @@
 # Scheduling business rules
 
-The guide holds 266 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+The guide holds 296 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
 [occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
 [availability, travel and calendars](business-rules/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md),
@@ -10,9 +10,10 @@ The guide holds 266 entries across [actors, roles and access](business-rules/act
 [Trainer replacement and continuity](business-rules/trainer-replacement-and-continuity.md),
 [Enrollment, withdrawal and history](business-rules/enrollment-withdrawal-and-history.md),
 [Seats, prerequisites and accommodations](business-rules/seats-prerequisites-and-accommodations.md),
-[Waiting lists, invitations and transfers](business-rules/waiting-lists-invitations-and-transfers.md) and
-[Minimum enrollment and confirmation](business-rules/minimum-enrollment-and-confirmation.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 191.
+[Waiting lists, invitations and transfers](business-rules/waiting-lists-invitations-and-transfers.md),
+[Minimum enrollment and confirmation](business-rules/minimum-enrollment-and-confirmation.md) and
+[Pricing, refunds and departure](business-rules/pricing-refunds-and-departure.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 161.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -117,8 +118,14 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 14 · Pricing, refunds and departure
 
-- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-58`
-- [9. Price and refunds](../functional/scheduling-rules.md#9-price-and-refunds) — `FIN-01`, `FIN-02`, `FIN-03`, `FIN-04`, `FIN-05`, `FIN-06`, `FIN-07`, `FIN-08`, `FIN-09`, `FIN-10`, `FIN-11`, `FIN-12`, `FIN-13`, `FIN-14`, `FIN-15`, `FIN-16`, `FIN-17`, `FIN-18`, `FIN-19`, `FIN-20`, `FIN-21`, `FIN-23`, `FIN-24`, `FIN-25`, `FIN-26`, `FIN-27`, `FIN-28`, `FIN-29`, `FIN-22`
+- [`FIN-01`, `FIN-02`, `FIN-03`, `FIN-17`, `FIN-18`](business-rules/pricing-refunds-and-departure.md#session-price-and-vat)
+- [`FIN-05`, `FIN-06`, `FIN-19`, `FIN-20`, `FIN-21`](business-rules/pricing-refunds-and-departure.md#indicative-and-agreed-prices)
+- [`FIN-07`, `FIN-08`, `FIN-09`, `FIN-10`, `FIN-11`, `FIN-12`, `FIN-13`, `FIN-16`, `FIN-25`](business-rules/pricing-refunds-and-departure.md#refund-calculation-and-delivery-evidence)
+- [`FIN-14`, `FIN-26`, `FIN-27`, `FIN-29`](business-rules/pricing-refunds-and-departure.md#withdrawal-deadline-and-confirmation)
+- [`FIN-22`, `FIN-28`](business-rules/pricing-refunds-and-departure.md#transfers-and-declined-occurrences)
+- [`FIN-23`, `FIN-24`](business-rules/pricing-refunds-and-departure.md#refusal-and-exclusion)
+- [`ENR-58`](business-rules/pricing-refunds-and-departure.md#permanent-departure)
+- [`FIN-04`, `FIN-15`](business-rules/pricing-refunds-and-departure.md#withdrawn-pricing-rules)
 
 ## 15 · Rescheduling and pending dates
 
