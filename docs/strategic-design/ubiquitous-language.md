@@ -447,13 +447,13 @@ choices. The HTTP fields and public error codes keep their original spelling.
 
 | Looking for | Read |
 | --- | --- |
-| Conditions, deadlines, edge cases, and examples | [Functional rules](../functional/README.md) for [Identity and Access](../functional/identity-and-access-rules.md), [Catalog](../functional/catalog-rules.md), and [Scheduling](../Scheduling/05-business-rules.md) |
+| Conditions, deadlines, edge cases, and examples | [Functional rules](../functional/README.md) for [Identity and Access](../IdentityAndAccess/05-business-rules.md), [Catalog](../functional/catalog-rules.md), and [Scheduling](../Scheduling/05-business-rules.md) |
 | Which context owns a concept and why | [Bounded contexts](bounded-contexts.md) and the [context map](context-map.md) |
 | Events and the actions they trigger | [Event storming](event-storming.md) |
 | HTTP, CQRS, the outbox, authorization policies, projects, and hosts | [Engineering reference](../../.claude/references/engineering.md) |
 | The reasoning behind a design decision | [Architecture decision records](../adr/README.md) |
 
-[acc]: ../functional/identity-and-access-rules.md#1-registration-and-the-account
+[acc]: ../IdentityAndAccess/business-rules/registration-and-account.md
 [adm]: ../functional/identity-and-access-rules.md#9-the-administrator
 [att]: ../Scheduling/05-business-rules.md#18--attendance-and-completion
 [auth]: ../functional/identity-and-access-rules.md#2-signing-in-and-the-token
