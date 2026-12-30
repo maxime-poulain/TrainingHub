@@ -10,7 +10,7 @@
 
 ## Capacity and occupancy
 
-[DEL-05 through DEL-09](../business-rules/delivery-capacity-rooms-and-closures.md#capacity-and-occupancy) separate onsite capacity from remote attendance. See also [SES-19](../../functional/scheduling-rules.md#freeze-details) for changes after enrollment.
+[DEL-05 through DEL-09](../business-rules/delivery-capacity-rooms-and-closures.md#capacity-and-occupancy) separate onsite capacity from remote attendance. See also [SES-19](../business-rules/session-lifecycle-publication-and-freeze.md#freeze-after-first-enrollment) for changes after enrollment.
 
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|
@@ -32,7 +32,7 @@
 
 ## Remote access changes
 
-Check [SES-17, SES-19 and SES-20](../../functional/scheduling-rules.md#freeze-details) for changes after the first seat is taken. [DEL-12 and NOT-19](../business-rules/delivery-capacity-rooms-and-closures.md#remote-access-changes) determine when to announce a change and who receives it.
+Check [SES-17, SES-19 and SES-20](../business-rules/session-lifecycle-publication-and-freeze.md#freeze-after-first-enrollment) for changes after the first seat is taken. [DEL-12 and NOT-19](../business-rules/delivery-capacity-rooms-and-closures.md#remote-access-changes) determine when to announce a change and who receives it.
 
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|

@@ -186,6 +186,7 @@
     <File Path="docs/Scheduling/acceptance-criteria/availability-travel-and-calendars.md" />
     <File Path="docs/Scheduling/acceptance-criteria/delivery-capacity-rooms-and-closures.md" />
     <File Path="docs/Scheduling/acceptance-criteria/occurrences-and-recurrence.md" />
+    <File Path="docs/Scheduling/acceptance-criteria/session-lifecycle-publication-and-freeze.md" />
   </Folder>
   <Folder Name="/docs/Scheduling/adr/">
     <File Path="docs/Scheduling/adr/README.md" />
@@ -196,6 +197,7 @@
     <File Path="docs/Scheduling/business-rules/availability-travel-and-calendars.md" />
     <File Path="docs/Scheduling/business-rules/delivery-capacity-rooms-and-closures.md" />
     <File Path="docs/Scheduling/business-rules/occurrences-and-recurrence.md" />
+    <File Path="docs/Scheduling/business-rules/session-lifecycle-publication-and-freeze.md" />
   </Folder>
   <Folder Name="/docs/Scheduling/diagrams/">
     <File Path="docs/Scheduling/diagrams/README.md" />

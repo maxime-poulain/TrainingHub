@@ -1,10 +1,11 @@
 # Scheduling acceptance criteria
 
-The guide holds 50 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+The guide holds 64 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
 [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
-[availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md) and
-[delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 278.
+[availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md),
+[delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md) and
+[Session lifecycle, publication and freeze](acceptance-criteria/session-lifecycle-publication-and-freeze.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 264.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -42,8 +43,10 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 06 · Session lifecycle, publication and freeze
 
-- [3. Publication and freeze](../functional/scheduling-rules.md#3-publication-and-freeze) — `AC-PUB-01`, `AC-PUB-02`, `AC-PUB-03`, `AC-PUB-04`, `AC-PUB-05`, `AC-PUB-06`, `AC-PUB-07`, `AC-PUB-08`, `AC-PUB-09`, `AC-PUB-10`, `AC-PUB-11`
-- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-PUB-12`, `AC-PUB-13`, `AC-PUB-14`
+- [`AC-PUB-01`, `AC-PUB-02`, `AC-PUB-03`](acceptance-criteria/session-lifecycle-publication-and-freeze.md#publishing-a-draft)
+- [`AC-PUB-09`, `AC-PUB-10`, `AC-PUB-11`, `AC-PUB-12`](acceptance-criteria/session-lifecycle-publication-and-freeze.md#enrollment-timing)
+- [`AC-PUB-04`, `AC-PUB-05`, `AC-PUB-07`](acceptance-criteria/session-lifecycle-publication-and-freeze.md#first-enrollment-and-withdrawal)
+- [`AC-PUB-06`, `AC-PUB-08`, `AC-PUB-13`, `AC-PUB-14`](acceptance-criteria/session-lifecycle-publication-and-freeze.md#unpublishing-and-cancellation)
 
 ## 07 · Cancellation and shared notifications
 
