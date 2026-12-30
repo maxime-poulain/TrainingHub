@@ -1,10 +1,12 @@
-# Catalog four groups
+# Catalog implementation plan
 
 ## Migration sequence
 
 Start from the [directory of 114 entries](05-business-rules.md). Each group below
-is a review unit. The original register remains authoritative until the relevant
-change merges.
+is a review unit. [Group 1](https://github.com/maxime-poulain/TrainingHub/issues/540)
+now lives in [chapter 05](05-business-rules.md#training-content) and
+[chapter 13](13-acceptance-criteria.md#sta-11-draft-appearance). The original
+register remains authoritative for the 96 entries in groups 2 through 4.
 
 | Order | Scope | Existing IDs | Entries |
 | --- | --- | --- | ---: |
