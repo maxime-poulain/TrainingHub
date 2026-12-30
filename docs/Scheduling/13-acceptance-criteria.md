@@ -1,14 +1,15 @@
 # Scheduling acceptance criteria
 
-The guide holds 102 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+The guide holds 128 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
 [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
 [availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md),
 [Session lifecycle, publication and freeze](acceptance-criteria/session-lifecycle-publication-and-freeze.md),
 [cancellation and shared notifications](acceptance-criteria/cancellation-and-shared-notifications.md),
-[withdrawals triggered by Catalog](acceptance-criteria/withdrawals-triggered-by-catalog.md) and
-[Trainer replacement and continuity](acceptance-criteria/trainer-replacement-and-continuity.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 226.
+[withdrawals triggered by Catalog](acceptance-criteria/withdrawals-triggered-by-catalog.md),
+[Trainer replacement and continuity](acceptance-criteria/trainer-replacement-and-continuity.md) and
+[Enrollment, withdrawal and history](acceptance-criteria/enrollment-withdrawal-and-history.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 200.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -80,9 +81,14 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 10 · Enrollment, withdrawal and history
 
-- [6. Enrollment and finance](../functional/scheduling-rules.md#6-enrollment-and-finance) — `AC-ENR-01`, `AC-ENR-02`, `AC-ENR-03`, `AC-ENR-04`, `AC-ENR-06`, `AC-ENR-07`, `AC-ENR-08`, `AC-ENR-09`, `AC-ENR-10`, `AC-ENR-11`, `AC-ENR-13`, `AC-ENR-14`, `AC-ENR-15`, `AC-ENR-16`, `AC-ENR-17`, `AC-ENR-18`, `AC-ENR-12`
-- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-10`, `AC-NOT-11`, `AC-NOT-12`
-- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-19`, `AC-ENR-20`, `AC-ENR-30`, `AC-ENR-41`, `AC-ENR-42`, `AC-ENR-43`
+- [`AC-ENR-01`, `AC-ENR-02`, `AC-ENR-06`, `AC-ENR-10`, `AC-ENR-11`, `AC-ENR-12`, `AC-ENR-19`](acceptance-criteria/enrollment-withdrawal-and-history.md#admission-and-enrollment-deadlines)
+- [`AC-ENR-03`, `AC-ENR-13`](acceptance-criteria/enrollment-withdrawal-and-history.md#room-capacity-and-concurrent-requests)
+- [`AC-ENR-04`, `AC-ENR-07`, `AC-ENR-08`, `AC-ENR-09`, `AC-ENR-20`](acceptance-criteria/enrollment-withdrawal-and-history.md#withdrawal-and-a-new-episode)
+- [`AC-ENR-14`, `AC-ENR-15`](acceptance-criteria/enrollment-withdrawal-and-history.md#account-erasure-and-cancellation)
+- [`AC-ENR-16`, `AC-ENR-17`, `AC-ENR-18`](acceptance-criteria/enrollment-withdrawal-and-history.md#public-offers-and-private-lists)
+- [`AC-ENR-30`](acceptance-criteria/enrollment-withdrawal-and-history.md#reading-a-completed-session)
+- [`AC-ENR-41`, `AC-ENR-42`, `AC-ENR-43`](acceptance-criteria/enrollment-withdrawal-and-history.md#training-title-in-my-enrollments)
+- [`AC-NOT-10`, `AC-NOT-11`, `AC-NOT-12`](acceptance-criteria/enrollment-withdrawal-and-history.md#who-receives-a-notice)
 
 ## 11 · Seats, prerequisites and accommodations
 

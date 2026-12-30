@@ -35,7 +35,7 @@ For the scope of a replacement assignment, see [USR-07](trainer-replacement-and-
 | USR-16 | The trainer's session and attendance operations need the trainer policy, and their writes an active trainer. The enrollment operations need the member policy: any signed-in account but an administrator's; a suspended trainer still enrolls, withdraws and changes seat in another trainer's session, on purpose (SUS-05, ADR 0157). Anybody reads the offer; an anonymous enrollment answers 401. | Implemented | ADR 0053, ADR 0062, ADR 0126, ADR 0127, ADR 0128, ADR 0157 | `SessionPoliciesTests.TheMemberPolicy_GrantsEveryAccountButAnAdministrators`, `MemberTest.AMember_IsRefusedTheTrainerSurface_AndKeepsTheirAccountsDoors`, `EnrollmentTest.AnEnrollment_IsRefused_ForEachReasonTheModelGives` |
 
 See the [creation and access scenarios](../acceptance-criteria/actors-roles-and-access.md)
-and the [Enrollment rules](../../functional/scheduling-rules.md#8-enrollment-and-withdrawal)
+and the [Enrollment rules](enrollment-withdrawal-and-history.md)
 for self-enrollment, public offers and a Member’s own Enrollments.
 
 [All Scheduling rules](../05-business-rules.md) · [Status and evidence](../../functional/README.md#how-to-read-a-rule)

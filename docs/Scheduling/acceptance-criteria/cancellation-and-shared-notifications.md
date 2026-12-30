@@ -13,7 +13,7 @@
 
 ## Enrollment after cancellation
 
-[ENR-21](../../functional/scheduling-rules.md#8-enrollment-and-withdrawal) distinguishes canceled and withdrawn Enrollments. [NOT-01 and NOT-08](../business-rules/cancellation-and-shared-notifications.md#recipients-and-confidentiality) identify the recipients.
+[ENR-21](../business-rules/enrollment-withdrawal-and-history.md#account-erasure-and-session-cancellation) distinguishes canceled and withdrawn Enrollments. [NOT-01 and NOT-08](../business-rules/cancellation-and-shared-notifications.md#recipients-and-confidentiality) identify the recipients.
 
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|
