@@ -5,6 +5,7 @@
 - [Availability, travel and calendars](availability-travel-and-calendars.md) · 22 entries
 - [Delivery, capacity, rooms and closures](delivery-capacity-rooms-and-closures.md) · 29 entries
 - [Session lifecycle, publication and freeze](session-lifecycle-publication-and-freeze.md) · 38 entries
+- [Cancellation and shared notifications](cancellation-and-shared-notifications.md) · 25 entries
 
 See [chapter 05](../05-business-rules.md) for the ID inventory and the [source for pending groups](../../functional/scheduling-rules.md#rules).
 Add a page when its group moves and link it from the chapter under the corresponding step.
