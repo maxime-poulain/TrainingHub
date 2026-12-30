@@ -15,7 +15,7 @@ Read them in this order: each stops where the next begins.
 
 | Page | What it holds |
 |---|---|
-| [identity-and-access-rules.md](identity-and-access-rules.md) | Accounts: registering as a member, signing in and the token, proving an address, recovering a password, erasing one's account, the roles and policies, what a suspension takes away, the administrator, the browser session, anti-abuse, languages and the account notices |
+| [identity-and-access-rules.md](identity-and-access-rules.md) | [Account rule index](../IdentityAndAccess/05-business-rules.md) and [migration plan](../IdentityAndAccess/14-implementation-plan.md). Accounts: registering as a member, signing in and the token, proving an address, recovering a password, erasing one's account, the roles and policies, what a suspension takes away, the administrator, the browser session, anti-abuse, languages and the account notices |
 | [catalog-rules.md](catalog-rules.md) | Original section links, overview, glossary, error codes and decision history. The [Catalog directory](../Catalog/05-business-rules.md) leads to all 114 current entries. |
 | [scheduling-rules.md](scheduling-rules.md) | Scheduling: [rule index](../Scheduling/05-business-rules.md), [scenario index](../Scheduling/13-acceptance-criteria.md), sessions and their occurrences, the trainer's calendar, delivery and the room, enrollment and seats, the price, rescheduling and canceling, the minimum and its settlement, attendance, occurrence evaluations and session completion, the notices to participants and trainers, and what was decided and not built yet (payments and refunds) |
 

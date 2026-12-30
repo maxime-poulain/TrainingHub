@@ -88,6 +88,35 @@
   <Folder Name="/docs/EducationalServiceProvision/diagrams/">
     <File Path="docs/EducationalServiceProvision/diagrams/README.md" />
   </Folder>
+  <Folder Name="/docs/IdentityAndAccess/">
+    <File Path="docs/IdentityAndAccess/00-overview.md" />
+    <File Path="docs/IdentityAndAccess/01-business-domain.md" />
+    <File Path="docs/IdentityAndAccess/02-ubiquitous-language.md" />
+    <File Path="docs/IdentityAndAccess/03-bounded-context.md" />
+    <File Path="docs/IdentityAndAccess/04-context-mapping.md" />
+    <File Path="docs/IdentityAndAccess/05-business-rules.md" />
+    <File Path="docs/IdentityAndAccess/06-use-cases.md" />
+    <File Path="docs/IdentityAndAccess/07-domain-model.md" />
+    <File Path="docs/IdentityAndAccess/08-aggregates-and-invariants.md" />
+    <File Path="docs/IdentityAndAccess/09-domain-events.md" />
+    <File Path="docs/IdentityAndAccess/10-state-machines.md" />
+    <File Path="docs/IdentityAndAccess/11-integration-contracts.md" />
+    <File Path="docs/IdentityAndAccess/12-technical-architecture.md" />
+    <File Path="docs/IdentityAndAccess/13-acceptance-criteria.md" />
+    <File Path="docs/IdentityAndAccess/14-implementation-plan.md" />
+  </Folder>
+  <Folder Name="/docs/IdentityAndAccess/acceptance-criteria/">
+    <File Path="docs/IdentityAndAccess/acceptance-criteria/README.md" />
+  </Folder>
+  <Folder Name="/docs/IdentityAndAccess/adr/">
+    <File Path="docs/IdentityAndAccess/adr/README.md" />
+  </Folder>
+  <Folder Name="/docs/IdentityAndAccess/business-rules/">
+    <File Path="docs/IdentityAndAccess/business-rules/README.md" />
+  </Folder>
+  <Folder Name="/docs/IdentityAndAccess/diagrams/">
+    <File Path="docs/IdentityAndAccess/diagrams/README.md" />
+  </Folder>
   <Folder Name="/docs/Payment/">
     <File Path="docs/Payment/00-overview.md" />
     <File Path="docs/Payment/01-business-domain.md" />
