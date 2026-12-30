@@ -114,6 +114,7 @@
   <Folder Name="/docs/IdentityAndAccess/business-rules/">
     <File Path="docs/IdentityAndAccess/business-rules/README.md" />
     <File Path="docs/IdentityAndAccess/business-rules/abuse-prevention.md" />
+    <File Path="docs/IdentityAndAccess/business-rules/administration.md" />
     <File Path="docs/IdentityAndAccess/business-rules/authentication-and-tokens.md" />
     <File Path="docs/IdentityAndAccess/business-rules/browser-session.md" />
     <File Path="docs/IdentityAndAccess/business-rules/email-verification.md" />
