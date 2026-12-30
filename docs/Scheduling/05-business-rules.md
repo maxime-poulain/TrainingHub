@@ -1,13 +1,14 @@
 # Scheduling business rules
 
-The guide holds 166 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+The guide holds 177 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
 [occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
 [availability, travel and calendars](business-rules/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md),
 [Session lifecycle, publication and freeze](business-rules/session-lifecycle-publication-and-freeze.md),
-[cancellation and shared notifications](business-rules/cancellation-and-shared-notifications.md) and
-[withdrawals triggered by Catalog](business-rules/withdrawals-triggered-by-catalog.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 291.
+[cancellation and shared notifications](business-rules/cancellation-and-shared-notifications.md),
+[withdrawals triggered by Catalog](business-rules/withdrawals-triggered-by-catalog.md) and
+[Trainer replacement and continuity](business-rules/trainer-replacement-and-continuity.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 280.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -70,9 +71,10 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 09 · Trainer replacement and continuity
 
-- [1. Identity, members and trainers](../functional/scheduling-rules.md#1-identity-members-and-trainers) — `USR-07`
-- [Planning repeated occurrences](../functional/scheduling-rules.md#planning-repeated-occurrences) — `SES-35`, `SES-36`, `SES-37`, `SES-38`
-- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-31`, `NOT-33`, `NOT-52`, `NOT-53`, `NOT-54`, `NOT-55`
+- [`USR-07`](business-rules/trainer-replacement-and-continuity.md#temporary-cover)
+- [`SES-35`, `SES-36`, `SES-37`, `SES-38`](business-rules/trainer-replacement-and-continuity.md#requests-and-returns)
+- [`NOT-31`, `NOT-33`](business-rules/trainer-replacement-and-continuity.md#participant-notices-and-teaching-autonomy)
+- [`NOT-52`, `NOT-53`, `NOT-54`, `NOT-55`](business-rules/trainer-replacement-and-continuity.md#notices-to-trainers)
 
 ## 10 · Enrollment, withdrawal and history
 

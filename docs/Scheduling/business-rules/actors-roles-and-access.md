@@ -2,7 +2,7 @@
 
 Start with the account that acts and the Trainer responsible for the Session.
 For account policies, see [Identity & Access](../../functional/identity-and-access-rules.md).
-For the scope of a replacement assignment, see [USR-07](../../functional/scheduling-rules.md#1-identity-members-and-trainers).
+For the scope of a replacement assignment, see [USR-07](trainer-replacement-and-continuity.md#temporary-cover).
 
 ## Account and Trainer identity
 

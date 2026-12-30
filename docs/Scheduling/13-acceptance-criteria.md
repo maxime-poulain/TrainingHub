@@ -1,13 +1,14 @@
 # Scheduling acceptance criteria
 
-The guide holds 89 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+The guide holds 102 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
 [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
 [availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md),
 [Session lifecycle, publication and freeze](acceptance-criteria/session-lifecycle-publication-and-freeze.md),
-[cancellation and shared notifications](acceptance-criteria/cancellation-and-shared-notifications.md) and
-[withdrawals triggered by Catalog](acceptance-criteria/withdrawals-triggered-by-catalog.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 239.
+[cancellation and shared notifications](acceptance-criteria/cancellation-and-shared-notifications.md),
+[withdrawals triggered by Catalog](acceptance-criteria/withdrawals-triggered-by-catalog.md) and
+[Trainer replacement and continuity](acceptance-criteria/trainer-replacement-and-continuity.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 226.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -70,9 +71,12 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 09 · Trainer replacement and continuity
 
-- [1. Identity and responsibility](../functional/scheduling-rules.md#1-identity-and-responsibility) — `AC-USR-03`, `AC-USR-04`, `AC-USR-05`, `AC-USR-06`, `AC-USR-07`, `AC-USR-08`
-- [2. Creation, occurrences and calendar](../functional/scheduling-rules.md#2-creation-occurrences-and-calendar) — `AC-SES-20`, `AC-SES-21`, `AC-SES-22`
-- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-28`, `AC-NOT-30`, `AC-NOT-54`, `AC-NOT-55`
+- [`AC-USR-03`, `AC-USR-04`](acceptance-criteria/trainer-replacement-and-continuity.md#accepting-future-occurrences)
+- [`AC-USR-05`, `AC-USR-07`](acceptance-criteria/trainer-replacement-and-continuity.md#gaps-in-cover)
+- [`AC-USR-08`](acceptance-criteria/trainer-replacement-and-continuity.md#access-during-an-assignment)
+- [`AC-SES-20`, `AC-SES-21`, `AC-SES-22`](acceptance-criteria/trainer-replacement-and-continuity.md#withdrawing-an-absence-and-returning-a-class)
+- [`AC-USR-06`, `AC-NOT-28`, `AC-NOT-30`](acceptance-criteria/trainer-replacement-and-continuity.md#participant-notices-and-teaching-methods)
+- [`AC-NOT-54`, `AC-NOT-55`](acceptance-criteria/trainer-replacement-and-continuity.md#postponement-and-cancellation)
 
 ## 10 · Enrollment, withdrawal and history
 

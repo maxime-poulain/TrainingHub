@@ -585,7 +585,7 @@ After a transfer, [notify both Trainers](#ntf-08-transfer-recipients). Tell the 
 
 ### XFR-10 API access
 
-Transfer is available only through the [API](#xfr-01-change-of-owner). The site offers no transfer action. The owner confirmed this choice in #398 even after Session replacement supported identifying a Trainer by public page link ([USR-07](../functional/scheduling-rules.md#1-identity-members-and-trainers)). The original register cites no test for this entry.
+Transfer is available only through the [API](#xfr-01-change-of-owner). The site offers no transfer action. The owner confirmed this choice in #398 even after Session replacement supported identifying a Trainer by public page link ([USR-07](../Scheduling/business-rules/trainer-replacement-and-continuity.md#temporary-cover)). The original register cites no test for this entry.
 
 | ID | Status | Source | Tests |
 | --- | --- | --- | --- |
