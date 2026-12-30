@@ -28,8 +28,9 @@ See [actors, roles and access](Scheduling/business-rules/actors-roles-and-access
 [Refusals, discipline and exclusions](Scheduling/business-rules/refusals-discipline-and-exclusions.md),
 [Reminders and reconfirmation](Scheduling/business-rules/reminders-and-reconfirmation.md),
 [Attendance and completion](Scheduling/business-rules/attendance-and-completion.md),
-[Pauses and make-up sessions](Scheduling/business-rules/pauses-and-make-up-sessions.md) and
-[Evaluations and retention](Scheduling/business-rules/evaluations-and-retention.md) for the migrated groups.
+[Pauses and make-up sessions](Scheduling/business-rules/pauses-and-make-up-sessions.md),
+[Evaluations and retention](Scheduling/business-rules/evaluations-and-retention.md) and
+[Surveys and responses](Scheduling/business-rules/surveys-and-responses.md) for the migrated groups.
 See the [functional register](functional/scheduling-rules.md) for pending entries.
 
 Educational Service Provision (ESP) covers the conditions under which Providers offer

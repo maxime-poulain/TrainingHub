@@ -725,7 +725,7 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - An enrollment gives one answer at most to the survey of its session. The answer keeps the account of its
   author, and no response, message or event names them. Its stars count at once. It is changed only until the
   survey closes, and deleted with the account that gave it. It loses its author in the save that unlinks its
-  enrollment ([ENR-95 to ENR-114](../functional/scheduling-rules.md#feedback-after-a-session),
+  enrollment ([ENR-95 to ENR-114](../Scheduling/business-rules/surveys-and-responses.md),
   [ADR 0220](../adr/0220-keep-the-author-of-every-answer-and-never-show-them.md)).
 - An answer the administration removed is one warning to its author, even when both comments are at fault, and none during a
   suspension. A warning counts for 90 days. The third active one refuses their stars and comments for 90 days, new or

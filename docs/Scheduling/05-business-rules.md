@@ -1,6 +1,6 @@
 # Scheduling business rules
 
-The guide holds 427 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+The guide holds 443 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
 [occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
 [availability, travel and calendars](business-rules/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md),
@@ -17,9 +17,10 @@ The guide holds 427 entries across [actors, roles and access](business-rules/act
 [Refusals, discipline and exclusions](business-rules/refusals-discipline-and-exclusions.md),
 [Reminders and reconfirmation](business-rules/reminders-and-reconfirmation.md),
 [Attendance and completion](business-rules/attendance-and-completion.md),
-[Pauses and make-up sessions](business-rules/pauses-and-make-up-sessions.md) and
-[Evaluations and retention](business-rules/evaluations-and-retention.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 30.
+[Pauses and make-up sessions](business-rules/pauses-and-make-up-sessions.md),
+[Evaluations and retention](business-rules/evaluations-and-retention.md) and
+[Surveys and responses](business-rules/surveys-and-responses.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 14.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -188,8 +189,11 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 21 · Surveys and responses
 
-- [Feedback after a session](../functional/scheduling-rules.md#feedback-after-a-session) — `ENR-95`, `ENR-96`, `ENR-97`, `ENR-98`, `ENR-99`, `ENR-109`, `ENR-110`, `ENR-111`, `ENR-112`, `ENR-113`, `ENR-114`, `ENR-129`
-- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-29`, `NOT-49`, `NOT-50`, `NOT-56`
+- [`ENR-95`, `NOT-29`, `NOT-49`, `NOT-50`](business-rules/surveys-and-responses.md#invitation-at-completion)
+- [`NOT-56`](business-rules/surveys-and-responses.md#closing-reminder)
+- [`ENR-96`, `ENR-98`, `ENR-109`, `ENR-110`, `ENR-129`](business-rules/surveys-and-responses.md#ratings-and-comments)
+- [`ENR-111`, `ENR-112`, `ENR-113`, `ENR-114`](business-rules/surveys-and-responses.md#authorship-and-deletion)
+- [`ENR-97`, `ENR-99`](business-rules/surveys-and-responses.md#withdrawn-survey-rules)
 
 ## 22 · Public reviews and moderation
 
