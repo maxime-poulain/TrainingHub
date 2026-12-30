@@ -2,7 +2,7 @@
 
 Scheduling covers the planning and delivery of Training Sessions, from the first
 Occurrence on a Trainer’s calendar through Enrollment, attendance and feedback.
-Classic DDD and DDD with CQRS share the [current register](../functional/scheduling-rules.md).
+Classic DDD and DDD with CQRS share the same rules. The [functional register](../functional/scheduling-rules.md) retains pending groups.
 
 ## Find a decision
 

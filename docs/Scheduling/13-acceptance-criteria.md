@@ -1,12 +1,14 @@
 # Scheduling acceptance criteria
 
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds all 328 entries below, including their status and evidence.
-Each step in the [migration plan](14-implementation-plan.md) will link to its [topic pages](acceptance-criteria/README.md) as ownership moves.
+[Actors, roles and access](acceptance-criteria/actors-roles-and-access.md) holds 3 entries.
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 325.
+Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
 
-- [1. Identity and responsibility](../functional/scheduling-rules.md#1-identity-and-responsibility) — `AC-USR-01`, `AC-USR-02`
-- [4. Cancellation, discarding and access](../functional/scheduling-rules.md#4-cancellation-discarding-and-access) — `AC-ACC-01`
+- [`AC-USR-01`](acceptance-criteria/actors-roles-and-access.md#ac-usr-01)
+- [`AC-USR-02`](acceptance-criteria/actors-roles-and-access.md#ac-usr-02)
+- [`AC-ACC-01`](acceptance-criteria/actors-roles-and-access.md#ac-acc-01)
 
 ## 03 · Occurrences and recurrence
 
