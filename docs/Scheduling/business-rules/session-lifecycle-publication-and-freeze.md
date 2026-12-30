@@ -7,7 +7,7 @@ compare that case with a Session nobody has ever joined.
 
 ## Session transitions
 
-For the enrollment conditions in section 8, see [Enrollment and withdrawal](../../functional/scheduling-rules.md#8-enrollment-and-withdrawal). For replacement requests, see [SES-35](../../functional/scheduling-rules.md#planning-repeated-occurrences).
+For causes and notices, see [Cancellation and shared notifications](cancellation-and-shared-notifications.md). For the enrollment conditions in section 8, see [Enrollment and withdrawal](../../functional/scheduling-rules.md#8-enrollment-and-withdrawal). For replacement requests, see [SES-35](../../functional/scheduling-rules.md#planning-repeated-occurrences).
 
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|

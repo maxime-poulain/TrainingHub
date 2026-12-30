@@ -1,11 +1,12 @@
 # Scheduling business rules
 
-The guide holds 123 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+The guide holds 148 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
 [occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
 [availability, travel and calendars](business-rules/availability-travel-and-calendars.md),
-[delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md) and
-[Session lifecycle, publication and freeze](business-rules/session-lifecycle-publication-and-freeze.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 334.
+[delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md),
+[Session lifecycle, publication and freeze](business-rules/session-lifecycle-publication-and-freeze.md) and
+[cancellation and shared notifications](business-rules/cancellation-and-shared-notifications.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 309.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -52,8 +53,12 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 07 · Cancellation and shared notifications
 
-- [3.1 Cancellation and its cause](../functional/scheduling-rules.md#31-cancellation-and-its-cause) — `CAN-01`, `CAN-02`, `CAN-03`, `CAN-04`, `CAN-05`, `CAN-06`, `CAN-07`, `CAN-08`, `CAN-09`
-- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-01`, `NOT-02`, `NOT-03`, `NOT-04`, `NOT-06`, `NOT-07`, `NOT-08`, `NOT-09`, `NOT-10`, `NOT-11`, `NOT-13`, `NOT-14`, `NOT-18`, `NOT-27`, `NOT-28`, `NOT-36`
+- [`CAN-01`, `CAN-02`, `CAN-03`, `CAN-04`, `CAN-05`, `CAN-06`](business-rules/cancellation-and-shared-notifications.md#session-cancellation)
+- [`CAN-07`, `CAN-08`, `CAN-09`, `NOT-36`](business-rules/cancellation-and-shared-notifications.md#canceling-one-occurrence)
+- [`NOT-01`, `NOT-03`, `NOT-04`, `NOT-06`, `NOT-08`](business-rules/cancellation-and-shared-notifications.md#recipients-and-confidentiality)
+- [`NOT-02`, `NOT-09`, `NOT-10`, `NOT-13`, `NOT-14`, `NOT-18`](business-rules/cancellation-and-shared-notifications.md#notice-content)
+- [`NOT-11`, `NOT-07`](business-rules/cancellation-and-shared-notifications.md#commit-and-retry)
+- [`NOT-27`, `NOT-28`](business-rules/cancellation-and-shared-notifications.md#postponement-and-interruption)
 
 ## 08 · Withdrawals triggered by Catalog
 

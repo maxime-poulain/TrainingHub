@@ -1,11 +1,12 @@
 # Scheduling acceptance criteria
 
-The guide holds 64 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+The guide holds 81 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
 [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
 [availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md),
-[delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md) and
-[Session lifecycle, publication and freeze](acceptance-criteria/session-lifecycle-publication-and-freeze.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 264.
+[delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md),
+[Session lifecycle, publication and freeze](acceptance-criteria/session-lifecycle-publication-and-freeze.md) and
+[cancellation and shared notifications](acceptance-criteria/cancellation-and-shared-notifications.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 247.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -50,9 +51,13 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 07 · Cancellation and shared notifications
 
-- [4. Cancellation, discarding and access](../functional/scheduling-rules.md#4-cancellation-discarding-and-access) — `AC-CAN-01`, `AC-CAN-02`, `AC-CAN-03`, `AC-CAN-04`
-- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-01`, `AC-NOT-02`, `AC-NOT-03`, `AC-NOT-05`, `AC-NOT-06`, `AC-NOT-07`, `AC-NOT-09`, `AC-NOT-24`, `AC-NOT-25`, `AC-NOT-31`, `AC-NOT-08`
-- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-CAN-05`, `AC-CAN-06`
+- [`AC-CAN-01`, `AC-CAN-02`, `AC-CAN-03`, `AC-CAN-04`](acceptance-criteria/cancellation-and-shared-notifications.md#canceling-a-session-or-discarding-a-draft)
+- [`AC-CAN-05`](acceptance-criteria/cancellation-and-shared-notifications.md#enrollment-after-cancellation)
+- [`AC-CAN-06`](acceptance-criteria/cancellation-and-shared-notifications.md#canceling-one-occurrence)
+- [`AC-NOT-01`, `AC-NOT-02`, `AC-NOT-03`, `AC-NOT-05`, `AC-NOT-07`](acceptance-criteria/cancellation-and-shared-notifications.md#recipients-and-confidentiality)
+- [`AC-NOT-06`, `AC-NOT-08`, `AC-NOT-31`](acceptance-criteria/cancellation-and-shared-notifications.md#notice-content)
+- [`AC-NOT-09`](acceptance-criteria/cancellation-and-shared-notifications.md#retry-after-partial-delivery)
+- [`AC-NOT-24`, `AC-NOT-25`](acceptance-criteria/cancellation-and-shared-notifications.md#postponement-and-interruption)
 
 ## 08 · Withdrawals triggered by Catalog
 

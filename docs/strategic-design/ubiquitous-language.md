@@ -458,7 +458,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [att]: ../functional/scheduling-rules.md#12-attendance
 [auth]: ../functional/identity-and-access-rules.md#2-signing-in-and-the-token
 [cal]: ../functional/scheduling-rules.md#6-trainercalendar-and-availability
-[can]: ../functional/scheduling-rules.md#31-cancellation-and-its-cause
+[can]: ../Scheduling/business-rules/cancellation-and-shared-notifications.md
 [con]: ../Catalog/05-business-rules.md#visitor-contact
 [del]: ../Scheduling/business-rules/delivery-capacity-rooms-and-closures.md
 [dsc]: ../Catalog/05-business-rules.md#public-catalog
