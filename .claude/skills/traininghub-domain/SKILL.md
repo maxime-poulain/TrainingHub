@@ -11,6 +11,16 @@ Both hosts call the same aggregates in `src/Shared/Catalog/TrainingHub.Shared.Ca
 is already decided by an ADR and held by an architecture rule, so find the decision and copy the
 nearest neighbor instead of choosing again.
 
+## Identify the business rule
+
+Read the owning context’s chapter 05 or its current functional register before
+modeling a change. For a new permanent rule use `XXX-BR-NNNN` in chapter 05.
+Take the first three letters of the full English context name in uppercase and
+four digits starting at `0001`, for example `CAT-BR-0001` or `IDE-BR-0001`.
+Follow the [prefix and collision procedure](../../../docs/conventions/artifact-identification.md#permanent-business-rule-ids).
+Resolve a shared prefix with the product owner before allocation. Keep legacy
+IDs during migrations and use local `BR-01` references in issues.
+
 ## Rules that hold for every change
 
 1. **Every public or internal mutation of an aggregate root answers `Result` or `Task<Result>`**, even

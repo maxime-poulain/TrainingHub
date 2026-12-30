@@ -10,5 +10,5 @@ contact Trainers. Start with the [current overview](../functional/catalog-rules.
 - To review a change in either stack, follow the [test evidence](13-acceptance-criteria.md).
 - To move a group of entries, follow the [migration plan](14-implementation-plan.md).
 
-The [guide index](../README.md#chapters) lists all chapters. Publication, lifecycle
-and quota entries now live in this guide. Earlier section links still work.
+The [guide index](../README.md#chapters) lists all chapters. This guide covers content, publication,
+quotas, public discovery and portraits. Earlier section links still work.

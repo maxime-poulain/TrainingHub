@@ -1,7 +1,7 @@
 # Catalog business rules
 
 Use this directory for all 114 entries in both application styles. This chapter defines
-17 rules. Chapter 13 holds the display criterion STA-11. The other 96 entries remain
+50 rules. Chapter 13 holds the display criterion STA-11. The other 63 entries remain
 in the [functional register](../functional/catalog-rules.md#rules).
 
 The original IDs remain permanent. Status records [delivery](../functional/README.md#how-to-read-a-rule).
@@ -11,9 +11,8 @@ forward the cited decisions without inferring approval from implementation.
 | Current section | Existing IDs | Entries |
 | --- | --- | ---: |
 | [Trainer: becoming one, profile, erasure](../functional/catalog-rules.md#1-trainer-becoming-one-profile-erasure-prf) | PRF-01 to PRF-14 | 14 |
-| [Portrait](../functional/catalog-rules.md#2-portrait-por) | POR-01 to POR-09 | 9 |
-| [Content limits](../functional/catalog-rules.md#3-training-content-trg) | TRG-01 and TRG-03 to TRG-13 | 12 |
-| [Title and completeness](#training-content) | TRG-02, TRG-14 and TRG-15 | 3 |
+| [Portrait](#trainer-portraits) | POR-01 to POR-09 | 9 |
+| [Training content](#training-content) | TRG-01 to TRG-15 | 15 |
 | [Lifecycle](#training-lifecycle) | STA-01 to STA-10 | 10 |
 | [Draft appearance](13-acceptance-criteria.md#sta-11-draft-appearance) | STA-11 | 1 |
 | [Catalog quota](#catalog-quota) | QUO-01 to QUO-04 | 4 |
@@ -21,7 +20,7 @@ forward the cited decisions without inferring approval from implementation.
 | [Who may do what](../functional/catalog-rules.md#7-who-may-do-what-own) | OWN-01 to OWN-06 | 6 |
 | [Sanctions](../functional/catalog-rules.md#8-sanctions-san) | SAN-01 to SAN-10 | 10 |
 | [Administration lists](../functional/catalog-rules.md#9-administration-lists-adl) | ADL-01 to ADL-04 | 4 |
-| [Public catalog](../functional/catalog-rules.md#10-public-catalog-dsc) | DSC-01 to DSC-12 | 12 |
+| [Public catalog](#public-catalog) | DSC-01 to DSC-12 | 12 |
 | [Contacting a trainer](../functional/catalog-rules.md#11-contacting-a-trainer-con) | CON-01 to CON-07 | 7 |
 | [Notices](../functional/catalog-rules.md#12-notices-ntf) | NTF-01 to NTF-08 | 8 |
 | [Facts and questions for other contexts](../functional/catalog-rules.md#13-facts-and-questions-for-other-contexts-fct) | FCT-01 to FCT-04 | 4 |
@@ -29,9 +28,96 @@ forward the cited decisions without inferring approval from implementation.
 For refusals, see [error codes](../functional/catalog-rules.md#error-codes). For earlier decisions,
 see [open questions and their resolutions](../functional/catalog-rules.md#open-questions).
 
+## Trainer portraits
+
+A Trainer can replace a portrait while keeping private metadata out of the public
+catalog. See the [portrait scenarios](13-acceptance-criteria.md#portrait-access).
+
+### POR-01 Nonempty file
+
+An empty portrait upload fails with `Trainer.PhotoEmpty`.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| POR-01 | Implemented | ADR 0021 | `TrainerPhotoTests.Vet_NoBytes_RefusesTheUpload`, `TrainerPhotoTests.Create_NoBytes_ReturnsFailure` |
+
+### POR-02 Upload size
+
+A portrait may contain up to 5 MiB (5,242,880 bytes). A larger file fails with `Trainer.PhotoTooLarge`. The API refuses a request body over 5 MiB plus 8 KiB before reading it and returns 400.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| POR-02 | Implemented | ADR 0021 | `TrainerPhotoTests.Vet_OneBytePastTheLimit_RefusesTheUpload`, `PhotoTest.Upload_PastTheAggregatesLimit_IsRefusedWithItsOwnCode`, `PhotoTest.Upload_PastTheRequestsLimit_IsRefusedRatherThanRead` |
+
+### POR-03 Supported formats
+
+Catalog accepts PNG, JPEG and WebP. It identifies the format from the byte signature. A filename or declared type alone cannot establish the format. SVG, GIF, a RIFF file without a WebP signature, a truncated signature or a missing declared type returns `Trainer.PhotoFormatNotSupported`.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| POR-03 | Implemented | ADR 0021 | `TrainerPhotoTests.Vet_Svg_RefusesTheUpload`, `TrainerPhotoTests.Create_RiffContainerThatIsNotWebp_ReturnsFailure`, `PhotoTest.Upload_FormatThisApiDoesNotPublish_IsRefused` |
+
+### POR-04 Declared media type
+
+For a recognized image, the declared `Content-Type` must match the bytes. Ignore letter case and parameters such as `charset`. A mismatch returns `Trainer.PhotoContentMismatch`, distinct from [an unsupported format](#por-03-supported-formats).
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| POR-04 | Implemented | ADR 0015, ADR 0021 | `TrainerPhotoTests.Vet_JpegDeclaredAsPng_RefusesTheUpload`, `TrainerPhotoTests.Create_MediaTypeCarryingAParameter_ReturnsSuccess`, `PhotoTest.Upload_BytesDisagreeingWithTheDeclaredType_IsRefused` |
+
+### POR-05 Damaged images
+
+If the signature is supported but the image cannot be decoded, report the damaged file as `Trainer.PhotoUnreadable`.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| POR-05 | Implemented | ADR 0063, #111 | `SkiaSharpPhotoSanitizerTests.Sanitize_BytesThatCarryASignatureAndDoNotDecode_AreRefusedByTheirOwnCode` |
+
+### POR-06 Privacy and dimensions
+
+Before storage, decode the portrait, orient it upright and re-encode it without metadata, including EXIF and GPS. If the longest side exceeds 1,024 pixels, reduce it to 1,024 pixels while preserving the aspect ratio. The aggregate records the sanitization time in `SanitizedOnUtc`.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| POR-06 | Implemented | ADR 0063, #111 | `PhotoTest.UploadThenRead_GivesBackThePictureWithoutItsMetadata`, `SkiaSharpPhotoSanitizerTests.Sanitize_APortraitRecordedSideways_ComesBackUpright`, `SkiaSharpPhotoSanitizerTests.Sanitize_AnImageLargerThanAnyPageShows_IsBoundedKeepingItsRatio` |
+
+### POR-07 Replacement and removal
+
+Each upload replaces the portrait and assigns a new photo identity. Delete the previous bytes only after the new row commits. Removing an absent portrait returns 404.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| POR-07 | Implemented | ADR 0021 | `PhotoTest.SecondUpload_ReplacesThePictureAndMintsANewIdentity`, `TrainerPhotoServiceTests.SetPhotoAsync_ReplacingAPhoto_DeletesTheOldBytesAfterTheCommit`, `PhotoTest.DeleteTwice_AnswersNotFoundTheSecondTime` |
+
+### POR-08 Public eligibility
+
+Public delivery requires the [sanitization timestamp](#por-06-privacy-and-dimensions). A legacy portrait without this stamp stays private even when the Trainer has a public offer. See [DSC-12](#dsc-12-public-portrait-access) for the other access conditions.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| POR-08 | Implemented | ADR 0063 | `CatalogDetailQueryTests.FindOfferedPortraitAsync_APhotoStoredBeforeAnythingStrippedIt_AnswersNothing`, `CatalogDetailQueryTests.FindTrainerPortraitAsync_APhotoStoredBeforeAnythingStrippedIt_AnswersNothing` |
+
+### POR-09 Owner access
+
+A Trainer reads their own portrait at `GET /Trainer/{id}/photo`. A request for another Trainer’s portrait there returns 404. The response is cached by photo identity. Visitors use [public catalog access](#dsc-12-public-portrait-access).
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| POR-09 | Implemented | ADR 0021, ADR 0153 | `PhotoTest.AColleaguesPortrait_IsNotServedOnTheTrainerSurface`, `TrainerPhotoServiceTests.GetPhotoAsync_AColleaguesIdentifier_ReturnsNothingWithoutReadingTheRow`, `PhotoTest.Read_TagsTheResponseWithThePhotoIdentity`, `PhotoTest.Read_TrainerWithNoPhoto_AnswersNotFound` |
+
 ## Training content
 
-A Trainer can prepare content in stages while keeping a distinct title and a complete public offer. See the [review scenarios](13-acceptance-criteria.md#publication-scenarios).
+A Trainer can prepare content in stages while keeping a distinct title and a complete public offer. See the [content scenarios](13-acceptance-criteria.md#content-and-pricing) and [publication scenarios](13-acceptance-criteria.md#publication-scenarios).
+
+### TRG-01 Title length
+
+A Training title must contain 5 to 100 characters inclusive. HTTP validation checks the submitted length before trimming. The domain checks the same bounds after trimming (`Training.InvalidTitle`).
+
+The original register cites tests but gives no decision source for this limit.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| TRG-01 | Implemented | — | `TrainingTitleTests.Create_TooShort_ReturnsFailure`, `TrainingTitleTests.Create_ExactlyMaxLength_ReturnsSuccess`, `TrainingTitleTests.Create_ValidTitle_TrimsWhitespace` |
 
 ### TRG-02 Title uniqueness
 
@@ -41,9 +127,102 @@ A Trainer must use a distinct title for each Training. Draft and withheld Traini
 | --- | --- | --- | --- |
 | TRG-02 | Implemented | ADR 0030, ADR 0099, ADR 0226 | `TrainingLifecycleTest.Create_DuplicateTitleForSameTrainer_Returns409`, `TrainingDraftTests.CreateDraftAsync_ATitleAlreadyUsed_IsRefused`, `TrainingLifecycleTest.Create_SameTitleForAnotherTrainer_Returns201`, `TrainingLifecycleTest.Unpublish_ATraining_KeepsItsTitleTaken` |
 
+### TRG-03 Letter case
+
+Titles differing only in case compare equal in both the domain and the database. Check uniqueness only when the title changes under this comparison. The owner can change capitalization alone.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| TRG-03 | Implemented | ADR 0154 | `TrainingLifecycleTest.ATitleDifferingOnlyByCase_IsRefusedByTheIndexItself`, `CatalogDoorRules.TheTitleOfATraining_IsComparedWithoutRegardToCase_ByTheDatabase`, `TrainingTitleTests.Equality_SameValueDifferentCase_AreEqual`, `TrainingTests.EditAsync_SameTitle_DoesNotCheckUniqueness` |
+
+### TRG-04 Concurrent title conflicts
+
+A conflict detected at save during creation, editing or transfer returns `Training.DuplicateTitle`, the same refusal as an earlier duplicate check. See the [title invariant](08-aggregates-and-invariants.md#unique-titles) and [database constraint](12-technical-architecture.md#title-conflicts).
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| TRG-04 | Implemented | ADR 0099 | `TrainingApplicationServiceTests.CreateAsync_ALostUniquenessRaceAtSave_AnswersDuplicateTitle`, `CreateTrainingCommandHandlerTests.Handle_ALostUniquenessRaceAtSave_AnswersDuplicateTitle`, `TrainingApplicationServiceTests.EditAsync_ALostUniquenessRaceAtSave_AnswersDuplicateTitle`, `EditTrainingCommandHandlerTests.Handle_ALostUniquenessRaceAtSave_AnswersDuplicateTitle`, `TrainingApplicationServiceTests.TransferAsync_ALostUniquenessRaceAtSave_AnswersDuplicateTitle`, `TransferTrainingCommandHandlerTests.Handle_ALostUniquenessRaceAtSave_AnswersDuplicateTitle` |
+
+### TRG-05 Text limits
+
+Description, prerequisites and acquired skills each allow 500 characters at most, measured before trimming for drafts and published Trainings alike. Blank text counts as absent. A [draft](#trg-14-draft-content) may omit these values. The respective errors are `Training.InvalidDescription`, `Training.InvalidPrerequisites` and `Training.InvalidAcquiredSkills`.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| TRG-05 | Implemented | ADR 0226 | `TrainingLifecycleTest.Create_ADraftWithADescriptionAroundItsLimit_KeepsTheLimit`, `TrainingDetailsFactoryTests.Create_AbsentOrBlankText_IsNoText`, `TrainingDescriptionTests.Create_ExceedsMaxLength_ReturnsFailure`, `TrainingPrerequisitesTests.Create_Empty_ReturnsFailure`, `AcquiredSkillsTests.Create_ExactlyMaxLength_ReturnsSuccess` |
+
+### TRG-06 Accepted topics
+
+Use one of these 16 exact topic names. An unknown name or different capitalization returns `Training.InvalidTopic`.
+
+- Programming, Design, Marketing, Business
+- Personal Development, Leadership, Software Architecture, Cloud Computing
+- DevOps, Databases, Security, Web Development
+- Data and Analytics, Testing and Quality, Project Management, Agile Practices
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| TRG-06 | Implemented | ADR 0079, #131 | `TopicTests.StaticInstances_HaveExpectedNames`, `TopicTests.TryFromName_IsCaseSensitive`, `TrainingDetailsFactoryTests.Create_UnknownTopic_ReturnsInvalidTopicFailure` |
+
+### TRG-07 Topic selection
+
+A draft may have no topics. The aggregate requires at least one for [publication](#trg-15-publication-requirements). Keep each topic once. An edit replaces the entire selection.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| TRG-07 | Implemented | ADR 0226 | `TrainingTests.CreateAsync_DuplicateTopics_AreDeduplicated`, `TrainingTests.EditAsync_DuplicateTopics_AreDeduplicated`, `TrainingDraftTests.CreateAsync_NothingButATitle_NamesEverythingMissing` |
+
+### TRG-08 Indicative price limits
+
+A Trainer may suggest an amount excluding VAT from €0 to €100,000 inclusive, with precision to the cent. Zero suggests a free Training. Belgian VAT rates are 0%, 6%, 12% and 21%. Report both `Training.InvalidIndicativePrice` and `Training.UnknownVatRate` together if both values are invalid.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| TRG-08 | Implemented | ADR 0125, #177 | `IndicativePriceTests.Create_AnAmountOutOfBounds_IsRefused`, `IndicativePriceTests.Create_TheCeiling_IsAccepted`, `IndicativePriceTests.Create_ABadAmountAndABadRate_ReportsBoth` |
+
+### TRG-09 VAT rounding
+
+Compute VAT on the amount excluding VAT. Round the tax to the nearest cent, with half cents rounded away from zero. Add the rounded tax to the base amount. Show the total alongside the base amount and the rate.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| TRG-09 | Implemented | ADR 0125 | `IndicativePriceTests.Create_AnAcceptedPrice_ComputesTheAmountIncludingVat`, `TrainingLifecycleTest.IndicativePrice_IsReadBackWithItsVat_AndAnEditSendingNoneWithdrawsIt` |
+
+### TRG-10 Price changes
+
+The indicative price is optional. When an edit omits it, remove the suggestion. A supplied price must include both amount and rate. A new Session can start from this suggestion and keeps its own price. Changing the suggestion never reprices an existing Session or determines what a Participant pays.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| TRG-10 | Implemented | ADR 0124, ADR 0125 | `TrainingTests.EditAsync_ReplacesOrWithdrawsTheIndicativePrice`, `TrainingLifecycleTest.IndicativePrice_AtAnUnknownRate_OrWithoutOne_IsRefused`, `TrainingIndicativePriceQueryTests.ATrainingThatSuggestsAPrice_AnswersIt` |
+
+### TRG-11 Validation failures
+
+Report all invalid fields of a creation or edit together before running checks that require the database. A title refusal leaves the entire Training unchanged, including its indicative price.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| TRG-11 | Implemented | ADR 0043 | `TrainingDetailsFactoryTests.Create_SeveralInvalidInputs_ReportsThemAllAtOnce`, `TrainingTests.EditAsync_DuplicateTitle_FailsWithoutMutatingTheAggregate`, `TrainingTests.EditAsync_RefusedForItsTitle_KeepsThePreviousIndicativePrice` |
+
+### TRG-12 Edit version
+
+An edit requires the current version in `If-Match`. A missing version returns 428. A stale version returns 412 and preserves the first edit. Success returns 200 with the Training and its new version.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| TRG-12 | Implemented | ADR 0010 | `TrainingLifecycleTest.Edit_WithoutIfMatch_Returns428`, `TrainingLifecycleTest.Edit_WithStaleIfMatch_Returns412AndKeepsTheFirstEdit`, `TrainingLifecycleTest.Edit_AsOwner_Returns200WithTheUpdatedTrainingAndItsNewETag` |
+
+### TRG-13 Editing a withheld Training
+
+The owner may edit a Training in any state. Correcting a withheld Training leaves it withheld and sends no administrative notification. A review workflow remains undecided. Every successful edit raises `TrainingEditedDomainEvent`, even if the values are unchanged.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| TRG-13 | Implemented | ADR 0052, ADR 0151 | `TrainingTests.EditAsync_ValidData_RaisesTrainingEditedEvent`, `TrainingsTests.Renders_AWithheldTraining_OffersNoLifecycleButtonAndKeepsTheEditOne` |
+
 ### TRG-14 Draft content
 
-A title alone is sufficient to create or edit a draft. Description, prerequisites, acquired skills and topics may be absent. Supplied values still follow [TRG-05, TRG-06 and TRG-08](../functional/catalog-rules.md#3-training-content-trg). The same limits apply to withheld Trainings.
+A title alone is sufficient to create or edit a draft. Description, prerequisites, acquired skills and topics may be absent. Supplied values still follow [TRG-05](#trg-05-text-limits), [TRG-06](#trg-06-accepted-topics) and [TRG-08](#trg-08-indicative-price-limits). The same limits apply to withheld Trainings.
 
 | ID | Status | Source | Tests |
 | --- | --- | --- | --- |
@@ -200,3 +379,104 @@ A Trainer may create any number of drafts, even with a full catalog. At capacity
 | ID | Status | Source | Tests |
 | --- | --- | --- | --- |
 | QUO-04 | Implemented | ADR 0226, #492 | `CatalogCapacityTest.AFullCatalog_StillTakesADraft_AndRefusesToPublishIt`, `CatalogCapacityTest.ManyDrafts_TakeNoPlaceInTheQuota`, `TrainingDraftTests.ADraft_HoldsNoPlaceInTheQuota`, `TrainingDraftRules.NoDraft_AsksTheQuota` |
+
+## Public catalog
+
+Discovery lets visitors find an offer without exposing private profile data.
+See the [discovery scenarios](13-acceptance-criteria.md#public-discovery).
+
+### DSC-01 Anonymous access
+
+The seven anonymous endpoints under `/Catalog/...` allow visitors to search, read facets, open Training and Trainer pages, retrieve portraits and contact a Trainer without a token.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| DSC-01 | Implemented | ADR 0059, ADR 0062, ADR 0070, ADR 0074, #124 | `CatalogSearchTest.APublishedTraining_BecomesFindableByAWordOfItsTitle_ToACallerWithNoToken`, `CatalogDetailTest.AnOfferedTraining_IsReadInFullByACallerWithNoToken`, `CatalogTrainerProfileTest.AnOfferingTrainer_IsReadByACallerWithNoToken` |
+
+### DSC-02 Public visibility
+
+A Training is on offer when it is published and its Trainer is active. The list, facets, both detail pages, portraits and contact use the [search index](12-technical-architecture.md#public-visibility). A draft, withheld or hidden Training gives the same 404 as an unknown Training, subject to [index delay](#dsc-03-index-updates).
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| DSC-02 | Implemented | ADR 0050, ADR 0056, ADR 0059, ADR 0062 | `CatalogDetailTest.AWithheldTraining_AnswersTheSameNothingAsOneThatNeverExisted`, `CatalogDetailQueryTests.FindOfferedAsync_AnEntryWhoseTrainerIsHidden_AnswersNothing`, `TrainingSearchQueryTests.SearchAsync_AWithdrawnTraining_DoesNotOfferIt`, `TrainingSearchIndexerTests.RemoveAsync_ATrainingPublishedAgainSince_KeepsItInTheCatalog`, `TrainingSearchIndexerTests.HideTrainerCatalogAsync_ATrainerReinstatedSince_KeepsTheCatalogInPublicView` |
+
+### DSC-03 Index updates
+
+The index follows committed changes asynchronously ([FCT-01](../functional/catalog-rules.md#13-facts-and-questions-for-other-contexts-fct)). While it catches up after [a return to draft](#sta-09-save-and-change-status), a visitor may briefly see the Training with the changes saved in that action. If its description, prerequisites or acquired skills are gone, the detail page immediately returns 404. A stale reference that cannot be resolved yields no result. After delivery, the index reflects current state regardless of delivery order or repetitions.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| DSC-03 | Implemented | ADR 0059, ADR 0024, ADR 0025, ADR 0226 | `CatalogDetailQueryTests.FindOfferedAsync_AStaleEntryOfATrainingThatLostAText_AnswersNothing`, `CatalogDetailQueryTests.FindOfferedAsync_ATrainingTheIndexDoesNotHold_AnswersNothing`, `CatalogSearchTest.AWithdrawalDeliveredDuringAnIndexing_StillLeavesTheCatalog`, `CatalogSearchTest.ASuspensionDeliveredDuringAnIndexing_StillHidesTheCatalog`, `CatalogSearchTest.AnIndexingInProgress_MakesTheNextOneWait_AndKeepsNoVisitorWaiting` |
+
+### DSC-04 Search terms
+
+Accept up to 100 characters and return 400 above that limit. Split the term into words of letters and digits, discard words shorter than two characters, ignore case and keep the first ten distinct words. The index also limits each title to ten words. Each query word must prefix at least one indexed title word. With no usable words, the term leaves the entire public catalog eligible.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| DSC-04 | Implemented | ADR 0059 | `TrainingSearchQueryTests.SearchAsync_TwoWords_AnswersOnlyWhatMatchesBoth`, `TrainingSearchQueryTests.SearchAsync_APrefix_AnswersTheWordsThatStartWithIt`, `SearchTermsTests.Of_MoreWordsThanTheBound_KeepsTheFirstTen` |
+
+### DSC-05 Search scope
+
+Search only the title. Preserve accents in both the term and the title.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| DSC-05 | Implemented | ADR 0059 | `TrainingSearchIndexerTests.IndexAsync_APublishedTraining_WritesItWithTheWordsOfItsTitle`, `SearchTermsTests.Of_PunctuationAndAccents_SeparatesOnTheFirstAndKeepsTheSecond` |
+
+### DSC-06 Topic filters
+
+Repeat `topic` to select several topics. Include a Training once if it matches any selected topic and the search term. An unknown or incorrectly capitalized [topic](#trg-06-accepted-topics) returns 400 even alongside valid choices.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| DSC-06 | Implemented | ADR 0069, ADR 0080, #119, #132 | `CatalogSearchTest.TwoShelves_AnswerTheirUnion_ToACallerWithNoToken`, `TrainingSearchQueryTests.SearchAsync_TwoShelvesAndATerm_NarrowsByTheTermAcrossBoth`, `CatalogSearchTest.AnUnknownTopicAmongKnownOnes_IsRefusedAtTheDoor` |
+
+### DSC-07 Result order
+
+Default to `Newest`, ordered by first publication time. Creation and later republication do not determine the position. `Title` sorts alphabetically. Both orders break ties by Training identifier for stable paging. Order names ignore case. Unknown orders return 400.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| DSC-07 | Implemented | ADR 0071, ADR 0074, ADR 0226, #121, #124, #492 | `TrainingDraftTests.PublishAsync_ATrainingAlreadyPublishedOnce_KeepsItsFirstDate`, `TrainingDraftRules.EveryPublication_KeepsTheDateOfTheFirst`, `CatalogSearchTest.ADraft_IsFoundByNobody_AndTakesItsPlaceFromItsFirstPublication`, `TrainingSearchQueryTests.SearchAsync_ADraftPublishedLongAfterItWasStarted_IsAsNewAsItsPublication`, `TrainingSearchQueryTests.SearchAsync_ATrainingPublishedAgain_KeepsThePlaceOfItsFirstPublication`, `DraftsMigrationTest.TheDraftsMigration_OnTrainingsStoredBefore_MakesDraftsOfTheUnpublished_AndDatesThemAll`, `CatalogSearchTest.TheBareCatalog_AnswersTheYoungestTrainingFirst_ToACallerWithNoToken`, `CatalogSearchMappingsTests.ToOrder_ANamedOrder_AnswersItWhateverTheCasing`, `TrainingSearchQueryTests.SearchAsync_TheNewestOrderWithTiedAges_BreaksTheTieByIdentifier` |
+
+### DSC-08 Pagination
+
+Each result contains only the Training identifier, Trainer identifier and title. Pages default to 20 results and allow up to 100. Refuse larger sizes. Any page beyond the last is empty and still reports the total, however large the page number.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| DSC-08 | Implemented | ADR 0001, ADR 0029 | `CatalogSearchTest.APageSizeBeyondTheCap_IsRefusedRatherThanSilentlyNarrowed`, `CatalogSearchTest.ASearchWithNoPagingAtAll_AnswersTheDefaultPage`, `CatalogSearchTest.APagePastTheLast_HoweverLargeItsNumber_IsEmptyAndStillCounts` |
+
+### DSC-09 Topic counts
+
+At `GET /Catalog/topics?term=`, count the offered Trainings matching the term in each topic. List topics alphabetically and omit those with no matches.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| DSC-09 | Implemented | ADR 0069, ADR 0080 | `CatalogSearchTest.TheCatalogsFacets_CountWhatTheTermLeavesStanding`, `TrainingSearchQueryTests.FacetsAsync_ATopicNothingOfferedDeclares_IsAbsentRatherThanZero`, `TrainingSearchQueryTests.FacetsAsync_SeveralShelves_AnswersThemAlphabetically` |
+
+### DSC-10 Training page
+
+For an offered Training, `GET /Catalog/trainings/{id}` shows the title, topics, description, prerequisites, acquired skills and any [indicative price](#trg-09-vat-rounding) with its base amount, VAT rate and total. Show the Trainer identifier and current name, read live so a rename appears immediately. Show the [eligible portrait](#dsc-12-public-portrait-access) and never disclose the contact address. The page also displays [Participant reviews of the Training](../functional/scheduling-rules.md#feedback-after-a-session) under ENR-125.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| DSC-10 | Implemented | ADR 0062, ADR 0070, ADR 0125, ADR 0223 | `CatalogDetailTest.AnOfferedTraining_IsReadInFullByACallerWithNoToken`, `CatalogDetailQueryTests.FindOfferedAsync_AfterARename_AnswersTheNameAsItIsNow`, `AnonymousAccessRules.NoCatalogContract_CarriesAPrivateMember` |
+
+### DSC-11 Trainer page
+
+At `GET /Catalog/trainers/{id}`, show the Trainer’s first name, last name, bio, [eligible portrait](#dsc-12-public-portrait-access) and offered Trainings in alphabetical order. The page also displays [Participant reviews of the Trainer](../functional/scheduling-rules.md#feedback-after-a-session) under ENR-125. A suspended Trainer or one with only draft or withheld Trainings has no offer. Any Trainer with no offer returns the same 404 as an unknown Trainer.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| DSC-11 | Implemented | ADR 0070, ADR 0223, #120 | `CatalogTrainerProfileTest.TheOfferedList_IsAlphabeticalAndOnlyWhatIsOnOffer`, `CatalogTrainerProfileTest.ATrainerWithNothingOnOffer_AnswersTheSameNothingAsNobody`, `CatalogDetailQueryTests.FindOfferedTrainerAsync_ATrainerWhoSaysNothing_AnswersANullBio` |
+
+### DSC-12 Public portrait access
+
+A visitor may retrieve a [sanitized portrait](#por-08-public-eligibility) only through an offered Training or a Trainer with an offer, using the current photo identity. After [replacement](#por-07-replacement-and-removal), the old address stops resolving. Withholding a Trainer’s only Training makes the portrait unreachable through the public catalog.
+
+| ID | Status | Source | Tests |
+| --- | --- | --- | --- |
+| DSC-12 | Implemented | ADR 0062, ADR 0063, ADR 0070 | `CatalogDetailTest.AWithheldTraining_MakesItsOwnersPortraitUnreachable`, `CatalogDetailTest.APhotoTheOwnerDoesNotHave_AnswersNothing`, `CatalogTrainerProfileTest.AnOfferingTrainersPortrait_IsServedToACallerWithNoToken` |

@@ -20,3 +20,11 @@ A change of content and publication state succeeds or fails together. An unsucce
 return to draft must preserve the previous public content and state, including when
 the proposed title conflicts with another Training. See [STA-09](05-business-rules.md#sta-09-save-and-change-status)
 and [shared editing](12-technical-architecture.md#shared-editing).
+
+## Unique titles
+
+Within a Trainer’s catalog, two Trainings cannot hold the same title, even when
+their capitalization differs. A transfer changes which catalog must satisfy
+[TRG-02](05-business-rules.md#trg-02-title-uniqueness). Concurrent writes must
+produce the same [duplicate-title refusal](05-business-rules.md#trg-04-concurrent-title-conflicts)
+as a conflict detected before saving. See the [database constraint](12-technical-architecture.md#title-conflicts).

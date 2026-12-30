@@ -5,8 +5,10 @@
 Start from the [directory of 114 entries](05-business-rules.md). Each group below
 is a review unit. [Group 1](https://github.com/maxime-poulain/TrainingHub/issues/540)
 now lives in [chapter 05](05-business-rules.md#training-content) and
-[chapter 13](13-acceptance-criteria.md#sta-11-draft-appearance). The original
-register remains authoritative for the 96 entries in groups 2 through 4.
+[chapter 13](13-acceptance-criteria.md#sta-11-draft-appearance). [Group 2](https://github.com/maxime-poulain/TrainingHub/issues/542)
+brings [portraits](05-business-rules.md#trainer-portraits), the remaining content
+rules and [discovery](05-business-rules.md#public-catalog) into chapter 05.
+The original register remains authoritative for the 63 entries in groups 3 and 4.
 
 | Order | Scope | Existing IDs | Entries |
 | --- | --- | --- | ---: |
