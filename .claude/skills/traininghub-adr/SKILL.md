@@ -5,7 +5,11 @@ description: Decides whether a TrainingHub design choice deserves an architectur
 
 # TrainingHub decision records
 
-The records under `docs/adr/` are the source of truth. When the code contradicts an accepted record,
+Use the [ADR conventions](../../../docs/conventions/architecture-decision-records.md)
+to choose the register. Keep business conditions and exceptions in the owning rule and
+cite its ID. Link historical ADRs without moving or rewriting their bodies. Local records
+use their context index and numbering. The global numbering and registry steps below
+apply to repository decisions in `docs/adr/`. When the code contradicts an accepted record,
 the code is wrong unless a later record says otherwise. The architecture suite reads the records
 themselves, so a wrong heading, a missing index row or an undeclared amendment fails the build.
 Writing a record therefore changes several places at once, and this skill is the list.
@@ -15,7 +19,7 @@ Writing a record therefore changes several places at once, and this skill is the
 `docs/adr/README.md` gives the test: one file per decision that would be expensive to reverse, or that
 a reader would otherwise reasonably take for an accident.
 
-- **Yes:** a rule the code must now keep, a choice between options that each had a case, a deliberate
+- **Yes:** an architectural constraint the code must now keep, a choice between options that each had a case, a deliberate
   departure from what a framework or a general guide recommends, a cost accepted on purpose.
 - **No:** a rename, a refactoring that changes no rule, a bug fix, or a convention an existing record
   already holds. A convention or a workflow goes in the README, and the reason for one line goes in a

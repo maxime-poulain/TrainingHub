@@ -38,7 +38,9 @@ Use case:
 - [ ] 7. Verification loop green
 ```
 
-1. **Locate the rule.** Find its functional ID in `docs/functional/`, the actor, the context, the
+1. **Locate the rule.** Follow the [documentation conventions](../../../docs/conventions/README.md)
+   from chapter 06 to the official rule and chapter 13 scenarios where available. For both
+   stacks, identify the actor, the context, the
    ownership rule and the closest existing operation in each stack. Read ADRs 0048, 0129 and 0130
    and `references/http-parity.md` in full, with the "Use cases, in both stacks" and "HTTP boundary"
    sections of `.claude/references/engineering.md`, for a question or a review as much as for a

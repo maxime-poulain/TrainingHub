@@ -55,10 +55,11 @@ Issue:
    one, or propose the change to the owner when it is a Ready Feature. If the work looks done, confirm
    it in the code, since a closed issue proves nothing by itself. Then write no issue: name the old
    one, its rule and its evidence, and ask what the owner saw.
-3. **Check what happens today.** Take the terms from `docs/strategic-design/ubiquitous-language.md`.
-   In `docs/functional/`, find the rules with their status, the lists of what a context does not do
-   yet and the open questions. Follow `docs/adr/README.md` to the records and their amendments. Then
-   read the code in both stacks and the screen, since only the code shows that something is missing.
+3. **Check what happens today.** Follow the [documentation conventions](../../../docs/conventions/README.md)
+   and [issue trace](../../../docs/conventions/traceability.md). Read the local vocabulary in
+   chapter 02 where available and the shared glossary. Find the rules in chapter 05 or the
+   current functional page, their status, what is deferred and the open questions. Follow
+   the local and repository ADR indexes through amendments and replacements. Then read the code in both stacks and the screen, since only the code shows that something is missing.
    Cite only what you opened, and say how a defect is known: reproduced, read in the code, or only
    reported. When the request goes against a rule or a record in force, still write the draft, say so
    under “What happens today”, and tell the owner before anything is published. A neighboring defect

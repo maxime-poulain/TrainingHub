@@ -12,7 +12,8 @@ owner says that the Feature is ready, its need, its rules and its criteria are f
       conversation.
 - [ ] What happens today is established, or said to be uncertain. The remaining uncertainty prevents
       nobody from starting.
-- [ ] The bounded context that owns the behavior is named, with who reacts elsewhere.
+- [ ] The bounded context that owns the behavior is named, with who reacts elsewhere. Existing
+      capabilities and use cases are linked when available. The documentation impact is clear.
 - [ ] It delivers one benefit. If some of its rules already help somebody alone, they are another
       Feature.
 - [ ] The business terms are consistent. Each rule has an identifier, a link to its source when one
@@ -39,8 +40,9 @@ For every Feature and every Task, since each Task is merged on its own:
 - [ ] The documents concerned changed in the same pull request: the functional rules, the glossary, the
       decision records, the bounded contexts, the event storming, the context map, the README and the
       translations.
-- [ ] Each local rule can be matched with its official identifier. From then on `docs/functional/` is
-      authoritative, and the issue is the record of the request.
+- [ ] The PR maps issue-local rules and lasting scenarios to their official IDs and evidence
+      in the [owning documents](../../docs/conventions/traceability.md). Existing IDs and
+      links still resolve. The issue remains the record of the request.
 - [ ] Each link of the issue still opens the right element.
 - [ ] Every check that did not run is named. A missing required proof keeps the issue open.
 

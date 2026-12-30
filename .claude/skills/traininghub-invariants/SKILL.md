@@ -24,7 +24,8 @@ Invariant analysis:
 - [ ] 6. Report written, reproduced defects separated from risks
 ```
 
-1. **State the rule.** Read its row in `docs/functional/`, with its status, amendments, examples and
+1. **State the rule.** Find the [authoritative rule](../../../docs/conventions/README.md)
+   and trace it through chapters 08 and 10 where available. Read its status, amendments, examples and
    cited tests. State the invariant in business language using the glossary terms, and name the party
    allowed to change it. If the rule is still open or two rules conflict, stop and give a concrete
    example of the missing business decision instead of choosing a policy.

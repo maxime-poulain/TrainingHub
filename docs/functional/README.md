@@ -1,5 +1,8 @@
 # Functional documentation
 
+These pages remain authoritative for unmigrated rules. Follow the
+[shared conventions](../conventions/README.md) when working across context guides.
+
 These pages say what TrainingHub does, rule by rule, for a reader who will not open the code: a
 person joining the project, a domain expert, or another assistant loading them as context. Each rule
 says whether master does it today, which records decided it and which tests prove it, and two

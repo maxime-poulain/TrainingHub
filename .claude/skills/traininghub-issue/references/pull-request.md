@@ -104,11 +104,13 @@ description changes.
 |---|---|---|
 | Stories, decisions, criteria, text of the rules | The issue | The link of the first line, or “criteria 22 to 26” when the branch delivers a part |
 | Reasons of a technical decision, rejected options | Its record | One sentence and the link |
-| Which test proves which criterion | `docs/functional/` | A link to the rows |
+| Which test proves which criterion | Owning rules and scenarios, including unmigrated functional pages | A link to the rows |
 | Files, line counts, a green check | GitHub shows them | Nothing |
 
 One thing has no other place. When the issue numbers its rules locally, such as BR-01, say which
-official identifier each one received: a published Feature is not edited to add it.
+official identifier each one received. Map lasting criteria too, following the
+[traceability guide](../../../../docs/conventions/traceability.md). Preserve published
+Feature text and distinguish approved design from verified delivery.
 
 A rule or a record you name is a Markdown link to the section or the file that holds it. The public
 reads the description: leave out private data, any link to a session or to the Claude project, and any

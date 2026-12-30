@@ -47,6 +47,11 @@ comment is true. Remove the comments, the unused sections and every `<...>`.
 |---|---|---|
 | <Term> | <Meaning> | <Link to its definition, or (P)> |
 
+## Related capabilities and use cases
+
+<!-- Business Features only, when the entries exist. -->
+- <Link the relevant capability and use case IDs to their defining sections.>
+
 ## Decisions of the owner
 
 <!-- When the reason, the date or the scope of a decision adds something to its rule. -->
@@ -70,6 +75,11 @@ comment is true. Remove the comments, the unused sections and every `<...>`.
 
 1. **Given** <situation>, **when** <one event>, **then** <observable outcome>.
    [BR-01](#user-content-br-01)
+
+## Documentation impact
+
+<!-- When the change affects the documentation. -->
+- <Name the affected chapters or existing functional pages and what needs to change.>
 
 ## Out of scope
 
@@ -160,9 +170,15 @@ A rule states a permission, an obligation, a prohibition or a limit that a test 
 trigger and its effect. It is written once, and everything else links to it. Each criterion links to
 the rules it checks, and each rule has at least one criterion.
 
-- **`BR-01` is local to the issue.** An official identifier such as ENR-10 belongs to
-  `docs/functional/`, and the pull request gives a new one. Until the delivery the Feature says what to
-  build. From then on `docs/functional/` is authoritative, and the Feature is the record of the request.
+- **BR-01 and AC-01 are local to the issue.** Keep criteria numbered and use AC-01 as
+  a local label when useful. Preserve existing anchor conventions for linked criteria.
+  Follow [artifact identification](../../../../docs/conventions/artifact-identification.md).
+  Link existing rules and scenarios to their official entries. Never reserve a permanent
+  number in the issue. Map local references in the delivery PR.
+- Name the owning context. Link relevant capability and use case entries when they exist.
+  If a chapter is empty, describe the goal in words and cite any existing functional rule.
+  Identify affected documentation, including contracts and vocabulary where relevant.
+  Technical Features keep the technical format below.
 - **(P) goes at the start of the rule's text,** not in its heading. A rule can be decided while its
   limit is only proposed.
 

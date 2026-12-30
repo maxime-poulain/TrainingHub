@@ -1,5 +1,7 @@
 @AGENTS.md
 
+Follow the [shared documentation conventions](conventions/README.md) before editing a guide.
+
 ## Skills for work here
 
 Load each one whose line names what your task does here, when the work reaches it, as the root

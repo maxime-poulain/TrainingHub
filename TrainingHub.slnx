@@ -32,6 +32,16 @@
   <Folder Name="/docs/">
     <File Path="docs/README.md" />
   </Folder>
+  <Folder Name="/docs/conventions/">
+    <File Path="docs/conventions/README.md" />
+    <File Path="docs/conventions/acceptance-criteria.md" />
+    <File Path="docs/conventions/architecture-decision-records.md" />
+    <File Path="docs/conventions/artifact-identification.md" />
+    <File Path="docs/conventions/business-rules.md" />
+    <File Path="docs/conventions/diagrams.md" />
+    <File Path="docs/conventions/documentation-structure.md" />
+    <File Path="docs/conventions/traceability.md" />
+  </Folder>
   <Folder Name="/docs/EducationalServiceProvision/">
     <File Path="docs/EducationalServiceProvision/00-overview.md" />
     <File Path="docs/EducationalServiceProvision/01-business-domain.md" />

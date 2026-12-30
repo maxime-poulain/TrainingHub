@@ -1,0 +1,4 @@
+interface:
+  display_name: "TrainingHub Architecture Rule"
+  short_description: "Verify the architecture rules behind decisions"
+  default_prompt: "Use $traininghub-architecture-rule to check the decision, its executable rule and the evidence."

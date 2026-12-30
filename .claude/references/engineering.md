@@ -253,7 +253,8 @@ The build enforces the style, so match what is there rather than normalizing it.
 - **A merged record is never rewritten**; only its status line changes. A changed decision is a new
   record that amends or supersedes it, and both records say so (ADR 0039,
   `EveryAmendment_IsDeclaredByBothRecords`).
-- **A business rule lives in `docs/functional/`**, with an identifier it keeps for life, a status
+- **A business rule has one [authoritative source](../../docs/conventions/README.md)** in
+  chapter 05 or the unmigrated functional page, with a permanent identifier, a status
   that says what master does, and the records and tests that back it. A change to the rule changes
   its row in the same commit; a cited test or record that no longer exists fails the build
   (ADR 0134, `EveryTestTheFunctionalRulesCite_Exists`).

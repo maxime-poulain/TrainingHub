@@ -124,7 +124,9 @@ for an external skill, its source identifier. The status is COMPLETE, PARTIAL or
 2. Follow [docs/adr/README.md](docs/adr/README.md) to the relevant decisions, amendments and
    replacements. Code that conflicts with an accepted decision is a defect unless a later decision
    changes the rule. A proposal only describes possible work.
-3. Check `docs/functional/` for the rule ID, status and evidence. If rules conflict, give a concrete
+3. Follow the [documentation conventions](docs/conventions/README.md) to find the authoritative
+   rule in chapter 05 or the current functional page. Check its ID, status and evidence and
+   the local vocabulary when available. If rules conflict, give a concrete
    example, explain the choices and ask for the missing business decision.
 4. Read the matching rules in `tests/TrainingHub.Architecture.Tests/Rules/` and the closest
    implementation in both stacks. Check the working tree for user changes and respect the scope.

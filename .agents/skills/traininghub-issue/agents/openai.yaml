@@ -1,0 +1,4 @@
+interface:
+  display_name: "TrainingHub Issue"
+  short_description: "Write issues and pull requests with traceable criteria"
+  default_prompt: "Use $traininghub-issue to prepare the issue or pull request using the shared conventions."

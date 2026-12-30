@@ -10,7 +10,8 @@ CLI session use `codex -C /workspace/TrainingHub`. In an existing session, use t
 following paths relative to the checkout.
 
 - Read the applicable `.agents/skills/<name>/SKILL.md` and follow its linked procedure.
-  Use traininghub-domain for modeling, traininghub-invariants for transitions and races,
+  Use traininghub-issue for issues and pull requests, traininghub-architecture-rule for
+  architecture tests, traininghub-domain for modeling, traininghub-invariants for transitions and races,
   traininghub-use-case for classic DDD and CQRS, traininghub-persistence for EF Core,
   traininghub-ui for Blazor, traininghub-adr for decisions and traininghub-verification
   for tests. Additional skills are csharp-refactoring, optimizing-ef-core-queries and
