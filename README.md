@@ -1887,7 +1887,7 @@ user in by calling the API itself, keeps the JWT inside an encrypted `HttpOnly` 
 of it but `/api/Catalog/**`, `/api/OfferedSession/**` and `/api/Review/**`, which anybody may read, and
 `/api/CommentReport/**`, where anybody may report a comment (ADR 0062, ADR 0128, ADR 0222, ADR 0223). Under `/api/Auth` it forwards only reading the account, its language, changing the
 password and resending the verification email, and answers `404` to the rest
-([BFF-05](docs/functional/identity-and-access-rules.md#10-the-browser-session-bff)).
+([BFF-05](docs/IdentityAndAccess/business-rules/browser-session.md)).
 The contact form's write is answered by the BFF's own endpoint at the same address, which
 judges a Turnstile challenge first (ADR 0083). The pages themselves are served to anybody, so a link
 from an email reaches the sign-in rather than a refusal
