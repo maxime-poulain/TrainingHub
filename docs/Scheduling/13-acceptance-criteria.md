@@ -1,6 +1,6 @@
 # Scheduling acceptance criteria
 
-The guide holds 256 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+The guide holds 274 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
 [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
 [availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md),
@@ -15,9 +15,10 @@ The guide holds 256 entries across [actors, roles and access](acceptance-criteri
 [Pricing, refunds and departure](acceptance-criteria/pricing-refunds-and-departure.md),
 [Rescheduling and pending dates](acceptance-criteria/rescheduling-and-pending-dates.md),
 [Refusals, discipline and exclusions](acceptance-criteria/refusals-discipline-and-exclusions.md),
-[Reminders and reconfirmation](acceptance-criteria/reminders-and-reconfirmation.md) and
-[Attendance and completion](acceptance-criteria/attendance-and-completion.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 72.
+[Reminders and reconfirmation](acceptance-criteria/reminders-and-reconfirmation.md),
+[Attendance and completion](acceptance-criteria/attendance-and-completion.md) and
+[Pauses and make-up sessions](acceptance-criteria/pauses-and-make-up-sessions.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 54.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -167,9 +168,13 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 19 · Pauses and make-up sessions
 
-- [10. Attendance and retention](../functional/scheduling-rules.md#10-attendance-and-retention) — `AC-ATT-17`, `AC-ATT-18`, `AC-ATT-19`
-- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-37`, `AC-NOT-38`, `AC-NOT-39`
-- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-59`, `AC-ENR-60`, `AC-ENR-61`, `AC-ENR-82`, `AC-ENR-62`, `AC-ENR-63`, `AC-ENR-64`, `AC-ENR-83`, `AC-ENR-84`, `AC-ENR-85`, `AC-ENR-90`, `AC-ENR-87`
+- [`AC-ENR-59`, `AC-ENR-60`](acceptance-criteria/pauses-and-make-up-sessions.md#approval-and-early-return)
+- [`AC-ATT-17`, `AC-NOT-37`](acceptance-criteria/pauses-and-make-up-sessions.md#attendance-and-notices-on-break)
+- [`AC-ENR-61`, `AC-ENR-82`, `AC-ENR-87`](acceptance-criteria/pauses-and-make-up-sessions.md#eligibility-and-repeat-requests)
+- [`AC-ENR-62`, `AC-ENR-63`, `AC-ENR-83`, `AC-ENR-84`, `AC-ENR-85`, `AC-ENR-90`](acceptance-criteria/pauses-and-make-up-sessions.md#reserving-a-place)
+- [`AC-ENR-64`](acceptance-criteria/pauses-and-make-up-sessions.md#a-changed-host-class)
+- [`AC-ATT-18`, `AC-ATT-19`](acceptance-criteria/pauses-and-make-up-sessions.md#guest-attendance)
+- [`AC-NOT-38`, `AC-NOT-39`](acceptance-criteria/pauses-and-make-up-sessions.md#proposal-and-class-notices)
 
 ## 20 · Evaluations and retention
 
