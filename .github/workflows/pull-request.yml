@@ -15,8 +15,6 @@ concurrency:
 
 jobs:
   linked-issue:
-    # The name the ruleset of `master` requires. Renaming it leaves every pull request waiting for a
-    # check that never comes.
     name: Linked issue
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -29,3 +27,29 @@ jobs:
       # description, and an expression would paste it into the shell.
       - name: Does the description name its issue?
         run: python3 scripts/check-pull-request-issue.py < "$GITHUB_EVENT_PATH"
+
+  check-linked-issue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+      issues: read
+    steps:
+      - name: Verify the issue link in GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          count=$(gh api graphql -F owner='{owner}' -F repo='{repo}' -F number="$PR_NUMBER" \
+            -f query='query($owner: String!, $repo: String!, $number: Int!) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $number) {
+                  closingIssuesReferences(first: 1) { totalCount }
+                }
+              }
+            }' --jq '.data.repository.pullRequest.closingIssuesReferences.totalCount')
+          if [[ ! "$count" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Add Closes #123 with the correct issue number to the description, or link an issue under Development and rerun this job."
+            exit 1
+          fi

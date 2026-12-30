@@ -2829,7 +2829,7 @@ session, and signing out revokes access rather than merely forgetting it.
 | `ci.yml` | Push on `master` and on `claude/**`, pull request on `master` | Two jobs side by side: `Build & Test` regenerates and commits the HTTP client, builds in Release and runs the unit tests; `Image` builds the three container images, one runner each ([ADR 0133](docs/adr/0133-build-the-images-beside-the-tests-one-runner-per-image.md)) |
 | `integration-tests.yml` | Push on `claude/**`, manual dispatch, nightly at 03:17 UTC | The integration tests, naming every failed test as an annotation and publishing the TRX report as an artifact |
 | `sonar.yml` | Push on `master`, pull request on `master` | Static analysis and coverage, reported to SonarQube Cloud |
-| `pull-request.yml` | Pull request on `master`, its description edited included | `Linked issue` reads the description and builds nothing |
+| `pull-request.yml` | Pull request on `master`, its description edited included | `Linked issue` checks the description and `check-linked-issue` verifies the issue link through GitHub |
 
 The whole solution is built by the first three — including the integration test projects, so a project that
 no longer compiles fails the pipeline even when its tests are not run. `integration-tests.yml`
@@ -2838,13 +2838,15 @@ declares `permissions: contents: read`; `ci.yml` needs `contents: write` for one
 
 **The required checks** are `CI / Build & Test` and, since the images left that job, the three
 `CI / Image (…)` checks: branch protection must name all four, or a broken Dockerfile can be merged.
-`Linked issue` belongs beside them, or a pull request that forgot its issue can be merged too.
+Require `check-linked-issue` to enforce a GitHub issue link. Keep `Linked issue` to require a reference in the description too.
 
 **A pull request names its issue.** Its description holds `Closes #<number>`, or a link to an issue
 it delivers in part, and no reason stands for a missing one. Every piece of work has its issue before
 its pull request, a reported bug before its fix, so that the backlog keeps what somebody asked or saw
 and not only what was changed. `scripts/check-pull-request-issue.py` reads the description alone: it
-cannot tell whether the issue came first, which stays with the reviewer.
+cannot tell whether the issue exists. The separate `check-linked-issue` job reads GitHub’s
+`closingIssuesReferences` with read-only permissions. For partial work, link the issue under
+Development as well as in the description. Rerun the job after changing a sidebar link.
 
 **One run per commit.** A `claude/**` branch fires both `push` and `pull_request` for the same
 commit once a pull request is open, and the two land in different concurrency groups, so neither
