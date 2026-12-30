@@ -1,6 +1,6 @@
 # Scheduling business rules
 
-The guide holds 338 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+The guide holds 346 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
 [occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
 [availability, travel and calendars](business-rules/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md),
@@ -13,9 +13,10 @@ The guide holds 338 entries across [actors, roles and access](business-rules/act
 [Waiting lists, invitations and transfers](business-rules/waiting-lists-invitations-and-transfers.md),
 [Minimum enrollment and confirmation](business-rules/minimum-enrollment-and-confirmation.md),
 [Pricing, refunds and departure](business-rules/pricing-refunds-and-departure.md),
-[Rescheduling and pending dates](business-rules/rescheduling-and-pending-dates.md) and
-[Refusals, discipline and exclusions](business-rules/refusals-discipline-and-exclusions.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 119.
+[Rescheduling and pending dates](business-rules/rescheduling-and-pending-dates.md),
+[Refusals, discipline and exclusions](business-rules/refusals-discipline-and-exclusions.md) and
+[Reminders and reconfirmation](business-rules/reminders-and-reconfirmation.md).
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 111.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -149,8 +150,10 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 17 · Reminders and reconfirmation
 
-- [8. Enrollment and withdrawal](../functional/scheduling-rules.md#8-enrollment-and-withdrawal) — `ENR-59`, `ENR-108`
-- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-20`, `NOT-21`, `NOT-22`, `NOT-23`, `NOT-26`, `NOT-34`
+- [`NOT-20`, `NOT-21`, `NOT-22`, `NOT-23`](business-rules/reminders-and-reconfirmation.md#occurrence-reminders)
+- [`NOT-26`](business-rules/reminders-and-reconfirmation.md#reminder-delivery)
+- [`ENR-59`, `NOT-34`](business-rules/reminders-and-reconfirmation.md#requesting-and-recording-reconfirmation)
+- [`ENR-108`](business-rules/reminders-and-reconfirmation.md#withdrawal-during-reconfirmation)
 
 ## 18 · Attendance and completion
 

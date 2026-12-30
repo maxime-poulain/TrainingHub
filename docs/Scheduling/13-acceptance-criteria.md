@@ -1,6 +1,6 @@
 # Scheduling acceptance criteria
 
-The guide holds 231 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+The guide holds 239 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
 [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
 [availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md),
@@ -13,9 +13,10 @@ The guide holds 231 entries across [actors, roles and access](acceptance-criteri
 [Waiting lists, invitations and transfers](acceptance-criteria/waiting-lists-invitations-and-transfers.md),
 [Minimum enrollment and confirmation](acceptance-criteria/minimum-enrollment-and-confirmation.md),
 [Pricing, refunds and departure](acceptance-criteria/pricing-refunds-and-departure.md),
-[Rescheduling and pending dates](acceptance-criteria/rescheduling-and-pending-dates.md) and
-[Refusals, discipline and exclusions](acceptance-criteria/refusals-discipline-and-exclusions.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 97.
+[Rescheduling and pending dates](acceptance-criteria/rescheduling-and-pending-dates.md),
+[Refusals, discipline and exclusions](acceptance-criteria/refusals-discipline-and-exclusions.md) and
+[Reminders and reconfirmation](acceptance-criteria/reminders-and-reconfirmation.md).
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 89.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -148,8 +149,10 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 17 · Reminders and reconfirmation
 
-- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-17`, `AC-NOT-18`, `AC-NOT-19`, `AC-NOT-20`, `AC-NOT-21`, `AC-NOT-34`
-- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-54`, `AC-ENR-89`
+- [`AC-NOT-17`, `AC-NOT-18`, `AC-NOT-19`, `AC-NOT-21`](acceptance-criteria/reminders-and-reconfirmation.md#recipients-and-timing)
+- [`AC-NOT-20`](acceptance-criteria/reminders-and-reconfirmation.md#retry-after-failure)
+- [`AC-NOT-34`, `AC-ENR-54`](acceptance-criteria/reminders-and-reconfirmation.md#invitation-and-replies)
+- [`AC-ENR-89`](acceptance-criteria/reminders-and-reconfirmation.md#concurrent-withdrawal)
 
 ## 18 · Attendance and completion
 
