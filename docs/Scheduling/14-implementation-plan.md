@@ -2,7 +2,7 @@
 
 [Preparation](https://github.com/maxime-poulain/TrainingHub/issues/550) establishes the baseline.
 The sequence numbers below are review order, independent of GitHub numbers.
-Of 785 entries, 493 have moved and 292 remain in the [original register](../functional/scheduling-rules.md).
+Of 785 entries, 545 have moved and 240 remain in the [original register](../functional/scheduling-rules.md).
 Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13-acceptance-criteria.md).
 
 | Step | Capability | Rules | Scenarios | Total | Status |
@@ -21,7 +21,7 @@ Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13
 | 12 | Waiting lists, invitations and transfers | [18](business-rules/waiting-lists-invitations-and-transfers.md) | [16](acceptance-criteria/waiting-lists-invitations-and-transfers.md) | 34 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/570) |
 | 13 | Minimum enrollment and confirmation | [13](business-rules/minimum-enrollment-and-confirmation.md) | [12](acceptance-criteria/minimum-enrollment-and-confirmation.md) | 25 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/574) |
 | 14 | Pricing, refunds and departure | [30](business-rules/pricing-refunds-and-departure.md) | [20](acceptance-criteria/pricing-refunds-and-departure.md) | 50 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/575) |
-| 15 | Rescheduling and pending dates | 30 | 22 | 52 | Pending |
+| 15 | Rescheduling and pending dates | [30](business-rules/rescheduling-and-pending-dates.md) | [22](acceptance-criteria/rescheduling-and-pending-dates.md) | 52 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/576) |
 | 16 | Refusals, discipline and exclusions | 12 | 12 | 24 | Pending |
 | 17 | Reminders and reconfirmation | 8 | 8 | 16 | Pending |
 | 18 | Attendance and completion | 39 | 17 | 56 | Pending |

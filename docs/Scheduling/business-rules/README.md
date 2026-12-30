@@ -13,6 +13,7 @@
 - [Waiting lists, invitations and transfers](waiting-lists-invitations-and-transfers.md) · 18 entries
 - [Minimum enrollment and confirmation](minimum-enrollment-and-confirmation.md) · 13 entries
 - [Pricing, refunds and departure](pricing-refunds-and-departure.md) · 30 entries
+- [Rescheduling and pending dates](rescheduling-and-pending-dates.md) · 30 entries
 
 See [chapter 05](../05-business-rules.md) for the ID inventory and the [source for pending groups](../../functional/scheduling-rules.md#rules).
 Add a page when its group moves and link it from the chapter under the corresponding step.
