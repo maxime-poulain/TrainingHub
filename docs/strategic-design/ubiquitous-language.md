@@ -461,7 +461,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [can]: ../functional/scheduling-rules.md#31-cancellation-and-its-cause
 [con]: ../functional/catalog-rules.md#11-contacting-a-trainer-con
 [del]: ../functional/scheduling-rules.md#7-delivery-capacity-and-access
-[dsc]: ../functional/catalog-rules.md#10-public-catalog-dsc
+[dsc]: ../Catalog/05-business-rules.md#public-catalog
 [wai]: ../functional/scheduling-rules.md#waiting-list
 [enr]: ../functional/scheduling-rules.md#8-enrollment-and-withdrawal
 [era]: ../functional/identity-and-access-rules.md#6-erasing-ones-account
@@ -476,7 +476,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [ntc]: ../functional/identity-and-access-rules.md#13-notices-to-accounts
 [ntf]: ../functional/catalog-rules.md#12-notices-ntf
 [own]: ../functional/catalog-rules.md#7-who-may-do-what-own
-[por]: ../functional/catalog-rules.md#2-portrait-por
+[por]: ../Catalog/05-business-rules.md#trainer-portraits
 [prf]: ../functional/catalog-rules.md#1-trainer-becoming-one-profile-erasure-prf
 [pub]: ../functional/scheduling-rules.md#4-publication-and-the-catalog
 [pwd]: ../functional/identity-and-access-rules.md#5-password-recovery-and-change
@@ -489,7 +489,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [ses-freeze]: ../functional/scheduling-rules.md#freeze-details
 [sta]: ../Catalog/05-business-rules.md#training-lifecycle
 [sus]: ../functional/identity-and-access-rules.md#8-suspension-and-access
-[trg]: ../functional/catalog-rules.md#3-training-content-trg
+[trg]: ../Catalog/05-business-rules.md#training-content
 [trn]: ../functional/identity-and-access-rules.md#3-becoming-a-trainer
 [usr]: ../functional/scheduling-rules.md#1-identity-members-and-trainers
 [ver]: ../functional/identity-and-access-rules.md#4-email-verification

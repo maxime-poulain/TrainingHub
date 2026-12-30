@@ -32,6 +32,16 @@ When the kind is unclear, establish first what had been agreed. An issue without
 or a Bug, and a Task has no sub-issue. The title carries no prefix, so name the kind and its label when
 you show an issue.
 
+## Local and permanent rule references
+
+Use issue-local `BR-01` and link the existing rule. Never allocate a permanent
+number in an issue. When mapping a new rule in the delivery PR, check chapter 05
+for `XXX-BR-NNNN`, the first three letters of the full English context name in
+uppercase and four digits starting at `0001`. Examples include `CAT-BR-0001`
+and `IDE-BR-0001`. Keep historical IDs on moved rules. If two names yield the
+same prefix, require a recorded product owner decision before allocation.
+Follow the [BR prefix registry](../../../docs/conventions/artifact-identification.md#permanent-business-rule-ids).
+
 ## Workflow
 
 Copy this checklist and tick it as you go:

@@ -21,3 +21,20 @@ Its `Publishes` check identifies an edit that enters the public catalog and need
 the quota lock. Both stacks save only on success. The two refusal tests listed
 under STA-09 check the same duplicate-title case in the application service and
 the command handler.
+
+## Title conflicts
+
+The unique index on Trainer and title is the final guard when two requests
+pass the initial check. The case-insensitive title column makes the database
+agree with the [domain comparison](05-business-rules.md#trg-03-letter-case).
+See [ADR 0099](../adr/0099-let-the-model-declare-the-unique-title-again.md)
+and [ADR 0154](../adr/0154-compare-a-trainings-title-without-regard-to-case-in-the-database-too.md).
+
+## Public visibility
+
+The search index evaluates `IsPublished && !IsTrainerHidden` for [DSC-02](05-business-rules.md#dsc-02-public-visibility).
+A committed change reaches that projection through asynchronous consumers.
+[DSC-03](05-business-rules.md#dsc-03-index-updates) describes the temporary
+difference between search and details. A portrait also requires a sanitization
+stamp and the current photo identity. See [ADR 0059](../adr/0059-give-the-search-index-a-body-and-a-query-surface.md)
+and [ADR 0063](../adr/0063-strip-the-metadata-before-the-bytes-are-stored.md).

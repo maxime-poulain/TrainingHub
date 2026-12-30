@@ -9,6 +9,16 @@ Evidence is a command that ran, with its exit status and executed counts. A filt
 test, a suite that never started and a compilation failure prove nothing about the business rule.
 Never report a suite, a coverage figure or a duplication figure that no tool produced.
 
+## Verify business rule IDs
+
+For new permanent rules check `^[A-Z]{3}-BR-(?!0000)[0-9]{4}$`, then verify
+the first three letters of the full English context name against the
+[BR prefix registry](../../../docs/conventions/artifact-identification.md#permanent-business-rule-ids).
+Check for ambiguous prefixes and duplicate numbers on the target branch and in
+open PRs. A collision needs a recorded owner decision. For example, `CAT-BR-0001`
+has the right format for Catalog. Reject `CAT-BR-001` for a new permanent rule.
+Keep migrated IDs and issue-local identifiers outside this check.
+
 ## Workflow
 
 For documentation, use the [traceability checklist](../../../docs/conventions/traceability.md).

@@ -5,7 +5,8 @@ rule once in chapter 05 or the still-authoritative functional page. State the ac
 permission or obligation, observable outcome and exceptions. For time and money specify the
 unit, boundary, rounding or clock when the owner has decided them. Mark gaps as open questions.
 
-Use a stable [identifier](artifact-identification.md). A rule entry records its wording,
+Give a new permanent rule an [ID such as `CAT-BR-0001`](artifact-identification.md#permanent-business-rule-ids).
+Keep existing IDs on migrated entries. A rule entry records its wording,
 business rationale, approval state, delivery status, legacy aliases where applicable, sources,
 related scenarios and tests. Link a use case, invariant or architectural choice to the rule
 instead of restating it.
