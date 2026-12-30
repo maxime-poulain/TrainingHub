@@ -1,6 +1,6 @@
 # Scheduling acceptance criteria
 
-The guide holds 297 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
+The guide holds 328 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md),
 [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md),
 [availability, travel and calendars](acceptance-criteria/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](acceptance-criteria/delivery-capacity-rooms-and-closures.md),
@@ -18,10 +18,10 @@ The guide holds 297 entries across [actors, roles and access](acceptance-criteri
 [Reminders and reconfirmation](acceptance-criteria/reminders-and-reconfirmation.md),
 [Attendance and completion](acceptance-criteria/attendance-and-completion.md),
 [Pauses and make-up sessions](acceptance-criteria/pauses-and-make-up-sessions.md),
-[Evaluations and retention](acceptance-criteria/evaluations-and-retention.md) and
-[Surveys and responses](acceptance-criteria/surveys-and-responses.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 31.
-Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
+[Evaluations and retention](acceptance-criteria/evaluations-and-retention.md),
+[Surveys and responses](acceptance-criteria/surveys-and-responses.md) and
+[Public reviews and moderation](acceptance-criteria/public-reviews-and-moderation.md).
+The [original register](../functional/scheduling-rules.md) preserves historical links. See the [migration plan](14-implementation-plan.md) for the final reconciliation.
 
 ## 02 · Actors, roles and access
 
@@ -193,5 +193,8 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 22 · Public reviews and moderation
 
-- [11. Notices to participants and the trainer](../functional/scheduling-rules.md#11-notices-to-participants-and-the-trainer) — `AC-NOT-60`
-- [12. Complementary scenarios](../functional/scheduling-rules.md#12-complementary-scenarios) — `AC-ENR-97`, `AC-ENR-98`, `AC-ENR-99`, `AC-ENR-100`, `AC-ENR-101`, `AC-ENR-102`, `AC-ENR-103`, `AC-ENR-104`, `AC-ENR-105`, `AC-ENR-106`, `AC-ENR-107`, `AC-ENR-108`, `AC-ENR-110`, `AC-ENR-111`, `AC-ENR-112`, `AC-ENR-113`, `AC-ENR-114`, `AC-ENR-115`, `AC-ENR-116`, `AC-ENR-117`, `AC-ENR-118`, `AC-ENR-119`, `AC-ENR-120`, `AC-ENR-121`, `AC-ENR-122`, `AC-ENR-123`, `AC-ENR-124`, `AC-ENR-125`, `AC-ENR-126`, `AC-ENR-127`
+- [`AC-ENR-110`, `AC-ENR-111`, `AC-ENR-112`, `AC-ENR-113`, `AC-ENR-114`, `AC-ENR-115`, `AC-ENR-119`](acceptance-criteria/public-reviews-and-moderation.md#ratings-and-public-visibility)
+- [`AC-ENR-116`, `AC-ENR-117`, `AC-ENR-118`](acceptance-criteria/public-reviews-and-moderation.md#comment-order-and-pages)
+- [`AC-ENR-97`, `AC-ENR-105`, `AC-ENR-106`, `AC-ENR-107`, `AC-ENR-108`](acceptance-criteria/public-reviews-and-moderation.md#reports-and-limits)
+- [`AC-ENR-98`, `AC-ENR-99`, `AC-ENR-101`, `AC-ENR-102`, `AC-ENR-103`, `AC-ENR-104`, `AC-ENR-124`](acceptance-criteria/public-reviews-and-moderation.md#moderation-and-author-records)
+- [`AC-ENR-100`, `AC-ENR-120`, `AC-ENR-121`, `AC-ENR-122`, `AC-ENR-123`, `AC-ENR-125`, `AC-ENR-126`, `AC-ENR-127`, `AC-NOT-60`](acceptance-criteria/public-reviews-and-moderation.md#warnings-and-restrictions)

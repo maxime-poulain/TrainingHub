@@ -730,10 +730,10 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - An answer the administration removed is one warning to its author, even when both comments are at fault, and none during a
   suspension. A warning counts for 90 days. The third active one refuses their stars and comments for 90 days, new or
   changed. Two removals decided at once for one member never count the same warnings. A removed answer is never given again for
-  the same enrollment ([ENR-115 to ENR-123](../functional/scheduling-rules.md#feedback-after-a-session), [ADR 0222](../adr/0222-remove-the-whole-answer-and-count-it-as-a-warning.md), [ADR 0225](../adr/0225-count-warnings-for-ninety-days-on-one-row-per-member.md)).
+  the same enrollment ([ENR-115 to ENR-123](../Scheduling/business-rules/public-reviews-and-moderation.md), [ADR 0222](../adr/0222-remove-the-whole-answer-and-count-it-as-a-warning.md), [ADR 0225](../adr/0225-count-warnings-for-ninety-days-on-one-row-per-member.md)).
 - Anybody reads the ratings and comments of a training or of a trainer while its page is public. They follow the
   session they are about, so a training that moves keeps its own, and its former trainer keeps theirs
-  ([ENR-125 to ENR-128](../functional/scheduling-rules.md#feedback-after-a-session),
+  ([ENR-125 to ENR-128](../Scheduling/business-rules/public-reviews-and-moderation.md),
   [ADR 0223](../adr/0223-publish-the-reviews-without-saying-who-when-or-how-many.md)).
 - A guest who makes up a missed class holds a place on that date alone, taken after the waiting
   list. The host session counts them in the room of that occurrence, and nowhere else. The absence

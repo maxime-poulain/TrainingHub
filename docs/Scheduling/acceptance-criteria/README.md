@@ -20,7 +20,7 @@
 - [Pauses and make-up sessions](pauses-and-make-up-sessions.md) · 18 entries
 - [Evaluations and retention](evaluations-and-retention.md) · 4 entries
 - [Surveys and responses](surveys-and-responses.md) · 19 entries
+- [Public reviews and moderation](public-reviews-and-moderation.md) · 31 entries
 
-See [chapter 13](../13-acceptance-criteria.md) for the ID inventory and the [source for pending groups](../../functional/scheduling-rules.md#acceptance-scenarios).
-Add a page when its group moves and link it from the chapter under the corresponding step.
+See [chapter 13](../13-acceptance-criteria.md) for the ID inventory.
 Follow the [topic page conventions](../../conventions/documentation-structure.md#topic-pages).

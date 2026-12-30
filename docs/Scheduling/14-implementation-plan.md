@@ -2,7 +2,7 @@
 
 [Preparation](https://github.com/maxime-poulain/TrainingHub/issues/550) establishes the baseline.
 The sequence numbers below are review order, independent of GitHub numbers.
-Of 785 entries, 740 have moved and 45 remain in the [original register](../functional/scheduling-rules.md).
+All 785 rules and scenarios have moved. The [original register](../functional/scheduling-rules.md) retains the historical headings, architectural context and decision history for step 23.
 Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13-acceptance-criteria.md).
 
 | Step | Capability | Rules | Scenarios | Total | Status |
@@ -28,7 +28,7 @@ Find exact IDs in the [rule index](05-business-rules.md) and [scenario index](13
 | 19 | Pauses and make-up sessions | [30](business-rules/pauses-and-make-up-sessions.md) | [18](acceptance-criteria/pauses-and-make-up-sessions.md) | 48 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/586) |
 | 20 | Evaluations and retention | [12](business-rules/evaluations-and-retention.md) | [4](acceptance-criteria/evaluations-and-retention.md) | 16 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/588) |
 | 21 | Surveys and responses | [16](business-rules/surveys-and-responses.md) | [19](acceptance-criteria/surveys-and-responses.md) | 35 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/589) |
-| 22 | Public reviews and moderation | 14 | 31 | 45 | Pending |
+| 22 | Public reviews and moderation | [14](business-rules/public-reviews-and-moderation.md) | [31](acceptance-criteria/public-reviews-and-moderation.md) | 45 | [Migrated](https://github.com/maxime-poulain/TrainingHub/issues/590) |
 | 23 | Reconcile references and close migration | 0 | 0 | 0 | Pending |
 | **Total** | | **457** | **328** | **785** | |
 

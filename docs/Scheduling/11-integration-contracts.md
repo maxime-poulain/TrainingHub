@@ -9,4 +9,4 @@ Scheduling handles six of them. Reinstatement has no consumer and does not resto
 - [Integration and concurrency](business-rules/withdrawals-triggered-by-catalog.md#integration-and-concurrency) cover ownership checks, retries and concurrent seat reservations.
 - [Scenarios](acceptance-criteria/withdrawals-triggered-by-catalog.md) show when a Session continues and what Participants are told.
 
-See the [migration plan](14-implementation-plan.md) for pending groups.
+See the [migration plan](14-implementation-plan.md) for the final reconciliation.

@@ -844,7 +844,7 @@ At `GET /Catalog/topics?term=`, count the offered Trainings matching the term in
 
 ### DSC-10 Training page
 
-For an offered Training, `GET /Catalog/trainings/{id}` shows the title, topics, description, prerequisites, acquired skills and any [indicative price](#trg-09-vat-rounding) with its base amount, VAT rate and total. Show the Trainer identifier and current name, read live so a rename appears immediately. Show the [eligible portrait](#dsc-12-public-portrait-access) and never disclose the contact address. The page also displays [Participant reviews of the Training](../functional/scheduling-rules.md#feedback-after-a-session) under ENR-125.
+For an offered Training, `GET /Catalog/trainings/{id}` shows the title, topics, description, prerequisites, acquired skills and any [indicative price](#trg-09-vat-rounding) with its base amount, VAT rate and total. Show the Trainer identifier and current name, read live so a rename appears immediately. Show the [eligible portrait](#dsc-12-public-portrait-access) and never disclose the contact address. The page also displays [Participant reviews of the Training](../Scheduling/business-rules/public-reviews-and-moderation.md#public-ratings-and-comments) under ENR-125.
 
 | ID | Status | Source | Tests |
 | --- | --- | --- | --- |
@@ -852,7 +852,7 @@ For an offered Training, `GET /Catalog/trainings/{id}` shows the title, topics, 
 
 ### DSC-11 Trainer page
 
-At `GET /Catalog/trainers/{id}`, show the Trainer’s first name, last name, bio, [eligible portrait](#dsc-12-public-portrait-access) and offered Trainings in alphabetical order. The page also displays [Participant reviews of the Trainer](../functional/scheduling-rules.md#feedback-after-a-session) under ENR-125. A suspended Trainer or one with only draft or withheld Trainings has no offer. Any Trainer with no offer returns the same 404 as an unknown Trainer.
+At `GET /Catalog/trainers/{id}`, show the Trainer’s first name, last name, bio, [eligible portrait](#dsc-12-public-portrait-access) and offered Trainings in alphabetical order. The page also displays [Participant reviews of the Trainer](../Scheduling/business-rules/public-reviews-and-moderation.md#public-ratings-and-comments) under ENR-125. A suspended Trainer or one with only draft or withheld Trainings has no offer. Any Trainer with no offer returns the same 404 as an unknown Trainer.
 
 | ID | Status | Source | Tests |
 | --- | --- | --- | --- |

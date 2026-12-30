@@ -1,6 +1,6 @@
 # Scheduling business rules
 
-The guide holds 443 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
+The guide holds 457 entries across [actors, roles and access](business-rules/actors-roles-and-access.md),
 [occurrences and recurrence](business-rules/occurrences-and-recurrence.md),
 [availability, travel and calendars](business-rules/availability-travel-and-calendars.md),
 [delivery, capacity, rooms and closures](business-rules/delivery-capacity-rooms-and-closures.md),
@@ -18,10 +18,10 @@ The guide holds 443 entries across [actors, roles and access](business-rules/act
 [Reminders and reconfirmation](business-rules/reminders-and-reconfirmation.md),
 [Attendance and completion](business-rules/attendance-and-completion.md),
 [Pauses and make-up sessions](business-rules/pauses-and-make-up-sessions.md),
-[Evaluations and retention](business-rules/evaluations-and-retention.md) and
-[Surveys and responses](business-rules/surveys-and-responses.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 14.
-Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
+[Evaluations and retention](business-rules/evaluations-and-retention.md),
+[Surveys and responses](business-rules/surveys-and-responses.md) and
+[Public reviews and moderation](business-rules/public-reviews-and-moderation.md).
+The [original register](../functional/scheduling-rules.md) preserves historical links. See the [migration plan](14-implementation-plan.md) for the final reconciliation.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
 
@@ -197,5 +197,7 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 22 · Public reviews and moderation
 
-- [Feedback after a session](../functional/scheduling-rules.md#feedback-after-a-session) — `ENR-115`, `ENR-116`, `ENR-117`, `ENR-118`, `ENR-119`, `ENR-120`, `ENR-121`, `ENR-122`, `ENR-123`, `ENR-125`, `ENR-126`, `ENR-127`, `ENR-128`
-- [13. Notices to participants and the trainer](../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer) — `NOT-57`
+- [`ENR-125`, `ENR-126`, `ENR-127`, `ENR-128`](business-rules/public-reviews-and-moderation.md#public-ratings-and-comments)
+- [`ENR-115`, `ENR-116`, `ENR-123`](business-rules/public-reviews-and-moderation.md#reporting-a-comment)
+- [`ENR-117`, `ENR-119`, `ENR-120`, `ENR-121`, `ENR-122`](business-rules/public-reviews-and-moderation.md#decisions-and-author-privacy)
+- [`ENR-118`, `NOT-57`](business-rules/public-reviews-and-moderation.md#warnings-and-suspension)
