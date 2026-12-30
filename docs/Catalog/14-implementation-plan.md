@@ -1,0 +1,26 @@
+# Catalog four groups
+
+## Migration sequence
+
+Start from the [directory of 114 entries](05-business-rules.md). Each group below
+is a review unit. The original register remains authoritative until the relevant
+change merges.
+
+| Order | Scope | Existing IDs | Entries |
+| --- | --- | --- | ---: |
+| 1 | Publication and quota | TRG-02, TRG-14, TRG-15, all STA and QUO | 18 |
+| 2 | Content, visibility and portraits | TRG-01, TRG-03 through TRG-13, all DSC and POR | 33 |
+| 3 | Actors and administration | PRF, OWN, SAN and ADL | 34 |
+| 4 | Transfers, contact, notices and integrations | XFR, CON, NTF and FCT | 29 |
+
+## Checks for each group
+
+1. Compare IDs, delivery statuses, sources and test citations before and after the move.
+   Keep observed behavior separate from business approval. Flag discrepancies for review.
+2. Keep one definition per entry. Preserve the [original ID](../conventions/artifact-identification.md)
+   and the original section heading. At that location, replace each moved row with its
+   ID and a direct link to the new definition. Leave unmigrated rows in place.
+3. Link scenarios to rules, and technical choices to their historical decisions.
+   Check the evidence in both application styles and run the architecture suite.
+4. Follow the old section links and the updated directory from GitHub. Verify the
+   solution folders and reconcile all 114 original IDs after the final group.

@@ -9,7 +9,7 @@ using Xunit;
 namespace TrainingHub.Architecture.Tests.Rules;
 
 /// <summary>
-/// What the functional rules in the shared and bounded context guides may cite as their evidence.
+/// Evidence cited by functional pages, business rules and acceptance criteria.
 /// </summary>
 /// <remarks>
 /// A business rule there carries the records that decided it and the tests that prove it (ADR 0134).
@@ -69,6 +69,7 @@ public sealed partial class FunctionalDocumentationRules
     private static IEnumerable<string> Documents() =>
         Directory.EnumerateFiles(Functional, "*.md", SearchOption.AllDirectories)
             .Concat(Directory.EnumerateFiles(Guides, "05-business-rules.md", SearchOption.AllDirectories))
+            .Concat(Directory.EnumerateFiles(Guides, "13-acceptance-criteria.md", SearchOption.AllDirectories))
             .Order(StringComparer.Ordinal);
 
     /// <summary>Every cell under a column headed <c>Tests</c>, with the line it sits on.</summary>

@@ -21,3 +21,11 @@ For a lasting scenario, use the existing identifier or assign a permanent AC ID 
 context's chapter 13. Link the authoritative rule and identify the tests that demonstrate the
 outcome. Keep existing scenarios on their functional page until migrated. Record any missing
 evidence. The [traceability guide](traceability.md) explains the PR mapping.
+
+## Checked evidence
+
+In chapter 13, keep an exact `Tests` column for scenario evidence. Use the same
+[checked citation format](business-rules.md#approval-and-delivery) as chapter 05.
+The architecture suite checks cited test names and global ADR numbers in both
+chapters and in the functional pages. Review the assertions separately to establish
+which outcomes the tests exercise.
