@@ -1,8 +1,7 @@
 # Scheduling business rules
 
-The guide holds 34 entries across [actors, roles and access](business-rules/actors-roles-and-access.md)
-and [occurrences and recurrence](business-rules/occurrences-and-recurrence.md).
-The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 423.
+[Actors, roles and access](business-rules/actors-roles-and-access.md) holds 15 entries.
+The [functional register](../functional/scheduling-rules.md#rules) holds the remaining 442.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent rules](../conventions/artifact-identification.md#permanent-business-rule-ids).
@@ -15,10 +14,9 @@ Keep historical IDs when moving rules. Reserve `SCH-BR-NNNN` for [new permanent 
 
 ## 03 · Occurrences and recurrence
 
-- [`SES-01`, `SES-02`, `SES-03`, `SES-05`, `SES-21`](business-rules/occurrences-and-recurrence.md#sessions-and-individual-occurrences)
-- [`SES-04`, `SES-06`, `SES-07`, `SES-22`, `SES-25`, `SES-26`](business-rules/occurrences-and-recurrence.md#brussels-dates-and-times)
-- [`SES-09`, `SES-10`, `SES-11`, `SES-12`](business-rules/occurrences-and-recurrence.md#planning-and-calendar-commitments)
-- [`SES-08`, `SES-23`, `SES-24`, `SES-27`](business-rules/occurrences-and-recurrence.md#planning-repeated-occurrences)
+- [2. Sessions and occurrences](../functional/scheduling-rules.md#2-sessions-and-occurrences) — `SES-01`, `SES-02`, `SES-04`, `SES-05`, `SES-06`, `SES-07`, `SES-08`, `SES-09`, `SES-10`, `SES-11`, `SES-12`, `SES-03`
+- [Freeze details](../functional/scheduling-rules.md#freeze-details) — `SES-21`, `SES-22`
+- [Planning repeated occurrences](../functional/scheduling-rules.md#planning-repeated-occurrences) — `SES-23`, `SES-24`, `SES-25`, `SES-26`, `SES-27`
 
 ## 04 · Availability, travel and calendars
 

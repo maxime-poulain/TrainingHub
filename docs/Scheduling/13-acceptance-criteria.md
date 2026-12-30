@@ -1,8 +1,7 @@
 # Scheduling acceptance criteria
 
-The guide holds 14 entries across [actors, roles and access](acceptance-criteria/actors-roles-and-access.md)
-and [occurrences and recurrence](acceptance-criteria/occurrences-and-recurrence.md).
-The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 314.
+[Actors, roles and access](acceptance-criteria/actors-roles-and-access.md) holds 3 entries.
+The [functional register](../functional/scheduling-rules.md#acceptance-scenarios) holds the remaining 325.
 Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 02 · Actors, roles and access
@@ -13,11 +12,7 @@ Follow the [migration plan](14-implementation-plan.md) for subsequent groups.
 
 ## 03 · Occurrences and recurrence
 
-- [`AC-SES-01`, `AC-SES-02`](acceptance-criteria/occurrences-and-recurrence.md#creation-and-overlap)
-- [`AC-SES-03`, `AC-SES-04`, `AC-SES-05`](acceptance-criteria/occurrences-and-recurrence.md#calendar-conflicts)
-- [`AC-SES-08`, `AC-SES-11`](acceptance-criteria/occurrences-and-recurrence.md#eligible-dates)
-- [`AC-SES-09`, `AC-SES-10`, `AC-SES-13`](acceptance-criteria/occurrences-and-recurrence.md#local-time-and-midnight)
-- [`AC-SES-12`](acceptance-criteria/occurrences-and-recurrence.md#confirmation-after-preview)
+- [2. Creation, occurrences and calendar](../functional/scheduling-rules.md#2-creation-occurrences-and-calendar) — `AC-SES-01`, `AC-SES-02`, `AC-SES-03`, `AC-SES-04`, `AC-SES-05`, `AC-SES-08`, `AC-SES-09`, `AC-SES-10`, `AC-SES-11`, `AC-SES-12`, `AC-SES-13`
 
 ## 04 · Availability, travel and calendars
 

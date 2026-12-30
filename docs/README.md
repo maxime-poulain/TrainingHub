@@ -11,9 +11,7 @@ The [four Catalog migration groups](Catalog/14-implementation-plan.md) are compl
 Use the [Catalog directory](Catalog/05-business-rules.md) to find each rule and its evidence.
 
 The [Scheduling migration plan](Scheduling/14-implementation-plan.md) tracks each group.
-See [actors, roles and access](Scheduling/business-rules/actors-roles-and-access.md) and
-[occurrences and recurrence](Scheduling/business-rules/occurrences-and-recurrence.md) for the migrated groups.
-See the [functional register](functional/scheduling-rules.md) for pending entries.
+See [actors, roles and access](Scheduling/business-rules/actors-roles-and-access.md) for the first group and the [functional register](functional/scheduling-rules.md) for pending entries.
 
 Educational Service Provision (ESP) covers the conditions under which Providers offer
 free and paid educational services. Its overview describes the target model.
