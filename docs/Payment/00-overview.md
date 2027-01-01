@@ -1,7 +1,9 @@
 # Payment overview
 
 **Status — Discovery draft.** This guide describes how TrainingHub works today
-and what we want people to be able to do with Payment.
+and what a simulated payment could demonstrate. The example assumes a Trainer selling
+their own service to the Member who attends and pays. For a company selling a course
+or funding someone else's place, see [the roles in a group purchase](../EducationalServiceProvision/01-business-domain.md#56-acquisition-and-funding-actors).
 
 ## Why Payment matters
 
@@ -35,7 +37,7 @@ or attend a free Session without making a payment.
 
 A **bounded context** is the part of the business in which a set of terms and
 decisions has a consistent meaning. In TrainingHub, the word *confirmed* depends
-on what was confirmed. A confirmed Enrollment means the Participant has a seat.
+on what was confirmed. A confirmed Enrollment records a place, even while new dates are pending.
 A confirmed payment means money was collected. Each fact needs its own evidence.
 
 | Context | Decisions and records it owns |
@@ -86,16 +88,18 @@ has received. That depends on the arrangements for fees and payouts.
 
 The following decisions remain open for refinement.
 
-- **[Business model](notes/01-product-vision/business-model.md)** — Who sells the seat,
-  receives the funds and pays transaction fees? When does the Trainer get paid?
+- **[Business model](notes/01-product-vision/business-model.md)** — When does the Seller receive the funds?
+  How do refunds affect the Seller-funded commission and any processing fees?
 - **[Enrollment timing](notes/03-business-rules/open-questions.md)** — Should a paid
   Session require payment before confirmation? If a seat is held temporarily,
   what happens when payment succeeds after the hold expires?
-- **[Financial history](06-use-cases.md)** — How should a report show a payment
+- **Financial history** — How should a report show a payment
   made in December and refunded in January? How should a transfer between
   Sessions appear without counting the same payment twice?
 
 ## Guide
+
+Chapters 02–14 are reserved. The notes record discovery questions.
 
 - [Business domain](01-business-domain.md)
 - [Ubiquitous language](02-ubiquitous-language.md)

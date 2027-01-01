@@ -26,7 +26,7 @@ may justify preserving evidence while the entry has already stopped influencing 
 | The stars and comments of a removed answer (ENR-117) | None, unless its author erases their account while the answer still names them, or its enrollment is unlinked while its warning may still be active (ENR-119). Only the administration reads the comments. | Not applicable. |
 | A warning, and the suspension three of them start (ENR-118) | 90 × 24 hours, or the erasure of the account. Erased by the next nightly review, in every mode (RET-07). | The decision that removed the answer. |
 | A search for the author of a removed comment (ENR-121) | None. It names the administrator, never the author. | Not applicable. |
-| The stars and comments of an answer to a survey (#471) | None, unless the author deletes the answer or erases their account ([OPEN-70](scheduling-rules.md#settled-questions)). | Not applicable. |
+| The stars and comments of an answer to a survey (#471) | None, unless the author deletes the answer or erases their account before unlinking ([OPEN-70](scheduling-rules.md#settled-questions)). | Not applicable. |
 | A waiting list request, with the account that made it (#420) | 12 calendar months, or until the member gets a seat, declines one, does not answer in time or leaves the list. | Start of the first occurrence of the session they waited for, or its former slot when none has a date (WAI-14). |
 | Contribution to a negative record (#247) | 12 calendar months at most | Same starting point as the source evaluation, exclusion or refusal. |
 
@@ -82,8 +82,9 @@ The deployment owner must document backup rotation and how to reapply erasures b
 ### Feedback after a session
 
 `FeedbackAnswer` keeps the stars and the comments of one participant, with the identifiers of their enrollment
-and of their account ([ADR 0220](../adr/0220-keep-the-author-of-every-answer-and-never-show-them.md), ENR-111). No screen,
-response, notice or event says who answered. The author reads, changes and deletes their own answer (ENR-110,
+and of their account ([ADR 0220](../adr/0220-keep-the-author-of-every-answer-and-never-show-them.md), ENR-111). Survey results,
+reviews, notices and events never identify the author. A recorded search for a removed comment can
+reveal the member ID to the requesting administrator (ENR-121). The author reads, changes and deletes their own answer (ENR-110,
 ENR-112). The anonymity of an answer is therefore a promise of the product, and three things limit it:
 
 - Whoever can read the database or its backups can read who wrote what. Deleting an answer does not reach a
@@ -98,7 +99,7 @@ Three things end the link to the author:
 
 - **The author deletes the answer.** The row is deleted, and nothing says who wrote it any more. An offensive
   comment deleted this way can no longer be answered for, which the owner accepts.
-- **The account is erased.** Scheduling deletes every answer of the account moments after the erasure commits
+- **The account is erased.** Scheduling deletes answers still linked to the account when it processes the erasure
   (ENR-113).
 - **The enrollment is unlinked** (RET-04). The answer stops naming the account in the same save (ENR-114).
   Otherwise it would lead back to the account that the enrollment no longer names. The stars and the comments
@@ -214,7 +215,8 @@ details and the prerequisites declaration. The required key remains unique per e
 The same save unlinks the feedback answer of that enrollment from its author (ENR-114), also when the administration
 removed that answer (ENR-119). A warning it gave keeps its own end.
 Keep the agreed price, agreed title, seat history, exclusion time and refund amounts. A hold delays the
-write without extending visibility. Unknown ends require review. Preview mode never writes.
+write without extending visibility. Unknown ends require review. Preview mode leaves enrollment links in place. The nightly review still erases expired
+warnings and suspensions, even in preview or for held sessions (RET-07).
 
 The 31 days run from the end of the window, never from the enrollment's end. During them the
 enrollment is hidden from every list and still linked, and a hold placed then still stops the

@@ -25,7 +25,7 @@
 
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|
-| AC-CAN-06 | **Given** a session of two days, **when** its trainer cancels the second one, **then** the first goes on, the participant reads which class was canceled and why, and half the price is due once the first was given. **When** the trainer then tries to cancel the first, **then** they are told to cancel the whole session. | Implemented | ADR 0194, CAN-07, FIN-25 | `AttendanceTest.ACanceledDay_LeavesTheOthers_AndTellsTheMemberWhy`, `DeclinedOccurrenceReadTests.ACanceledClass_IsOwedToWhoeverHadItPromised`, `OccurrenceCancellationTests.CancelOccurrence_TheLastOne_IsRefused` |
+| AC-CAN-06 | **Given** a participant enrolled for two days of equal duration, **when** the trainer cancels the second one, **then** the first goes on, the participant reads which class was canceled and why, and half the price is due once the first was given. **When** the trainer then tries to cancel the first, **then** they are told to cancel the whole session. | Implemented | ADR 0194, CAN-07, FIN-25 | `AttendanceTest.ACanceledDay_LeavesTheOthers_AndTellsTheMemberWhy`, `DeclinedOccurrenceReadTests.ACanceledClass_IsOwedToWhoeverHadItPromised`, `OccurrenceCancellationTests.CancelOccurrence_TheLastOne_IsRefused` |
 
 ## Recipients and confidentiality
 

@@ -31,6 +31,6 @@ The third checks operations on an existing Session.
 
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|
-| AC-ACC-01 | **Given** another trainer's session whose identifier is known, **when** a trainer reads it, plans in it, describes, publishes, unpublishes, cancels or discards it, or moves, removes or reschedules one of its occurrences, **then** every request answers not found (404), even with the owner's current version, and the session does not change. | Implemented | ADR 0122, #174 | `TrainingSessionTest.SomebodyElsesSession_IsNotFound_WhateverIsAskedOfIt`, `SessionOwnershipRules.NoUseCase_LoadsASessionPastTheOwnershipGuard` |
+| AC-ACC-01 | **Given** another trainer's session whose identifier is known, **when** an active trainer reads it, plans in it, describes, publishes, unpublishes, cancels or discards it, or moves, removes or reschedules one of its occurrences, **then** every request answers not found (404), even with the owner's current version, and the session does not change. | Implemented | ADR 0122, #174 | `TrainingSessionTest.SomebodyElsesSession_IsNotFound_WhateverIsAskedOfIt`, `SessionOwnershipRules.NoUseCase_LoadsASessionPastTheOwnershipGuard` |
 
 [All Scheduling scenarios](../13-acceptance-criteria.md) · [Status and evidence](../../functional/README.md#how-to-read-a-rule)

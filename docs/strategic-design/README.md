@@ -23,7 +23,7 @@ made of, each on its day — and a **calendar** per trainer refuses to commit th
 The trainer says how the session is delivered, on site, remotely or both, when it can be enrolled
 in, the fewest participants worth delivering it to and what a seat costs, then publishes it. That is
 a second context, Scheduling. It answers on its own what the catalog does to a training or a
-trainer, and it cancels a session still below its minimum once its enrollment closes. Participants can announce an absence in advance without giving up a seat (ATT-29). Its trainer
+trainer, and cancels a session below its minimum only if it checks at or after closing and before the first start (MIN-12). Participants can announce an absence in advance without giving up a seat (ATT-29). Its trainer
 proves each day on an attendance sheet, closing it as given or declaring it not given; a day nobody
 attests is presumed given seven days after it ends, and a published session whose every day has an
 outcome is completed (ADR 0145, ADR 0149). At completion, confirmed participants receive
@@ -132,6 +132,7 @@ and a missing mark stays unknown when the sheet closes (ATT-24, ATT-25). The she
 and private observations for each participant. Its recording window follows the occurrence
 even after session completion (ATT-05, ATT-26–27). An administrator may correct an existing
 mark with a confidential reason after that window closes until attendance expires (ATT-13, RET-03, ADM-07).
+A successful attendance review can supply a missing mark after the recording window (ATT-31).
 Scheduling keeps each evaluation on the attendance sheet of its occurrence. The evaluation
 window is independent of session completion. Trainers can also find a participant by
 both names and read eligible evaluations and refusals across sessions without seeing another

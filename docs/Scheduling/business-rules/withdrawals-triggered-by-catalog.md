@@ -47,7 +47,7 @@ A consumer therefore marks a session as changed even when none of its visible bu
 
 ## Notice of continued delivery
 
-For a canceled Session, see [cancellation recipients](cancellation-and-shared-notifications.md#recipients-and-confidentiality). The [remaining effects](../../functional/scheduling-rules.md#53-effects-not-covered) include open refund questions.
+For a canceled Session, see [cancellation recipients](cancellation-and-shared-notifications.md#recipients-and-confidentiality). If withdrawal cancels the Session, FIN-12 governs the refund. Continued teaching alone creates no refund claim.
 
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|

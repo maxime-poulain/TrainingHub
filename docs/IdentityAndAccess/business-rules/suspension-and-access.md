@@ -15,6 +15,6 @@
 
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|
-| SUS-05 | A suspension takes away the trainer surface and nothing a member does. A suspended trainer can still enroll in another trainer's session, withdraw and change their seat. | Implemented | ADR 0157 | `AuthorizationRules.NoMemberAction_IsBehindTheStandingPolicy` |
+| SUS-05 | A suspension blocks trainer writes. Trainer reads and member actions remain available (SUS-01, SUS-02). A suspended trainer can still enroll in another trainer's session, withdraw and change their seat. | Implemented | ADR 0157 | `AuthorizationRules.NoMemberAction_IsBehindTheStandingPolicy` |
 | SUS-06 | The browser shows the write controls of a suspended trainer disabled, beside a banner giving the reason. This is a courtesy; the API is what refuses. | Implemented | ADR 0057 | `SuspendedTrainerTests.TheProfile_ASuspensionInForce_KeepsItsWriteControlsAndDisablesThem`, `SuspendedTrainerTests.TheBanner_ASuspensionInForce_SaysTheReasonInTheAdministratorsOwnWords` |
 | SUS-07 | What a suspension does to a trainer's catalog and sessions is decided by the Catalog and by Scheduling: their trainings leave public view, and their published sessions are canceled (INT rules). | Implemented | ADR 0056, ADR 0118 | `TrainingSessionTest.ASuspension_CancelsThePublishedSessions_AndKeepsTheDrafts`, `ModerationTest.ASuspendedTrainer_ComesBackExactlyAsTheyLeft` |

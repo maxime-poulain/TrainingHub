@@ -16,7 +16,7 @@ and neither references the other
 
 - **`Trainer`**, the professional profile a member opens by choice: a name, a contact address, a bio
   and a portrait (`TrainerPhoto`, whose bytes go through `ITrainerPhotoStore`). A trainer is
-  `Active` or `Suspended`, and a suspended trainer keeps every read and loses every write
+  `Active` or `Suspended`, and a suspended trainer keeps every read and loses trainer writes. Member actions remain available
   ([ADR 0053](../../../../docs/adr/0053-a-suspended-trainer-reads-and-does-not-write.md),
   [ADR 0126](../../../../docs/adr/0126-register-a-member-and-make-a-trainer-by-choice.md)).
 - **`Training`**, a catalog entry: a title unique to its trainer, a description, what a participant
