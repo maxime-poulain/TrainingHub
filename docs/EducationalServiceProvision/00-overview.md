@@ -74,7 +74,7 @@ accountable for its own service. TrainingHub acts as Platform Operator and does 
 the Seller merely by facilitating a transaction.
 
 Governing educational commitments is part of the **Core Domain**. A key measure of success is
-whether a Beneficiary had a real opportunity to complete the service as agreed. That requires
+whether a learner had a real opportunity to complete the service as agreed. That requires
 a history of available dates, accepted changes, prerequisites and delivery across components.
 It also gives Providers a way to demonstrate that they honored their promises.
 
@@ -85,11 +85,9 @@ to offer a service. **Just-in-Time Provider Registration** asks the applicant to
 responsibilities of that role. **Progressive Onboarding** adds checks as the activity warrants
 them. Publication of a paid offering requires a valid Seller Authorization.
 
-For paid services, a Payer funds the acquisition through the platform's payment arrangements.
-Payment handles collection, applicable platform commission, reserves and progressive settlement
-with the Seller. Under the initial **External Compensation** model, River Academy pays Alex
-under their separate collaboration agreement. TrainingHub can assist with a dispute without
-guaranteeing that payment.
+For paid services, the Payer authorizes or executes payment. Payment handles collection, commission,
+settlement and refunds. River Academy pays Alex under their separate agreement. TrainingHub
+does not calculate the Trainer's external earnings or guarantee that remuneration.
 
 ### Buying capacity for a group
 
@@ -109,20 +107,20 @@ reservation commitment. It is not a universal cancellation charge.
 
 Roles describe a party's responsibilities in a specific relationship. One Member can teach for
 one Provider, acquire a course from another and receive sponsorship from an employer.
+See [Business Actors and Roles](01-business-domain.md#5-business-actors-and-roles) for examples.
 
 | Actor | Responsibility in the target model |
 | --- | --- |
 | Member | Holds a TrainingHub identity and can exercise different roles across services. |
 | Educational Service Provider | An individual or organization accountable for the service. River Academy is the Provider even when Alex teaches every class. |
-| Seller | A Provider authorized to offer paid services. River Academy acts as Seller for this purchase. |
+| Seller | The party authorized to sell the service and responsible for the commercial terms and refunds due. River Academy also sells this course. |
 | Trainer | Delivers instruction and exercises the agreed teaching responsibilities. Alex can collaborate with several Providers. |
 | Rights Holder | Controls specified rights over a resource. An authorized Licensor can grant usage rights within that authority. |
 | Acquirer / Purchaser | Acquires a service for itself or others. Northwind is the Acquirer and, because this service is paid, the Purchaser. |
 | Payer | Executes or authorizes payment. Northwind can pay directly, or Maya can pay and seek reimbursement. |
 | Sponsor | Undertakes to fund a third party. Northwind remains the Sponsor in either payment arrangement. |
-| Beneficiary | Holds an individual educational right. Maya is a prospective Beneficiary until she accepts the allocation and the right is granted. |
 | Participant | Holds a confirmed Enrollment for a particular Session in Scheduling. Maya can hold an entitlement before becoming a Participant. |
-| Representative | Exercises explicitly delegated authority for a party. A manager placing an order for Northwind acts within that mandate. |
+| Member acting for another party | Acts within verified authority. Northwind remains responsible for a purchase its manager makes on its behalf. |
 | Community | Can bring Members together around an educational activity. An authorized party must be able to contract for the group. |
 | Platform Operator | Sets marketplace safeguards, oversees compliance and provides independent review where needed. |
 
@@ -139,16 +137,16 @@ made between the parties.
 | Educational Service Offering | The Provider's published terms for a service, including content, price, eligibility, availability and remedies. Different Providers can offer the same Training. |
 | Educational Service Commitment | The agreement created on acquisition. It preserves the accepted terms and subsequent agreed changes independently of the current Offering. |
 | Acquisition Unit | One acquired unit of service. It can remain available while Northwind decides who will benefit. |
-| Educational Service Allocation | The assignment of a unit to a prospective Beneficiary under an Allocation Policy. Acceptance and activation can occur at different times. |
-| Educational Service Entitlement | A right granted to an identified Beneficiary under the Commitment. An obligation identifies what a responsible party owes in return. |
+| Educational Service Allocation | The assignment of a unit to an intended learner under an Allocation Policy. Acceptance and activation can occur at different times. |
+| Educational Service Entitlement | A right granted to an identified Member under the Commitment. An obligation identifies what a responsible party owes in return. |
 | Training Participation Entitlement | The personal right to participate in one complete eligible Session. A failed enrollment attempt leaves the right available. |
 | Educational Service Schedule Baseline | The schedule accepted for a Participant, against which ESP assesses later changes. A materially different schedule becomes the new baseline through explicit acceptance. |
 
 An invitation can expire while the acquired unit remains available for another employee.
 A **Conditional Allocation Acceptance Extension** protects a recipient who has started required
-steps and is waiting on registration or verification. Once Maya accepts, **Conditional Beneficiary
-Allocation** limits recovery to the agreed grounds and protects her more strongly as delivery
-progresses. Funding the course gives Northwind no unrestricted right to take her place back.
+steps and is waiting on registration or verification. Once Maya accepts, the allocation policy
+limits recovery to the agreed grounds and protects her more strongly as delivery progresses.
+Funding the course gives Northwind no unrestricted right to take her place back.
 
 ### Selecting and attending a Session
 
@@ -180,11 +178,11 @@ have their own activation, license and expiry conditions.
 
 **Hybrid Fulfillment Capacity** evaluates credible current and future capacity against compatible
 outstanding obligations. The same seat cannot support two simultaneous promises. A **Genuine
-Participation Opportunity** must be usable by the Beneficiary on the agreed terms. A Session
+Participation Opportunity** must be usable by the learner on the agreed terms. A Session
 already full when Maya receives notice does not establish that she had a choice.
 
 When an unused right reaches its deadline, ESP assesses why. It distinguishes a Provider's
-failure to offer suitable opportunities, a Beneficiary's decision not to use them, exceptional
+failure to offer suitable opportunities, a learner's decision not to use them, exceptional
 personal circumstances and external disruption. Unclear evidence calls for review. Where
 **Capped Hybrid Non-Exercise Compensation** applies, only eligible losses within the agreed
 limits can qualify. Recovered capacity and previous compensation count in that assessment.
@@ -199,9 +197,9 @@ discovery. They do not prescribe aggregates, projects or Scrum backlog items.
 | **Provider Management** | | |
 | ESP-BC-001 | Provider Registration and Eligibility Management | Identify who can assume and retain responsibility for a service. |
 | ESP-BC-002 | Seller Authorization Management | Control permission to offer paid services while preserving existing obligations. |
-| ESP-BC-003 | Commercial Authority and Delegation Management | Establish who can bind a Provider and limit, suspend or revoke a mandate. |
+| ESP-BC-003 | Commercial Authority and Delegation Management | Check who may bind a Provider for the operation at hand. |
 | **Educational Collaboration** | | |
-| ESP-BC-004 | Educational Collaboration Management | Agree on teaching, availability, substitution and compensation with Trainers. |
+| ESP-BC-004 | Educational Collaboration Management | Identify who may teach and arrange cover for unavailable Trainers. |
 | ESP-BC-005 | Educational Delivery Authorization Management | Check that the planned delivery falls within collaboration and resource permissions. |
 | **Educational Service Management** | | |
 | ESP-BC-006 | Educational Service Offering Management | Define, revise and withdraw terms for an identifiable Provider. |
@@ -213,7 +211,7 @@ discovery. They do not prescribe aggregates, projects or Scrum backlog items.
 | ESP-BC-011 | Educational Service Entitlement Management | Grant, protect, exercise and restore individual rights. |
 | ESP-BC-012 | Educational Service Fulfillment Management | Compare delivery and genuine opportunities with the promises made. |
 | ESP-BC-013 | Participation Flexibility and Cancellation Management | Handle selection changes, cancellation and reinstatement consistently. |
-| ESP-BC-017 | Educational Service Acquisition and Beneficiary Management | Support third-party purchases, sponsorship, volume returns and assignment of units. |
+| ESP-BC-017 | Educational Service Acquisition and Allocation Management | Support group purchases and allocation of units to Members. |
 | **Service Assurance and Governance** | | |
 | ESP-BC-014 | Educational Service Continuity Management | Preserve learning through substitution, rescheduling or alternative delivery. |
 | ESP-BC-015 | Educational Service Dispute and Resolution Management | Review claims impartially and decide appropriate educational remedies. |
@@ -243,6 +241,10 @@ useful internal groupings. Their boundaries can evolve as the team discovers whi
 must stay consistent together.
 
 ## 10. Relationships with Other Bounded Contexts
+
+This map identifies needed information. Organization, community and resource responsibilities
+can remain in existing modules until a separate boundary is justified. See the
+[current context map](../strategic-design/context-map.md) for implemented ownership.
 
 The arrows in this **target context map** show the main direction of business information.
 The two-way links indicate decisions that depend on feedback from delivery or settlement.
@@ -286,7 +288,7 @@ exceptions and calculations belong in [Business rules](05-business-rules.md).
 | **Educational Accessibility and Autonomy** | | |
 | ESP-GP-001 | Equal Recognition of Free and Paid Educational Services | Protect quality, accountability and access to remedies regardless of price. |
 | ESP-GP-002 | Freedom of Educational Service Provision | Allow multiple collaborations within professional, legal and contractual limits. |
-| ESP-GP-003 | Beneficiary Autonomy and Informed Consent | Obtain informed consent for material changes to personal rights or obligations. |
+| ESP-GP-003 | Learner Autonomy and Informed Consent | Obtain informed consent for material changes to personal rights or obligations. |
 | **Responsibility and Governance** | | |
 | ESP-GP-004 | Explicit and Accountable Responsibilities | Identify one responsible Provider even when others perform the work. |
 | ESP-GP-005 | Explicit Authority and Controlled Delegation | Limit each representative to the scope, purpose and duration of the authority granted. |
@@ -335,8 +337,8 @@ their obligations. An organization can fund learning without providing it.
 
 ### Explicit exclusions
 
-The seven neighbors in [the context map](#10-relationships-with-other-bounded-contexts) retain
-their decisions. ESP also excludes the following activities.
+The responsibilities in [the context map](#10-relationships-with-other-bounded-contexts)
+remain with their owners. ESP also excludes the following activities.
 
 - **Human resources administration.** Employment status may affect eligibility. Payroll,
   leave administration and employment disputes remain outside ESP.
@@ -346,12 +348,16 @@ their decisions. ESP also excludes the following activities.
   authorities retain their jurisdiction.
 - **General commerce and accounting.** Materials can support instruction. Unrelated retail,
   general banking, accounting and enterprise administration fall outside the educational mission.
+- **Specialist finance.** External specialists handle credit assessment, lending, insurance
+  and debt collection where needed. A paid course does not imply a platform payment guarantee.
+- **Internal affairs.** Organizations resolve ownership, succession and employment disputes.
+  ESP needs an authorized contact and a response to interrupted teaching.
 
 ### Deferred work and scope evolution
 
 Strategic scope spans multiple increments. Discovery remains open on subscriptions, advanced
-pricing, multiple Sponsors, no-shows, withdrawal after teaching starts, cross-Provider pathways,
-international provision and platform-managed Trainer compensation. Fully self-paced learning
+pricing, shared distribution across Sellers, multiple Sponsors, no-shows, withdrawal after
+teaching starts, cross-Provider pathways and international provision. Fully self-paced learning
 needs separate analysis of what constitutes participation and completion.
 
 A discovery topic carries no delivery commitment. Before expanding scope, identify the

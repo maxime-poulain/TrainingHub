@@ -16,6 +16,9 @@ live prices and report no production results.
 3. [Business Model](#3-business-model)
 4. [Business Value Proposition](#4-business-value-proposition)
 
+Continue with [Part II — Business Ecosystem](#part-ii--business-ecosystem) and
+[5. Business Actors and Roles](#5-business-actors-and-roles).
+
 ## 1. Business Domain Definition
 
 Northwind buys 50 places from River Academy before it knows which employees will attend.
@@ -48,27 +51,14 @@ An examiner retains authority over academic results.
 
 ### 1.2. Additional guarantees and responsibility for failure
 
-A Provider can include extra support or offer an optional guarantee for a separate price.
-The Acquirer needs to know the guarantor, covered event, exclusions, duration, cost, remedy
-and limits before agreeing. Existing protections remain available without an extra purchase.
-An optional guarantee requires explicit acceptance. A later purchase depends on remaining
-educational value, progress and known risks. A temporary reservation of terms alone cannot
-cover an event that has already occurred. If confirmation arrives late, the assessment uses
-evidence of when the financial commitment became binding.
+If River Academy promises a second attempt at an assessment, the Offering identifies who
+provides it, the conditions, cost and limits. Learners keep the remedies already included
+in the service. Access to an exam does not guarantee a passing grade.
 
-TrainingHub normally acts as **Commitment Protector**. It coordinates continuity, explains
-remedies and provides independent review. It acts as **Service Guarantor** only for an
-explicit promise backed by available educational capacity, dedicated funds or enforceable
-external coverage. The promise specifies a fallback if the first remedy fails. Financial
-guarantees require legal assessment and, where necessary, an authorized partner. The initial
-scope excludes independent underwriting of insurance by TrainingHub.
-
-A platform error creates a separate remediation question, even for someone without extra
-coverage. If a processing failure costs Maya a valid opportunity, TrainingHub first seeks
-to restore her right or obtain equivalent delivery. A willing Provider can reserve capacity
-under a Remediation Capacity Agreement. The parties distinguish compensation for availability
-from payment for teaching and account for recovered capacity if the place sells again.
-A single loss cannot justify two recoveries.
+TrainingHub acts as **Commitment Protector**. It coordinates continuity and helps resolve
+claims. It acts as **Service Guarantor** only for an additional promise it explicitly makes
+and can fulfill. If a platform error costs Maya a place, TrainingHub seeks to restore her
+right or arrange equivalent delivery. A single loss cannot justify two recoveries.
 
 ## 2. Business Activity
 
@@ -92,15 +82,12 @@ assign work. Authority to teach conveys no general authority to bind the Seller 
 | --- | --- |
 | Direct provision | River Academy contracts with Northwind and organizes teaching itself. |
 | Delegated delivery | River Academy delegates some or all instruction to an eligible Delivering Provider. River Academy remains accountable to Northwind and Maya. |
-| Shared distribution | Several Contracting Providers can offer the same Session on different terms. Each answers for its own commitments. One Delivering Provider coordinates that Session. |
+| Group acquisition | Northwind buys places before naming employees. Each allocation draws on the original purchase. |
 | Composite service | A Provider promises a pathway with required components, choices or prerequisites. A missing component can affect the value of the whole pathway. |
 
-A Session Distribution Agreement distinguishes exclusive allocations, a shared pool and
-capacity reserved for protected purposes. For a Session with 30 places, two allocations of
-10 and a shared pool of 10 exhaust the capacity. Both partners may advertise access to the
-pool. Neither can independently promise all ten places once another partner has used one.
-Scheduling confirms operational availability. ESP assesses which outstanding promises the
-remaining capacity can support. A quota or favorable commission never creates an extra seat.
+Scheduling confirms actual seats. ESP checks which commitments the available capacity can
+support. Sharing a Session across independent Sellers would require coordinated allocation
+of that capacity. This is a future scenario.
 
 ### 2.3. From an Offering to closure
 
@@ -171,21 +158,10 @@ The Acquirer accepts the Offering. For a paid acquisition the Acquirer is also t
 A Payer authorizes a particular transaction. A Funder bears some of its economic cost.
 A Sponsor undertakes to support someone else. These roles can belong to different parties.
 
-Suppose Maya pays €1,200 herself. Northwind later reimburses €700 externally and a foundation
-contributes €300. Maya remains the original Payer and bears €200. A **Funding Substitution**
-replaces an existing share of the burden. A **Funding Contribution** adds a share to the
-arrangement. Neither operation creates another place, changes the Enrollment or grants access
-to Maya's grades.
-
-The initial external model records declarations, confirmation and disputes. Platform-managed
-contributions would require authorized payment arrangements. Until replacement funding is
-confirmed, the original arrangement remains visible. Three decisions remain separate.
-
-| Decision | Example |
-| --- | --- |
-| Service Refund | If €600 is due and proportional allocation applies, the economic shares are €100 for Maya, €350 for Northwind and €150 for the foundation. |
-| Refund execution | An external reimbursement alone gives no authority to redirect the payment. The authorized circuit may return €600 to Maya, leaving the parties to settle their external shares. |
-| Funding Recovery | A funding condition may require a separate repayment. Credit amounts the Funder already recovered against that obligation and allow review of disputed responsibility. |
+Maya pays €1,200 and Northwind reimburses €700 outside TrainingHub. Maya remains the Payer.
+Northwind bears part of the cost. That arrangement neither creates another seat nor gives
+Northwind access to Maya's grades. If a refund becomes due, Payment follows the authorized
+payment route. The parties handle any adjustment to their external reimbursement separately.
 
 ### 3.3. What the Seller earns
 
@@ -202,69 +178,25 @@ model separates availability from teaching.
 | Seller proceeds after full performance | €900 | Before taxes, other agreed costs and the Seller's own compensation arrangements. |
 
 The two 20/80 splits apply to different amounts. Acquisition alone earns neither price
-component. Neither split establishes an automatic cancellation charge. A Completion Reserve
-temporarily delays part of a payout while exposure remains. It is separate from coverage for
-a specific guarantee. Releasing either reserve creates no second commission.
+component. Neither split establishes an automatic cancellation charge.
 
-Payment handles collection, financial reconciliation, refunds and progressive payouts under
-the applicable terms. In the initial External Compensation model the Seller pays the Trainer
-under a separate agreement. TrainingHub can assist with a dispute without guaranteeing that
-external remuneration.
+Payment handles collection, reconciliation, refunds and payouts under the applicable terms.
+The Provider and Trainer settle external remuneration under their own agreement.
 
 ### 3.4. Commission, risk and commercial continuity
 
-The Seller bears the commission once for each eligible economic consideration. Free services
-generate no transaction commission. The standard design starts at 10% and decreases marginally
-to 5% as the same legal Seller earns eligible turnover over its annual period. Crossing a
-threshold affects the next tranche. The earlier tranches keep their rates.
-
-| Business question | Commercial treatment |
-| --- | --- |
-| What can a Seller budget for? | Acquisition fixes a protected maximum schedule. More favorable rates can apply as value is earned. A temporary improvement does not permanently lower the original ceiling. |
-| Can future work affect a quote? | A risk-weighted share of eligible outstanding work can improve the projection for a new acquisition. As delivery earns turnover, the corresponding reservation falls. The same value enters the projection once. |
-| What happens at year-end? | Annual recognized turnover starts again. Reassess outstanding reservations under a transitional cap. Keep existing protections and recognize subsequent delivery in its actual period. |
-| What happens after a refund? | Reverse the affected commission on its historical terms. Responsibility and conforming delivery limit retention, capped by the eligible value the Seller keeps. A full price refund leaves no commission. Correct future tier eligibility while protecting unrelated good-faith commitments. |
-| What if a new policy costs more? | Give notice, explain the impact and obtain explicit acceptance from an authorized representative. A Seller who declines can finish existing services and collect amounts due while winding down affected sales. |
-
-An adverse policy change also affects the economics of places already advertised. A snapshot
-at announcement limits transitional protection to genuine published capacity and its original
-value. For Sellers accepting the new policy, eligible unsold places retain limited protection
-for up to 90 calendar days from activation. Sales during notice consume that capacity.
-Increasing the room size cannot expand the historical allowance.
-
-Shared distribution combines individual access to protection with a common pool. Equal
-opportunity carries more weight than relevant sales history. A newcomer receives neutral
-treatment. Unused allocations return progressively to the pool. A Seller that runs out of
-protection can still sell an available place on current terms. Every allocation remains
-subject to actual commercial capacity.
+The Seller knows the applicable terms before a sale. A later policy change preserves existing
+commitments. Payment reconciles the commission when a refund changes the amount earned.
+Tier projections, protection of unsold places and shared commercial pools remain outside the
+initial model.
 
 ### 3.5. Accessibility and institutional partnerships
 
-TrainingHub absorbs ordinary processing and scheduled payout costs. Only a disclosed,
-authorized exceptional cost can give rise to an additional Seller contribution. Multiple
-legitimate Funders do not create multiple commercial commissions. The economics of small
-payments may justify grouped purchases or budgeted support for low-cost workshops.
-
-Educational Accessibility Support can cover processing costs, reduce commission or waive it.
-Reserve the approved support before confirming the acquisition. An exhausted budget affects
-future offers. Waiving commission gives TrainingHub no authority over the learner. Funding
-the acquisition itself would create a separate Funder role.
-
-An Institutional Seller, Acquirer, Funder or Distribution Network can negotiate a time-limited
-agreement. Document its scope, authorization, review and exit terms. Concessions cannot waive
-identity checks, personal rights, impartial review or protection against double recovery.
-A rate below the ordinary institutional floor of 3% requires an explicit strategic case,
-independent approval and sustainable economics or identified funding for the exposure.
-
-A forecast informs negotiations. A best-efforts undertaking concerns the actions promised.
-Only a firm volume commitment supports the agreed shortfall calculation. Assess responsibility,
-neutralize justified disruption and allow review. A capped adjustment recovers part of the
-benefit actually granted. Separately documented, unrecovered investments may have their own
-remedy. Neither mechanism permits charging twice for a loss or diverting protected funds.
-
-These examples explain the commercial choices. Detailed thresholds, exceptions, calculation
-rules and evidence belong in the chapters assigned by the
-[documentation conventions](../conventions/documentation-structure.md).
+A free workshop carries the same duty to provide the promised instruction as a paid course.
+An institution may buy places for a group or sponsor a learner under agreed terms. The parties
+identify who can allocate places and what evidence of delivery the institution may receive.
+A specialist partner would need to assume any credit or insurance risk under a separate
+arrangement. TrainingHub makes no blanket promise to cover unpaid invoices.
 
 ## 4. Business Value Proposition
 
@@ -292,10 +224,10 @@ what it delivered even when someone else taught the final eight classes.
 | Actor | Outcome the actor needs |
 | --- | --- |
 | Participant | Attend a complete Session, understand changes and seek a remedy. |
-| Beneficiary | Accept or decline a right, understand its conditions and exercise it without surrendering control to a Sponsor. |
+| Member receiving an offer of a place | Accept or decline a right, understand its conditions and exercise it without surrendering control to a Sponsor. |
 | Trainer | Choose authorized assignments across Providers, retain resource rights and carry a personal teaching history across collaborations. |
 | Educational Service Provider | Organize direct or delegated teaching and demonstrate what was delivered. |
-| Seller | Forecast costs, understand reserves and reconcile proceeds with earned value. |
+| Seller | Know the agreed terms and reconcile proceeds with delivery and refunds. |
 | Acquirer | Allocate a group purchase progressively and account for unused units. |
 | Funder or Sponsor | Trace contributions and legitimate recovery without acquiring general access to learner records. |
 | Community | Express collective demand and collaborate with a responsible Provider while retaining independent governance. |
@@ -314,10 +246,8 @@ commercial protection.
 | How did learners experience the course? | Verified Participants assess the version of the content, each Trainer they experienced and Session organization separately. A poor room rating belongs to the organizer. |
 | What does the Trainer's history show? | Show general and subject-specific feedback across Providers. Attribute a substitute's intervention to that substitute. Protect reviewers from retaliation and support correction and review. |
 
-Standard Protection, Enhanced Protection, Guaranteed Continuity and Comprehensive Protection
-describe progressively broader contractual coverage. A cap of €5,000 on a €12,000 exposure
-must be visible as partial financial protection. Free services can qualify on applicable
-dimensions. Protection cannot buy higher educational ratings or organic placement.
+An offer can include replacement teaching or a right to reschedule. Show the remedy and its
+limits directly. Extra protection cannot buy higher educational ratings or organic placement.
 
 A new Provider with 10 deliveries in 10 Sessions can publish that fact alongside the size
 of the sample. Withhold a summary classification until the history is representative.
@@ -333,9 +263,8 @@ across changes in funding, allocation, teaching and delivery. They provide a bus
 across the [capability inventory](00-overview.md#8-business-capabilities).
 
 This classification guides investment. It leaves aggregate and deployment boundaries open.
-Commission, guarantee, funding and reputation management are candidates for further analysis.
-Their complexity alone does not justify separate Bounded Contexts. Current ownership remains
-in force until a separate decision changes it.
+A new responsibility can stay within its existing context. Revisit the boundary only when
+the decisions and language of the activity warrant independent ownership.
 
 ### 4.6. Expected business outcomes
 
@@ -391,3 +320,145 @@ outcome with a baseline, review remaining unmet needs and examine how quickly th
 test improvements. Numerical targets remain hypotheses until representative observations
 support them. Both application styles use the same definitions. Reporting projections draw
 on the owning contexts' evidence and leave operational decisions with those contexts.
+
+## Part II — Business Ecosystem
+
+## 5. Business Actors and Roles
+
+[Feature #626](https://github.com/maxime-poulain/TrainingHub/issues/626) · [Actor overview](00-overview.md#6-main-business-actors)
+
+**Status — Target responsibilities.** The examples describe who can make a promise, exercise
+a right or resolve a failure. References to current rules mark where implementation already
+exists and where a change would be needed.
+
+### 5.1. People and roles
+
+Alex runs a free three-hour Git workshop. Alex offers the workshop as Provider and teaches it
+as Trainer. Maya enrolls as Participant. These three roles explain who owes the workshop and
+who may attend. The workshop needs no Seller, Sponsor or separate teaching team.
+
+A **Member** uses a TrainingHub account. Identity & Access supplies the account identity.
+The same person can teach one Session and attend another, subject to Scheduling's
+[eligibility rules](../Scheduling/business-rules/enrollment-withdrawal-and-history.md#eligibility-and-uniqueness)
+(ENR-09 and ENR-17). Teaching a Session gives Alex no right to enroll in it.
+
+### 5.2. Organizations and communities
+
+An organization can promise a service, buy places or sponsor learning. A Community can
+organize demand for a workshop. Before accepting a commitment, identify the individual or
+organization responsible for it and establish who can act for that party.
+
+If Northwind's training manager leaves, Northwind still owns its purchase. Its next
+authorized manager can allocate the remaining units. Northwind resolves internal disputes
+and succession. TrainingHub checks the authority presented for the next action.
+
+### 5.3. Trading names and rights
+
+An Offering can display a brand alongside the identity of the responsible party. Sharing
+a brand gives a Provider no authority to sell another Provider's course or reuse its
+materials. A Rights Holder or authorized Licensor determines permitted use. ESP checks
+whether the proposed service can still be delivered when a permission changes.
+
+### 5.4. Providers and Sellers
+
+River Academy offers a paid course that Northwind buys for its employees. Before purchase,
+Northwind and its learners should be able to answer three questions.
+
+| Question | Role | Responsibility |
+| --- | --- | --- |
+| Who owes the course? | Contracting Provider | River Academy remains accountable for the promised service, including when it delegates teaching. |
+| Who organizes instruction? | Delivering Provider | River Academy or its delivery partner arranges the teaching team and continuity. |
+| Who sells the course? | Seller | River Academy acts as the authorized Seller in this example. It honors the sale terms and bears responsibility for refunds due. |
+
+An individual Provider may engage another Trainer. When different parties undertake the
+sale and the educational commitment, the Offering identifies each party and explains where
+to raise a claim. TrainingHub provides one entry point and routes the claim to the responsible
+party. The learner should not have to resolve a disagreement between the parties first.
+
+### 5.5. Educational professionals
+
+The **Trainer** delivers instruction. Responsibilities depend on the teaching arrangement.
+
+| Responsibility | When it matters |
+| --- | --- |
+| Principal Trainer | Coordinates the educational work and the handover when teaching changes. A solo Trainer covers this responsibility. |
+| Co-Trainer | Teaches an agreed part of the course and remains accountable for that contribution. |
+| Replacement Trainer | Takes over assigned teaching with the qualifications, permissions and information needed to continue. |
+| Additional contributions | A guest contributes expertise, an assistant supports activities and an authorized assessor evaluates work. Availability for cover alone grants no teaching access. |
+
+If Alex becomes unavailable after four classes, River Academy checks whether a qualified
+replacement can use the materials and teach the remaining classes. Scheduling confirms the
+assignment and availability. ESP assesses whether the change preserves the promise made to
+Maya. The participants need a continuity decision. Alex's private circumstances and any pay
+dispute with River Academy remain outside that decision.
+
+### 5.6. Acquisition and funding actors
+
+| Role | Decision in Northwind's purchase | Limit |
+| --- | --- | --- |
+| Acquirer | Northwind accepts the Offering and allocates its units. For a paid acquisition it is also the Purchaser. | Allocation follows the agreed conditions and respects rights already granted. |
+| Payer | Northwind authorizes payment for the order. | Payment alone confers no authority to reassign a place. |
+| Sponsor | Northwind undertakes to cover the cost for its employees. | Sponsorship alone gives no access to individual grades. |
+| Participant | Maya holds a confirmed Enrollment for the Session she selected. | Participation alone creates no obligation to pay Northwind's invoice. |
+
+**Before enrollment.** Northwind can buy 50 units before naming anyone. An invitation can
+await registration. Once granted, the right belongs to the identified Member. Maya may
+hold it before choosing dates. Scheduling confirms the Enrollment for the whole Session
+(ENR-01) and checks [calendar conflicts](../Scheduling/business-rules/availability-travel-and-calendars.md)
+(USR-17). A rejected attempt leaves the right available.
+
+**Before attendance.** The target model requires one signed, immutable Participant Agreement
+per person and Session. It explains conduct, resource use, assessment criteria and any
+authorized reporting to the Sponsor, including recipients. Maya can hold a confirmed
+Enrollment while signature is pending. She may attend only after signing. Employment
+decisions stay with Northwind.
+
+This requires coordination with Scheduling. Today [DEL-11 and DEL-14](../Scheduling/business-rules/delivery-capacity-rooms-and-closures.md)
+make joining details available through active enrollment and confirmation. A signature check
+would have to cover both routes. The existing Enrollment remains the source of participation.
+
+**During delivery.** If the terms permit it, Northwind can substitute another eligible
+employee once per acquired place after the Session starts. Preserve Maya's place until the
+replacement is secured and Maya accepts the consequences. The replacement signs
+a separate agreement and can attend only the remaining classes. The change is final. Maya
+cannot return to that Session. Each person's attendance and assessments remain their own,
+and the agreed price stands. This target operation differs from [ENR-62](../Scheduling/business-rules/waiting-lists-invitations-and-transfers.md),
+where the same learner transfers to another Session before teaching starts.
+
+### 5.7. Acting on behalf of another party
+
+A Member can act personally or for an organization or another person. For each consequential
+decision, identify the acting Member, the party bound, the authority in force and the outcome.
+Authority may follow from a verified legal capacity or an explicit delegation. A delegate
+cannot pass it on. The scope of each power is independent.
+
+For example, Sophie can buy places for Northwind. Thomas can allocate them. Neither action
+authorizes access to Maya's results or allows either manager to sign her personal agreement.
+If Sophie leaves after purchase, the order stands. Anyone requesting a change must have
+authority at the time of that decision. ESP uses the authority established by its owner
+and applies the conditions of the educational commitment.
+
+### 5.8. Platform Operator
+
+TrainingHub operates the marketplace. It makes the responsible parties, qualifications,
+terms and remedies visible. A course listing should distinguish a Trainer's declared
+experience from a verified credential. TrainingHub may teach people how to use the platform
+and meet its requirements. Independent Providers remain responsible for their own courses.
+
+When delivery fails, TrainingHub can prevent further harm, coordinate a replacement or
+review a claim. If the responsible party cannot act, intervention stays within the authority
+granted by the marketplace terms. TrainingHub answers for its own errors. A claim involving
+its own interests requires impartial review. Teaching professionals retain responsibility
+for academic judgments.
+
+**Who decides what happens to Maya?** If the proposed replacement cannot teach in the agreed
+language, Maya can decline the change. River Academy still owes a remedy. Scheduling supplies
+the facts about the affected classes. ESP determines whether an alternative or refund is due
+under the accepted conditions. Payment calculates and executes the authorized settlement.
+A refund may resolve the claim even when Maya never finishes the course.
+
+A **Platform Administrator** acts for the operator within assigned powers. An administrator
+with a personal stake must step aside. Decisions requiring independent approval cannot be
+self-approved. The current [administration rules](../IdentityAndAccess/business-rules/administration.md)
+(ADM-01 and ADM-05) separate administrative accounts from teaching and personal enrollment.
+This model preserves those restrictions.
