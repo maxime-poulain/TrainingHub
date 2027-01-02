@@ -89,11 +89,11 @@ beside its status. It is never a status of its own.
 |---|---|---|
 | Draft | `TrainingSessionStatus.Draft` | Creation by the training's owner (`TrainingSession.CreateDraft`), with the price the training suggests, if any. Its occurrences already hold the trainer's calendar. Only its trainer sees it. |
 | Published | `TrainingSessionStatus.Published` | `PublishAsync`, once the session has an occurrence (none started yet), a delivery, an enrollment period that has not closed and closes no later than the first occurrence, a minimum, a price, and a training on offer in the Catalog. |
-| Enrollment open | `EnrollmentPeriod` with `OpensAt <= now < ClosesAt` | Time alone. A published session can be enrolled in only inside its period. |
-| Frozen | `HasEverHadAnEnrollment` | The first seat taken. From then on the schedule, the delivery mode and place, the enrollment period, the minimum and the price no longer change, and an occurrence moves only by a reschedule. The flag stays set when the seat is given back. |
+| Enrollment open | `EnrollmentPeriod` with `OpensAt <= now < ClosesAt` | Ordinary enrollment follows the clock. Priority offers can precede opening (WAI-12–13) and invitations can follow closing (ENR-61). |
+| Frozen | `HasEverHadAnEnrollment` | The first enrollment freezes ordinary schedule edits, session delivery mode and place, enrollment period, minimum and price. An occurrence can still be rescheduled or held elsewhere (SES-29). The flag stays set when the seat is given back. |
 | Kept for its participants | `KeptForItsParticipants` | Its training was withdrawn while somebody held a seat. The session is still delivered, takes nobody new and is never unpublished. |
 | Settled | `EnrollmentSettled` | The worker, a release or a first late invitation records the verdict at or after closing (MIN-07). If the session met its minimum at the close, it stays `Published` and is confirmed. If it is below and has not begun, it is canceled for `BelowMinimum`. If it is below and has already begun, it is only marked settled ([ADR 0123](../adr/0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md)). |
-| Back to draft | `Unpublish` | The trainer, before the first start, before anyone has ever enrolled, while no place is held for a guest (LIF-05) and unless the session is kept for its participants. |
+| Back to draft | `Unpublish` | The trainer, before the first start, before anyone has ever enrolled, with no guest place, priority seat or replacement holding the session, and unless it is kept for its participants (LIF-05). |
 | Canceled | `TrainingSessionStatus.Canceled`, with its `SessionCancellation` | A published session that is not over, canceled by its trainer for a cause they choose, or by the system: training withdrawn, trainer withdrawn, minimum not reached. The trainer's calendar is freed and the session is kept. |
 | Completed | `TrainingSessionStatus.Completed` | The attendance worker, once every occurrence of a published session has an outcome (ATT-12). From then on it refuses every change, as a canceled session does (LIF-14). |
 | Discarded | `TrainingSessionStatus.Discarded` | A draft thrown away by its trainer, or by its training being deleted or transferred, or its trainer deleted. Never stored: it is removed in the same commit. |
@@ -105,7 +105,7 @@ An `Enrollment` is one member's episode in one session, made and ended only thro
 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)).
 
 - **Confirmed** (`EnrollmentStatus.Confirmed`): the member enrolled in a published session that
-  takes new participants, while its enrollment was open. The member chose a seat the session offers
+  takes new participants, during ordinary enrollment or through a valid offer (WAI-12, ENR-61). The member chose a seat the session offers
   (`DeliveryChoice`) and one was left. No approval or payment is asked. The enrollment keeps the
   session's price at that moment (`AgreedPrice`) and the title its training carries then
   (`AgreedTitle`, [ADR 0185](../adr/0185-keep-on-each-enrollment-the-title-its-training-carried-when-the-seat-was-taken.md)).
@@ -115,7 +115,9 @@ An `Enrollment` is one member's episode in one session, made and ended only thro
   enrollment or the session ends
   ([ADR 0202](../adr/0202-keep-a-participants-practical-needs-on-their-enrollment-alone.md)), may
   change the seat they hold for one occurrence, until
-  forty-eight hours before it starts, and may decline one that was moved, until its new start
+  and including forty-eight hours before it starts (ENR-26), or switch to remote until the start
+  after a venue change (ENR-63). They may decline a moved class before its new start unless
+  it was interrupted (ENR-64)
   ([ADR 0196](../adr/0196-let-a-participant-decline-one-moved-occurrence.md),
   [ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)): the enrollment
   stays confirmed, and keeps every change. It is *active* until the last scheduled end (ENR-42).
@@ -132,23 +134,32 @@ An `Enrollment` is one member's episode in one session, made and ended only thro
 - **Withdrawn** (`EnrollmentStatus.Withdrawn`): the member gave the seat back before the first
   occurrence started, or their account was erased before the session began. This status is final.
   The enrollment is kept as history, and enrolling again starts a new `Enrollment`.
+- **Refused** (`EnrollmentStatus.Refused`). Before the first start, the trainer can refuse a participant.
+  They cannot rejoin this session and are due the full agreed price (ENR-35–37, FIN-23).
+- **Left** (`EnrollmentStatus.Left`). After teaching begins a participant may leave permanently.
+  Access ends and seats for classes yet to begin are released (ENR-58).
+- **Excluded** (`EnrollmentStatus.Excluded`). A disciplinary decision ends participation.
+  Only administration can correct it, without a new reservation (ENR-44–48).
 - **Canceled** (`EnrollmentStatus.Canceled`): the session was canceled while the member held a
   seat, so the enrollment ended with it, at the session's own instant (`CanceledAt`), in the same
   save ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)). This status is final.
   The seat stays counted, as a record of who held one. The member is told by email, and "My
   enrollments" shows the session as canceled, with its cause.
 
-A member can join the [waiting list](../Scheduling/business-rules/waiting-lists-invitations-and-transfers.md) for a full room. A private invitation
-reserves a place for all dates until the earlier of three days and the enrollment close.
+A member can join the [waiting list](../Scheduling/business-rules/waiting-lists-invitations-and-transfers.md) for a full room. An ordinary offer
+reserves a place for all dates until the earlier of three days and enrollment close (WAI-15).
+
+### Participant history, feedback and cover
+
+- Trainers read eligible evaluations, refusals and exclusions across sessions (ENR-38). The trainer can refuse a seat before the first start (ENR-35 to ENR-37). Negative records in other sessions trigger a private alert (ENR-39).
+- Eligible participants rate the training and trainer. The session trainer reads averages (ENR-95 to ENR-114). Comments can be reported and
+  removed (ENR-115 to ENR-123), and three warnings still active suspend the right to answer (ENR-118). Anybody reads the ratings and comments on the public pages (ENR-125 to ENR-128).
+- The principal stays responsible while temporary cover is agreed for specific classes (USR-07, ENR-44).
 
 ### What Scheduling does not do yet
 
-- No payment processing. Scheduling determines the refund due at cancellation or completion,
-  after a refusal and after a withdrawal made in time (FIN-11–13, FIN-16, FIN-23, FIN-26).
-- Trainers read evaluations and refusals across sessions (ENR-38). The trainer can refuse a seat before the first start (ENR-35 to ENR-37). Negative records in other sessions trigger a private alert (ENR-39).
-- Participants rate a session and its trainer reads averages (ENR-95 to ENR-114). Comments can be reported and
-  removed (ENR-115 to ENR-123), and three warnings still active suspend the right to answer (ENR-118). Anybody reads the ratings and comments on the public pages (ENR-125 to ENR-128).
-- The principal stays responsible while temporary cover is agreed for specific classes (USR-07, ENR-44).
+Scheduling determines refunds, including whether the amount is pending and whether an exclusion
+payment is authorized (FIN-11–13, FIN-16, FIN-23–29). It does not collect or transfer money.
 
 ### Glossary
 
@@ -302,7 +313,11 @@ Moved to **Withdrawals triggered by Catalog**
 
 #### 5.3 Effects not covered
 
-Every session these consumers cancel goes through `TrainingSession.Cancel` and publishes `TrainingSessionCanceledIntegrationEvent` (ADR 0132, #190): the participants who held a seat in it and its trainer are told by email (NOT-01, NOT-06), and so are the colleagues who were still to teach one of its classes (NOT-55). Cancellation ends the enrollments that still held a seat (ENR-21, ADR 0135). Scheduling determines the refund due for each eligible enrollment (FIN-11–12, ADR 0182). The financial rules have yet to be settled for a suspended or deleted trainer, and for a training withheld after its session has started. When unpublishing a training first causes a session to be kept for its participants (`KeptForItsParticipants`), they receive an email confirming that their session continues (NOT-12).
+Every session these consumers cancel goes through `TrainingSession.Cancel` and publishes `TrainingSessionCanceledIntegrationEvent` (ADR 0132, #190): the participants who held a seat in it and its trainer are told by email (NOT-01, NOT-06), and so are the colleagues who were still to teach one of its classes (NOT-55). Cancellation ends the enrollments that still held a seat (ENR-21, ADR 0135). Scheduling determines the refund due for each eligible enrollment (FIN-11–12, ADR 0182). Suspension or deletion of the trainer follows the same refund rule if it cancels the session.
+
+Withdrawing a training while teaching continues creates no refund claim. When unpublishing or withholding
+first keeps a session for its participants (`KeptForItsParticipants`), NOT-12 governs the notice.
+Payment processing remains open.
 
 ### 6. TrainerCalendar and availability
 
@@ -915,7 +930,7 @@ does, as the implemented rules under OPEN-50 do, and the decision may still chan
 | OPEN-06 | Which fields of a session stay editable once it is published and before its first seat is taken? | The rules of section 2 (Freeze details) hold for what the domain refuses today; the price is frozen by the first enrollment (FIN-18), and an occurrence that has begun is neither moved nor removed by an ordinary edit (RES-12, RES-13). | PUB and FIN rules on the freeze |
 | OPEN-13 | How are the refunds of a session canceled for its minimum carried out? | Scheduling sends notices and determines the amount owed (MIN-11, FIN-11). No money moves. | MIN-11 |
 | OPEN-50 | What additional safeguards apply to financial evidence and copies outside Scheduling? What may participants access, rectify or contest, on what legal basis are assessments shared across trainers, and is a data protection impact assessment required (ADR 0148)? | Erasure removes the account name. RET-01 through RET-06 limit access, report retained enrollments and, once a deployment turns cleanup on, remove expired sheet details and refusal motives and unlink each enrollment 31 days after its operational window. Participants cannot read or contest an assessment on the platform. See the [retention policy](participant-retention.md) and its [legal review](participant-retention.md#approval-and-legal-review). | ENR-38, ATT-05, EVA-02, RET-01–06 |
-| OPEN-53 | May a participant change the seat they hold for an occurrence that awaits a new date, and until when? | `TrainingSession.MoveSeat` still judges the occurrence by its former slot: a change is taken until forty-eight hours before it and refused from then on (ENR-26). My enrollments offers no change and announces no deadline for such an occurrence (ENR-34). | ENR-26, ENR-34 |
+| OPEN-53 | May a participant change the seat they hold for an occurrence that awaits a new date, and until when? | `TrainingSession.MoveSeat` still judges the occurrence by its former slot: the ordinary deadline is inclusive at forty-eight hours before it (ENR-26). My enrollments offers no change and announces no deadline for such an occurrence (ENR-34). | ENR-26, ENR-34 |
 | OPEN-54 | From when does the retention window of a confirmed enrollment run while an occurrence awaits a new date? | From the latest slot on record, a former slot included (`EnrollmentVisibility`): an enrollment that awaits new dates for 24 months leaves the operational views like one whose session ended then (RET-01), and is unlinked 31 days later when cleanup is on (RET-04). | RET-01, RET-04 |
 | OPEN-56 | Does a seat that awaits new dates count as active in reporting, apart from the access it gives? | Nothing counts active enrollments: activity is read by the member's own reads and by the way in alone. Such a seat reads `isActive` false and `awaitsNewDates` true, and stays counted in the room and on the roster like any confirmed seat. | ENR-42, ENR-52 |
 | OPEN-57 | May a participant decline a class that was interrupted while under way and moved to another date (#312)? | No. They followed part of it, and the refund owed for the other half is not defined. They can leave the session (ENR-58) or report an absence (ATT-30). | ENR-64 |
@@ -934,9 +949,10 @@ Kept so that an identifier met elsewhere still leads somewhere.
 
 | ID | Question | Settled by |
 |---|---|---|
+| ~~OPEN-05~~, ~~OPEN-11~~ | How do trainer suspension or deletion and withdrawal of the training affect refunds? | FIN-12 and ADR 0182 apply the ordinary calculation if the session is canceled. Continued teaching alone creates no refund claim. |
 | ~~OPEN-52~~ | After how long must a postponement without a date be reviewed, who is reminded then, and who takes over an occurrence that still has no date (#320)? | The responsible trainer is reminded after fourteen days and the administration alerted seven days later, for one occurrence or all of them. Nothing is canceled automatically (ADR 0197, NOT-38, #310). |
 | ~~OPEN-51~~ | What is a participant told when the administration withholds the training of a session they hold a seat in? | That it is withheld, and never why. ADR 0187: confirmed participants of a session the withholding first keeps receive the notice of a kept session, whose words name neither the administration nor a reason (INT-04, NOT-12, AC-NOT-33), and My enrollments reads "Withheld" beside the title until the training is released (ENR-50, AC-ENR-51, #314). |
-| ~~OPEN-10~~ | Which data of a training stays readable in Scheduling's history? | The title alone. ADR 0185: each enrollment keeps the title its training carried when the seat was taken, and its participant reads it beside the present one, struck through with "Canceled" once the training is deleted (ENR-49, ENR-50, #314). Every other read and every notice still names the present title or none (NOT-09). |
+| ~~OPEN-10~~ | Which data of a training stays readable in Scheduling's history? | The agreed title and any confirmed prerequisites (ENR-93). ADR 0185: each enrollment keeps the title its training carried when the seat was taken, and its participant reads it beside the present one, struck through with "Canceled" once the training is deleted (ENR-49, ENR-50, #314). Every other read and every notice still names the present title or none (NOT-09). |
 | ~~OPEN-15~~ | When must Scheduling stop keeping identifiable participant data for each purpose, including financial evidence and linked enrollment identifiers? | 31 days after the 24-month window, unlink. ADR 0184: RET-01 still hides the enrollment at 24 months, and cleanup unlinks its participant 31 days later, keeping the seat, agreed price and refunds (RET-04). The remaining questions moved to OPEN-50. |
 | ~~OPEN-49~~ | Should participants hear about a training leaving the public catalog when their session continues unchanged? | Yes. When the trainer unpublishes the training and the session is kept, email confirmed participants to reassure them that their enrollment remains valid. Send no SMS (INT-03, NOT-12, AC-NOT-32, #258). |
 | ~~OPEN-48~~ | When is the thank-you due, including when every occurrence was declared not given? | Always at administrative completion, even if every outcome is `NotGiven`. The last scheduled end alone does not trigger the email (ATT-10, ATT-12, NOT-29, AC-NOT-26, #258). |
@@ -965,7 +981,7 @@ Kept so that an identifier met elsewhere still leads somewhere.
 | ~~OPEN-70~~ | How long may the platform keep who wrote an answer, on which legal basis, and does publishing comments call for an impact assessment (#471)? | #471: no legal review holds anything back, because this project is a showcase that is not meant for production. The author is kept until they delete the answer or erase their account. Otherwise it is kept until their enrollment is unlinked (RET-04, ENR-114). The stars and the comments have no expiry. |
 | ~~OPEN-71~~ | How long may a comment be, for how long is an answer given or changed, and when may it be deleted (#471)? | #471: 1,000 characters (ENR-109), fourteen days to give or change an answer (ENR-95, ENR-110), and its deletion at any time (ENR-112). |
 | ~~OPEN-73~~ | Does a warning expire, and can the administration give the right to comment back (#471)? | #482: a warning counts for 90 days, and the third active one suspends stars and comments for 90 days. The right comes back by itself, and nobody can give it back earlier (ENR-118, ADR 0225). |
-| ~~OPEN-55~~ | Is a participant who withdraws while new dates are pending owed a refund or a compensation? | #502: the full agreed price including VAT, because no refund deadline can be counted (FIN-27, ADR 0227). |
+| ~~OPEN-55~~ | Is a participant who withdraws while new dates are pending owed a refund or a compensation? | #502: when all dates are pending, the full agreed price including VAT unless a late transfer forfeited it (FIN-27–28, ADR 0227). |
 | ~~OPEN-74~~ | May a member contest the removal of their answer (#471)? | #482: no. Nobody contests a removal, a warning or a suspension, and a removed answer never comes back (ENR-118, ENR-120). |
 
 ## Decisions reversed since the first register

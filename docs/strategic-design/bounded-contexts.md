@@ -11,7 +11,7 @@ because it decides where effort goes.
 
 | Subdomain | Kind | Why | Where it lives |
 |---|---|---|---|
-| Training Catalog | **Core** | The reason the system exists: a trainer describes what they teach. Every rule that is specific to this business is here. | `src/Shared/Catalog/TrainingHub.Shared.Catalog.Domain/` |
+| Training Catalog | **Core** | The reason the system exists: a trainer describes what they teach. Catalog governs ownership, publication and discovery. | `src/Shared/Catalog/TrainingHub.Shared.Catalog.Domain/` |
 | Scheduling | **Core** | The other half of the business: a described training becomes something delivered on given days, in a given place, by a trainer who cannot be in two rooms at once. | `src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Domain/` |
 | Identity & Access | Supporting | Necessary, not distinctive. Bought rather than modeled — ASP.NET Core Identity, unmodified. | `Shared.Infrastructure/ThirdParty/Identity/` |
 | Notification | Generic | Sending an email is the same problem for everybody. | `IEmailSender` in `Shared.Application/Notifications/`, a MailKit adapter behind it — see [ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md) |
@@ -77,7 +77,7 @@ name in the code; that is the point of a ubiquitous language.
 | **TrainerStatus** | Whether a trainer is in good standing or under sanction | `Active` or `Suspended`; the whole of a suspension is this one field and its reason |
 | **WithholdingReason** | Why the administration kept a training back, in its own words | Required, at most 500 characters; present if and only if the training is `Withheld` |
 | **SuspensionReason** | Why a trainer was suspended, in the administration's own words | Required, at most 500 characters; present if and only if the trainer is `Suspended` |
-| **TrainingTransferDomainService** | Handing a training to another trainer, who becomes its owner | The recipient must be able to accept it; the giver keeps nothing |
+| **TrainingTransferDomainService** | Handing a training to another trainer, who becomes its owner | The recipient must be able to accept it; only ownership of the training changes (XFR-01). Existing sessions keep their trainer (INT-02) |
 
 Five entries in that table are worth pausing on, because each encodes a business decision rather
 than a technical one.
@@ -529,7 +529,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 
 | Term | What it means in this business | Rule it carries |
 |---|---|---|
-| **TrainingSession** | One planned delivery of a training, made of one or more occurrences | Aggregate root; born a draft, for one training and one trainer |
+| **TrainingSession** | One planned delivery of a training. A draft can be empty, but publication requires at least one occurrence | Aggregate root; born a draft, for one training and one trainer |
 | **TrainerCalendar** | Everything one trainer is committed to deliver | Aggregate root; one per trainer, identified by the trainer; refuses an overlap |
 | **TrainingSessionStatus** | Where a session stands | `Draft`, `Published`, `Canceled`, `Completed` or `Discarded`. Canceled and completed sessions refuse every change. Only drafts without enrollment history can be discarded. The same commit removes them |
 | **AttendanceSheet** | What was recorded of one occurrence: who was there, and whether the occurrence was given | Aggregate root; one per occurrence, opened by its trainer, by the cancellation of a session after the occurrence began, or by the settlement ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)); lists the enrollments that held a seat for that occurrence, and the guests who make up a class there, marked as such ([ADR 0200](../adr/0200-make-up-a-missed-class-as-a-guest-of-another-session.md)). The trainer can close it after the occurrence ends. Cancellation can record an interruption before then (ADR 0162). Its outcome never changes ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)) |
@@ -1020,7 +1020,7 @@ And one reaction to a fact no context owns: `AccountErased` gives back the accou
 sessions that have not begun, through `EnrollmentDomainService`, and keeps its enrollments as
 history, without the accommodation requests they held (ENR-88). It also closes the account's open
 make-ups and gives back the places not used yet (ENR-84). A second consumer of the same fact deletes
-every `FeedbackAnswer` and every `RemovedAnswer` of the account, with its `FeedbackRight` (ENR-113, ENR-119).
+the account’s `FeedbackRight` and every `FeedbackAnswer` and `RemovedAnswer` still linked to it (ENR-113–114, ENR-119).
 
 Each host periodically settles published sessions still awaiting a verdict after enrollment
 closes. Cancellation below the minimum releases the trainer's hours
@@ -1115,6 +1115,12 @@ determines the full refund due (FIN-23). The decision survives expiry of the mot
   The refund covers remaining instruction, rounded up at the final cent. A personal absence
   leaves delivered hours consumed (ENR-44 through ENR-48, FIN-24, ADR 0181).
 
+- **Replacement assignment.** The session retains its principal. A confirmed replacement may act during the assignment. A colleague accepts specific future occurrences and takes their attendance and evaluations. An absence can be flagged before a colleague is known. The responsible trainer or administration can also confirm a postponement immediately, independently of any invitation (ADR 0183). The class returns to its trainer without one while nobody agreed to cover it, and with the colleague's consent afterwards (ADR 0212). While the colleague holds it, nobody else is asked, and they may give it up until it starts (ADR 0214).
+- **Participant logistics (#258).** The replacement workflow (#256) triggers the alert
+  immediately when postponement is certain or at the scheduled start if nobody has accepted
+  by then (NOT-27). An attendance outcome comes too late. SES-17 still freezes the session’s own place after the first enrollment. One occurrence can be held elsewhere (SES-29, NOT-30).
+  A change of trainer alone requires no participant alert (NOT-31).
+
 ### What this context does not do yet
 
 The remaining gaps are listed here. The
@@ -1125,11 +1131,6 @@ The remaining gaps are listed here. The
   and is an impact assessment required ([OPEN-50](../functional/scheduling-rules.md#open-questions))?
 - **Payments.** Scheduling calculates entitlements. Transferring funds remains open.
   A canceled enrollment keeps its agreed price and its seat history.
-- **Replacement assignment.** The session retains its principal. A confirmed replacement may act during the assignment. A colleague accepts specific future occurrences and takes their attendance and evaluations. An absence can be flagged before a colleague is known. The responsible trainer or administration can also confirm a postponement immediately, independently of any invitation (ADR 0183). The class returns to its trainer without one while nobody agreed to cover it, and with the colleague's consent afterwards (ADR 0212). While the colleague holds it, nobody else is asked, and they may give it up until it starts (ADR 0214).
-- **Participant logistics (#258).** The replacement workflow (#256) must trigger the alert
-  immediately when postponement is certain or at the scheduled start if nobody has accepted
-  by then (NOT-27). An attendance outcome comes too late. SES-17 still freezes the session’s own place after the first enrollment. One occurrence can be held elsewhere (SES-29, NOT-30).
-  A change of trainer alone requires no participant alert (NOT-31).
 
 ---
 

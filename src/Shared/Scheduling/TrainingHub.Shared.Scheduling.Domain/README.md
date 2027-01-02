@@ -18,8 +18,8 @@ stacks are compared at equal business scope.
   and how many seats are taken, for the session (`SeatOccupancy`) and on each occurrence, its guests
   included (`OccurrenceOccupancy`). A draft is published
   with all of them at once, only for a training on offer, and only while its enrollment has not
-  closed. A published session may return to draft before its first start if empty and not kept for
-  its participants. The minimum is judged once at the close. A departure at or after the close
+  closed. Returning a published session to draft requires no enrollment history, no started class
+  and no outstanding guest, priority or replacement commitment (LIF-05, WAI-12, SES-35). The minimum is judged once at the close. A departure at or after the close
   preserves a reached minimum before the seat is released. Below the minimum the worker cancels
   only before the session starts
   ([ADR 0121](../../../../docs/adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md),
@@ -37,7 +37,7 @@ stacks are compared at equal business scope.
 - **`TrainingSessionPlanningDomainService`**, the one path to every change that concerns a session
   and its trainer's calendar: planning, moving, removing or rescheduling an occurrence, canceling or
   discarding a session, settling its enrollment at the close, and withdrawing its training (`TrainingWithdrawal`, final or reversible) or
-  its trainer (`TrainerWithdrawal`, deleted or suspended). A session somebody joined is kept for its participants through any withdrawal of
+  its trainer (`TrainerWithdrawal`, deleted or suspended). A published session with occupied seats is kept for its participants through withdrawal of
   its training, and takes nobody new
   ([ADR 0118](../../../../docs/adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)).
   The aggregates' halves of those changes are internal; the service runs the
@@ -53,8 +53,8 @@ stacks are compared at equal business scope.
   distinguish a full or partial refund, a pending decision and no claim
   ([ADR 0182](../../../../docs/adr/0182-prorate-refunds-by-undelivered-teaching-time.md)).
 - **`Enrollment`**, one member's commitment to follow a whole session: the seat they took, of which
-  kind, at what price, and what became of it, from confirmed to withdrawn, by its member or with an erased
-  account, or canceled with its session. The session keeps the
+  kind, at what price, and what became of it, from confirmation to withdrawal, refusal,
+  departure, exclusion or cancellation with the session. The session keeps the
   count of its seats; an enrollment says who holds each one, and outlives the session's own life. A
   member who joins again makes a new enrollment, with its own price and its own history. Only a
   member who proved their address enrolls, which `IParticipantVerification` answers
@@ -70,14 +70,14 @@ stacks are compared at equal business scope.
   deletes them when it ends
   ([ADR 0202](../../../../docs/adr/0202-keep-a-participants-practical-needs-on-their-enrollment-alone.md)).
 - **`EnrollmentDomainService`**, the one path by which a seat is taken, changed for an occurrence or given back: it changes the
-  session's seats and the enrollment as one, because the invariant between them — the seats a
-  session counts are its active enrollments — belongs to neither. The use case saves both in one
+  session's seats and the enrollment as one, keeping seat counts consistent with each decision.
+  An exclusion retains the seat for a possible correction (ENR-48). The use case saves both in one
   commit, and the session's version settles two members racing for the last seat
   ([ADR 0127](../../../../docs/adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)). It
   also ends an enrollment with its canceled session, the seat kept counted as a record
   ([ADR 0135](../../../../docs/adr/0135-cancel-the-enrollments-with-their-session.md)). A change
-  of seat moves one seat on one occurrence, until forty-eight hours before it starts and, toward
-  the room, only while the room has a seat left for that occurrence: the room's capacity is judged per occurrence
+  of seat moves one seat on one occurrence, at least forty-eight hours before it starts,
+  except for a switch to remote after a venue change (ENR-63). A switch to onsite needs a free seat: the room's capacity is judged per occurrence
   ([ADR 0142](../../../../docs/adr/0142-let-a-participant-change-seat-for-one-occurrence.md)).
 - **`AttendanceSheet`** records attendance for one occurrence. It identifies the session,
   occurrence and trainer. Each enrollment holding a seat for that occurrence has an

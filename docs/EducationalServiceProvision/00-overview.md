@@ -5,7 +5,10 @@
 **Status — Approved strategic direction.** This chapter describes the target business model for
 Educational Service Provision (ESP). For the behavior available on `master`, consult the
 [functional rules and their evidence](../functional/README.md) and the [current context map](../strategic-design/context-map.md).
-Later chapters in this guide are being written as discovery progresses.
+TrainingHub illustrates the same decisions in two application styles. Start with a free
+workshop and add a group purchase to see why a right to training can precede a seat.
+The target model describes business decisions. It requires no live payments, verification
+services or separate application for each capability.
 
 ## Contents
 
@@ -25,8 +28,8 @@ Later chapters in this guide are being written as discovery progresses.
 
 ## 1. Introduction
 
-An employer pays for a course. An employee chooses a September session. The trainer becomes
-unavailable in August. Who owes the employee a place? Can the employer give it to someone else?
+An employer pays for a course. An employee chooses a September session. The Trainer becomes
+unavailable after the fourth class. Who owes the employee a place? Can the employer give it to someone else?
 If the course cannot go ahead, who decides whether a refund is due?
 
 Educational Service Provision is the **Bounded Context** in which TrainingHub answers those
@@ -56,9 +59,9 @@ the same standards of accountability and protection.
 
 ESP lets the parties answer three questions throughout the life of a service.
 
-- **Before acquisition**, can this Provider offer the service on these terms, with the necessary
+- **Before commitment**, can the Provider offer the service on these terms, with the necessary
   authority, teaching resources and capacity?
-- **After acquisition**, who may allocate, accept and exercise each right, and which conditions
+- **Once a commitment exists**, who may allocate, accept and exercise each right, and which conditions
   did each party accept?
 - **During and after delivery**, which obligations did the Provider fulfill, which remain open
   and what remedy is appropriate if delivery falls short?
@@ -80,28 +83,27 @@ It also gives Providers a way to demonstrate that they honored their promises.
 
 ## 5. Business Model
 
-An individual or organization can become an Educational Service Provider when it first needs
-to offer a service. **Just-in-Time Provider Registration** asks the applicant to accept the
-responsibilities of that role. **Progressive Onboarding** adds checks as the activity warrants
-them. Publication of a paid offering requires a valid Seller Authorization.
+A volunteer can offer and teach a free workshop. A paid course adds a Seller, the
+Contracting Provider authorized to sell it. Both Providers accept responsibility when
+they first offer a service. Further checks depend on their activity.
 
-For paid services, the Payer authorizes or executes payment. Payment handles collection, commission,
-settlement and refunds. River Academy pays Alex under their separate agreement. TrainingHub
-does not calculate the Trainer's external earnings or guarantee that remuneration.
+River Academy can arrange teaching itself or delegate it to one Delivering Provider.
+That partner can engage Trainers but cannot delegate delivery again. River Academy
+still owes the course to Northwind and its learners. Payment would handle collection,
+commission and refunds. Alex and River Academy handle Alex's pay separately.
+
+### Two ways to establish a commitment
+
+A direct Enrollment can establish the commitment for a free workshop. A purchase or
+a right that must survive independently of enrollment needs a separate acquisition.
+See [the two paths](01-business-domain.md#64-acquisition-relationship).
 
 ### Buying capacity for a group
 
-Under **Hybrid Volume Acquisition**, Northwind can commit to a minimum volume and add flexible
-units. The accepted policy governs returns of unused flexible units. River Academy must cover
-both kinds while they remain outstanding. Putting an employee's name on a unit does not increase
-the number of places owed.
-
-**Dual-Component Acquisition Pricing** distinguishes the value of guaranteed availability from
-the value of teaching. For a unit priced at €1,000 under the standard 20/80 split, €200 covers
-the **Capacity Reservation Fee** and €800 covers the **Educational Delivery Fee**. The Provider
-earns the first component by maintaining the promised capacity and the second through delivery.
-Acquisition alone earns neither component. The split applies where the offer includes a distinct
-reservation commitment. It is not a universal cancellation charge.
+Northwind buys 50 units. Allocating one to Maya leaves 49 to allocate. It creates
+neither another sale nor a seat on a particular date. Scheduling confirms the seat.
+The [pricing example](01-business-domain.md#33-what-the-seller-earns) shows when
+River Academy earns the fees for availability and teaching.
 
 ## 6. Main Business Actors
 
@@ -113,7 +115,7 @@ See [Business Actors and Roles](01-business-domain.md#5-business-actors-and-role
 | --- | --- |
 | Member | Holds a TrainingHub identity and can exercise different roles across services. |
 | Educational Service Provider | An individual or organization accountable for the service. River Academy is the Provider even when Alex teaches every class. |
-| Seller | The party authorized to sell the service and responsible for the commercial terms and refunds due. River Academy also sells this course. |
+| Seller | The Contracting Provider acting under its authorization to sell its own service. It honors the sale terms and bears responsibility for refunds due. |
 | Trainer | Delivers instruction and exercises the agreed teaching responsibilities. Alex can collaborate with several Providers. |
 | Rights Holder | Controls specified rights over a resource. An authorized Licensor can grant usage rights within that authority. |
 | Acquirer / Purchaser | Acquires a service for itself or others. Northwind is the Acquirer and, because this service is paid, the Purchaser. |
@@ -125,8 +127,8 @@ See [Business Actors and Roles](01-business-domain.md#5-business-actors-and-role
 | Platform Operator | Sets marketplace safeguards, oversees compliance and provides independent review where needed. |
 
 Funding alone gives Northwind no general permission to read Maya's results or medical evidence.
-A refund decision must also account for who funded the acquisition and any settlement already
-made between the parties.
+Payment follows the authorized refund route. An employer reimbursement outside TrainingHub
+does not redirect a refund or change the recorded Payer.
 
 ## 7. Core Business Concepts
 
@@ -135,26 +137,23 @@ made between the parties.
 | Concept | Meaning |
 | --- | --- |
 | Educational Service Offering | The Provider's published terms for a service, including content, price, eligibility, availability and remedies. Different Providers can offer the same Training. |
-| Educational Service Commitment | The agreement created on acquisition. It preserves the accepted terms and subsequent agreed changes independently of the current Offering. |
+| Educational Service Commitment | The promise established by a confirmed acquisition or direct Enrollment. It preserves the accepted terms and records agreed changes independently of the current Offering. |
 | Acquisition Unit | One acquired unit of service. It can remain available while Northwind decides who will benefit. |
 | Educational Service Allocation | The assignment of a unit to an intended learner under an Allocation Policy. Acceptance and activation can occur at different times. |
 | Educational Service Entitlement | A right granted to an identified Member under the Commitment. An obligation identifies what a responsible party owes in return. |
-| Training Participation Entitlement | The personal right to participate in one complete eligible Session. A failed enrollment attempt leaves the right available. |
+| Training Participation Entitlement | A right covering a whole eligible Session. A failed attempt to enroll leaves it available. An agreed substitution can change who attends the remaining classes. |
 | Educational Service Schedule Baseline | The schedule accepted for a Participant, against which ESP assesses later changes. A materially different schedule becomes the new baseline through explicit acceptance. |
 
 An invitation can expire while the acquired unit remains available for another employee.
-A **Conditional Allocation Acceptance Extension** protects a recipient who has started required
-steps and is waiting on registration or verification. Once Maya accepts, the allocation policy
+An extension can protect a recipient who started registration or verification in time. Once Maya accepts, the allocation policy
 limits recovery to the agreed grounds and protects her more strongly as delivery progresses.
 Funding the course gives Northwind no unrestricted right to take her place back.
 
 ### Selecting and attending a Session
 
-A **Simple Educational Service** can cover one Training. A **Composite Educational Service**
-can combine required components, electives, prerequisites and a certification. **Hybrid Session
-Selection** lets a learner fix some dates at acquisition and choose others later. Each Enrollment
-still covers one whole Session. If a missing prerequisite makes a promised certification
-unreachable, ESP examines the effect on the entire pathway.
+A service may cover one Training or a pathway of several. A learner may choose some
+dates now and others later. Each Enrollment covers a whole Session. If a missing
+prerequisite blocks a promised certification, assess the effect on the entire pathway.
 
 ```mermaid
 flowchart TD
@@ -166,56 +165,55 @@ flowchart TD
     F -->|No place available| E
     F -->|Scheduling confirms Enrollment| G["Maya is a Participant"]
     G -->|Eligible cancellation and reinstatement| E
-    G -->|Delivery recorded| H["ESP assesses fulfillment"]
+    G -->|Maya signs the Session agreement| I["Maya may attend"]
+    I -->|Delivery recorded| H["ESP assesses fulfillment"]
 ```
 
-Maya may cancel under a **Progressive Enrollment Cooling-Off Period**. Later cancellations
-follow **Progressive Entitlement Reinstatement**. Ending an Enrollment, restoring a right
-and terminating the original Commitment are separate decisions. Rights to materials may also
-have their own activation, license and expiry conditions.
+Ending an Enrollment, restoring a right and ending the original Commitment are separate
+decisions. Timing can affect which remedies remain available. A materials license can
+outlast participation.
 
 ### Establishing fulfillment
 
-**Hybrid Fulfillment Capacity** evaluates credible current and future capacity against compatible
-outstanding obligations. The same seat cannot support two simultaneous promises. A **Genuine
+Compare current and credible future capacity with outstanding promises. The same seat cannot support two simultaneous promises. A **Genuine
 Participation Opportunity** must be usable by the learner on the agreed terms. A Session
 already full when Maya receives notice does not establish that she had a choice.
 
 When an unused right reaches its deadline, ESP assesses why. It distinguishes a Provider's
 failure to offer suitable opportunities, a learner's decision not to use them, exceptional
-personal circumstances and external disruption. Unclear evidence calls for review. Where
-**Capped Hybrid Non-Exercise Compensation** applies, only eligible losses within the agreed
-limits can qualify. Recovered capacity and previous compensation count in that assessment.
+personal circumstances and external disruption. Unclear evidence calls for review. If the terms allow compensation,
+apply the agreed limits and deduct recovered losses and earlier compensation.
 
 ## 8. Business Capabilities
 
-A capability describes what the business can accomplish. The five families below organize
-discovery. They do not prescribe aggregates, projects or Scrum backlog items.
+A capability describes what the business can accomplish. This inventory defines all 17 identifiers.
+[Business Capabilities](01-business-domain.md#7-business-capabilities) connects the five
+families to decisions and outcomes. The groupings leave implementation choices open.
 
 | ID | Capability | Business outcome |
 | --- | --- | --- |
 | **Provider Management** | | |
 | ESP-BC-001 | Provider Registration and Eligibility Management | Identify who can assume and retain responsibility for a service. |
-| ESP-BC-002 | Seller Authorization Management | Control permission to offer paid services while preserving existing obligations. |
-| ESP-BC-003 | Commercial Authority and Delegation Management | Check who may bind a Provider for the operation at hand. |
+| ESP-BC-002 | Seller Authorization Management | Check whether the Contracting Provider may sell its own service. Preserve existing obligations. |
+| ESP-BC-003 | Commercial Authority Verification | Verify authority to bind the Provider for this action, using the mandate established by its owner. |
 | **Educational Collaboration** | | |
-| ESP-BC-004 | Educational Collaboration Management | Identify who may teach and arrange cover for unavailable Trainers. |
+| ESP-BC-004 | Educational Collaboration Management | Agree who teaches and who arranges cover. External employment and pay stay with the parties. |
 | ESP-BC-005 | Educational Delivery Authorization Management | Check that the planned delivery falls within collaboration and resource permissions. |
 | **Educational Service Management** | | |
 | ESP-BC-006 | Educational Service Offering Management | Define, revise and withdraw terms for an identifiable Provider. |
 | ESP-BC-007 | Educational Service Composition Management | Combine services while preserving prerequisites, choices and essential components. |
-| ESP-BC-008 | Educational Service Pricing Management | Set free or paid terms and explain the value of each price component. |
-| ESP-BC-009 | Educational Service Publication and Availability Management | Open or restrict acquisition according to eligibility and credible capacity. |
+| ESP-BC-008 | Educational Service Pricing Management | Define free or paid terms and preserve the price agreed at acquisition. |
+| ESP-BC-009 | Educational Service Publication and Availability Management | Decide when to offer the service. Scheduling alone confirms Session capacity. |
 | **Educational Service Commitments** | | |
-| ESP-BC-010 | Educational Service Commitment Management | Preserve the agreement from acquisition through completion or termination. |
-| ESP-BC-011 | Educational Service Entitlement Management | Grant, protect, exercise and restore individual rights. |
+| ESP-BC-010 | Educational Service Commitment Management | Preserve the terms accepted at acquisition or direct enrollment and track what remains due. |
+| ESP-BC-011 | Educational Service Entitlement Management | Protect individual rights when they need to exist independently of enrollment. |
 | ESP-BC-012 | Educational Service Fulfillment Management | Compare delivery and genuine opportunities with the promises made. |
 | ESP-BC-013 | Participation Flexibility and Cancellation Management | Handle selection changes, cancellation and reinstatement consistently. |
-| ESP-BC-017 | Educational Service Acquisition and Allocation Management | Support group purchases and allocation of units to Members. |
+| ESP-BC-017 | Educational Service Acquisition and Allocation Management | Verify authority to acquire or allocate. Support individual purchases, gifts and group orders when a separate acquisition is needed. |
 | **Service Assurance and Governance** | | |
 | ESP-BC-014 | Educational Service Continuity Management | Preserve learning through substitution, rescheduling or alternative delivery. |
 | ESP-BC-015 | Educational Service Dispute and Resolution Management | Review claims impartially and decide appropriate educational remedies. |
-| ESP-BC-016 | Provider Compliance and Performance Management | Detect recurring failures and apply proportionate corrective measures. |
+| ESP-BC-016 | Provider Compliance and Performance Management | Distinguish verified failures from untested claims and respond proportionately to recurring problems. |
 
 ## 9. Responsibilities and Boundaries
 
@@ -242,8 +240,8 @@ must stay consistent together.
 
 ## 10. Relationships with Other Bounded Contexts
 
-This map identifies needed information. Organization, community and resource responsibilities
-can remain in existing modules until a separate boundary is justified. See the
+This map identifies needed information. Organization, Community and content labels
+identify sources of authority. A worked example can state those facts directly. See the
 [current context map](../strategic-design/context-map.md) for implemented ownership.
 
 The arrows in this **target context map** show the main direction of business information.
@@ -355,76 +353,26 @@ remain with their owners. ESP also excludes the following activities.
 
 ### Deferred work and scope evolution
 
-Strategic scope spans multiple increments. Discovery remains open on subscriptions, advanced
-pricing, shared distribution across Sellers, multiple Sponsors, no-shows, withdrawal after
-teaching starts, cross-Provider pathways and international provision. Fully self-paced learning
-needs separate analysis of what constitutes participation and completion.
-
-A discovery topic carries no delivery commitment. Before expanding scope, identify the
-business outcome, check existing ownership and reassess vocabulary, invariants and dependencies.
-Each Scrum increment should deliver observable value while preserving the applicable protections.
+The examples leave subscriptions, shared funding arrangements, international provision
+and fully self-paced learning for later discovery. The effect of absence or departure
+on a separate purchase also needs a decision. Scheduling already distinguishes
+[withdrawal before the first start](../Scheduling/business-rules/enrollment-withdrawal-and-history.md#withdrawal-and-enrollment-history)
+from [permanent departure after teaching begins (ENR-58)](../Scheduling/business-rules/pricing-refunds-and-departure.md#permanent-departure).
+Personal absence alone creates no refund under [FIN-13](../Scheduling/business-rules/pricing-refunds-and-departure.md#refund-calculation-and-delivery-evidence).
 
 ## 13. Documentation Guide
 
-### Purpose and structure
+Read [chapter 01](01-business-domain.md) for the worked examples and
+[the current map](../strategic-design/context-map.md) for what both stacks implement.
+Chapters 02–14 are reserved. Use the [shared chapter guide](../conventions/documentation-structure.md)
+to find where future decisions belong.
 
-Use this living guide to move from a business question to observable behavior. Classic DDD
-and DDD with CQRS share the business vocabulary, rules and acceptance criteria. Chapter 12
-explains where implementation choices differ. The links below also identify reserved chapters
-whose content is still pending.
+Keep the existing principle and capability IDs. For example, ESP-GP-008 explains why
+ESP-BC-011 protects a whole Session. [ENR-01](../Scheduling/business-rules/enrollment-withdrawal-and-history.md#eligibility-and-uniqueness)
+describes the existing Enrollment rule. It stays in Scheduling.
 
-### Where each decision belongs
-
-| Area | Chapter | Consult it for |
-| --- | --- | --- |
-| Domain understanding | [00 · Overview](00-overview.md) | Mission, capabilities, boundaries and principles |
-| Domain understanding | [01 · Business domain](01-business-domain.md) | How the activity works, including exceptional situations |
-| Domain understanding | [02 · Ubiquitous language](02-ubiquitous-language.md) | Terms, distinctions and naming in ESP |
-| Strategic design | [03 · Bounded context](03-bounded-context.md) | Decision ownership, internal cohesion and exclusions |
-| Strategic design | [04 · Context mapping](04-context-mapping.md) | Dependencies, relationship patterns and translation between models |
-| Business behavior | [05 · Business rules](05-business-rules.md) | Normative ESP rules, thresholds, calculations and exceptions |
-| Business behavior | [06 · Use cases](06-use-cases.md) | Actors, goals, preconditions, alternatives and outcomes |
-| Tactical design | [07 · Domain model](07-domain-model.md) | Entities, values, policies and relationships |
-| Tactical design | [08 · Aggregates and invariants](08-aggregates-and-invariants.md) | Consistency boundaries and protection against concurrent changes |
-| Tactical design | [09 · Domain events](09-domain-events.md) | Significant facts within ESP and their consequences |
-| Tactical design | [10 · State machines](10-state-machines.md) | Lifecycles, permitted transitions and conditions |
-| Integration and architecture | [11 · Integration contracts](11-integration-contracts.md) | Public exchanges, versions and failure handling |
-| Integration and architecture | [12 · Technical architecture](12-technical-architecture.md) | Shared domain and implementation choices for both stacks |
-| Validation and delivery | [13 · Acceptance criteria](13-acceptance-criteria.md) | Verifiable Given/When/Then scenarios, including refusals and boundaries |
-| Validation and delivery | [14 · Implementation plan](14-implementation-plan.md) | Dependencies, increments and risks. GitHub Issues holds the working backlog. |
-
-### Recommended reading paths
-
-- **New contributors and domain experts** should start with 00–02 and test the terminology
-  against a real acquisition in 06.
-- **Business analysts and Product Owners** can follow 05 and 06 into 13 and 14 to refine stories.
-- **Architects** should read 03–04, 07–08 and 11–12 with the relevant decisions.
-- **Developers and AI assistants** should identify the applicable rules and use case, trace
-  them through 07–11 and check 12–13 for both stacks. Flag missing or contradictory requirements
-  before introducing behavior.
-- **Quality engineers** can compare 05, 06 and 10 with 13 and the cited tests.
-
-### Authority and traceability
-
-Give each item a stable ID and retain it when wording changes. Never reuse a retired ID.
-For example, trace an enrollment change from ESP-GP-008 and ESP-BC-011 through the relevant
-rule and use case to its invariant, acceptance criteria, tests and issue. Use the ESP prefix
-with GP, BC, BR, UC, INV, DE, SM, IC or AC for principles, capabilities, rules, use cases,
-invariants, domain events, state machines, integration contracts and acceptance criteria.
-
-Track approval separately from delivery. A proposal can become approved before either host
-supports it. Follow the [functional documentation conventions](../functional/README.md)
-for implementation status and test citations. Cross-reference existing rule IDs rather than
-copying or renumbering rules owned by a neighboring context.
-
-### Decisions, diagrams and maintenance
-
-Keep the current wording of ESP business rules in chapter 05. [Local ADRs](adr/README.md)
-explain architectural alternatives and trade-offs and cite the relevant rules. Record shared
-architectural decisions in the [repository ADR index](../adr/README.md). Place Mermaid diagrams
-near the text they explain and link reusable ones from [shared diagrams](diagrams/README.md).
-
-During refinement, identify affected decisions and unresolved questions. With each increment,
-update the relevant chapters, links, contracts and evidence together. When a rule, scenario and
-implementation disagree, record the gap and resolve the intended behavior before declaring
-the work complete.
+The [business rule registry](../conventions/artifact-identification.md#permanent-business-rule-ids)
+requires a recorded decision before assigning a permanent rule ID here. Educational
+Service Provision and Educational Content Management both yield `EDU`.
+Follow [traceability conventions](../conventions/traceability.md) to distinguish approval
+from implementation and link rules to their scenarios, tests and issues.

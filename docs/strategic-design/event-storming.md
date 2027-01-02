@@ -93,7 +93,7 @@ flowchart LR
     classDef actor fill:#fff3bf,stroke:#a16207,color:#000
     classDef external fill:#e5e7eb,stroke:#6b7280,color:#000
 
-    class E1,E2,E3,E4,E5,E6,E7 event
+    class E1,E2,E3,E4,E5,E6 event
     class C0,C1,C2,C3,C4,C5,C6 command
     class AG1 aggregate
     class P1,P2,P3,P4,P5,P6,P7,P8,P9 policy
@@ -231,11 +231,11 @@ flowchart LR
     class E1,E2,E4,E5,E6,E7,E8,E9,TD event
     class C1,C2,C3,C4,C5,C6,C7,C8 command
     class AG,DS aggregate
-    class P1,P2,P3,P4,P5,P6,P7,P8,P9,P10,P11 policy
+    class P1,P2,P3,P4,P5,P6,P7,P8,P9,P10 policy
     class A,B,ADM actor
     class RM readmodel
     class SI,SCH,NO,OB external
-    class INV,INV2,INV3 invariant
+    class INV,INV2,INV3,INV4 invariant
 ```
 
 ### What the board is really saying
@@ -373,12 +373,12 @@ flowchart LR
     EN --> E3["🟠 ParticipantEnrolledDomainEvent"]
     TR244["Trainer"] --> C244["Refuse enrollment"]
     C244 --> EN
-    M --> C16["🔵 Ask for a break, take the request back<br/>or return early"]
-    C16 --> ES
-    A --> C17["🔵 Approve or refuse a break"]
-    C17 --> ES
-    M --> C18["🔵 Ask to make up an absence,<br/>confirm the class or give it up"]
-    C18 --> ES
+    M --> BreakRequest["🔵 Ask for a break, take the request back<br/>or return early"]
+    BreakRequest --> ES
+    A --> BreakDecision["🔵 Approve or refuse a break"]
+    BreakDecision --> ES
+    M --> MakeUpRequest["🔵 Ask to make up an absence,<br/>confirm the class or give it up"]
+    MakeUpRequest --> ES
     A --> C19["🔵 Propose a class, or refuse"]
     C19 --> ES
     ES --> MU["🟡 MakeUp"]
@@ -489,7 +489,7 @@ flowchart LR
     classDef invariant fill:#fecaca,stroke:#b91c1c,color:#000
 
     class E1,E2,E3,E4,E5,E6,E7,E8,E9,E10,E16,E17,E18,E19,E20,E21,E22 event
-    class C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,C11,C12,C13,C14,C15,C16,C17,C18,C19,C21,C362 command
+    class C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,C11,C12,C13,C14,C15,C16,C17,C18,C19,C21,C362,BreakRequest,BreakDecision,MakeUpRequest command
     class AG,CAL,DS,ES,EN,SH,FS,FA,MU aggregate
     class P1,P2,P3,P4,P5,P6,P7,P8,P9,P10,P11,P12,P13,P14,P15,P16,P17,P18,P19,P20,P21,P22,P23 policy
     class A,W,M,RW,AW actor
@@ -721,7 +721,8 @@ carries amounts or attendance marks. No money changes hands.
 
 A withdrawal settles its own refund at the instant it is made (FIN-26 to FIN-29,
 ADR 0227): the full agreed price until seven days before the first class that has a date,
-or while none has one, and nothing afterward. The enrollment keeps the answer, so later
+or while none has one, and nothing afterward. A late transfer forfeits that refund even
+if all dates are pending (FIN-28). The enrollment keeps the answer, so later
 changes to the session leave it alone. The confirmation to the member reads it, and the
 fact carries no amount.
 
@@ -776,8 +777,8 @@ the reschedule notice. The reason for the absence stays private.
 | Reschedule an occurrence | `AttendanceSheet` | — | `TrainingOccurrenceRescheduledDomainEvent` | Move the occurrence's sheet, if it was opened, to the new schedule, in the same save; its marks stay | `RescheduleTheSheetWhenTrainingOccurrenceRescheduledDomainEventHandler` |
 | Cancel one occurrence | `TrainingSession` and the calendar of whoever teaches it, decided by `TrainingSessionPlanningDomainService` | Published; not begun; the slot confirmed is the present one; another occurrence given or to come (CAN-07) | `TrainingOccurrenceCanceledDomainEvent` | Commit `TrainingOccurrenceCanceledIntegrationEvent`; the worker tells the participants and the trainers | `PublishIntegrationEventWhenTrainingOccurrenceCanceledDomainEventHandler` |
 | Hold one occurrence elsewhere | `TrainingSession` and the calendar of whoever teaches it, decided by `TrainingSessionPlanningDomainService` | Published, onsite or hybrid; not started; the room seats everyone due in it; time to travel (SES-29) | `TrainingOccurrenceVenueChangedDomainEvent` | Commit `TrainingOccurrenceVenueChangedIntegrationEvent`; the worker gives the address to those due in the room and tells the trainers | `PublishIntegrationEventWhenTrainingOccurrenceVenueChangedDomainEventHandler` |
-| Enroll in a session | `TrainingSession`, `Enrollment` and the member’s own `MakeUp` there, decided by `EnrollmentDomainService` | Not the session's own trainer; an address proved; no seat held in it already; the session published, open to newcomers and to enrollment; a seat it offers, and a room not full on any occurrence. A place held for the member's own make-up proposal in that session gives way to the seat, and the request opens again. Their own request on the waiting list does not stop them from taking an onsite one (ENR-103). The enrollment keeps the title its training carries then, which refuses nothing (ENR-49). The prerequisites of the training confirmed as they read now (ENR-90) | `ParticipantEnrolledDomainEvent` | Commit `ParticipantEnrolledIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer. In the same transaction, end the member's waiting priority in the other sessions of the training (WAI-14) | `PublishIntegrationEventWhenParticipantEnrolledDomainEventHandler`, `EndWaitingPriorityWhenParticipantEnrolledDomainEventHandler` |
-| Change seat for one occurrence | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | The session neither canceled nor completed, which answers first; a confirmed enrollment in a published session; a seat the session offers; the occurrence more than 48 hours away; a seat left in the room for that occurrence. The seat already held changes nothing | `ParticipantChangedSeatDomainEvent` | Commit `ParticipantChangedSeatIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantChangedSeatDomainEventHandler` |
+| Enroll in a session | `TrainingSession`, `Enrollment` and the member’s own `MakeUp` there, decided by `EnrollmentDomainService` | Not the session's own trainer; an address proved; no seat held in it already; the session published, open to newcomers and to enrollment; a seat it offers, with room on every occurrence for an onsite seat. A place held for the member's own make-up proposal in that session gives way to the seat, and the request opens again. Their own request on the waiting list does not stop them from taking an onsite one (ENR-103). The enrollment keeps the title its training carries then, which refuses nothing (ENR-49). The prerequisites of the training confirmed as they read now (ENR-90) | `ParticipantEnrolledDomainEvent` | Commit `ParticipantEnrolledIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer. In the same transaction, end the member's waiting priority in the other sessions of the training (WAI-14) | `PublishIntegrationEventWhenParticipantEnrolledDomainEventHandler`, `EndWaitingPriorityWhenParticipantEnrolledDomainEventHandler` |
+| Change seat for one occurrence | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | The session neither canceled nor completed, which answers first; a confirmed enrollment in a published session; a seat the session offers; at least 48 hours left (ENR-26), except that a switch to remote after a venue change is allowed until the start (ENR-63). A switch to onsite needs room on that occurrence. The seat already held changes nothing | `ParticipantChangedSeatDomainEvent` | Commit `ParticipantChangedSeatIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantChangedSeatDomainEventHandler` |
 | Decline one moved occurrence | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | A confirmed enrollment; the class moved since; the start answered is the present one and still ahead; not interrupted (ENR-64) | `ParticipantDeclinedOccurrenceDomainEvent` | Commit `ParticipantDeclinedOccurrenceIntegrationEvent`; the worker confirms to the participant and tells the trainer | `PublishIntegrationEventWhenParticipantDeclinedOccurrenceDomainEventHandler` |
 | Ask for a break | `Enrollment`, decided by `EnrollmentDomainService` on the session's occurrences | A confirmed enrollment and no open break; classes in a row, at the starts shown, none begun nor the first of the session; a later class to come back for (ENR-67, ENR-71) | `ParticipationBreakRequestedDomainEvent` | Commit `ParticipationBreakRequestedIntegrationEvent`; the worker tells the trainer | `PublishIntegrationEventWhenParticipationBreakRequestedDomainEventHandler` |
 | Approve or refuse a break | `Enrollment`, decided by `EnrollmentDomainService` on the session's occurrences | The session's own trainer; the request they read, still pending; to approve, every start unchanged and ahead (ENR-68) | `ParticipationBreakDecidedDomainEvent` | Commit `ParticipationBreakDecidedIntegrationEvent`; the worker tells the participant | `PublishIntegrationEventWhenParticipationBreakDecidedDomainEventHandler` |
@@ -807,7 +808,7 @@ the reschedule notice. The reason for the absence stays private.
 | Record or correct attendance times | `AttendanceSheet` | Record visits at minute precision. Reject overlapping visits and subtract only overlapping portions of known breaks. Apply the trainer or administrative window and retain corrections privately (ATT-32) | *(none)* | — | — |
 | Open an attendance sheet | `AttendanceSheet` | The session trainer can open a sheet for a started occurrence. After cancellation, only an existing sheet can be reopened. Repeated requests leave it unchanged. Another trainer’s session or an unknown occurrence returns 404 (ATT-15 to ATT-17, ATT-22) | *(none)* | — | — |
 | Print a statement (ENR-51) | `Enrollment` and `AttendanceSheet` | Read current Present and Late marks on retained days confirmed given. Corrections change the revision on the next issue | *(none)* | — | — |
-| Evaluate an attendee | `AttendanceSheet` | Owner, present or late, before the seven-day deadline. Keep each revision. Scores below 6 and Other require a comment (EVA-01 to EVA-04). | *(none)* | Recompute the mean on read from recorded scores (EVA-05) | — |
+| Evaluate an attendee | `AttendanceSheet` | Assigned trainer, attendee present or late, before the seven-day deadline. Keep each revision. Scores below 6 and Other require a comment (EVA-01 to EVA-04). | *(none)* | Recompute the mean on read from recorded scores (EVA-05) | — |
 | Add a private observation (ATT-27) | `AttendanceSheet` | A marked entry within the recording window. Keep observations on the sheet only, independently of grades | *(none)* | — | — |
 | Correct a recorded mark as administrator (ATT-13, ADM-07) | `AttendanceSheet` | Before attendance expires, verify the reviewed mark, keep the confidential reason and lock further trainer changes to the mark. | `AbsenceCorrectedDomainEvent`, when the mark stops being Absent | The one of a corrected absence | The one of a corrected absence |
 | Request, appeal or decide an attendance review (ATT-31) | `AttendanceSheet` | Verify enrollment ownership on submission and administrator rights on decision. Preserve earlier decisions, escalate a missing mark while the trainer can record it, supply it on approval afterwards (ADR 0198) and check the reviewed mark and its correction count before approval or refusal. | `AbsenceCorrectedDomainEvent`, when the mark stops being Absent | The one of a corrected absence | The one of a corrected absence |
@@ -828,7 +829,7 @@ the reschedule notice. The reason for the absence stays private.
 | Keep a reported comment *(administrator)* | `FeedbackAnswer` | A report that waits, on the version read (ENR-117) | *(none)* | — | — |
 | Remove an answer *(administrator)* | `RemovedAnswer`, which replaces the `FeedbackAnswer`, and the `FeedbackRight` of its author | The same, and the warnings of this author as they were read: another removal meanwhile refuses this one (ENR-117, ENR-118) | `AnswerRemovedDomainEvent` | Stage the fact that warns its author (NOT-57) | `PublishIntegrationEventWhenAnswerRemovedDomainEventHandler` |
 | Look for an author *(administrator)* | `AuthorSearch` | A removed answer whose author is known, and a reason (ENR-121) | *(none)* | — | — |
-| Delete an erased account's answers *(Identity's fact)* | `FeedbackAnswer`, `RemovedAnswer`, `FeedbackRight` | Every answer of the account, open or closed survey, those the administration removed, and the warnings they led to (ENR-113, ENR-119) | *(none)* | — | — |
+| Delete an erased account's answers *(Identity's fact)* | `FeedbackAnswer`, `RemovedAnswer`, `FeedbackRight` | All answers still linked to the account, including removed answers, plus its warnings and suspension (ENR-113–114, ENR-119) | *(none)* | — | — |
 | Close rooms for a period *(administrator)* | `RoomClosure` | Under the lock of each room; a last day that has not ended. The classes already booked stay (SES-30, SES-32) | `RoomClosureDeclaredDomainEvent` | Stage one fact per session with a class booked there, for its trainer (NOT-51) | `PublishIntegrationEventWhenRoomClosureDeclaredDomainEventHandler` |
 | Reopen the rooms *(administrator)* | `RoomClosure` | Once, before the last day ends (SES-33) | *(none)* | — | — |
 | Reconfirm attendance *(participant)* | `Enrollment` | The current holder and revision in the week before the first class (ENR-59) | — | — | — |
@@ -931,9 +932,10 @@ copy made earlier. The download is no event and leaves no trace (ADR 0201).
 
 ### Negative record alert
 
-After an enrollment commits, Scheduling considers earlier refusals and evaluations in
+After an enrollment commits, Scheduling considers effective exclusions, refusals and evaluations in
 other sessions. A provisional grade below 3/10 or a conduct motive qualifies immediately.
-Count each qualifying evaluation once. Recheck the latest revision, attendance corrections
+Count an exclusion and a negative evaluation for the same enrollment and sitting only once.
+Recheck corrections to exclusions, the latest evaluation, attendance corrections
 and the 12-month limit on every delivery attempt. Never add a later concern to the original
 alert. If the count is zero or an account has gone, stop. Otherwise email the trainer the
 participant's name, count and history link. The ordinary enrollment notice is independent.

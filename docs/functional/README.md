@@ -17,7 +17,7 @@ Read them in this order: each stops where the next begins.
 |---|---|
 | [identity-and-access-rules.md](identity-and-access-rules.md) | [Account rule index](../IdentityAndAccess/05-business-rules.md) and [final reconciliation](../IdentityAndAccess/14-implementation-plan.md#final-reconciliation). Accounts: registering as a member, signing in and the token, proving an address, recovering a password, erasing one's account, the roles and policies, what a suspension takes away, the administrator, the browser session, anti-abuse, languages and the account notices |
 | [catalog-rules.md](catalog-rules.md) | Original section links, overview, glossary, error codes and decision history. The [Catalog directory](../Catalog/05-business-rules.md) leads to all 114 current entries. |
-| [scheduling-rules.md](scheduling-rules.md) | Scheduling: [rule index](../Scheduling/05-business-rules.md), [scenario index](../Scheduling/13-acceptance-criteria.md), sessions and their occurrences, the trainer's calendar, delivery and the room, enrollment and seats, the price, rescheduling and canceling, the minimum and its settlement, attendance, occurrence evaluations and session completion, the notices to participants and trainers, and what was decided and not built yet (payments and refunds) |
+| [scheduling-rules.md](scheduling-rules.md) | Scheduling: [rule index](../Scheduling/05-business-rules.md), [scenario index](../Scheduling/13-acceptance-criteria.md), sessions and their occurrences, the trainer's calendar, delivery and the room, enrollment and seats, the price, rescheduling and canceling, the minimum and its settlement, attendance, occurrence evaluations and session completion, the notices to participants and trainers, and refund calculations. Payment processing remains open |
 
 The [participant retention policy](participant-retention.md) explains retention and unlinking (OPEN-15) and
 the 12-month alert window (OPEN-25).
@@ -32,8 +32,7 @@ the 12-month alert window (OPEN-25).
   acceptance scenarios `AC-*` and the [architecture decisions](../Scheduling/12-technical-architecture.md) `ARC-*`, Scheduling's. Open questions
   share one numbering across the three pages: `OPEN-01` to `OPEN-25` are Scheduling's, `OPEN-26` to
   `OPEN-35` the accounts', `OPEN-36` to `OPEN-46` the Catalog's. Scheduling also owns
-  the resolved participant notice questions `OPEN-47`, `OPEN-48` and `OPEN-49`
-  (NOT-27, NOT-29 and NOT-12), and the participant rights question `OPEN-50`.
+  the questions from `OPEN-47` onward, including participant rights (`OPEN-50`).
 - **A status that says what master does**, never what was hoped: *Implemented* (the code does it and
   a use case reaches it), *Domain only*, *Decided* (agreed, nothing builds it yet), *Observed* (what
   the code does with no business decision behind it), *Known gap* (the product differs from a
@@ -135,7 +134,8 @@ the 12-month alert window (OPEN-25).
    reprimands and decisions on the roster. Administration corrects mistakes (ENR-44–48). Before the first occurrence,
    the session trainer can refuse an enrollment for a confidential motive. The member sees how
    to contact the trainer, while that trainer has a public page (ENR-107), and the refund due (ENR-35–37, FIN-23). A member who withdraws
-   at least seven days before the first class is owed the full agreed price, and reads it before
+   at least seven days before the first dated class or while all dates are pending is owed the
+   full agreed price unless a late transfer forfeited it. The member sees the amount before
    confirming (FIN-26–29). After cancellation or
    completion, My enrollments shows the refund for teaching not delivered or indicates
    that the amount is pending. The cancellation email includes an established amount
@@ -167,9 +167,8 @@ postponement alert (USR-07, NOT-27, NOT-32).
 
 ## What is decided and not built yet
 
-The pages carry these as *Decided* or *Open*, so that a reader does not take them for features:
-
-- payment processing.
+Scheduling determines the amount due. No money moves. The [Payment study](../Payment/00-overview.md)
+explores how collection and refunds might work.
 
 ## Where else to look
 

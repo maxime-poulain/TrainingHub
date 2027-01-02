@@ -63,11 +63,11 @@ it does not let a controller pass an account identifier where a trainer is expec
 would have been less code and would have produced the bug the code names out loud: *"conflating them
 is what lets one caller edit another's work."*
 
-**The seam, in three files, and the questions asked across it:**
+**Where the two contexts meet**
 
 | File | What it does |
 |---|---|
-| `Shared/UserId.cs` | The only account-shaped thing the model names — an opaque typed identifier, in the kernel because an account belongs to no bounded context (ADR 0112) |
+| `Shared/UserId.cs` | The only account-shaped thing the model names — an opaque typed identifier, in the kernel because several contexts refer to the same account managed by Identity and Access (ADR 0112) |
 | `Shared/ICurrentUserService.cs` | Translates a request into `UserId`, `IsTrainer` and `TrainerId`, as separate properties |
 | `Shared.Infrastructure/ThirdParty/Identity/TrainingIdentityDbContext.cs` | A `DbContext` of its own, with its own migration history |
 | `Shared.Application/Queries/ITrainerIdentityQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainerIdentityQuery.cs` | The token asks the catalog which trainer an account is, if any, when it is issued (ADR 0126) |
@@ -125,7 +125,7 @@ context that knows
 | `Shared.Application/Queries/ITrainerAccountQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainerAccountQuery.cs` | The fifth question: which account stands behind this trainer, at which address and in which language? Notices use the address and language. Participant history asks only for account IDs so Identity can resolve current author names in one batch (ADR 0171). |
 | `Shared.Application/Queries/ITrainingPrerequisitesQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainingPrerequisitesQuery.cs` | The sixth question: what does this training ask its participants to know? `Shared.Scheduling.Application/Factories/StatedPrerequisitesFactory.cs` judges the answer with Scheduling's own rule, for the member who reads it and for the seat they ask for. The enrollment keeps the text its participant confirmed ([ADR 0203](../adr/0203-ask-a-member-to-confirm-the-prerequisites-before-they-take-a-seat.md)) |
 | `Shared.Application/Queries/ITrainerPublicPageQuery.cs` and `Shared.Catalog.Infrastructure/Search/CatalogDetailQuery.cs` | The seventh question: which of these trainers have a public page? A participant a trainer refused is linked to that page, in the notice and in their enrollments, only while it exists (ENR-107). The adapter that serves the page answers, from the search index, so the link and the page agree ([ADR 0208](../adr/0208-link-a-refused-participant-to-the-trainer-only-while-they-have-a-public-page.md)). A trainer's public reviews ask it too, and leave with the page (ENR-128, [ADR 0223](../adr/0223-publish-the-reviews-without-saying-who-when-or-how-many.md)) |
-| `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy a suspended trainer fails. Scheduling's writes carry it; the catalog's handler decides it |
+| `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy a suspended trainer fails. Scheduling's trainer writes carry it; the catalog's handler decides it |
 | `Shared.Scheduling.Application/IntegrationEventHandlers/` | The six consumers through which Scheduling answers the catalog: `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished` and `TrainingWithheld`, `TrainerDeleted` and `TrainerSuspended`. The folder also holds the two consumers of an erased account and the consumers that write Scheduling's notices |
 
 **What the ports answer, and what they do not.** Facts: the owning trainer, or nothing; whether
@@ -166,7 +166,7 @@ of it.
 | `Shared.Application/Accounts/IAccountNameStore.cs` | Current participant names for rosters, attendance sheets and participant history |
 | `Shared.Scheduling.Application/Queries/IParticipantAccountQuery.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantAccountQuery.cs` | The address, the name and the language a notice needs, read from the Identity store when the notice is written (ADR 0091, ADR 0132) |
 | `WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler` | Scheduling's consumer of `AccountErasedIntegrationEvent`: the erased account's seats in sessions not begun are given back, its enrollments stay as history, and nobody is told (ADR 0127, ADR 0136) |
-| `DeleteFeedbackAnswersWhenAccountErasedIntegrationEventHandler` | Scheduling's second consumer of `AccountErasedIntegrationEvent`: every answer the account gave to a survey is deleted, and the averages follow. So are the answers the administration removed and the warnings of the account (ENR-113, ENR-119, ADR 0220, ADR 0225) |
+| `DeleteFeedbackAnswersWhenAccountErasedIntegrationEventHandler` | Scheduling's second consumer of `AccountErasedIntegrationEvent`: delete answers still linked to the account, including removed answers, and its warnings and suspension. Averages reflect the remaining answers (ENR-113–114, ENR-119, ADR 0220, ADR 0225) |
 
 **What it costs.** Nothing of an account is copied onto an enrollment, so a roster and a notice
 read the account when they are written, and an erased account's past enrollments name nobody.
@@ -223,8 +223,8 @@ Scheduling also consumes the enrollment fact to alert the trainer when the parti
 has a negative record (ENR-39). The fact carries no assessment or alert count.
 Six facts come from `Shared.Catalog.Application/EventHandlers/`. The changes of a session, an enrollment or a replacement come from
 `Shared.Scheduling.Application/EventHandlers/`, which writes to Scheduling's own outbox (ADR 0132).
-The reminder worker stages the reminders, the reconfirmation invitations, the two facts about a date still missing and the reminders of a survey about to close (ADR 0140, ADR 0197, ADR 0221). The consumer of training unpublication
-stages the maintained session ID with the decision to keep the session (NOT-12).
+The reminder worker stages the reminders, the reconfirmation invitations, the two facts about a date still missing and the reminders of a survey about to close (ADR 0140, ADR 0197, ADR 0221). When unpublishing or withholding a training first causes a session to be kept,
+the consumer stages the maintained session ID with that decision (NOT-12).
 The others go through the Catalog outbox
 from the contact, password reset request, password change, verification and account erasure flows
 (ADRs 0002, 0024, 0056, 0082, 0084, 0085 and 0090). Scheduling uses the same published language.

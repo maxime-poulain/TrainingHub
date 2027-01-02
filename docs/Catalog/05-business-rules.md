@@ -504,7 +504,7 @@ Ownership changes as a single action. The domain checks self-transfer, withholdi
 
 ### XFR-01 Change of owner
 
-The owner sends the recipient’s Trainer identifier to `POST /Training/{id}/transfer`. On success, the recipient becomes the sole owner. The former owner retains no rights. Status and content stay unchanged. Catalog [reindexes the Training](12-technical-architecture.md#fct-01-search-index-consumers) under the new owner.
+The owner sends the recipient’s Trainer identifier to `POST /Training/{id}/transfer`. On success, the recipient becomes the sole owner. The former owner loses control of the Training. The transfer does not reassign existing Sessions. Status and content stay unchanged. Catalog [reindexes the Training](12-technical-architecture.md#fct-01-search-index-consumers) under the new owner.
 
 [Scheduling](11-integration-contracts.md#fct-02-scheduling-consumers) applies final withdrawal to the former owner’s Sessions. A published Session with Participants stays available to them and closes to new enrollments ([INT-01 and INT-02](../Scheduling/business-rules/withdrawals-triggered-by-catalog.md#catalog-facts)).
 

@@ -1,5 +1,15 @@
 # Business domain
 
+**Discovery draft.** Sections 1 and 2 follow a direct sale. The Trainer is the Seller
+and the Participant is the Purchaser, Payer and refund recipient. The timeline illustrates
+a possible payment flow. Today [Scheduling](../Scheduling/business-rules/pricing-refunds-and-departure.md)
+establishes what is due and moves no money.
+
+In a [group acquisition](../EducationalServiceProvision/01-business-domain.md#64-acquisition-relationship),
+the Seller can owe delivery before anyone enrolls. The purchase sets the price and the
+authorized refund route determines who receives the money. Teaching alone gives no
+access to the Seller’s financial records.
+
 ## 1. Business Domain Definition
 
 **Payment Management** covers the financial activity that arises when Trainers
@@ -48,7 +58,7 @@ upon at enrollment.
 
 This right covers all Occurrences included in the agreed service.
 
-The Trainer is responsible for making the agreed service available to the
+The Trainer, acting as Seller, is responsible for making the agreed service available to the
 Participant. Whether the Participant actually attends each Occurrence is a
 separate matter.
 
@@ -129,24 +139,13 @@ continue to evolve independently of its operational status.
 
 ### 3.1. Marketplace Model
 
-TrainingHub is a **transactional marketplace for training services**. Sellers
-offer training services through the platform. Trainers deliver those services.
-A Trainer who sells training in their own name and on their own behalf also
-acts as the Seller. When a training company sells a Session taught by one of
-its employees or contractors, the company is the Seller.
+In the target model, TrainingHub facilitates transactions in a managed educational
+marketplace. A company that sells a course taught by an employee remains the Seller.
+The Trainer and company settle the Trainer's compensation separately.
 
-Members can discover a Training, choose a Session and enroll in it. For paid
-Sessions, the model also lets Members pay through TrainingHub.
-
-TrainingHub provides tools to publish offers, organize Sessions and manage
-Enrollments. It will coordinate payments and refunds between Members and
-Sellers. Members can then follow their payments, and Sellers can track the
-financial activity of the Sessions they sell.
-
-TrainingHub will earn a **commission on payments** made through the platform.
-The commission rate, calculation basis, who bears the cost, when TrainingHub
-earns the commission and how refunds affect it remain open for discussion
-in section 3.4, Revenue Model.
+The Seller funds the [marketplace commission](../EducationalServiceProvision/01-business-domain.md#33-what-the-seller-earns).
+Enrollment against an existing purchase creates no second commission. The example
+leaves the actual rate, calculation basis, recognition and adjustments open.
 
 ### 3.2. Commercial Responsibilities
 
@@ -164,7 +163,7 @@ The Seller may delegate tasks while retaining responsibility for the sale.
 **Offer and pricing.** The Seller ensures that the description, prerequisites,
 schedule, delivery arrangements and terms accurately reflect the service
 offered. The Seller sets the commercial terms, decides whether to charge for
-a Session and honors the price agreed at Enrollment. It may delegate all or
+a Session and honors the price agreed at purchase. It may delegate all or
 part of its pricing authority. A Trainer may set or change prices when acting
 as the Seller or within the limits of an explicit delegation.
 
@@ -183,17 +182,9 @@ offer, the training delivered or the commercial terms. TrainingHub handles
 claims about its own services and consults the payment service provider when
 a transaction requires investigation.
 
-**Compliance and verification.** The Seller meets the professional, commercial,
-tax and legal obligations that apply to its activity, including invoicing and
-consumer protection requirements. TrainingHub remains responsible for the
-checks required of it as a marketplace operator.
-
-TrainingHub uses a hybrid approach to verification. Depending on the information
-and the requirements that apply, it may rely on a Seller declaration, check
-an official register or engage a specialist provider. For example, TrainingHub
-could check a company’s registration against a public register while a payment
-service provider verifies bank account details. Each party retains its own
-obligations when a provider performs a check on its behalf.
+**Compliance and verification.** Each party remains responsible for its own obligations.
+The example assumes an authorized Seller. Checking real registers, bank details or
+tax filings falls outside this exercise.
 
 ## Related documentation
 
